@@ -4,7 +4,7 @@ m.purchase(d,{supplier:'S',lines:[{sku:'P',name:'鞋',color:'黑',size:'42',qty:
 let id=d.variants[0].id,s=m.sale(d,{customer:'C',lines:[{variant_id:id,qty:25,price:50}],paid:1250});
 assert.equal(m.inventory(d)[0].available,975);
 assert.equal(m.inventory(d)[0].physical,1000);
-m.ship(d,s);
+assert.throws(()=>m.ship(d,s));m.setDelivery(d,s,{recipient:'测试',delivery_address:'测试地址',save_default:true});m.notifyWarehouse(d,s);assert.throws(()=>m.notifyWarehouse(d,s));m.ship(d,s);
 assert.equal(m.inventory(d)[0].physical,975);
 assert.throws(()=>m.ship(d,s));
 let r=m.requestReturn(d,{shipment_line_id:d.shipment_lines[0].id,quantity:5,reason:'退',refund:250,resale_price:30});
@@ -14,7 +14,7 @@ assert.equal(m.inventory(d)[0].discounted,5);
 assert.throws(()=>m.decide(d,r,true));
 assert.throws(()=>m.requestReturn(d,{shipment_line_id:d.shipment_lines[0].id,quantity:21,reason:'超额',refund:0,resale_price:30}));
 let s2=m.sale(d,{customer:'C2',lines:[{variant_id:id,condition:'折价',qty:3,price:30}]});
-m.ship(d,s2);
+m.setDelivery(d,s2,{delivery_address:'测试地址'});m.notifyWarehouse(d,s2);m.ship(d,s2);
 assert.equal(m.inventory(d)[0].discounted,2);
 assert.equal(m.inventory(d)[0].physical,977);
 assert.equal(d.sale_lines[1].lot_id,d.return_lines[0].id);
