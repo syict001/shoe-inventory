@@ -32,7 +32,7 @@ function queryCenter(root,data,title){
  <dialog><button class="light" style="float:right">关闭</button><h3>查询明细</h3><div id="qDetail"></div></dialog></section>`;
  const get=s=>root.querySelector(s),form=get('form'),dlg=get('dialog');
  get('dialog button').onclick=()=>dlg.close();
- const cols=stock?['款号','颜色','尺码','库存双数','鞋名','平均成本','库存成本','批发价','状态']:['日期',party,'款号','颜色','尺码','双数','单价','金额',paid,due,...(buy?[]:['销售成本','毛利']),'鞋名'];
+ const cols=stock?['款号','颜色','尺码','库存双数','鞋名','平均成本','库存成本','批发价','状态']:['日期','类型',party,'款号','颜色','尺码','双数','单价','金额',paid,due,...(buy?[]:['销售成本','毛利']),'鞋名'];
  if(title==='利润查询')cols.unshift(cols.splice(cols.indexOf('毛利'),1)[0]);
  const heads=group?[party,'交易笔数','双数','金额',paid,due,...(buy?[]:['销售成本','毛利'])]:cols;
  const moneyCols=new Set(['平均成本','库存成本','批发价','单价','金额',paid,due,'销售成本','毛利']);
@@ -51,7 +51,7 @@ function queryCenter(root,data,title){
   get('#qError').textContent='';
   rows=[];
   for(const o of stock?data.items:data.orders){
-   if(!stock&&(o.void||o.type!==(buy?'采购':'销售')))continue;
+   if(!stock&&(o.void||(buy?o.type!=='采购':!['销售','退货'].includes(o.type))))continue;
    const i=stock?o:items.get(o.itemId)||{}, parts=String(o.label||'').split('/');
    const sku=stock?i.sku:parts[0]||i.sku,color=stock?i.color:parts[1]||i.color,size=stock?i.size:parts[2]||i.size;
    if(!(match(sku,f.q)||match(i.name,f.q))||!match(color,f.color)||(norm(f.size)&&norm(size)!==norm(f.size)))continue;
@@ -63,12 +63,12 @@ function queryCenter(root,data,title){
    const date=day(o.date),amount=round(n*o.price),balance=round(amount-o.paid);
    if(!match(o.party,f.party)||f.from&&date<f.from||f.to&&(!date||date>f.to)||f.balance==='open'&&balance<=0||f.balance==='done'&&balance!==0)continue;
    const cost=o.cost!=null&&o.cost!==''&&Number.isFinite(+o.cost)?round(n*o.cost):null;
-   rows.push({...base,日期:date||'未知',[party]:o.party||'未填写',双数:n,单价:+o.price,金额:amount,[paid]:+o.paid,[due]:balance,销售成本:cost,毛利:cost===null?null:round(amount-cost),bill:o.batchId||o.id||o});
+   rows.push({...base,日期:date||'未知',类型:o.type,[party]:o.party||'未填写',双数:n,单价:+o.price,金额:amount,[paid]:+o.paid,[due]:balance,销售成本:cost,毛利:cost===null?null:round(amount-cost),bill:o.type==='退货'?null:o.batchId||o.id||o});
   }
   if(group){
    const map=new Map();
    for(const r of rows){if(!map.has(r[party]))map.set(r[party],[]);map.get(r[party]).push(r)}
-   rows=Array.from(map,([name,lines])=>({[party]:name,lines,交易笔数:new Set(lines.map(r=>r.bill)).size,...Object.fromEntries(totals.map(h=>[h,sum(lines,h)]))}));
+   rows=Array.from(map,([name,lines])=>({[party]:name,lines,交易笔数:new Set(lines.map(r=>r.bill).filter(Boolean)).size,...Object.fromEntries(totals.map(h=>[h,sum(lines,h)]))}));
   }
   at=0;draw();
  }
@@ -81,7 +81,7 @@ function queryCenter(root,data,title){
   list.onclick=e=>{
    const b=e.target.closest('[data-sort]'),tr=e.target.closest('[data-n]');
    if(b){const h=heads[b.dataset.sort];dir=h===sort?-dir:1;sort=h;at=0;draw()}
-   if(tr){const r=rows[tr.dataset.n];get('#qDetail').innerHTML='<dl>'+heads.map(h=>'<dt>'+h+'</dt><dd>'+esc(fmt(h,r[h]))+'</dd>').join('')+'</dl>'+(group?table(cols,r.lines.map(line=>cols.map(h=>fmt(h,line[h])))):'');dlg.showModal();dlg.scrollTop=0}
+   if(tr){const r=rows[tr.dataset.n];get('#qDetail').innerHTML='<dl>'+heads.map(h=>'<dt>'+h+'</dt><dd>'+esc(fmt(h,r[h]))+'</dd>').join('')+'</dl>'+(group?table(cols,r.lines.map(line=>cols.map(h=>fmt(h,line[h])))):'');if(typeof paginateLists==='function')paginateLists(get("#qDetail"));dlg.showModal();dlg.scrollTop=0}
   };
   const bar=get('#qPaging');bar.innerHTML=pages>1?'<button '+(at?'':'disabled')+'>上一页</button><span>'+(at+1)+' / '+pages+'</span><button '+(at+1<pages?'':'disabled')+'>下一页</button>':'';
   if(pages>1){bar.firstChild.onclick=()=>{at--;draw()};bar.lastChild.onclick=()=>{at++;draw()}}
