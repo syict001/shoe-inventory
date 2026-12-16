@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none';base-uri 'none'"><title>购买者退货申请</title><style>*{box-sizing:border-box}body{font:16px system-ui;color:#17334c;background:#eef3f6;padding:14px}main{background:white;max-width:460px;margin:5vh auto;padding:22px;border-radius:14px;overflow-wrap:anywhere}input,button,textarea{display:block;width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid #ccd5df;margin:6px 0 14px}button{background:#176b65;color:white}p{line-height:1.65}</style><main><h2>购买者退货申请</h2><p id="info">请使用商家提供的退货链接。</p><form hidden><label>退货双数<input type="number" required min="1" value="1"></label><label>原因<textarea required maxlength="120" placeholder="例如尺码不合适，请勿填写个人信息"></textarea></label><button>生成申请码</button></form><section hidden><p>还差一步，请将申请码发给商家。商家导入后才能审核，生成申请码不会自动退款。</p><textarea readonly rows="6"></textarea><button>复制申请码</button></section></main><script>
+try{
+ const x=JSON.parse(decodeURIComponent(location.hash.slice(1))),form=document.querySelector('form'),sec=document.querySelector('section'),code=sec.querySelector('textarea');
+ if(!/^[a-f0-9-]{36}$/.test(x.ticket)||!Number.isSafeInteger(x.qty)||x.qty<1)throw Error();
+ document.getElementById('info').textContent=x.label+' · 最多可申请 '+x.qty+' 双';
+ form.hidden=false;form.elements[0].max=x.qty;
+ form.onsubmit=e=>{e.preventDefault();const reason=form.elements[1].value.trim();if(!reason)return alert('请填写原因');code.value='SHOE1:'+encodeURIComponent(JSON.stringify({ticket:x.ticket,qty:+form.elements[0].value,reason}));sec.hidden=false;sec.scrollIntoView()};
+ form.oninput=()=>sec.hidden=true;
+ sec.querySelector('button').onclick=async()=>{code.select();try{await navigator.clipboard.writeText(code.value);sec.querySelector('button').textContent='已复制，请发给商家'}catch{alert('请长按复制')}}
+}catch{}
+</script></html>
