@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {validProductPhoto,cleanOrderMemo,shipmentText}=require('../mobile-tools.js');
+assert(validProductPhoto('data:image/jpeg;base64,AAAA'));
+assert(!validProductPhoto('data:image/svg+xml;base64,AAAA'));
+assert(!validProductPhoto('data:image/jpeg;base64,'+'A'.repeat(50000)));
+assert.equal(cleanOrderMemo('a'.repeat(500)).length,300);
+assert.equal(cleanOrderMemo(null),'');
+assert.equal(shipmentText([{type:'销售',id:'1',batchId:'A',party:'客户',label:'鞋/黑/42',qty:2,memo:'明天发'},{type:'销售',id:'2',batchId:'A',party:'客户',label:'鞋/白/42',qty:3,memo:'明天发'},{type:'销售',void:true,qty:9}]),'【销售出库单】\n单号：A\n客户：客户\n鞋/黑/42 × 2 双\n鞋/白/42 × 3 双\n合计：5 双\n备注：明天发');
+assert.equal(shipmentText([{type:'采购',qty:2}]),'');
+console.log('mobile-tools tests passed');
