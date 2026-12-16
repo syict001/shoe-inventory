@@ -22,3 +22,5 @@ assert.throws(()=>m.requestReturn(d,{shipment_line_id:d.shipment_lines[1].id,qua
 assert.throws(()=>m.sale(d,{customer:'C',lines:[{variant_id:id,qty:10000,price:10}]}));
 assert.equal(d.sales.length,2);
 console.log('PASS: purchase, reserve, ship, return, discounted resale, source tracing and rollback');
+
+const cid=m.saveParty(d,'customers',null,{name:'新客户',phone:'123',delivery_address:'测试地址'});assert.equal(d.customers.find(c=>c.id===cid).phone,'123');assert.throws(()=>m.saveParty(d,'customers',null,{name:'新客户'}));const sid=m.saveParty(d,'suppliers',null,{name:'新供货商',phone:'456',address:'测试地址'});m.saveParty(d,'suppliers',sid,{name:'供货商新版',phone:'789'});assert.equal(d.suppliers.find(c=>c.id===sid).phone,'789');console.log('PASS: customer and supplier master data');
