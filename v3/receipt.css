@@ -173,3 +173,15 @@ html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-
 @media(max-width:400px){
  html[lang="en"] #app .top button,html[lang="ja"] #app .top button{font-size:13px;padding:7px 8px}
 }
+
+/* Hold to inspect one value; existing rows keep their compact sizing. */
+[data-zoom-text]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:zoom-in}
+[data-zoom-text]:focus-visible{outline:2px solid #1c7956;outline-offset:-2px}
+#textZoom{box-sizing:border-box;width:calc(100% - 40px);max-width:420px;max-height:68vh;padding:16px 18px;color:#162b22;border:0}
+#textZoom:not([open]),#textZoomScrim[hidden]{display:none}
+#textZoom::backdrop{background:#13261eb3}
+#textZoom.webview-dialog[open]{z-index:22;top:50%;transform:translate(-50%,-50%);box-shadow:0 12px 40px #14291b55}
+#textZoomScrim{position:fixed;top:0;right:0;bottom:0;left:0;z-index:21;background:#13261eb3}
+#textZoom .text-zoom-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:9px;border-bottom:1px solid #dfe9e2;font-size:15px}
+#textZoom #textZoomValue{font-size:27px;font-size:clamp(24px,7vw,34px);font-weight:650;line-height:1.4;margin:12px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text;-webkit-user-select:text}
+@media print{#textZoom,#textZoomScrim{display:none!important}}

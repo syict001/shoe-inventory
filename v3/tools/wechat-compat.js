@@ -24,8 +24,8 @@ if(typeof Array.prototype.flatMap!=='function'){
 function appAbortController(){
  return typeof window.AbortController==='function'?new window.AbortController():{signal:undefined,abort:function(){}};
 }
-function appDialogCompat(){
- var d=document.getElementById('detail');if(!d||typeof d.showModal==='function')return;
+function appDialogCompat(id){
+ var d=document.getElementById(id||'detail');if(!d||typeof d.showModal==='function')return;
  d.classList.add('webview-dialog');
  if(!('open' in d))Object.defineProperty(d,'open',{get:function(){return d.hasAttribute('open')}});
  d.showModal=function(){d.setAttribute('open','')};

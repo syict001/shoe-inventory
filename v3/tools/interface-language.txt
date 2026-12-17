@@ -481,3 +481,4 @@
 支出（含退款）|Payments (including refunds)|支出（返金を含む）
 款规格| variants| 規格
 附近库房|Nearby warehouse|近くの倉庫
+放大查看|Enlarged text|拡大表示
