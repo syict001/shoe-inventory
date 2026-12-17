@@ -121,3 +121,10 @@
 .sku-sheet [data-sku-no-results]{margin:5px 0}
 
 #entry.sale-entry [data-price-warning]{color:#9b540b;font-weight:650;margin:4px 0 0}
+
+.stock-filter-panel .stock-search-row{display:flex;align-items:stretch;gap:6px}
+.stock-filter-panel .stock-search-row input{margin:0;flex:1;min-width:0;font-size:16px}
+.stock-filter-panel .stock-search-row button{flex:0 0 auto;white-space:nowrap;padding:6px 9px}
+.stock-filter-panel .stock-query-fields{margin-top:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stock-filter-panel .stock-query-fields label{min-width:0}
+.stock-filter-panel .stock-query-fields select{font-size:16px;min-height:36px;padding:5px 8px;margin-top:3px}
