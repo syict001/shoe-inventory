@@ -528,3 +528,16 @@
 绑定访问记录|Pair Visit Times|アクセス履歴を登録
 此浏览器未绑定。|This browser is not paired.|このブラウザーは未登録です。
 匿名|Anonymous|匿名
+配货单图片|Picking slip image|ピッキングリスト画像
+分享文字|Share text|テキストを共有
+分享这张图|Share this image|この画像を共有
+保存图片|Save image|画像を保存
+返回配货单|Back to picking slip|ピッキングリストに戻る
+微信不接收文字分享时，改发配货单图片，或复制后到微信粘贴。|If WeChat rejects shared text, send the image or copy and paste the slip in WeChat.|WeChatでテキストを共有できない場合は、画像を送るか、コピーしてWeChatに貼り付けてください。
+可以长按图片保存，再从微信相册发送。图片含收货信息，请只发给负责配货的人或群。|Press and hold to save the image, then send it from Photos in WeChat. It includes delivery details, so send it only to the warehouse contact or group.|画像を長押しして保存し、WeChatのアルバムから送信できます。配送先情報が含まれるため、担当者または担当グループにのみ送信してください。
+图片分享未完成。可以长按保存，再从微信相册发送。|Image sharing did not complete. Hold to save it, then send it from Photos in WeChat.|画像の共有は完了していません。長押しで保存し、WeChatのアルバムから送信してください。
+当前无法生成图片，请复制配货单后到微信发送。|Could not generate an image. Copy the picking slip and send it in WeChat.|画像を作成できませんでした。リストをコピーしてWeChatで送信してください。
+开始体验|Start Demo|デモを開始
+用昵称进入|Continue with nickname|ニックネームで続ける
+匿名进入|Continue anonymously|匿名で続ける
+请填昵称（不要填手机号或邮箱），或点匿名进入。|Enter a nickname, not a phone or email, or continue anonymously.|電話番号やメールではなくニックネームを入力するか、匿名で続けてください。

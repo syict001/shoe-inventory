@@ -65,3 +65,48 @@ for(const mode of ['fallback','manual'])test('no share support: '+mode+' leaves 
   assert.equal(shared.length,0);assert.equal(writes.length,0);
  }finally{await flush();w.close()}
 });
+
+test('picking PNG keeps all lines across pages and contains no remote resources',()=>{
+ const vm=require('node:vm'),steps=[];
+ const context=vm.createContext({
+  document:{createElement(node){assert.equal(node,'canvas');return {
+   getContext:()=>({measureText:t=>({width:t.length*35}),fillRect(){},fillText:t=>steps.push(t)}),
+   toDataURL:t=>{assert.equal(t,'image/png');return 'data:image/png;base64,AA=='}
+  }}}
+ });
+ const code=fs.readFileSync(path.join(__dirname,'../tools/picking-images.js'),'utf8');
+ const draw=vm.runInContext(code+'\nrenderPickingImages',context);
+ const orders=Array.from({length:55},(_,i)=>'型号：SKU-'+(i+1)+' × 2 双');
+ const preview=['【仓库配货单】','单号：XS-261218-001',...orders,'合计：110 双'].join('\n');
+ const images=draw(preview,'XS-261218-001');
+ assert.equal(images.length,2);
+ assert.deepEqual(Array.from(images,x=>x.name),['配货单-XS-261218-001-1.png','配货单-XS-261218-001-2.png']);
+ for(const text of [...orders,'合计：110 双'])assert.equal(steps.filter(s=>s===text).length,1);
+});
+test('picture preview can be saved even when the browser cannot hand images to a share target',{skip:!DOM},async()=>{
+ const {w,q,shared,writes,open}=mock('fallback');
+ w.HTMLCanvasElement.prototype.getContext=()=>({measureText:t=>({width:t.length*32}),fillRect(){},fillText(){}});
+ w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
+ try{
+  await open();q('#pickingImage').click();
+  assert.equal(q('.picking-image').src,'data:image/png;base64,AA==');
+  assert.match(q('.picking-download').download,/配货单-.*\.png/);
+  assert.match(q('#detail').textContent,/微信相册/);
+  assert.equal(q('.picking-image-card button'),null);
+  assert.equal(shared.length,0);assert.equal(writes.length,0);
+  q('#pickingImageBack').click();assert.ok(q('#pickingCopy'));
+ }finally{await flush();w.close()}
+});
+test('picture share sends one local PNG file and never shares before the user chooses it',{skip:!DOM},async()=>{
+ const {w,q,shared,writes,open}=mock('native');
+ w.HTMLCanvasElement.prototype.getContext=()=>({measureText:t=>({width:t.length*32}),fillRect(){},fillText(){}});
+ w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,AA==';
+ try{
+  await open();q('#pickingImage').click();assert.equal(shared.length,0);
+  q('.picking-image-card button').click();await flush();
+  assert.deepEqual(Object.keys(shared[0]),['files']);
+  assert.equal(shared[0].files[0].type,'image/png');
+  assert.match(shared[0].files[0].name,/配货单-.*\.png/);
+  assert.equal(writes.length,0);
+ }finally{await flush();w.close()}
+});

@@ -22,13 +22,26 @@ const V3Visit=(()=>{
   document.addEventListener('visibilitychange',()=>{if(waiting&&!document.hidden){waiting=false;record()}});
   window.addEventListener('pageshow',ev=>{if(ev.persisted){if(document.hidden)waiting=true;else{waiting=false;record()}}});
  }
- function demoField(){
-  return publicPage()?'<label>体验昵称（选填）<input id="demoNickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">昵称和此次打开时间仅供店主查看。不填为匿名，请勿填真实姓名、手机号或邮箱。</p>':'';
+ function safeNickname(raw){
+  const nickname=String(raw||'').trim();
+  return nickname&&Array.from(nickname).length<=24&&!/[@\x00-\x1f\x7f]|[0-9]{7,}/.test(nickname)?nickname:'';
  }
- function noteDemoNickname(raw){
-  const nickname=String(raw||'').trim(),open=currentPage;
-  if(!open||!nickname||Array.from(nickname).length>24||/[@\x00-\x1f\x7f]|[0-9]{7,}/.test(nickname))return;
+ function noteDemoNickname(nickname){
+  const open=currentPage;
+  if(!open||!safeNickname(nickname))return;
   recorded?.then(ok=>{if(ok)sendPublic('nickname',{p_open:open,p_nickname:nickname})});
+ }
+ function enterDemo(onEnter){
+  if(!publicPage())return onEnter();
+  dlg.innerHTML='<div class="row"><h2>开始体验</h2>'+btn('关闭','close')+'</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">昵称和此次打开时间仅供店主查看。不填为匿名，请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button type="submit">用昵称进入</button><button type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
+  const form=dlg.querySelector('#demoNicknameForm'),skip=dlg.querySelector('#demoAnonymous'),status=dlg.querySelector('#demoNicknameStatus');
+  form.onsubmit=ev=>{
+   ev.preventDefault();const nickname=safeNickname(form.elements.nickname.value);
+   if(!nickname){status.hidden=false;status.textContent='请填昵称（不要填手机号或邮箱），或点匿名进入。';return}
+   noteDemoNickname(nickname);dlg.close();return onEnter();
+  };
+  skip.onclick=()=>{dlg.close();return onEnter()};
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  }
  async function offer(){
   const host=document.getElementById('visitPrivateEntry');if(!host)return;
@@ -101,5 +114,5 @@ const V3Visit=(()=>{
    finally{submit.disabled=false}
   };
  }
- return {start,open,hide,demoField,noteDemoNickname,offer};
+ return {start,open,hide,enterDemo,offer};
 })();

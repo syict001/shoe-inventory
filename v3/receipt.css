@@ -210,3 +210,6 @@ html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-
 .visit-times li{display:flex;justify-content:space-between;gap:8px}
 .visit-times li span{min-width:0;overflow-wrap:anywhere;text-align:right}
 #visitPrivateEntry:empty{display:none}
+#detail .picking-image-card{margin:0 0 14px;padding:7px;border:1px solid #e3e9e5;border-radius:9px}
+#detail .picking-image{display:block;width:100%;height:auto;background:white;border:1px solid #ecf1ee;border-radius:4px;-webkit-touch-callout:default}
+#detail .picking-download{display:inline-block;padding:8px 12px;color:#245541;background:#edf4ef;border-radius:7px;text-decoration:none;font-weight:650}

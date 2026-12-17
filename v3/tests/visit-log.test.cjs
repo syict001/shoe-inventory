@@ -83,11 +83,13 @@ test('only a paired browser with the authenticated account can display visit tim
 test('entering the demo anonymously sends no nickname, while opt-in sends only a volunteered alias',{skip:!DOM},async()=>{
  const a=session({}),b=session({});
  try{
-  assert.match(a.q('#demoNicknameNote').textContent,/不填为匿名/);
-  await a.q('#demoEntry').onclick();await wait();
+  assert.equal(a.q('#demoNickname'),null);
+  a.q('#demoEntry').click();assert.match(a.q('#demoNicknameNote').textContent,/不填为匿名/);
+  assert.ok(a.q('#detail').open);
+  await a.q('#demoAnonymous').onclick();await wait();
   assert.equal(a.events.filter(r=>r.url.endsWith('_visit_nickname')).length,0);
-  b.q('#demoNickname').value='小林';
-  await b.q('#demoEntry').onclick();await wait();
+  b.q('#demoEntry').click();b.q('#demoNickname').value='小林';
+  b.q('#demoNicknameForm').requestSubmit();await wait();await wait();
   const record=b.events.find(r=>r.url.endsWith('_visit_record'));
   const alias=b.events.find(r=>r.url.endsWith('_visit_nickname'));
   assert.equal(alias.bearer,undefined);
