@@ -4,7 +4,7 @@ const core=src.slice(0,src.indexOf('// V3 independent'))+src.slice(src.indexOf('
 let clock='2026-12-17T15:55:00Z';
 class FixedDate extends Date{constructor(...args){super(...(args.length?args:[clock]))}}
 const c={exports:{}};new Function('module','Date',core+'\nmodule.exports.hydrate=hydrateOrderNumbers;')(c,FixedDate);
-const {empty,purchase,sale,shipmentText,hydrate,notifyWarehouse}=c.exports;
+const {empty,purchase,sale,shipmentText,hydrate,notifyWarehouse,ship}=c.exports;
 const buy={supplier:'虚构供应商',lines:[{sku:'A05',name:'测试鞋',color:'黑',size:'40',qty:50,cost:20}]};
 const sell=(d,qty=1)=>sale(d,{customer:'虚构鞋店',delivery:{delivery_address:'测试地址'},lines:[{variant_id:d.variants[0].id,qty,price:30}]});
 function oldRows(){
@@ -101,4 +101,61 @@ test('concurrent clients cannot commit the same number and retry uses the latest
  assert.equal(row.payload.sales.find(x=>x.id===first).doc_no,'XS-261218-003');
  assert.equal(row.payload.sales.find(x=>x.id===next).doc_no,'XS-261218-004');
  assert.equal(row.payload.sales.some(x=>x.id===stale),false);
+});
+
+test('shipments number independently by actual China dispatch date and keep existing sales numbers',()=>{
+ const {d,s1,s2}=oldRows();
+ hydrate(d);
+ clock='2026-12-18T15:59:59.999Z';
+ notifyWarehouse(d,s1);
+ const sh1=ship(d,s1);
+ assert.equal(d.shipments[0].doc_no,'FH-261218-001');
+ assert.equal(d.shipments[0].created_at,d.shipments[0].shipped_at);
+ const old=d.shipments[0];delete old.doc_no;old.created_at='2026-12-18T16:00:00.000Z';
+ hydrate(d);assert.equal(old.doc_no,'FH-261218-001','actual shipping date takes precedence over record creation date');
+ assert.match(shipmentText(d,s1),/单号：XS-261218-001/);
+ assert.doesNotMatch(shipmentText(d,s1),/FH-261218-/);
+ const before=structuredClone(d);
+ assert.throws(()=>ship(d,s1),/已发货/);
+ assert.deepEqual(d,before);
+ clock='2026-12-18T16:00:00Z';
+ notifyWarehouse(d,s2);const sh2=ship(d,s2);
+ assert.equal(d.shipments.find(row=>row.id===sh2).doc_no,'FH-261219-001');
+ const next=sell(d);
+ notifyWarehouse(d,next);const sh3=ship(d,next);
+ assert.equal(d.shipments.find(row=>row.id===sh3).doc_no,'FH-261219-002');
+ assert.ok(d.shipments.some(row=>row.id===sh1));
+});
+test('dispatch search, records, detail and printed preview agree on FH number and show the original sale number',{skip:!DOM},async()=>{
+ const {d,s1}=oldRows();
+ hydrate(d);notifyWarehouse(d,s1);
+ clock='2026-12-18T16:01:00Z';
+ const id=ship(d,s1);delete d.shipments[0].doc_no;
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const dom=new DOM(html,{url:'https://dispatch-nos.invalid/v3/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+  w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.scrollTo=()=>{};
+  w.fetch=async(url,o)=>{assert.match(url,/_read$/);const b=JSON.parse(o.body);return Response.json(b.p_revision===1?{revision:1}:{revision:1,payload:d})};
+ }});
+ const w=dom.window,q=s=>w.document.querySelector(s),flush=()=>new Promise(r=>setImmediate(r));
+ const input=(selector,value)=>{const el=q(selector);el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}))};
+ const action=name=>q('[data-action="'+name+'"]').click();
+ try{
+  await q('#demoEntry').onclick();q('#nav [data-go="ship"]').click();await flush();
+  input('#shipSearch',id.slice(0,8).toUpperCase());
+  assert.equal(q('#shipList tbody').children.length,1);
+  assert.match(q('#shipList').textContent,/FH-261219-001/);
+  input('#shipSearch','fh-261219-001');
+  assert.equal(q('#shipList tbody').children.length,1);
+  action('detail:shipment:'+id);
+  assert.match(q('#detail').textContent,/发货单号FH-261219-001.*销售单号XS-261218-001/);
+  assert.match(q('#detail').textContent,/北京时间.*2026-12-19 00:01:00/);
+  action('receipt:shipment:'+id);
+  assert.match(q('#saleReceipt').textContent,/发货单号：FH-261219-001.*销售单号：XS-261218-001/);
+  q('#detail [data-action="close"]').click();
+  action('records-shipment');input('#recordSearch',id.slice(0,8));
+  assert.equal(q('#records tbody').children.length,1);
+  assert.match(q('#records').textContent,/FH-261219-001/);
+  input('#recordSearch','FH-261219-001');
+  assert.equal(q('#records tbody').children.length,1);
+ }finally{await flush();w.close()}
 });
