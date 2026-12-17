@@ -10,7 +10,7 @@
 .sale-receipt td,.sale-receipt th{text-align:right;padding:7px 3px;font-variant-numeric:tabular-nums}
 .sale-receipt td small{display:block;font-size:11px;color:#617067}
 .receipt-total{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px}
-.receipt-total strong{font-size:21px}.receipt-stamp{display:block;width:126px;max-width:42%;height:auto;flex-shrink:0}
+.receipt-total strong{font-size:21px}.receipt-stamp{display:block;width:142px;max-width:44%;height:auto;flex-shrink:0}
 .receipt-controls .actions{margin:0}
 @media(max-width:440px){.sale-receipt{padding:10px}.sale-receipt td,.sale-receipt th{font-size:12px;padding:6px 2px}.sale-receipt .receipt-header h2{font-size:14px}.receipt-header strong{font-size:18px}}
 @media print{
@@ -22,4 +22,4 @@
  #saleReceipt tr,#saleReceipt .receipt-total{break-inside:avoid}
 }
 #detail .detail-stamp{display:flex;justify-content:flex-end;align-items:flex-end;margin:14px 2px 2px;padding-top:10px;border-top:1px solid #e4e9e6}
-#detail .detail-stamp .receipt-stamp{width:108px;height:108px;max-width:40%}
+#detail .detail-stamp .receipt-stamp{width:126px;height:126px;max-width:40%}

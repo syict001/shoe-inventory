@@ -8,7 +8,7 @@ const html=vm.runInNewContext(fs.readFileSync(require.resolve('../receipt.js'),'
 const d=core.seed(), sale=d.sales[0];
 sale.created_at='2026-12-16T15:30:00Z';
 get(d,'customers',sale.customer_id).name='<测试客户>';
-assert.match(html(d,sale.id,true),/textPath[^>]*>百玲鞋业<\/textPath>/u);
+assert.match(html(d,sale.id,true),/data-seal-name="沈阳南塔鞋城百玲鞋业"/u);
 assert.match(html(d,sale.id,true),/2026-12-16/u);
 assert.match(html(d,sale.id,true),/体验样单/u);
 assert.doesNotMatch(html(d,sale.id,false),/体验样单/u);
@@ -28,3 +28,5 @@ const ret=core.requestReturn(d,{shipment_line_id:d.shipment_lines[0].id,quantity
 assert.doesNotMatch(html(d,ret,true,'return'),/退货专用章/u);
 core.decide(d,ret,true);get(d,'returns',ret).approved_at='2026-12-18T15:30:00Z';
 assert.match(html(d,ret,true,'return'),/退货专用章 2026-12-18/u);
+assert.match(html(d,purchase.id,true,'purchase'),/data-seal-date="2026\.12\.15"/u);
+assert.match(html(d,purchase.id,true,'purchase'),/<polygon points=/u);
