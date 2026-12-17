@@ -21,6 +21,7 @@ test('sales combine category, supplier, color and size; inventory tags do not ch
  try{
   await q('#demoEntry').onclick();
   q('#nav [data-go="sale"]').click();
+  assert.equal(q('.sale-sku-label').textContent,'型号');
   assert.match(choices(),/W40/);assert.match(choices(),/M40/);assert.match(choices(),/U40/);
   filter('女鞋');assert.match(choices(),/W40/);assert.doesNotMatch(choices(),/M40|U40/);
   filter('男鞋');assert.match(choices(),/M40/);assert.match(choices(),/MX40/);assert.doesNotMatch(choices(),/W40|U40/);
@@ -32,12 +33,12 @@ test('sales combine category, supplier, color and size; inventory tags do not ch
   assert.equal(sel.options.length,4);
   facet('sale_color','白');assert.equal(sel.options.length,3);assert.deepEqual([...q('[name=sale_size]').options].map(x=>x.value),['','39','41']);
   facet('sale_size','39');assert.equal(sel.options.length,2);assert.match(choices(),/白 \/ 39/);assert.doesNotMatch(choices(),/41|M40/);
-  q('[data-sku-picker]').click();assert.equal(q('#detail .sku-choice-list').querySelectorAll('button').length,1);
+  q('[data-sku-picker]').click();assert.equal(q('#detail .sku-sheet-head h2').textContent,'选择型号');assert.match(q('#detail .sku-search').textContent,/型号搜索/);assert.equal(q('#detail .sku-choice-list').querySelectorAll('button').length,1);
   q('#detail .sku-choice-item').click();assert.ok(sel.value);
   facet('sale_color','');assert.equal(q('[name=sale_size]').value,'39');
   facet('sale_size','');assert.equal(sel.options.length,4);assert.ok(sel.value);
   assert.equal(writes,0);
-  q('#nav [data-go="stock"]').click();
+  q('#nav [data-go="stock"]').click();assert.equal(q('#stocklist th').textContent,'型号');
   const row=[...w.document.querySelectorAll('#stocklist tbody tr')].find(r=>r.textContent.includes('U40'));
   row.querySelector('button').click();q('[data-action^="shoe-category:"]').click();
   const stockBefore=JSON.stringify(payload.inventory_movements);
@@ -50,6 +51,7 @@ test('sales combine category, supplier, color and size; inventory tags do not ch
   const after=q('[name=supplier_id]');after.value=fox.id;after.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40/);assert.doesNotMatch(choices(),/U40|MX40/);
   q('#nav [data-go="purchase"]').click();q('[data-action="box-pick"]').click();q('[data-box-confirm]').click();
   assert.equal(q('[data-box-row] [name=category]').value,'女鞋');
+  assert.match(q('[data-box-row] [name=sku]').closest('label').textContent,/型号/);
   assert.equal(writes,1);assert.deepEqual(alerts,[]);
  }finally{await settle();w.close()}
 });

@@ -51,7 +51,7 @@ test('warehouse copy shows the same short sales number and combines only identic
  const out=shipmentText(d,id);
  assert.equal(out.split('\n')[1],'单号：'+id.slice(0,8).toUpperCase());
  assert.ok(!out.includes(id));
- assert.deepEqual(out.split('\n').filter(x=>x.startsWith('Aba')),['Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
+ assert.deepEqual(out.split('\n').filter(x=>x.startsWith('型号：Aba')),['型号：Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
  assert.match(out,/合计：5 双/);
  assert.equal(JSON.stringify(d),before);
  notifyWarehouse(d,id);
@@ -60,11 +60,11 @@ test('warehouse copy shows the same short sales number and combines only identic
  decide(d,r,true);
  purchase(d,{supplier:'迈瑞雪',lines:[{...variant,qty:1,cost:30}]});
  const mixed=make([{...line,qty:1},{...line,qty:1,condition:'折价'},{...line,qty:1,supplier_id:other},{...line,qty:1,variant_id:second}]);
- assert.deepEqual(shipmentText(d,mixed).split('\n').filter(x=>x.startsWith('Aba')),[
-  'Aba · Hdhd · 灰色 / 40 × 1 双（正品 · 迈瑞雪）',
-  'Aba · Hdhd · 灰色 / 40 × 1 双（折价 · 迈瑞雪）',
-  'Aba · Hdhd · 灰色 / 40 × 1 双（正品 · 另一家）',
-  'Aba · Hdhd · 灰色 / 41 × 1 双（正品 · 迈瑞雪）'
+ assert.deepEqual(shipmentText(d,mixed).split('\n').filter(x=>x.startsWith('型号：Aba')),[
+  '型号：Aba · Hdhd · 灰色 / 40 × 1 双（正品 · 迈瑞雪）',
+  '型号：Aba · Hdhd · 灰色 / 40 × 1 双（折价 · 迈瑞雪）',
+  '型号：Aba · Hdhd · 灰色 / 40 × 1 双（正品 · 另一家）',
+  '型号：Aba · Hdhd · 灰色 / 41 × 1 双（正品 · 迈瑞雪）'
  ]);
 });
 
@@ -92,6 +92,6 @@ test('built shipping screen copies the grouped text to the clipboard',{skip:!DOM
   q('[data-action="copy:'+id+'"]').click();
   assert.equal(clipboard.length,1);
   assert.match(clipboard[0],new RegExp('单号：'+id.slice(0,8).toUpperCase()));
-  assert.deepEqual(clipboard[0].split('\n').filter(x=>x.startsWith('Aba')),['Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
+  assert.deepEqual(clipboard[0].split('\n').filter(x=>x.startsWith('型号：Aba')),['型号：Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
  }finally{await new Promise(r=>setImmediate(r));w.close()}
 });
