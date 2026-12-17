@@ -206,19 +206,24 @@ const titles={home:'工作台',purchase:'进货入库',sale:'销售开单',ship:
 const items=[['home','⌂','首页'],['purchase','↓','进货'],['sale','＋','销售'],['ship','⇢','发货'],['stock','▤','库存'],['return','↶','退货'],['finance','¥','对账']];
 const btn=(label,action,cls='secondary')=>'<button type="button" class="'+cls+'" data-action="'+e(action)+'">'+e(label)+'</button>';
 function lockUI(on){saving=on;root.inert=on;nav.inert=on;document.getElementById('account').disabled=on;}
-function act(fn){
- if(saving||!d)return;
- if(syncing){alert('正在读取数据库，请稍后重试');return}
- if(cloudBlocked){alert('正在重新连接数据库，请稍后再试');syncCloud(true);return}
- const old=structuredClone(d),store=mode==='demo'?V3Demo:V3Cloud;
- try{fn()}catch(err){d=old;alert(err.message);return}
+function act(fn,feedback){
+ const report=feedback||((message)=>alert(message));
+ if(saving||!d){if(feedback)report('另一项保存尚未结束，请稍后再试');return}
+ if(syncing){report('正在读取数据库，请稍后再点保存');return}
+ if(cloudBlocked){report('正在重新连接数据库，请稍后再试');syncCloud(true);return}
+ let old;
+ const store=mode==='demo'?V3Demo:V3Cloud;
+ try{old=structuredClone(d);fn()}catch(err){if(old)d=old;report(err.message);return}
  lockUI(true);document.getElementById('cloudStatus').textContent='正在保存…';
- store.save(d).then(()=>{
-  document.getElementById('cloudStatus').textContent=mode==='demo'?'公开体验 · 已保存':'已保存至云端';render()
- }).catch(err=>{
+ return store.save(d).then(()=>{
+  document.getElementById('cloudStatus').textContent=mode==='demo'?'公开体验 · 已保存':'已保存至云端';render();
+  return true;
+ },err=>{
   d=old;cloudBlocked=true;
   document.getElementById('cloudStatus').textContent='保存未确认，正在自动恢复';
-  alert(err.message+'。未确认的操作不会显示为成功，系统会自动重新读取，请核对。');render()
+  if(feedback)report('保存未确认：'+(err.message||'连接异常')+'。输入已保留，请核对后重试。');
+  else alert(err.message+'。未确认的操作不会显示为成功，系统会自动重新读取，请核对。');
+  render();return false;
  }).finally(()=>{lockUI(false);if(cloudBlocked)syncCloud(true)})
 }
 function startWork(next,data){if(!validData(data))throw Error('云端资料格式不正确');mode=next;d=data;pendingRefresh=false;screen='home';cloudBlocked=false;document.getElementById('account').hidden=false;nav.hidden=false;document.getElementById('cloudStatus').textContent=next==='cloud'?'云端已连接':'公开体验 · 仅限虚构资料';render()}
@@ -279,7 +284,28 @@ f.onsubmit=async ev=>{ev.preventDefault();const submit=ev.submitter;if(submit?.d
 async function photoData(f){check(f.size<=12*1024*1024&&f.type.startsWith('image/'),'请选择12MB以内的图片');let url=URL.createObjectURL(f);try{let im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('不能读取图片，请用JPG或PNG'));im.src=url});let c=document.createElement('canvas'),scale=Math.min(1,600/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',.55);check(result.length<180000,'照片太大，请另选照片');return result}finally{URL.revokeObjectURL(url)}}
 function deliveryFields(info={}){return '<div class="formline"><h3>收货资料</h3><div class="fields">'+field('recipient','收货人','text','value="'+e(info.recipient||'')+'" maxlength="120"')+field('phone','联系电话','tel','value="'+e(info.phone||'')+'" maxlength="60"')+'</div><label>收货地址<textarea name="delivery_address" maxlength="500" rows="2">'+e(info.delivery_address||'')+'</textarea></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:18px;min-height:18px" name="save_default" checked>保存为客户常用地址</label></div>'}
 function partiesPage(table){const customer=table==='customers',label=customer?'客户':'供货商';root.innerHTML=head(label+'管理',btn('新增'+label,'partynew:'+table,''))+'<div class="actions" style="margin:0 0 12px">'+btn('客户管理','customers',customer?'':'secondary')+btn('供货商管理','suppliers',customer?'secondary':'')+'</div><div class="panel"><label>搜索'+label+'<input id="partySearch" placeholder="名称、联系人、电话或地址"></label></div><div id="partyList"></div>';const draw=()=>{const key=document.getElementById('partySearch').value.trim().toLowerCase(),rows=d[table].filter(c=>[c.name,c.contact,c.phone,c.recipient,c.delivery_address,c.address,c.notes].join(' ').toLowerCase().includes(key)).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));document.getElementById('partyList').innerHTML='<div class="record-count">共 '+rows.length+' 条</div>'+ (rows.length?'<div class="record-list"><table><thead><tr><th>名称</th><th>联系人/电话</th><th>地址</th><th>操作</th></tr></thead><tbody>'+rows.map(c=>'<tr><td><b>'+e(c.name)+'</b></td><td>'+e(c.contact||c.recipient||'—')+'<small>'+e(c.phone||'')+'</small></td><td>'+e((customer?c.delivery_address:c.address)||'未填写')+'</td><td>'+btn('编辑','partyedit:'+table+':'+c.id)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">暂无匹配资料</div>')};document.getElementById('partySearch').oninput=draw;draw()}
-function partyEditor(table,id){const c=id?get(d,table,id):{},customer=table==='customers',label=customer?'客户':'供货商';dlg.innerHTML='<div class="row"><h2>'+(id?'编辑':'新增')+label+'</h2>'+btn('关闭','close')+'</div><form id="partyForm">'+field('name',label+'名称','text','required maxlength="120" value="'+e(c.name||'')+'"')+field('contact','联系人','text','maxlength="120" value="'+e(c.contact||'')+'"')+(customer?field('recipient','收货人','text','maxlength="120" value="'+e(c.recipient||'')+'"'):'')+field('phone','电话','tel','maxlength="60" value="'+e(c.phone||'')+'"')+'<label>地址<textarea name="'+(customer?'delivery_address':'address')+'" maxlength="500" rows="3">'+e((customer?c.delivery_address:c.address)||'')+'</textarea></label><label>备注<textarea name="notes" maxlength="300" rows="2">'+e(c.notes||'')+'</textarea></label><button>保存</button></form>';dlg.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target));act(()=>{saveParty(d,table,id,v);dlg.close()})};if(!dlg.open)dlg.showModal()}
+function partyEditor(table,id){const c=id?get(d,table,id):{},customer=table==='customers',label=customer?'客户':'供货商';dlg.innerHTML='<div class="row"><h2>'+(id?'编辑':'新增')+label+'</h2>'+btn('关闭','close')+'</div><form id="partyForm">'+field('name',label+'名称','text','required maxlength="120" value="'+e(c.name||'')+'"')+field('contact','联系人','text','maxlength="120" value="'+e(c.contact||'')+'"')+(customer?field('recipient','收货人','text','maxlength="120" value="'+e(c.recipient||'')+'"'):'')+field('phone','电话','tel','maxlength="60" value="'+e(c.phone||'')+'"')+'<label>地址<textarea name="'+(customer?'delivery_address':'address')+'" maxlength="500" rows="3">'+e((customer?c.delivery_address:c.address)||'')+'</textarea></label><label>备注<textarea name="notes" maxlength="300" rows="2">'+e(c.notes||'')+'</textarea></label><button type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
+ const f=dlg.querySelector('form'),button=f.querySelector('button'),message=f.querySelector('[data-save-status]'),close=dlg.querySelector('[data-action="close"]');
+ const report=(value)=>{message.hidden=false;message.textContent=value};
+ f.onsubmit=async ev=>{
+  ev.preventDefault();if(button.disabled)return;
+  const v={};
+  for(const key of ['name','contact','recipient','phone','address','delivery_address','notes']){
+   const input=f.elements.namedItem(key);
+   if(input)v[key]=input.value;
+  }
+  button.disabled=true;close.disabled=true;button.textContent='保存中…';
+  report('正在保存到数据库…');
+  try{
+   if(await act(()=>saveParty(d,table,id,v),report)){
+    dlg.close();document.getElementById('cloudStatus').textContent=label+'已保存到数据库';
+   }
+  }catch(err){report('保存状态未确认，请先核对列表再试。')}
+  finally{button.disabled=false;close.disabled=false;button.textContent='保存'}
+ };
+ if(!dlg.open)dlg.showModal()
+}
+
 function editDelivery(kind,id){const a=get(d,kind==='customer'?'customers':'sales',id),c=kind==='customer'?a:get(d,'customers',a.customer_id);const info=kind==='customer'||a.delivery_address?a:c;dlg.innerHTML='<div class="row"><h2>'+e(c.name)+' · 收货资料</h2>'+btn('关闭','close')+'</div><form id="deliveryForm">'+deliveryFields(info)+'<button>保存</button></form>';dlg.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target));act(()=>{if(kind==='customer')saveCustomer(d,id,v);else setDelivery(d,id,v);dlg.close()})};if(!dlg.open)dlg.showModal()}
 function shipmentActions(s){if(s.status!=='待发货')return '';if(!s.delivery_address)return btn('填写地址','address:'+s.id);if(!s.warehouse_notified_at)return btn('通知库房','notify:'+s.id,'')+btn('修改地址','address:'+s.id);return btn('确认发货','ship:'+s.id,'')+btn('复制配货单','copy:'+s.id)}
 function saleCards(arr){return arr.map(s=>{const ls=d.sale_lines.filter(l=>l.sale_id===s.id),c=get(d,'customers',s.customer_id);return card(c.name+' · '+short(s.id),saleState(s),ls.reduce((n,l)=>n+l.qty,0)+' 双 · '+fmt(ls.reduce((n,l)=>n+l.qty*l.unit_price,0))+' · '+dt(s.created_at)+' · 收货地址：'+(s.delivery_address||'未填写'),btn('详情','detail:sale:'+s.id)+shipmentActions(s))}).join('')||'<div class="empty">暂无订单</div>'}
@@ -312,6 +338,7 @@ if(kind==='shipment'){const sh=get(d,'shipments',id),s=get(d,'sales',sh.sale_id)
 if(kind==='return'){let r=get(d,'returns',id),l=d.return_lines.find(x=>x.return_id===id);h=fieldRow('退货单号',short(id))+fieldRow('状态',r.status)+fieldRow('退货原因',r.reason)+fieldRow('退货数量',l.qty+' 双')+fieldRow('退款金额',fmt(l.refund_amount))+fieldRow('折价单价',fmt(l.resale_price))+link('查看原销售','sale',r.sale_id)+stampBeside(lines('回补及再次出库',d.inventory_movements.filter(m=>m.lot_id===l.id),flow))}
 if(kind==='variant'){let v=get(d,'variants',id),inv=inventory(d).find(x=>x.id===id);h=product(v)+fieldRow('实物库存',inv.physical+' 双')+fieldRow('可用库存',inv.available+' 双')+fieldRow('折价库存',inv.discounted+' 双')+lines('待发货锁定',d.sale_lines.filter(l=>l.variant_id===id&&get(d,'sales',l.sale_id).status==='待发货'),l=>'<p>'+l.qty+' 双 · '+link('查看销售','sale',l.sale_id)+'</p>')+lines('库存流水',d.inventory_movements.filter(x=>x.variant_id===id),flow)}
 const photos=d.attachments.filter(a=>a.business_type===kind&&a.business_id===id&&typeof a.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo));if(photos.length)h+='<h2>附件照片</h2>'+photos.map(a=>'<img class="photo" alt="订单照片" src="'+e(a.photo)+'">').join('');dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:minmax(76px,32%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee;font-size:14px}#detail .detail-field span{color:#65756a}#detail .detail-field b{text-align:right;overflow-wrap:anywhere;font-weight:600}#detail h2{font-size:16px;margin:16px 0 6px}#detail .record{border:0;box-shadow:none;border-radius:0;padding:8px 0;margin:0;border-bottom:1px solid #e4e9e6}#detail .record .record{padding-left:8px}#detail .detail-head{position:sticky;top:0;background:white;z-index:1;padding:4px 0 10px;border-bottom:1px solid #e4e9e6;margin-bottom:8px}#detail .detail-head strong{font-size:19px}#detail .photo{max-width:96px;max-height:96px;object-fit:cover;cursor:zoom-in}</style><div class="row detail-head"><strong>'+e(titles[kind]||'业务详情')+'</strong>'+(SLIP_TYPES[kind]?'<div class="actions" style="margin:0">'+btn(SLIP_TYPES[kind].title+'预览','receipt:'+kind+':'+id)+btn('关闭','close')+'</div>':btn('关闭','close'))+'</div>'+h;dlg.querySelectorAll('.photo').forEach(img=>img.onclick=()=>{const full=img.style.maxWidth==='100%';img.style.maxWidth=full?'96px':'100%';img.style.maxHeight=full?'96px':'none';img.style.objectFit=full?'cover':'contain'});if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+dlg.addEventListener('cancel',ev=>{if(saving)ev.preventDefault()});
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.go){route(b.dataset.go);return}const a=b.dataset.action;if(!a||['add','remove'].includes(a))return;if(a==='close'){dlg.close();return}if(a==='finance'){route('finance');return}if(a==='customers'||a==='suppliers'){route(a);return}if(a.startsWith('records')){filter=a.split('-')[1]||'all';route('records');return}const [t,x,y]=a.split(':');if(t==='detail'){showDetail(x,y);return}if(t==='receipt'){showBusinessReceipt(x,y);return}if(t==='receipt-print'){window.print();return}if(t==='partynew'){partyEditor(x);return}if(t==='partyedit'){partyEditor(x,y);return}if(t==='customer'){partyEditor('customers',x);return}if(t==='address'){editDelivery('sale',x);return}if(t==='notify'){const s=get(d,'sales',x);if(!s.delivery_address){editDelivery('sale',x);return}if(confirm('将此订单加入库房待发货队列？暂不会自动发微信。'))act(()=>notifyWarehouse(d,x));return}if(t==='ship'&&confirm('确认仓库已配货并发出？'))act(()=>ship(d,x));if(t==='approve'&&confirm('确认收到退货？回补至折价库存。'))act(()=>decide(d,x,true));if(t==='reject'&&confirm('确认拒绝？'))act(()=>decide(d,x,false));if(t==='copy'){const text=shipmentText(d,x);try{await navigator.clipboard.writeText(text);alert('已复制，请到仓库微信群粘贴发送。')}catch{prompt('复制配货单',text)}}});
 authGate();
 

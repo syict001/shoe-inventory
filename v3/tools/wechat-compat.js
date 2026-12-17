@@ -1,7 +1,7 @@
 'use strict';
 /* Narrow compatibility for the JSON inventory and older in-app Android browsers. */
 var globalThis=window;
-function structuredClone(value){
+function appCloneData(value){
  return typeof window.structuredClone==='function'?window.structuredClone(value):JSON.parse(JSON.stringify(value));
 }
 function appRandomUUID(){
