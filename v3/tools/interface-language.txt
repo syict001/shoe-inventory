@@ -508,3 +508,23 @@
 发货单号已复制|Shipment number copied|出荷番号をコピーしました
 已选中单号，请用手机的复制菜单。|The number is selected. Use your phone's Copy menu.|番号を選択しました。端末のメニューでコピーしてください。
 复制|Copy|コピー
+访问记录|Visit Times|アクセス履歴
+仅记录页面打开时间，不记录访客身份。|Only page-opening times are recorded, not visitor identities.|ページを開いた時刻のみ記録し、訪問者の身元は記録しません。
+正在读取访问记录…|Loading visit times…|アクセス時刻を読み込み中…
+仅此已绑定浏览器可见。显示近 30 天最近 200 条打开时间（北京时间）。|Visible only in this paired browser. Shows up to 200 recent visits in the last 30 days (China time).|この登録済みブラウザーでのみ表示できます。過去30日間の直近200件（中国時間）を表示します。
+刷新记录|Refresh times|履歴を更新
+暂无访问记录|No visits recorded|アクセス履歴はありません
+暂时读不到访问记录，请关闭后重试。|Could not load visit times. Close and try again.|履歴を読み込めませんでした。閉じて再度お試しください。
+这台浏览器尚未绑定。请输入一次性绑定码，只在自己的手机上操作。|This browser is not paired. Enter the one-time code only on your own phone.|このブラウザーは未登録です。ご自身のスマートフォンでのみワンタイムコードを入力してください。
+一次性绑定码|One-time pairing code|ワンタイム登録コード
+绑定此浏览器|Pair this browser|このブラウザーを登録
+请输入完整的绑定码。|Enter the full pairing code.|登録コードをすべて入力してください。
+当前浏览器不能保存绑定信息，请用 Safari 或 Chrome 打开。|This browser cannot save pairing information. Open the site in Safari or Chrome.|このブラウザーでは登録情報を保存できません。SafariまたはChromeで開いてください。
+绑定码无效、已使用或已过期。|The pairing code is invalid, already used, or expired.|登録コードが無効、使用済み、または期限切れです。
+暂时无法确认绑定。关闭后重新打开访问记录核对。|Could not confirm pairing. Close and reopen Visit Times to check.|登録を確認できませんでした。アクセス履歴を開き直してご確認ください。
+记录页面打开时间。昵称由访客自愿填写。|Page-opening times are recorded. Nicknames are optional and self-entered.|ページを開いた時刻を記録します。ニックネームの入力は任意です。
+体验昵称（选填）|Demo nickname (optional)|デモ用ニックネーム（任意）
+昵称和此次打开时间仅供店主查看。不填为匿名，请勿填真实姓名、手机号或邮箱。|Only the store owner can see your nickname and visit time. Leave it blank to stay anonymous. Do not enter a real name, phone number, or email.|ニックネームとアクセス時刻は店舗管理者のみ確認できます。未入力は匿名です。本名・電話番号・メールアドレスは入力しないでください。
+绑定访问记录|Pair Visit Times|アクセス履歴を登録
+此浏览器未绑定。|This browser is not paired.|このブラウザーは未登録です。
+匿名|Anonymous|匿名

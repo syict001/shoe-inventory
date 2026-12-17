@@ -205,3 +205,8 @@ html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-
 #detail .shipment-copy-fallback{font-size:16px;margin:5px 0}
 #detail .shipment-copy-fallback[hidden],#detail #shipmentCopyStatus[hidden]{display:none}
 #detail #shipmentCopyStatus{margin:2px 0 4px;text-align:right}
+.visit-times{margin:10px 0 0;padding:0;list-style:none}
+.visit-times li{border-top:1px solid #e4e9e6;padding:7px 0;font-variant-numeric:tabular-nums}
+.visit-times li{display:flex;justify-content:space-between;gap:8px}
+.visit-times li span{min-width:0;overflow-wrap:anywhere;text-align:right}
+#visitPrivateEntry:empty{display:none}

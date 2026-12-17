@@ -5,13 +5,13 @@ const esbuild=require('esbuild'),acorn=require('acorn');
 const dir=path.resolve(__dirname,'..'), file=n=>path.join(dir,n);
 const read=n=>fs.readFileSync(file(n),'utf8');
 const hash=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'";
-const semver='357';
+const semver='358';
 let source=read('release-327.js');
 if((source.match(/crypto\.randomUUID\(\)/g)||[]).length!==2||(source.match(/new AbortController\(\)/g)||[]).length!==2)throw Error('Expected app helper sites changed');
 source=source.replace(/crypto\.randomUUID\(\)/g,'appRandomUUID()').replace(/new AbortController\(\)/g,'appAbortController()').replace(/structuredClone\(/g,'appCloneData(');
 const languageSource='const interfaceTranslations='+JSON.stringify(read('tools/interface-language.txt'))+';\n'+read('tools/interface-language.js');
 source=source.replace(/(?<![.\w])(alert|confirm|prompt)\(/g,(_m,name)=>'app'+name[0].toUpperCase()+name.slice(1)+'(').replace(/=>alert\(/g,'=>appAlert(');
-const bundle=esbuild.transformSync(read('tools/wechat-compat.js')+'\n'+languageSource+'\n'+read('tools/text-zoom.js')+'\n'+source+'\ninterfaceLanguage.init(()=>d);initTextZoom();',{target:'chrome61',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'none'}).code.trim();
+const bundle=esbuild.transformSync(read('tools/wechat-compat.js')+'\n'+languageSource+'\n'+read('tools/text-zoom.js')+'\n'+read('tools/visit-log.js')+'\n'+source+'\ninterfaceLanguage.init(()=>d);initTextZoom();V3Visit.start();',{target:'chrome61',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'none'}).code.trim();
 acorn.parse(bundle,{ecmaVersion:2018});
 const boot="(function(){var b=document.getElementById('appBootMessage');function show(){if(b&&document.getElementById('appBootMessage')===b)b.textContent='应用未能启动。请点重新打开；如果还不行，可从微信右上角菜单在系统浏览器打开。';}setTimeout(show,3500);window.addEventListener('error',show,false);}());";
 acorn.parse(boot,{ecmaVersion:5});
@@ -24,6 +24,7 @@ if(!html.includes('<script src="./release-327.js"></script>'))throw Error('Expec
 html=html.replace("script-src 'self';","script-src 'self' "+hash(boot)+" "+hash(bundle)+";")
  .replace('<link rel="stylesheet" href="./receipt.css?v=327">','<style>'+css+'</style>')
  .replace('<button class="secondary" id="account" hidden>', '<select id="interfaceLanguage" aria-label="界面语言"><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select><button class="secondary" id="account" hidden>')
+ .replace('<small>档口 · 库房业务管理</small>', '<small>档口 · 库房业务管理</small><small>记录页面打开时间。昵称由访客自愿填写。</small>')
  .replace('<main id="app"></main>',appShell)
  .replace('<dialog id="detail"></dialog>', '<dialog id="detail"></dialog><div id="textZoomScrim" hidden></div><dialog id="textZoom" aria-modal="true" aria-labelledby="textZoomTitle"><div class="text-zoom-head"><strong id="textZoomTitle">放大查看</strong><button type="button" class="secondary" id="textZoomClose">关闭</button></div><p id="textZoomValue"></p></dialog>')
  .replace('<script src="./release-327.js"></script>',()=>'<script>'+boot+'</script><script>'+bundle+'</script>');
