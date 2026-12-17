@@ -22,10 +22,11 @@ const V3Cloud=(()=>{
  async function unlock(pass,confirmPass,initial){if(pass.length<12)throw Error('数据加密密码至少12位');const row=await read();if(row){const s=unb64(row.payload.salt),k=await derive(pass,s);let data;try{data=await open(row.payload,k)}catch{throw Error('数据加密密码错误，无法解密')};key=k;salt=s;revision=row.revision;ready=true;return data}
  if(pass!==confirmPass)throw Error('首次使用请确认加密密码');salt=rand(16);key=await derive(pass,salt);revision=0;ready=true;try{await save(initial);return initial}catch(e){ready=false;key=null;salt=null;throw e}}
  async function save(data){if(!ready||!key)throw Error('未解锁云端数据');await refresh();const payload=await seal(data,key,salt),write_id=crypto.randomUUID();if(JSON.stringify(payload).length>8000000)throw Error('云端容量达到上限，请减少附件照片');const next={payload,revision:revision+1,write_id,updated_at:new Date().toISOString()};let rows;
- try{rows=revision===0?await req(TABLE,'POST',{user_id:session.user.id,...next}):await req(path()+'&revision=eq.'+revision,'PATCH',next)}catch(err){try{const remote=await read();if(remote?.write_id===write_id){revision=remote.revision;return}if(remote&&remote.revision!==revision)throw Error('其他设备已更新，请先同步云端再重试');}catch(e){if(e.message.includes('其他设备'))throw e;throw Error('保存结果无法确认，请先同步云端');}throw Error('保存未成功：'+err.message)}
- if(rows?.length!==1)throw Error('其他设备已更新，请先同步云端再重试');revision=rows[0].revision;}
- async function sync(){if(!ready)throw Error('未解锁');const row=await read();if(!row)throw Error('云端资料不存在');const data=await open(row.payload,key);revision=row.revision;return data}
+ try{rows=revision===0?await req(TABLE,'POST',{user_id:session.user.id,...next}):await req(path()+'&revision=eq.'+revision,'PATCH',next)}catch(err){try{const remote=await read();if(remote?.write_id===write_id){revision=remote.revision;return}if(remote&&remote.revision!==revision)throw Error('其他设备已更新，系统将自动更新，请重试');}catch(e){if(e.message.includes('其他设备'))throw e;throw Error('保存结果无法确认，系统将自动更新');}throw Error('保存未成功：'+err.message)}
+ if(rows?.length!==1)throw Error('其他设备已更新，系统将自动更新，请重试');revision=rows[0].revision;}
+ async function sync(onlyChanges=false){if(!ready)throw Error('未解锁');if(onlyChanges){await refresh();const rows=await req(path()+'&select=revision');if(rows?.length===1&&rows[0].revision===revision)return null;}const row=await read();if(!row)throw Error('云端资料不存在');if(onlyChanges&&row.revision===revision)return null;const data=await open(row.payload,key);revision=row.revision;return data}
  function clear(){session=null;key=null;salt=null;ready=false;revision=0}
  async function logout(){try{if(session)await req('/auth/v1/logout','POST')}finally{clear()}}
  return {signIn,signUp,status,unlock,save,sync,logout,clear};
 })();
+

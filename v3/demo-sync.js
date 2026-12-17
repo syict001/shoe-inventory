@@ -33,11 +33,12 @@ const V3Demo=(()=>{
    try{const row=await rpc('inventory_v3_demo_read',{p_revision:null});if(row?.write_id===writeId){accept(row);return}}catch{}
    throw err;
   }
-  if(result?.status==='conflict')throw Error('其他设备已更新，本次没有覆盖云端，请同步后重新操作');
-  if(result?.status==='rate')throw Error('体验区保存太频繁，请同步后稍等再试');
+  if(result?.status==='conflict')throw Error('其他设备已更新，本次没有覆盖云端，系统将自动更新，请重新操作');
+  if(result?.status==='rate')throw Error('体验区保存太频繁，请稍后再试');
   if(result?.status!=='saved'||result.revision!==current+1)throw Error('体验保存未成功');
   revision=result.revision;
  }
  function clear(){revision=null}
  return {sync,save,clear};
 })();
+
