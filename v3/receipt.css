@@ -119,3 +119,5 @@
 .sku-sheet .sku-search{display:block;margin:2px 0 7px}
 .sku-sheet .sku-search input{margin-top:3px;min-height:36px;padding:5px 8px;font-size:16px}
 .sku-sheet [data-sku-no-results]{margin:5px 0}
+
+#entry.sale-entry [data-price-warning]{color:#9b540b;font-weight:650;margin:4px 0 0}

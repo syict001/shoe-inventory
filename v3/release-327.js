@@ -507,34 +507,39 @@ function updateSkuTrigger(row){
    const o=options.get(button.dataset.skuOption);if(!o)return;
    const count=button.querySelector('.sku-choice-count'),text=(o.dataset.stockCount||'0')+'双';
    if(count.textContent!==text)count.textContent=text;
+   button.dataset.optionCount=o.dataset.stockCount||'0';
    button.setAttribute('aria-label',o.textContent);
   });
+  if(typeof dlg.refreshSkuFilter==='function')dlg.refreshSkuFilter();
  }
 }
 function openSkuPicker(row){
  if(dlg.open)return;
  const select=row.querySelector('[name=variant_id]'),trigger=row.querySelector('[data-sku-picker]'),options=[...select.options].filter(o=>o.value),condition=row.querySelector('[name=condition]').value;
  dlg.currentSkuRow=row;dlg.classList.add('box-sheet','sku-sheet');trigger.setAttribute('aria-expanded','true');
- dlg.innerHTML='<div class="row sku-sheet-head"><div><h2>选择商品规格</h2><p class="meta">'+e(condition)+' · 长名称可左右滑</p></div>'+btn('关闭','close')+'</div><label class="sku-search">款号搜索<input type="search" data-sku-search placeholder="如 903" autocomplete="off" spellcheck="false"></label><p data-sku-no-results class="empty" hidden>没有找到符合条件的款号</p><div class="sku-choice-scroll" role="group" aria-label="商品列表，可左右滑动"><div class="sku-choice-list">'+(options.length?options.map(o=>'<button type="button" class="sku-choice-item" data-sku-option="'+e(o.value)+'" data-option-sku="'+e(o.dataset.shoeSku||'')+'" aria-label="'+e(o.textContent)+'" aria-pressed="'+String(o.value===select.value)+'">'+skuOptionMarkup(o)+'</button>').join(''):'<p class="empty">'+e(select.options[0]?.textContent||'暂无可用商品')+'</p>')+'</div></div>';
+ dlg.innerHTML='<div class="row sku-sheet-head"><div><h2>选择商品规格</h2><p class="meta">'+e(condition)+' · 长名称可左右滑</p></div>'+btn('关闭','close')+'</div><label class="sku-search">款号搜索<input type="search" data-sku-search placeholder="如 903" autocomplete="off" spellcheck="false"></label><p data-sku-no-results class="empty" hidden>没有找到符合条件的款号</p><div class="sku-choice-scroll" role="group" aria-label="商品列表，可左右滑动"><div class="sku-choice-list">'+(options.length?options.map(o=>'<button type="button" class="sku-choice-item" data-sku-option="'+e(o.value)+'" data-option-sku="'+e(o.dataset.shoeSku||'')+'" data-option-count="'+e(o.dataset.stockCount||'0')+'" aria-label="'+e(o.textContent)+'" aria-pressed="'+String(o.value===select.value)+'">'+skuOptionMarkup(o)+'</button>').join(''):'<p class="empty">'+e(select.options[0]?.textContent||'暂无可用商品')+'</p>')+'</div></div>';
  const search=dlg.querySelector('[data-sku-search]'),noResult=dlg.querySelector('[data-sku-no-results]');
  const filterSku=()=>{
   row.skuQuery=search.value;
   const needle=search.value.trim().toLowerCase();
-  let visible=0;
+  let visible=0,inStock=0;
   dlg.querySelectorAll('[data-sku-option]').forEach(button=>{
-   button.hidden=!!needle&&!button.dataset.optionSku.toLowerCase().includes(needle);
+   const stocked=Number(button.dataset.optionCount)>0;
+   if(stocked)inStock++;
+   button.hidden=!stocked||(!!needle&&!button.dataset.optionSku.toLowerCase().includes(needle));
    if(!button.hidden)visible++;
   });
-  noResult.hidden=!needle||visible>0||options.length===0;
+  noResult.hidden=visible>0||options.length===0;
+  noResult.textContent=inStock?'没有找到符合条件且有库存的款号':'当前条件下没有可开库存';
  };
- search.value=row.skuQuery||'';search.oninput=filterSku;filterSku();
+ search.value=row.skuQuery||'';search.oninput=filterSku;dlg.refreshSkuFilter=filterSku;filterSku();
  const previousFocus=trigger;
  dlg.addEventListener('close',()=>{
-  dlg.currentSkuRow=null;dlg.classList.remove('box-sheet','sku-sheet');previousFocus.setAttribute('aria-expanded','false');
+  dlg.currentSkuRow=null;dlg.refreshSkuFilter=null;dlg.classList.remove('box-sheet','sku-sheet');previousFocus.setAttribute('aria-expanded','false');
   if(previousFocus.isConnected)previousFocus.focus({preventScroll:true});
  },{once:true});
  dlg.querySelector('.sku-choice-list').onclick=ev=>{
-  const match=ev.target.closest('[data-sku-option]');if(!match)return;
+  const match=ev.target.closest('[data-sku-option]');if(!match||match.hidden||Number(match.dataset.optionCount)<=0)return;
   select.value=match.dataset.skuOption;
   select.dispatchEvent(new Event('change',{bubbles:true}));
   dlg.close();
@@ -570,11 +575,21 @@ function showDraftSaleStock(rows,baseLots,source){
   qtyInput.setAttribute('aria-invalid',String(over));
   hint.dataset.stockInvalid=String(over);
   hint.textContent=!id?'选择商品查看本行可开数量':condition+'｜本行可开 '+now+' 双'+(over?'，已填 '+entered+' 双，超出 '+(entered-now)+' 双':'');
-  let pending=Number.isSafeInteger(entered)&&entered>0?entered:0;
+  const priceInput=row.querySelector('[name=price]'),price=Number(priceInput.value),priced=priceInput.value!==''&&Number.isFinite(price)&&price>=0;
+  const enteredQty=Number.isSafeInteger(entered)&&entered>0?entered:0;
+  let pending=enteredQty||(priced&&id?1:0),lowPairs=0,highest=0;
   for(const l of eligible){
    if(!pending)break;const free=remaining.get(l.lot_id)||0,take=Math.min(pending,free);
-   if(take){remaining.set(l.lot_id,free-take);pending-=take}
+   if(take){
+    const cost=Number(l.unit_cost);
+    if(priced&&Number.isFinite(cost)&&money(price)<money(cost)){lowPairs+=take;highest=Math.max(highest,cost)}
+    if(enteredQty)remaining.set(l.lot_id,free-take);
+    pending-=take;
+   }
   }
+  const priceWarning=row.querySelector('[data-price-warning]');
+  priceWarning.hidden=!lowPairs;
+  priceWarning.textContent=!lowPairs?'':(enteredQty?lowPairs+' 双售价低于进货价，涉及批次最高 '+fmt(highest)+'/双':'售价低于首批进货价 '+fmt(highest)+'/双')+'，仍可开单。';
  }
 }
 function filterSaleRow(row,calc){
@@ -593,7 +608,7 @@ function filterSaleRow(row,calc){
  if(prior&&!select.value){row.querySelector('[name=qty]').value='';row.querySelector('[name=price]').value='';row.querySelector('[data-hint]').textContent='选择商品查看可用数量及折价建议';calc()}
  if(select.value)select.dispatchEvent(new Event('change',{bubbles:true}));else calc();
 }
-function saleLine(){const available=saleVariants('','');return '<div class="formline"><div class="row"><h3>销售明细</h3>'+btn('移除','remove')+'</div><div class="actions" style="gap:6px;margin:4px 0 8px" aria-label="筛选鞋类"><button type="button" data-sale-category="" aria-pressed="true">全部</button><button type="button" class="secondary" data-sale-category="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-sale-category="男鞋" aria-pressed="false">男鞋</button></div><div class="fields sale-pickers"><label>供货商<select name="supplier_id">'+saleSupplierOptions()+'</select></label><label>商品状态<select name="condition"><option>正品</option><option>折价</option></select></label><label>颜色<select name="sale_color" data-sale-facet>'+saleFacetOptions(available,'color')+'</select></label><label>尺码<select name="sale_size" data-sale-facet>'+saleFacetOptions(available,'size')+'</select></label></div><div class="sale-sku-control"><span class="sale-sku-label">商品规格</span><select name="variant_id" required tabindex="-1" aria-hidden="true" hidden>'+saleChoices('','',available)+'</select><button type="button" class="sale-sku-trigger" data-sku-picker aria-haspopup="dialog" aria-expanded="false"><span data-sku-trigger-label>选择商品</span><span aria-hidden="true">▾</span></button><p class="meta" data-sku-required role="alert" hidden>请先选择商品规格</p></div><p class="meta" data-hint>选择商品查看本行可开数量</p><div class="fields">'+field('qty','双数','number','required min="1" step="1"')+field('price','销售单价','number','required min="0" step=".01"')+'</div></div>'}
+function saleLine(){const available=saleVariants('','');return '<div class="formline"><div class="row"><h3>销售明细</h3>'+btn('移除','remove')+'</div><div class="actions" style="gap:6px;margin:4px 0 8px" aria-label="筛选鞋类"><button type="button" data-sale-category="" aria-pressed="true">全部</button><button type="button" class="secondary" data-sale-category="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-sale-category="男鞋" aria-pressed="false">男鞋</button></div><div class="fields sale-pickers"><label>供货商<select name="supplier_id">'+saleSupplierOptions()+'</select></label><label>商品状态<select name="condition"><option>正品</option><option>折价</option></select></label><label>颜色<select name="sale_color" data-sale-facet>'+saleFacetOptions(available,'color')+'</select></label><label>尺码<select name="sale_size" data-sale-facet>'+saleFacetOptions(available,'size')+'</select></label></div><div class="sale-sku-control"><span class="sale-sku-label">商品规格</span><select name="variant_id" required tabindex="-1" aria-hidden="true" hidden>'+saleChoices('','',available)+'</select><button type="button" class="sale-sku-trigger" data-sku-picker aria-haspopup="dialog" aria-expanded="false"><span data-sku-trigger-label>选择商品</span><span aria-hidden="true">▾</span></button><p class="meta" data-sku-required role="alert" hidden>请先选择商品规格</p></div><p class="meta" data-hint>选择商品查看本行可开数量</p><div class="fields">'+field('qty','双数','number','required min="1" step="1"')+field('price','销售单价','number','required min="0" step=".01"')+'</div><p class="meta" data-price-warning role="status" hidden></p></div>'}
 function partyPicker(buy){const label=buy?'供货商':'客户';return '<div class="party-picker"><label for="partyInput">'+label+'名称</label><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择'+label+'" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开'+label+'列表">▾</button></div><div class="party-options" id="partyOptions" hidden></div></div>'}
 function wirePartyPicker(f,buy){const input=f.elements.party,box=f.querySelector('#partyOptions'),toggle=f.querySelector('#partyToggle'),type=buy?'供货商':'客户',table=buy?'suppliers':'customers';let lastParty='';const autofill=()=>{const name=input.value.trim(),c=d[table].find(c=>c.name===name);if(!buy&&name!==lastParty){for(const k of ['recipient','phone','delivery_address'])f.elements[k].value=c?.[k]||''}lastParty=name;};
 const close=()=>{box.hidden=true;input.setAttribute('aria-expanded','false')};
