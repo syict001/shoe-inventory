@@ -72,7 +72,21 @@ function recordReturnRefund(data,id,value,method,notes=''){
   return add(x,'payments',{return_id:id,amount:refundAmount,direction:'支出',method:word(method),notes:String(notes).slice(0,150)}).id;
  });
 }
-function shipmentText(d,id){const s=get(d,'sales',id),c=get(d,'customers',s.customer_id),lines=d.sale_lines.filter(l=>l.sale_id===id),source=lotSupplierLookup(d),names=new Map(d.suppliers.map(x=>[x.id,x.name]));return ['【仓库配货单】','单号：'+s.id,'客户：'+c.name,'收货人：'+(s.recipient||c.name),'电话：'+(s.phone||'未填写'),'地址：'+(s.delivery_address||'未填写'),...lines.map(l=>label(d,get(d,'variants',l.variant_id))+' × '+l.qty+' 双（'+l.condition+(names.has(source(l.lot_id))?' · '+names.get(source(l.lot_id)):'')+'）'),'合计：'+lines.reduce((n,l)=>n+l.qty,0)+' 双',s.notes?'备注：'+s.notes:''].filter(Boolean).join('\n')}
+function short(id){return String(id).slice(0,8).toUpperCase()}
+function shipmentText(d,id){
+ const s=get(d,'sales',id),c=get(d,'customers',s.customer_id),source=lotSupplierLookup(d);
+ const names=new Map(d.suppliers.map(x=>[x.id,x.name])),groups=new Map();
+ let total=0;
+ for(const l of d.sale_lines){
+  if(l.sale_id!==id)continue;
+  const supplier=source(l.lot_id),key=JSON.stringify([l.variant_id,l.condition,supplier,supplier?'':l.lot_id]);
+  if(!groups.has(key))groups.set(key,{variant:l.variant_id,condition:l.condition,supplier,qty:0});
+  groups.get(key).qty+=l.qty;
+  total+=l.qty;
+ }
+ const items=[...groups.values()].map(l=>label(d,get(d,'variants',l.variant))+' × '+l.qty+' 双（'+l.condition+(names.has(l.supplier)?' · '+names.get(l.supplier):'')+'）');
+ return ['【仓库配货单】','单号：'+short(s.id),'客户：'+c.name,'收货人：'+(s.recipient||c.name),'电话：'+(s.phone||'未填写'),'地址：'+(s.delivery_address||'未填写'),...items,'合计：'+total+' 双',s.notes?'备注：'+s.notes:''].filter(Boolean).join('\n');
+}
 function seed(){const d=empty();d.shops.push({id:SHOP,name:'演示档口',environment:'demo'});purchase(d,{supplier:'示例供货商',lines:[{sku:'BL101',name:'轻便跑鞋',color:'黑色',size:'40',qty:100,cost:55},{sku:'BL101',name:'轻便跑鞋',color:'黑色',size:'41',qty:80,cost:55},{sku:'BL102',name:'休闲板鞋',color:'白色',size:'39',qty:60,cost:48}],paid:0});sale(d,{customer:'示例客户',lines:[{variant_id:d.variants[0].id,qty:12,price:89}],paid:0,memo:'示例配货单'});return d}
 if(typeof module!=='undefined')module.exports={TABLES,empty,seed,purchase,sale,ship,requestReturn,decide,returnRefundInfo,recordReturnRefund,inventory,lots,returned,shipmentText,saveCustomer,setDelivery,notifyWarehouse,saleState,saveParty,boxOptions,expandPurchaseBoxes,boxBalances,lotSupplierLookup};
 
@@ -266,7 +280,7 @@ function exportLegacyDemo(){const data=legacyDemo();if(!data)return;const url=UR
 function validData(x){return !!x&&TABLES.every(t=>Array.isArray(x[t]))}
 function blankData(){const x=empty();x.shops.push({id:SHOP,name:'我的档口',environment:'production'});return x}
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>'¥'+money(n).toFixed(2), short=id=>String(id).slice(0,8).toUpperCase();
+const fmt=n=>'¥'+money(n).toFixed(2);
 const dt=x=>new Date(x).toLocaleString('zh-CN',{hour12:false});
 const titles={home:'工作台',purchase:'进货入库',sale:'销售开单',ship:'库房发货',stock:'库存查询',return:'销售退货',records:'业务记录'};
 const items=[['home','⌂','首页'],['purchase','↓','进货'],['sale','＋','销售'],['ship','⇢','发货'],['stock','▤','库存'],['return','↶','退货'],['finance','¥','对账']];
