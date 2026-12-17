@@ -71,3 +71,24 @@ test('supplier editing uses ordinary form controls, displays save failure and ke
  assert.match(ids.partyList.innerHTML,/虚构回归测试/);
  assert.match(ids.cloudStatus.textContent,/供货商已保存/);
 });
+
+let DOM;try{DOM=require('jsdom').JSDOM}catch{}
+test('login hides the old local download without modifying stored data or the shared trial',{skip:!DOM},async()=>{
+ const legacyKey='shoe-inventory-v3-local-preview',legacy=JSON.stringify(seed());
+ let writes=0;
+ const dom=new DOM(html,{url:'https://login-legacy-test.invalid/v3/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+  w.localStorage.setItem(legacyKey,legacy);
+  w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.scrollTo=()=>{};
+  w.fetch=async url=>{if(!url.endsWith('_read'))writes++;return Response.json({revision:1,payload:seed()})};
+ }});
+ const w=dom.window;try{
+  assert.equal(w.document.querySelector('#legacyDemoExport'),null);
+  assert.doesNotMatch(w.document.querySelector('#app').textContent,/下载旧的本机体验数据/);
+  assert.ok(w.document.querySelector('#loginForm button[type="submit"]'));
+  assert.ok(w.document.querySelector('#register'));
+  await w.document.querySelector('#demoEntry').onclick();
+  assert.match(w.document.querySelector('#app').textContent,/工作台/);
+  assert.equal(w.localStorage.getItem(legacyKey),legacy);
+  assert.equal(writes,0);
+ }finally{await new Promise(r=>setImmediate(r));w.close()}
+});
