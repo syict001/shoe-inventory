@@ -49,7 +49,7 @@ test('warehouse copy shows the same short sales number and combines only identic
  const before=JSON.stringify(d);
  assert.equal(d.sale_lines.filter(l=>l.sale_id===id).length,2);
  const out=shipmentText(d,id);
- assert.equal(out.split('\n')[1],'单号：'+id.slice(0,8).toUpperCase());
+ assert.equal(out.split('\n')[1],'单号：'+d.sales.find(s=>s.id===id).doc_no);
  assert.ok(!out.includes(id));
  assert.deepEqual(out.split('\n').filter(x=>x.startsWith('型号：Aba')),['型号：Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
  assert.match(out,/合计：5 双/);
@@ -91,7 +91,7 @@ test('built shipping screen copies the grouped text to the clipboard',{skip:!DOM
   q('#nav [data-go="ship"]').click();
   q('[data-action="copy:'+id+'"]').click();
   assert.equal(clipboard.length,1);
-  assert.match(clipboard[0],new RegExp('单号：'+id.slice(0,8).toUpperCase()));
+  assert.match(clipboard[0],new RegExp('单号：'+d.sales.find(s=>s.id===id).doc_no));
   assert.deepEqual(clipboard[0].split('\n').filter(x=>x.startsWith('型号：Aba')),['型号：Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);
  }finally{await new Promise(r=>setImmediate(r));w.close()}
 });
