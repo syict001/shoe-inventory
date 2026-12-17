@@ -1,6 +1,6 @@
 'use strict';
 // A storefront sales mark, not a payment confirmation or legal seal.
-const RECEIPT_SHOP_NAME='百灵鞋业';
+const RECEIPT_SHOP_NAME='百玲鞋业';
 function receiptStamp(name,date,stampTitle='销售专用章'){
  return '<svg class="receipt-stamp" width="126" height="126" viewBox="0 0 120 120" role="img" aria-label="'+e(name+' '+stampTitle+' '+date)+'"><defs><path id="receiptStampArc" d="M19,66 A42,42 0 0,1 101,66"/></defs><circle cx="60" cy="60" r="56" fill="none" stroke="#b72b38" stroke-width="3"/><circle cx="60" cy="60" r="50.5" fill="none" stroke="#b72b38" stroke-width="1"/><text fill="#b72b38" font-size="18" font-weight="700" letter-spacing="1.3"><textPath href="#receiptStampArc" startOffset="50%" text-anchor="middle">'+e(name)+'</textPath></text><text x="60" y="63" fill="#b72b38" font-size="12" font-weight="600" text-anchor="middle" letter-spacing="1">'+e(stampTitle)+'</text><path d="M35 70h50" stroke="#b72b38" stroke-width="1"/><text x="60" y="88" fill="#b72b38" font-size="12" font-weight="650" text-anchor="middle">'+e(date)+'</text></svg>';
 }

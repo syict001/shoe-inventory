@@ -8,7 +8,7 @@ const html=vm.runInNewContext(fs.readFileSync(require.resolve('../receipt.js'),'
 const d=core.seed(), sale=d.sales[0];
 sale.created_at='2026-12-16T15:30:00Z';
 get(d,'customers',sale.customer_id).name='<测试客户>';
-assert.match(html(d,sale.id,true),/textPath[^>]*>百灵鞋业<\/textPath>/u);
+assert.match(html(d,sale.id,true),/textPath[^>]*>百玲鞋业<\/textPath>/u);
 assert.match(html(d,sale.id,true),/2026-12-16/u);
 assert.match(html(d,sale.id,true),/体验样单/u);
 assert.doesNotMatch(html(d,sale.id,false),/体验样单/u);
