@@ -482,3 +482,11 @@
 款规格| variants| 規格
 附近库房|Nearby warehouse|近くの倉庫
 放大查看|Enlarged text|拡大表示
+退货管理|Return Management|返品管理
+新增退货|Add Return|返品を追加
+待处理|To do|対応待ち
+已结束|Closed|対応済み
+筛选退货|Filter returns|返品を絞り込む
+没有待处理退货|No returns need action|対応待ちの返品はありません
+没有可退的已发货商品。请先确认原销售单已发货。|No shipped items are eligible for return. Check that the original sale has shipped.|返品可能な出荷済み商品がありません。元の販売注文が出荷済みか確認してください。
+保存退货|Save return|返品を保存

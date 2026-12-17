@@ -185,3 +185,5 @@ html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-
 #textZoom .text-zoom-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:9px;border-bottom:1px solid #dfe9e2;font-size:15px}
 #textZoom #textZoomValue{font-size:27px;font-size:clamp(24px,7vw,34px);font-weight:650;line-height:1.4;margin:12px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text;-webkit-user-select:text}
 @media print{#textZoom,#textZoomScrim{display:none!important}}
+.return-tabs{margin:0 0 10px}
+.return-tabs button{min-height:36px}
