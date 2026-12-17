@@ -886,8 +886,37 @@ function records(){
  const prev=document.getElementById('prevPage'),next=document.getElementById('nextPage');if(prev)prev.onclick=()=>{pageNo--;draw()};if(next)next.onclick=()=>{pageNo++;draw()};
  };const reset=()=>{pageNo=1;draw()};f.onchange=reset;search.oninput=reset;period.onchange=()=>{const mode=period.value;document.getElementById('recordDates').hidden=!['day','pickmonth','custom'].includes(mode);document.getElementById('pickDay').hidden=mode!=='day';document.getElementById('pickMonth').hidden=mode!=='pickmonth';document.getElementById('pickRange').hidden=mode!=='custom';reset()};for(const input of [day,month,from,to])input.onchange=reset;draw();
 }
+function purchaseDetail(id,flow){
+ const p=get(d,'purchases',id),supplier=get(d,'suppliers',p.supplier_id),items=d.purchase_lines.filter(l=>l.purchase_id===id);
+ const groups=new Map(),lotsById=new Map(items.map(l=>[l.id,l]));
+ let pairs=0,total=0;
+ for(const l of items){
+  const price=cents(l.unit_cost),key=JSON.stringify([l.variant_id,price]);
+  if(!groups.has(key))groups.set(key,{variant:l.variant_id,price,qty:0});
+  groups.get(key).qty+=l.qty;pairs+=l.qty;total+=l.qty*price;
+ }
+ const rows=[...groups.values()].map(l=>{
+  const v=get(d,'variants',l.variant),model=get(d,'products',v.product_id);
+  return '<tr><th scope="row"><strong>'+e(model.sku)+'</strong><small>'+e(v.color+' / '+v.size+' 码')+'</small><small>'+e(model.name)+'</small></th><td>'+e(l.qty)+'</td><td>'+e(fmt(yuan(l.price)))+'</td><td>'+e(fmt(yuan(l.qty*l.price)))+'</td></tr>';
+ }).join('');
+ const boxed=boxBalances(d,id);
+ const movements=d.inventory_movements.filter(m=>lotsById.has(m.lot_id)).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ const history='<details class="purchase-detail-more"><summary>关联出入库 · '+movements.length+' 条</summary>'+
+  (movements.length?movements.map(m=>{
+   const l=lotsById.get(m.lot_id),v=get(d,'variants',l.variant_id);
+   return '<div class="purchase-flow-item"><small>'+e(label(d,v)+(l.box_no?' · 第 '+l.box_no+' 箱':''))+'</small>'+flow(m)+'</div>';
+  }).join(''):'<p class="meta">暂无记录</p>')+'</details>';
+ const date=beijingDateKey(p.created_at),clock=beijingClock(p.created_at);
+ const entered=date?date+' '+clock.toISOString().slice(11,16):'日期未记录';
+ const slip=receiptData(d,'purchase',id);
+ return '<section class="purchase-detail"><dl class="purchase-detail-meta"><div><dt>进货单号</dt><dd>'+e(orderNumber(p))+'</dd></div><div><dt>供应商</dt><dd>'+e(supplier.name)+'</dd></div><div><dt>入库时间（北京时间）</dt><dd>'+e(entered)+'</dd></div>'+(p.notes?'<div><dt>备注</dt><dd>'+e(p.notes)+'</dd></div>':'')+'</dl>'+
+  '<table class="purchase-detail-table" aria-label="入库商品"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:23%"><col style="width:27%"></colgroup><thead><tr><th scope="col">型号</th><th scope="col">数量</th><th scope="col">单价</th><th scope="col">金额</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<div class="purchase-detail-total"><div><span>合计 <b>'+e(pairs)+' 双</b></span><strong>'+e(fmt(yuan(total)))+'</strong></div>'+receiptStamp(RECEIPT_SHOP_NAME,slip.date,slip.stamp)+'</div>'+
+  (boxed.length?'<details class="purchase-detail-more"><summary>整箱明细 · '+boxed.length+' 箱</summary>'+boxed.map(b=>boxCard(b)).join('')+'</details>':'')+
+  history+'</section>';
+}
 function showDetail(kind,id){let h='';const stampBeside=content=>detailWithSeal(d,kind,id,content);const titles={purchase:'采购入库详情',sale:'销售订单详情',shipment:'库房发货详情',return:'退货业务详情',variant:'库存商品详情'};const fieldRow=(k,v)=>'<div class="detail-field"><span>'+e(k)+'</span><b>'+e(v??'—')+'</b></div>';const product=v=>{const p=get(d,'products',v.product_id);return fieldRow('型号',p.sku)+fieldRow('商品名称',p.name)+fieldRow('颜色',v.color)+fieldRow('尺码',v.size)};const lines=(title,arr,render)=>'<h2>'+title+'</h2>'+(arr.length?arr.map(render).join(''):'<p class="meta">暂无记录</p>');const link=(t,k,i)=>btn(t,'detail:'+k+':'+i);const flow=l=>'<div class="record"><p>'+e(l.qty_delta>0?'入库':'出库')+' · '+Math.abs(l.qty_delta)+' 双 · '+e(l.condition)+'</p><div class="meta">'+dt(l.created_at)+'</div><div class="actions">'+(l.purchase_line_id&&kind!=='purchase'?link('查看采购','purchase',get(d,'purchase_lines',l.purchase_line_id).purchase_id):'')+(l.shipment_line_id?link('查看销售','sale',get(d,'shipments',get(d,'shipment_lines',l.shipment_line_id).shipment_id).sale_id):'')+(l.return_line_id?link('查看退货','return',get(d,'return_lines',l.return_line_id).return_id):'')+'</div></div>';
-if(kind==='purchase'){let p=get(d,'purchases',id);const boxed=boxBalances(d,id);h=fieldRow('进货单号',orderNumber(p))+fieldRow('供应商',get(d,'suppliers',p.supplier_id).name)+fieldRow('入库时间',dt(p.created_at))+fieldRow('备注',p.notes||'暂无')+(boxed.length?stampBeside('<h2>整箱 · '+boxed.length+' 箱</h2>'+boxed.map(b=>boxCard(b)).join('')):'')+lines(boxed.length?'散双商品':'入库商品',d.purchase_lines.filter(l=>l.purchase_id===id&&!l.box_no),(l,i,all)=>'<div class="record">'+product(get(d,'variants',l.variant_id))+fieldRow('入库数量',l.qty+' 双')+fieldRow('采购单价',fmt(l.unit_cost))+fieldRow('采购金额',fmt(l.qty*l.unit_cost))+(!boxed.length&&i===all.length-1?stampBeside(lines('关联出入库',d.inventory_movements.filter(m=>m.lot_id===l.id),flow)):lines('关联出入库',d.inventory_movements.filter(m=>m.lot_id===l.id),flow))+'</div>')}
+if(kind==='purchase')h=purchaseDetail(id,flow);
 if(kind==='sale'){let s=get(d,'sales',id);const source=lotSupplierLookup(d),supplierNames=new Map(d.suppliers.map(x=>[x.id,x.name]));h=fieldRow('销售单号',orderNumber(s))+fieldRow('客户',get(d,'customers',s.customer_id).name)+fieldRow('状态',saleState(s))+fieldRow('收货人',s.recipient||'未填写')+fieldRow('电话',s.phone||'未填写')+fieldRow('地址',s.delivery_address||'未填写')+fieldRow('备注',s.notes||'暂无')+lines('商品',d.sale_lines.filter(l=>l.sale_id===id),l=>{let m=d.inventory_movements.find(x=>x.lot_id===l.lot_id);return '<div class="record">'+product(get(d,'variants',l.variant_id))+fieldRow('销售数量',l.qty+' 双')+fieldRow('销售单价',fmt(l.unit_price))+fieldRow('商品状态',l.condition)+fieldRow('供货商',supplierNames.get(source(l.lot_id))||'未记录')+'<div class="actions">'+(m?.purchase_line_id?link('查看原采购','purchase',get(d,'purchase_lines',m.purchase_line_id).purchase_id):m?.return_line_id?link('查看退货来源','return',get(d,'return_lines',m.return_line_id).return_id):'')+'</div></div>'})+stampBeside(lines('发货记录',d.shipments.filter(sh=>sh.sale_id===id),sh=>'<p>'+e(sh.status)+' · '+dt(sh.shipped_at)+'</p>')+lines('退货记录',d.returns.filter(r=>r.sale_id===id),r=>link(r.status+' · '+short(r.id),'return',r.id)))}
 if(kind==='shipment'){const sh=get(d,'shipments',id),s=get(d,'sales',sh.sale_id),c=get(d,'customers',s.customer_id);h=fieldRow('发货单号',short(id))+fieldRow('销售单号',orderNumber(s))+fieldRow('客户',c.name)+fieldRow('状态',sh.status)+fieldRow('发货时间',dt(sh.shipped_at))+fieldRow('收货人',s.recipient||'未填写')+fieldRow('电话',s.phone||'未填写')+fieldRow('收货地址',s.delivery_address||'未填写')+stampBeside(lines('发货商品',d.shipment_lines.filter(l=>l.shipment_id===id),l=>{const sl=get(d,'sale_lines',l.sale_line_id);return '<p>'+e(label(d,get(d,'variants',sl.variant_id)))+' · '+l.qty+' 双</p>'})+'<div class="actions">'+link('查看原销售','sale',s.id)+'</div>')}
 if(kind==='return'){let r=get(d,'returns',id),l=d.return_lines.find(x=>x.return_id===id);const f=returnRefundInfo(d,id);h=fieldRow('退货单号',short(id))+fieldRow('状态',r.status)+fieldRow('退货原因',r.reason)+fieldRow('退货数量',l.qty+' 双')+fieldRow('计划退款',fmt(f.request))+fieldRow('实际已退',fmt(f.paid))+fieldRow('退款状态',f.status)+(f.canRecord?btn('登记已退款','refund:'+id,''):'')+fieldRow('折价单价',fmt(l.resale_price))+link('查看原销售','sale',r.sale_id)+stampBeside(lines('回补及再次出库',d.inventory_movements.filter(m=>m.lot_id===l.id),flow))}
