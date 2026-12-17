@@ -63,3 +63,5 @@
 .box-size-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0 3px}
 .box-size-grid input{width:100%;min-width:0;padding:6px}
 .box-record{margin-bottom:8px}
+
+[data-stock-invalid="true"]{color:#ad251e;font-weight:700}

@@ -1,0 +1,36 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {seed,purchase}=require('../core.js');
+let DOM;try{DOM=require('jsdom').JSDOM}catch{}
+test('same-order rows share stock, mixed condition is not added to the displayed limit, and excess cannot save',{skip:!DOM},async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),data=seed();
+ const order=purchase(data,{supplier:'虚构供应商',lines:[{sku:'DRAFT-38',name:'测试鞋',color:'黑',size:'38',qty:65,cost:10}]});
+ const l=data.purchase_lines.find(x=>x.purchase_id===order),supplier=data.suppliers.find(x=>x.name==='虚构供应商').id,variant=l.variant_id;
+ data.inventory_movements.push({variant_id:variant,lot_id:'discount2',qty_delta:2,condition:'折价',unit_cost:10});
+ let revision=1,writes=0,saved;
+ const dom=new DOM(html,{url:'https://test.invalid/v3/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+  w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.alert=()=>{};w.scrollTo=()=>{};
+  w.fetch=async(url,o)=>{const a=JSON.parse(o.body);if(url.endsWith('_read'))return Response.json(a.p_revision===revision?{revision}:{revision,payload:saved||data});writes++;saved=a.p_payload;return Response.json({status:'saved',revision:++revision})};
+ }});
+ const w=dom.window,q=s=>w.document.querySelector(s),settle=()=>new Promise(r=>setImmediate(r));
+ const set=(scope,name,value,type='input')=>{const e=scope.querySelector('[name='+name+']');e.value=value;e.dispatchEvent(new w.Event(type,{bubbles:true}));return e};
+ const hint=row=>row.querySelector('[data-hint]').textContent;
+ try{
+  await q('#demoEntry').onclick();q('#nav [data-go="sale"]').click();await settle();
+  const f=q('#entry');set(f,'party','虚构客户');q('[data-action="add"]').click();
+  const [first,second]=q('#lines').children;
+  set(first,'supplier_id',supplier,'change');set(first,'variant_id',variant,'change');set(second,'variant_id',variant,'change');
+  assert.doesNotMatch(first.querySelector('[name=variant_id]').textContent,/67|可用/);
+  assert.match(hint(first),/正品.*本行可开 65 双/);
+  set(first,'price','20');set(first,'qty','65');
+  const next=set(second,'qty','60');set(second,'price','20');
+  assert.equal(next.max,'0');assert.equal(next.checkValidity(),false);assert.match(hint(second),/本行可开 0 双.*超出 60 双/);
+  f.requestSubmit();await settle();assert.equal(writes,0);
+  set(second,'condition','折价','change');assert.equal(next.max,'2');
+  set(second,'qty','1');set(second,'price','10');assert.equal(next.checkValidity(),true);
+  set(first,'qty','50');set(second,'condition','正品','change');assert.equal(next.max,'15');
+  set(second,'qty','16');assert.equal(next.checkValidity(),false);
+  set(second,'qty','15');assert.equal(next.checkValidity(),true);
+  f.requestSubmit();await settle();await settle();assert.equal(writes,1);
+  const id=saved.sales.at(-1).id;assert.equal(saved.sale_lines.filter(l=>l.sale_id===id).reduce((n,l)=>n+l.qty,0),65);
+ }finally{await settle();w.close()}
+});

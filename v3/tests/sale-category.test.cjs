@@ -23,8 +23,8 @@ test('sales combine category and supplier; stock labels old products without cha
   assert.match(choices(),/W40/);assert.match(choices(),/M40/);assert.match(choices(),/U40/);
   filter('女鞋');assert.match(choices(),/W40/);assert.doesNotMatch(choices(),/M40|U40/);
   filter('男鞋');assert.match(choices(),/M40/);assert.match(choices(),/MX40/);assert.doesNotMatch(choices(),/W40|U40/);
-  const supplier=q('[name=supplier_id]');supplier.value=fox.id;supplier.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40.*可用 10 双/);assert.doesNotMatch(choices(),/MX40|W40|可用 80 双/);
-  const f=q('#entry'),sel=f.elements.variant_id;sel.value=sel.options[1].value;f.elements.qty.value=2;f.elements.price.value=25;
+  const supplier=q('[name=supplier_id]');supplier.value=fox.id;supplier.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40/);assert.doesNotMatch(choices(),/MX40|W40|可用/);
+  const f=q('#entry'),sel=f.elements.variant_id;sel.value=sel.options[1].value;sel.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(q('[data-hint]').textContent,/本行可开 10 双/);f.elements.qty.value=2;f.elements.price.value=25;
   f.elements.price.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(f.elements.paid.value,'50.00');
   filter('女鞋');assert.equal(sel.value,'');assert.equal(f.elements.paid.value,'0.00');
   assert.equal(writes,0);
@@ -38,7 +38,7 @@ test('sales combine category and supplier; stock labels old products without cha
   assert.equal(payload.products.find(p=>p.sku==='U40').brand,'新试验品牌');assert.equal(JSON.stringify(payload.inventory_movements),stockBefore);
   q('#detail [data-action="close"]').click();q('#nav [data-go="sale"]').click();filter('男鞋');
   assert.match(choices(),/U40/);
-  const after=q('[name=supplier_id]');after.value=fox.id;after.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40.*可用 10 双/);assert.doesNotMatch(choices(),/U40|MX40/);
+  const after=q('[name=supplier_id]');after.value=fox.id;after.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40/);assert.doesNotMatch(choices(),/U40|MX40/);
   q('#nav [data-go="purchase"]').click();q('[data-action="box-pick"]').click();q('[data-box-confirm]').click();
   assert.equal(q('[data-box-row] [name=category]').value,'女鞋');
   assert.equal(writes,1);assert.deepEqual(alerts,[]);
