@@ -126,14 +126,16 @@ test('shipments number independently by actual China dispatch date and keep exis
  assert.equal(d.shipments.find(row=>row.id===sh3).doc_no,'FH-261219-002');
  assert.ok(d.shipments.some(row=>row.id===sh1));
 });
-test('dispatch search, records, detail and printed preview agree on FH number and show the original sale number',{skip:!DOM},async()=>{
+for(const mode of ['clipboard','manual'])test('dispatch search and copy agree with the printed FH number: '+mode,{skip:!DOM},async()=>{
  const {d,s1}=oldRows();
  hydrate(d);notifyWarehouse(d,s1);
  clock='2026-12-18T16:01:00Z';
  const id=ship(d,s1);delete d.shipments[0].doc_no;
- const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),copied=[];
  const dom=new DOM(html,{url:'https://dispatch-nos.invalid/v3/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
   w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.scrollTo=()=>{};
+  if(mode==='clipboard')Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async value=>copied.push(value)}});
+  else w.document.execCommand=()=>false;
   w.fetch=async(url,o)=>{assert.match(url,/_read$/);const b=JSON.parse(o.body);return Response.json(b.p_revision===1?{revision:1}:{revision:1,payload:d})};
  }});
  const w=dom.window,q=s=>w.document.querySelector(s),flush=()=>new Promise(r=>setImmediate(r));
@@ -149,6 +151,16 @@ test('dispatch search, records, detail and printed preview agree on FH number an
   action('detail:shipment:'+id);
   assert.match(q('#detail').textContent,/发货单号FH-261219-001.*销售单号XS-261218-001/);
   assert.match(q('#detail').textContent,/北京时间.*2026-12-19 00:01:00/);
+  action('shipment-no-copy:'+id);await flush();
+  const alt=q('.shipment-copy-fallback');
+  if(mode==='clipboard'){
+   assert.deepEqual(copied,['FH-261219-001']);assert.equal(alt.hidden,true);
+   assert.match(q('#shipmentCopyStatus').textContent,/已复制/);
+  }else{
+   assert.equal(alt.hidden,false);assert.equal(alt.value,'FH-261219-001');
+   assert.equal(alt.selectionStart,0);assert.equal(alt.selectionEnd,alt.value.length);
+   assert.match(q('#shipmentCopyStatus').textContent,/已选中/);
+  }
   action('receipt:shipment:'+id);
   assert.match(q('#saleReceipt').textContent,/发货单号：FH-261219-001.*销售单号：XS-261218-001/);
   q('#detail [data-action="close"]').click();

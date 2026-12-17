@@ -504,3 +504,7 @@
 已交给你选择的应用。本系统不会确认消息是否已发送。|Passed to the app you selected. Delivery is not tracked here.|選択したアプリに渡しました。このシステムでは送信結果を確認できません。
 未完成分享，可以重试或复制配货单。|Sharing did not complete. Try again or copy the picking slip.|共有は完了していません。再試行するか、ピッキングリストをコピーしてください。
 分享菜单未能打开，请复制配货单后到微信发送。|The share menu did not open. Copy and send the picking slip in WeChat.|共有メニューを開けませんでした。ピッキングリストをコピーし、WeChatで送信してください。
+复制发货单号|Copy shipment number|出荷番号をコピー
+发货单号已复制|Shipment number copied|出荷番号をコピーしました
+已选中单号，请用手机的复制菜单。|The number is selected. Use your phone's Copy menu.|番号を選択しました。端末のメニューでコピーしてください。
+复制|Copy|コピー
