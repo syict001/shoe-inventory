@@ -137,12 +137,13 @@
 #detail .purchase-detail-meta div{min-width:0;overflow-wrap:anywhere}
 #detail .purchase-detail-meta dt{display:inline;color:#506356;margin-right:5px}
 #detail .purchase-detail-meta dd{display:inline;margin:0;font-weight:700}
-#detail .purchase-detail-table{table-layout:fixed;width:100%;margin:0;font-size:14px}
-#detail .purchase-detail-table td,#detail .purchase-detail-table th{text-align:right;padding:7px 3px;border-bottom:1px solid #e4e9e6;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#detail .purchase-detail-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#detail .purchase-detail-table{table-layout:auto;width:100%;margin:0;font-size:14px}
+#detail .purchase-detail-table td,#detail .purchase-detail-table th{text-align:right;padding:7px 3px;border-bottom:1px solid #e4e9e6;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
 #detail .purchase-detail-table th:first-child{text-align:left}
 #detail .purchase-detail-table tbody th{font-weight:400}
 #detail .purchase-detail-table tbody strong{font-size:14px}
-#detail .purchase-detail-table tbody small{display:block;color:#526358;font-size:12px;margin-top:1px;line-height:1.25}
+#detail .purchase-detail-table .purchase-detail-spec{color:#526358;font-size:12px}
 #detail .purchase-detail-total{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:8px 0}
 #detail .purchase-detail-total strong{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
 #detail .purchase-detail-total .receipt-stamp{width:76px;max-width:30%}
@@ -151,7 +152,14 @@
 #detail .purchase-flow-item{margin-top:5px;color:#526358}
 @media(max-width:400px){
  #detail .purchase-detail-table{font-size:12px}
- #detail .purchase-detail-table tbody strong{font-size:13px}
- #detail .purchase-detail-table tbody small{font-size:11px}
+ #detail .purchase-detail-table tbody strong{font-size:12px}
+ #detail .purchase-detail-table .purchase-detail-spec{font-size:11px}
  #detail .purchase-detail-table td,#detail .purchase-detail-table th{padding:6px 2px}
+}
+#detail .purchase-detail-head{flex-wrap:nowrap;gap:6px}
+#detail .purchase-detail-head strong,#detail .purchase-detail-head button{white-space:nowrap}
+#detail .purchase-detail-head .actions{flex-wrap:nowrap;gap:5px}
+@media(max-width:400px){
+ #detail .purchase-detail-head strong{font-size:16px}
+ #detail .purchase-detail-head button{font-size:13px;padding:7px 8px}
 }

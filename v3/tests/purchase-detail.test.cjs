@@ -22,7 +22,10 @@ test('purchase detail matches the sample totals, folds movement links and preser
   await q('#demoEntry').onclick();action('records');action('detail:purchase:'+p);
   assert.match(q('.purchase-detail-meta').textContent,/迈瑞雪.*财务演示/);
   assert.deepEqual(rows(),[['100','¥45.00','¥4500.00'],['80','¥45.00','¥3600.00']]);
-  assert.match(q('.purchase-detail-table tbody tr th').textContent,/DEMO-F01.*黑色 \/ 38.*透气运动鞋/);
+  assert.equal(q('.purchase-detail-table tbody tr th').textContent,'DEMO-F01 黑色/38');
+  const names=[...w.document.querySelectorAll('.purchase-detail-more')].find(el=>el.querySelector('summary').textContent==='商品名称');
+  assert.equal(names.open,false);names.querySelector('summary').click();
+  assert.match(names.textContent,/DEMO-F01 透气运动鞋/);
   assert.match(q('.purchase-detail-total').textContent,/合计 180 双¥8100.00/);
   assert.match(q('.purchase-detail-total svg').getAttribute('aria-label'),/进货专用章/);
   const more=q('.purchase-detail-more');
