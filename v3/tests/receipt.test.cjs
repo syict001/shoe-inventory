@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const core=require('../core.js');
+const get=(d,t,id)=>d[t].find(row=>row.id===id);
+const ctx={get,e:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),short:v=>v.slice(0,8).toUpperCase(),cents:v=>Math.round(v*100),yuan:v=>v/100,fmt:n=>'¥'+n.toFixed(2),fdate:value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short'}).format(new Date(value))};
+const html=vm.runInNewContext(fs.readFileSync(require.resolve('../receipt.js'),'utf8')+'\nreceiptMarkup',ctx);
+const d=core.seed(), sale=d.sales[0];
+sale.created_at='2026-12-16T15:30:00Z';
+get(d,'customers',sale.customer_id).name='<测试客户>';
+assert.match(html(d,sale.id,true),/textPath[^>]*>百灵鞋业<\/textPath>/u);
+assert.match(html(d,sale.id,true),/2026-12-16/u);
+assert.match(html(d,sale.id,true),/体验样单/u);
+assert.doesNotMatch(html(d,sale.id,false),/体验样单/u);
+assert.match(html(d,sale.id,true),/&lt;测试客户&gt;/u);
+assert.match(html(d,sale.id,true),/¥1068\.00/u);
+assert.match(html(d,sale.id,true),/12 双/u);
+console.log('PASS: signed sales slip shows actual order date, escaped buyer, exact totals, and a demo watermark');

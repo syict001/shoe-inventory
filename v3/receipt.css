@@ -1,0 +1,23 @@
+.sale-receipt{color:#28372f;background:#fff;margin-top:12px;border:1px solid #dfded8;border-radius:12px;padding:16px}
+.sale-receipt .receipt-header{position:static;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 0 10px;border:0;border-bottom:2px solid #293c30}
+.receipt-header strong{font-size:22px;letter-spacing:.08em}
+.sale-receipt .receipt-header h2{font-size:15px;margin:4px 0 0}
+.receipt-demo{font-size:11px;color:#94313e;border:1px solid #dab9be;border-radius:4px;padding:4px;max-width:44%;text-align:center}
+.receipt-meta{display:flex;gap:3px 14px;flex-wrap:wrap;margin:10px 0;font-size:12px}
+.sale-receipt table{table-layout:fixed;white-space:normal}
+.sale-receipt th:first-child{width:37%;text-align:left}
+.sale-receipt td:first-child{text-align:left;overflow-wrap:anywhere}
+.sale-receipt td,.sale-receipt th{text-align:right;padding:7px 3px;font-variant-numeric:tabular-nums}
+.sale-receipt td small{display:block;font-size:11px;color:#617067}
+.receipt-total{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px}
+.receipt-total strong{font-size:21px}.receipt-stamp{display:block;max-width:42%;height:auto;flex-shrink:0}
+.receipt-controls .actions{margin:0}
+@media(max-width:440px){.sale-receipt{padding:10px}.sale-receipt td,.sale-receipt th{font-size:12px;padding:6px 2px}.sale-receipt .receipt-header h2{font-size:14px}.receipt-header strong{font-size:18px}}
+@media print{
+ body:has(dialog[open] #saleReceipt)>:not(dialog){display:none!important}
+ dialog[open]:has(#saleReceipt){position:static!important;max-height:none!important;width:100%!important;max-width:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ dialog:has(#saleReceipt)::backdrop{background:transparent}
+ dialog:has(#saleReceipt) .receipt-controls{display:none!important}
+ #saleReceipt{margin:0;border:0;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #saleReceipt tr,#saleReceipt .receipt-total{break-inside:avoid}
+}
