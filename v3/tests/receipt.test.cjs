@@ -30,3 +30,7 @@ core.decide(d,ret,true);get(d,'returns',ret).approved_at='2026-12-18T15:30:00Z';
 assert.match(html(d,ret,true,'return'),/退货专用章 2026-12-18/u);
 assert.match(html(d,purchase.id,true,'purchase'),/data-seal-date="2026\.12\.15"/u);
 assert.match(html(d,purchase.id,true,'purchase'),/<polygon points=/u);
+const paper=html(d,sale.id,true);
+assert.match(paper,/<th>型号<\/th><th>数量<\/th><th>单价<\/th><th>金额<\/th>/u);
+assert.match(paper,/class="paper-sale-footer".*客户.*总金额.*class="receipt-stamp"/u);
+assert.doesNotMatch(paper,/收款码|二维码|<img/u);

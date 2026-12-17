@@ -49,17 +49,25 @@ function receiptData(data,kind,id){
  }
  return {...meta,party,lines,hasPrice,approved,status,date:fdate(when)||'日期未记录'};
 }
-function detailReceiptStamp(data,kind,id){
- const slip=receiptData(data,kind,id);if(!slip)return '';
- return slip.approved?'<div class="detail-stamp">'+receiptStamp(RECEIPT_SHOP_NAME,slip.date,slip.stamp)+'</div>':'<p class="meta">未确认收货，不加盖退货章。</p>';
+function detailWithSeal(data,kind,id,content){
+ const slip=receiptData(data,kind,id);
+ if(!slip)return content;
+ if(!slip.approved)return content+'<p class="meta">未确认收货，不加盖退货章。</p>';
+ return '<div class="detail-with-seal"><div class="detail-seal-content">'+content+'</div>'+receiptStamp(RECEIPT_SHOP_NAME,slip.date,slip.stamp)+'</div>';
 }
 function receiptMarkup(data,id,isDemo,kind='sale'){
  const {title,stamp,date,dateLabel,party,lines,hasPrice,approved,status}=receiptData(data,kind,id);
+ if(kind==='sale')return paperSaleReceipt(data,id,isDemo,{stamp,date,party,lines});
  const counts=lines.reduce((n,l)=>n+l.qty,0);
  const rowAmount=l=>kind==='return'?cents(l.sum):l.qty*cents(l.price);
  const total=hasPrice?lines.reduce((n,l)=>n+rowAmount(l),0):0;
  const rows=lines.map(l=>{const v=get(data,'variants',l.variant_id),p=get(data,'products',v.product_id);return '<tr><td><b>'+e(p.sku)+'</b><small>'+e(v.color+' / '+v.size+(l.condition==='折价'?' · 折价':''))+'</small></td><td>'+e(l.qty)+'</td>'+(hasPrice?(kind==='return'?'':'<td>'+e(fmt(l.price))+'</td>')+'<td>'+e(fmt(yuan(rowAmount(l))))+'</td>':'')+'</tr>'}).join('');
- return '<article id="saleReceipt" class="sale-receipt"><header class="receipt-header"><div><strong>'+e(RECEIPT_SHOP_NAME)+'</strong><h2>'+e(title)+'</h2></div>'+(isDemo?'<span class="receipt-demo">体验样单 · 不作收款凭证</span>':'')+'</header><div class="receipt-meta"><span>'+(kind==='purchase'?'供应商':'客户')+'：'+e(party)+'</span><span>单号：'+e(short(id))+'</span><span>'+e(kind==='return'&&!approved?'申请':dateLabel)+'：'+e(date)+'</span>'+(status?'<span>状态：'+e(status)+'</span>':'')+'</div><table><thead><tr><th>款号 / 规格</th><th>数量</th>'+(hasPrice?(kind==='return'?'<th>单据退款金额</th>':'<th>单价</th><th>金额</th>'):'')+'</tr></thead><tbody>'+rows+'</tbody></table><div class="receipt-total"><div>合计 <b>'+e(counts)+' 双</b>'+(hasPrice?'<br><strong>'+e(fmt(yuan(total)))+'</strong>':'')+'</div>'+(approved?receiptStamp(RECEIPT_SHOP_NAME,date,stamp):'<span class="meta">未盖章</span>')+'</div></article>';
+ return '<article id="saleReceipt" class="sale-receipt"><header class="receipt-header"><div><strong>'+e(RECEIPT_SHOP_NAME)+'</strong><h2>'+e(title)+'</h2></div>'+(isDemo?'<span class="receipt-demo">体验样单 · 不作收款凭证</span>':'')+'</header><div class="receipt-meta"><span>'+(kind==='purchase'?'供应商':'客户')+'：'+e(party)+'</span><span>单号：'+e(short(id))+'</span>'+(status?'<span>状态：'+e(status)+'</span>':'')+'</div><table><thead><tr><th>款号 / 规格</th><th>数量</th>'+(hasPrice?(kind==='return'?'<th>单据退款金额</th>':'<th>单价</th><th>金额</th>'):'')+'</tr></thead><tbody>'+rows+'</tbody></table><div class="receipt-total"><div class="receipt-summary"><div>合计 <b>'+e(counts)+' 双</b></div>'+(hasPrice?'<strong>'+e(fmt(yuan(total)))+'</strong>':'')+'<div class="receipt-summary-date">'+e(kind==='return'&&!approved?'申请':dateLabel)+'：'+e(date)+'</div></div>'+(approved?receiptStamp(RECEIPT_SHOP_NAME,date,stamp):'<span class="meta">未盖章</span>')+'</div></article>';
+}
+function paperSaleReceipt(data,id,isDemo,{stamp,date,party,lines}){
+ const count=lines.reduce((n,l)=>n+l.qty,0),amountSum=lines.reduce((n,l)=>n+l.qty*cents(l.price),0);
+ const rows=lines.map(l=>{const v=get(data,'variants',l.variant_id),model=get(data,'products',v.product_id);return '<tr><td><b>'+e(model.sku)+'</b><small>'+e(v.color+' / '+v.size+(l.condition==='折价'?' · 折价':''))+'</small></td><td>'+e(l.qty)+'</td><td>'+e(fmt(l.price))+'</td><td>'+e(fmt(yuan(l.qty*cents(l.price))))+'</td></tr>'}).join('');
+ return '<article id="saleReceipt" class="sale-receipt paper-sale"><header class="receipt-header paper-heading"><div><strong>'+e(RECEIPT_SHOP_NAME)+'</strong><h2>销售单</h2></div>'+(isDemo?'<span class="receipt-demo">体验样单 · 不作收款凭证</span>':'')+'</header><div class="paper-number"><span>日期：'+e(date)+'</span><b>单号：'+e(short(id))+'</b></div><table><thead><tr><th>型号</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>'+rows+'</tbody></table><div class="paper-sale-footer"><div class="paper-sale-buyer"><span>客户</span><b>'+e(party)+'</b></div><div class="paper-sale-total"><span>总金额 · '+e(count)+' 双</span><strong>'+e(fmt(yuan(amountSum)))+'</strong></div>'+receiptStamp(RECEIPT_SHOP_NAME,date,stamp)+'</div></article>';
 }
 function showBusinessReceipt(kind,id){
  dlg.innerHTML='<div class="row receipt-controls"><div class="actions">'+btn('返回详情','detail:'+kind+':'+id)+btn('打印 / 存 PDF','receipt-print','')+'</div>'+btn('关闭','close')+'</div>'+receiptMarkup(d,id,mode==='demo',kind);
