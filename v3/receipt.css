@@ -163,3 +163,13 @@
  #detail .purchase-detail-head strong{font-size:16px}
  #detail .purchase-detail-head button{font-size:13px;padding:7px 8px}
 }
+
+/* The language selector remains visible before and after sign-in. */
+#interfaceLanguage{width:auto;min-width:76px;max-width:100%;font-size:14px;padding:6px 7px;min-height:34px}
+html[lang="en"] #nav button{font-size:10px}
+html[lang="en"] .purchase-detail-head,html[lang="ja"] .purchase-detail-head{flex-wrap:wrap}
+html[lang="en"] #app .top,html[lang="ja"] #app .top{flex-wrap:wrap;gap:5px;justify-content:flex-start}
+html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-width:0}
+@media(max-width:400px){
+ html[lang="en"] #app .top button,html[lang="ja"] #app .top button{font-size:13px;padding:7px 8px}
+}

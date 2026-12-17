@@ -1,0 +1,483 @@
+百玲鞋业进销存|Bailing Shoe Inventory|百玲靴 在庫管理
+档口 · 库房业务管理|Store & warehouse operations|店舗・倉庫管理
+免注册共享体验|Try shared demo|共有デモを試す
+公开共享体验|Public shared demo|公開共有デモ
+公开体验|Public demo|公開デモ
+共享体验|Shared demo|共有デモ
+体验区数据所有访客均可看到。只填虚构资料，不要上传真实客户、手机号、地址或单据。|All visitors can see demo data. Use fictional information only; do not upload real customer details, phone numbers, addresses, or documents.|デモデータはすべての利用者に公開されます。架空の情報のみ使用し、実際の顧客情報・電話番号・住所・伝票は登録しないでください。
+所有访客可见|Visible to all visitors|すべての利用者に公開
+请只录入虚构资料|Enter fictional information only|架空の情報のみ入力してください
+仅限虚构资料|Fictional data only|架空データのみ
+账号加密云存储|Encrypted cloud data|暗号化クラウド保存
+同一账号跨设备同步|Sync across devices on the same account|同じアカウントで端末間同期
+进入云端系统|Open cloud workspace|クラウドを開く
+退出|Sign out|ログアウト
+返回登录|Back to sign in|ログインに戻る
+注册账号|Create account|アカウント作成
+确认登录密码|Confirm password|パスワードの確認
+登录密码|Password|パスワード
+登录|Sign in|ログイン
+注册|Sign up|登録
+邮箱|Email|メールアドレス
+两次密码不一致|Passwords do not match.|パスワードが一致しません。
+已提交注册，请查收验证邮件。验证后返回 V3 登录。|Check your verification email, then return to sign in.|確認メールをご確認ください。認証後にログインしてください。
+解锁云端资料|Unlock cloud data|クラウドデータのロック解除
+数据加密密码|Data encryption password|データ暗号化パスワード
+确认数据加密密码|Confirm encryption password|暗号化パスワードの確認
+请输入之前设置的加密密码。|Enter your existing encryption password.|設定済みの暗号化パスワードを入力してください。
+首次使用新版，请设置独立数据加密密码，忘记后无法恢复。|Set a separate data encryption password. If you forget it, the data cannot be recovered.|データ暗号化用の別のパスワードを設定してください。忘れるとデータを復元できません。
+正在读取并解密|Reading and decrypting|読み込み・復号中
+正在连接|Connecting|接続中
+云端已连接|Cloud connected|クラウド接続済み
+自动更新|Auto refresh|自動更新
+自动重试|Retrying automatically|自動で再試行中
+正在自动恢复|Recovering automatically|自動復旧中
+同步|Sync|同期
+正在加载登录界面|Loading sign-in page|ログイン画面を読み込み中
+重新打开|Reopen|開き直す
+工作台|Dashboard|ホーム
+首页|Home|ホーム
+进货入库|Receive Stock|仕入入庫
+销售开单|New Sale|販売登録
+库房发货|Warehouse Shipping|倉庫出荷
+库存查询|Stock Lookup|在庫検索
+销售退货|Sales Returns|販売返品
+业务记录|Transactions|取引履歴
+财务对账|Finance|経理照合
+对账|Finance|照合
+进货|Purchases|仕入
+销售|Sales|販売
+发货|Shipping|出荷
+库存|Stock|在庫
+退货|Returns|返品
+采购|Purchase|仕入
+入库|Received|入庫
+出库|Dispatched|出庫
+日常业务|Daily Operations|日常業務
+查询与详情追踪|Search and track transactions|取引検索・詳細確認
+按型号、颜色、尺码|By model, color and size|型番・色・サイズ別
+选型号、确认数量|Choose model and quantity|型番と数量を選択
+配货并确认出库|Pick stock and confirm dispatch|商品を揃えて出荷を確定
+审核、收货、折价再售|Review, receive and resell at a discount|審査・返品受領・値下げ再販売
+客户管理|Customers|顧客管理
+供货商管理|Suppliers|仕入先管理
+我的档口|My Store|自分の店舗
+客户|Customer|顧客
+供货商|Supplier|仕入先
+供应商|Supplier|仕入先
+收货资料及备注|Delivery Details and Notes|配送先情報・備考
+收货资料|Delivery Details|配送先情報
+收货人|Recipient|受取人
+收货地址|Delivery address|配送先住所
+保存为客户常用地址|Save as the customer's usual address|顧客の既定の配送先として保存
+联系电话|Contact phone|連絡先電話番号
+电话|Phone|電話
+地址|Address|住所
+联系人|Contact person|担当者
+手机号|Mobile number|携帯電話番号
+备注|Notes|備考
+名称|Name|名称
+往来单位|Trading partner|取引先
+新增|Add|追加
+编辑|Edit|編集
+管理|Manage|管理
+查询|Search|検索
+搜索|Search|検索
+选择|Select|選択
+展开|Show|展開
+列表|List|一覧
+全部|All|すべて
+确定|Confirm|確定
+确认|Confirm|確認
+关闭|Close|閉じる
+返回详情|Back to details|詳細に戻る
+取消|Cancel|キャンセル
+保存|Save|保存
+保存中|Saving|保存中
+正在保存到数据库|Saving to the database|データベースに保存中
+正在保存|Saving|保存中
+已保存到数据库|Saved to the database|データベースに保存済み
+已保存至云端|Saved to cloud|クラウドに保存済み
+已保存|Saved|保存済み
+保存未确认|Save not confirmed|保存を確認できません
+保存未成功|Could not save|保存できませんでした
+输入已保留|Your input is retained|入力内容は保持されています
+请核对后重试|Check and try again|確認してから再試行してください
+请先核对列表再试|Check the list before retrying|一覧を確認してから再試行してください
+正在读取数据库|Reading the database|データベースを読み込み中
+正在重新连接数据库|Reconnecting to the database|データベースに再接続中
+请稍后再点保存|Wait a moment before saving again|少し待ってから再度保存してください
+请稍后再试|Please try again shortly|しばらくしてから再試行してください
+请稍后重试|Please try again shortly|しばらくしてから再試行してください
+连接异常|Connection interrupted|接続エラー
+请求失败|Request failed|リクエストに失敗しました
+请先验证邮箱|Verify your email first|先にメール認証を行ってください
+邮箱或登录密码不正确|Incorrect email or password|メールアドレスまたはパスワードが正しくありません
+数据加密密码错误，无法解密|Incorrect encryption password; unable to decrypt|暗号化パスワードが正しくないため復号できません
+请先登录|Sign in first|先にログインしてください
+访问太频繁|Too many requests|アクセスが集中しています
+请求过于频繁|Too many requests|リクエストが多すぎます
+正在操作|Working|処理中
+其他设备已更新|Another device updated the data|別の端末でデータが更新されました
+本次没有覆盖云端|No cloud data was overwritten|クラウドのデータは上書きされていません
+系统将自动更新|The app will refresh automatically|システムが自動更新します
+请重新操作|Repeat the operation|操作をやり直してください
+系统会自动重新读取|The app will reload the data|システムがデータを再読み込みします
+请重试|Try again|再試行してください
+请核对|Please check|ご確認ください
+暂无|None|なし
+未填写|Not entered|未入力
+未记录|Not recorded|未記録
+未标记|Uncategorized|未分類
+未关联|Unlinked|未連携
+暂无订单|No orders|注文はありません
+暂无记录|No records|記録はありません
+暂无匹配记录|No matching records|該当する記録がありません
+暂无匹配订单|No matching orders|該当する注文がありません
+暂无匹配资料|No matches|該当する情報がありません
+暂无发货记录|No shipment records|出荷履歴はありません
+暂无退货记录|No return records|返品履歴はありません
+暂无整箱记录|No carton records|箱の記録はありません
+暂无符合条件的型号|No matching models|条件に合う型番がありません
+没有找到符合条件的型号|No matching models found|条件に合う型番が見つかりません
+没有符合条件的库存|No matching stock|条件に合う在庫がありません
+没有找到符合条件且有库存的型号|No matching models in stock|条件に合う在庫ありの型番がありません
+当前条件下没有可开库存|No stock available for these filters|条件に合う販売可能な在庫がありません
+暂无可用商品|No items available|利用できる商品がありません
+上一页|Previous|前へ
+下一页|Next|次へ
+详情|Details|詳細
+操作|Actions|操作
+状态|Status|状態
+类型|Type|区分
+金额|Amount|金額
+单价|Unit price|単価
+数量|Qty|数量
+双数|Pairs|足数
+合计|Total|合計
+总金额|Total amount|合計金額
+开单合计|Order total|受注合計
+型号|Model|型番
+颜色|Color|色
+尺码|Size|サイズ
+鞋类|Shoe category|靴の分類
+女鞋|Women|婦人靴
+男鞋|Men|紳士靴
+鞋名|Shoe name|商品名
+商品名称|Item name|商品名
+品牌|Brand|ブランド
+型号搜索|Search models|型番を検索
+选择型号|Select model|型番を選択
+请先选择型号|Select a model first|先に型番を選択してください
+正品|Regular|通常品
+折价|Discounted|値下げ品
+新增退货申请|New return request|返品申請を追加
+提交申请|Submit request|申請を送信
+确认收到鞋|Confirm return receipt|返品受領を確認
+拒绝|Reject|却下
+待收货审核|Awaiting return receipt|返品受領待ち
+已拒绝|Rejected|却下済み
+已收货|Received|受領済み
+已入库|Stock received|入庫済み
+待通知库房|Awaiting warehouse notice|倉庫連絡待ち
+待通知|Awaiting notice|連絡待ち
+已通知库房|Warehouse notified|倉庫連絡済み
+待发货订单|Pending shipments|未出荷注文
+待发货|Awaiting shipment|出荷待ち
+已发货|Shipped|出荷済み
+商品状态|Item condition|商品状態
+商品列表|Items|商品一覧
+商品|Item|商品
+可用库存|Available stock|販売可能在庫
+可用|Available|販売可能
+可开|Available to sell|販売可能
+本行可开|Available for this row|この行の販売可能数
+实物|On hand|実在庫
+实物库存|On-hand stock|実在庫
+锁定|Reserved|引当済み
+待发货锁定|Reserved for shipment|出荷待ち引当
+折价库存|Discount stock|値下げ在庫
+按箱查库存|Stock by carton|箱別在庫
+按箱看|By carton|箱別表示
+按尺码看|By size|サイズ別表示
+库存查询条件|Stock filters|在庫絞り込み
+库存关键词|Stock keyword|在庫キーワード
+清除筛选|Clear filters|絞り込み解除
+筛选鞋类|Filter by category|靴の分類で絞り込み
+全部鞋类|All categories|すべての分類
+全部供货商|All suppliers|すべての仕入先
+全部颜色|All colors|すべての色
+全部尺码|All sizes|すべてのサイズ
+标记鞋类和品牌|Set category and brand|分類・ブランド設定
+标记鞋类|Set category|分類設定
+当前筛选|Current filter|現在の絞り込み
+新品牌|New brand|新規ブランド
+进货明细|Purchase items|仕入明細
+销售明细|Sales items|販売明細
+整箱进货|Receive by carton|箱単位で仕入
+添加整箱|Add cartons|箱を追加
+添加散双|Add loose pairs|バラを追加
+添加一行|Add row|行を追加
+移除|Remove|削除
+每双进价|Cost per pair|一足あたりの仕入単価
+销售单价|Sale price|販売単価
+选择箱型|Select carton type|箱タイプを選択
+选箱型和箱数|Select type and quantity|箱タイプと箱数を選択
+还没选箱型|No carton type selected|箱タイプ未選択
+保存为新箱型|Save as new carton type|新しい箱タイプとして保存
+箱型|Carton type|箱タイプ
+箱数|Cartons|箱数
+调整配码|Adjust size mix|サイズ構成を変更
+每箱|Per carton|一箱あたり
+自配|Custom mix|任意の構成
+选填|Optional|任意
+整箱明细|Carton details|箱別明細
+附件照片|Photo attachment|添付写真
+订单照片|Order photo|注文写真
+确认入库|Confirm receipt|入庫を確定
+确认开单|Create order|注文を確定
+待审核退货|Returns awaiting review|確認待ち返品
+发货一览|Shipments|出荷一覧
+发货记录|Shipment history|出荷履歴
+退货记录|Return history|返品履歴
+查看发货|View shipment|出荷を見る
+查看退货|View return|返品を見る
+查看销售|View sale|販売を見る
+查看原销售|View original sale|元の販売を見る
+查看采购|View purchase|仕入を見る
+查看原采购|View original purchase|元の仕入を見る
+查看退货来源|View return source|返品元を見る
+填写地址|Enter address|住所を入力
+修改地址|Edit address|住所を変更
+通知库房|Notify warehouse|倉庫に連絡
+确认发货|Confirm shipment|出荷を確定
+复制配货单|Copy picking slip|ピッキングリストをコピー
+已复制，请到仓库微信群粘贴发送。|Copied. Paste the picking slip into your warehouse WeChat group to send it.|コピーしました。倉庫のWeChatグループに貼り付けて送信してください。
+将此订单加入库房待发货队列？暂不会自动发微信。|Queue this order for the warehouse? No WeChat message will be sent automatically.|出荷待ちリストに追加しますか？WeChatには自動送信されません。
+确认仓库已配货并发出？|Confirm that the warehouse has picked and shipped the order?|倉庫で商品を揃え、出荷したことを確認しますか？
+原发货明细|Original shipment item|元の出荷明細
+选原销售型号|Select original model|元の販売型番を選択
+可退|Returnable|返品可能
+退货双数|Pairs to return|返品足数
+退货数量|Return quantity|返品数量
+退货原因|Return reason|返品理由
+计划退款|Planned refund|返金予定額
+实际已退|Actually refunded|返金済み実額
+退款状态|Refund status|返金状況
+退款|Refund|返金
+无需退款|No refund needed|返金不要
+收货后再退款|Refund after receipt|返品受領後に返金
+已登记退款|Refund recorded|返金記録済み
+已退一部分|Partially refunded|一部返金済み
+待退款|Refund due|返金待ち
+尚未退|Refund outstanding|未返金
+折价再售单价|Discount resale price|値下げ再販売単価
+折价单价|Discounted unit price|値下げ単価
+回补及再次出库|Restock and later dispatch|在庫戻し・再出荷
+业务类型|Transaction type|取引区分
+日期范围|Date range|期間
+北京时间|China time|中国時間
+全部日期|All dates|全期間
+日期|Date|日付
+今天|Today|今日
+昨天|Yesterday|昨日
+本周|This week|今週
+本月|This month|今月
+上月|Last month|先月
+本年|This year|今年
+指定日期|Specific date|日付指定
+指定月份|Specific month|月指定
+自定义范围|Custom range|範囲指定
+月份|Month|月
+开始日期|Start date|開始日
+结束日期|End date|終了日
+开始日期不能晚于结束日期|Start date must not be after end date|開始日は終了日以前にしてください
+日期未记录|Date not recorded|日付未登録
+进货单号|Purchase No.|仕入番号
+采购单号|Purchase No.|仕入番号
+销售单号|Sales No.|販売番号
+发货单号|Shipment No.|出荷番号
+退货单号|Return No.|返品番号
+单号|Order no.|伝票番号
+入库时间|Received at|入庫日時
+发货时间|Shipped at|出荷日時
+入库商品|Received items|入庫商品
+销售商品|Sold items|販売商品
+发货商品|Shipped items|出荷商品
+关联出入库|Stock movements|関連入出庫
+库存流水|Stock movement history|入出庫履歴
+商品名称及供货来源|Item names and suppliers|商品名・仕入元
+较长内容可横向滑动|Swipe horizontally for long entries|長い項目は左右にスクロール
+采购入库详情|Purchase Details|仕入入庫詳細
+销售订单详情|Sales Order Details|販売注文詳細
+库房发货详情|Shipment Details|出荷詳細
+退货业务详情|Return Details|返品詳細
+库存商品详情|Stock Details|商品在庫詳細
+业务详情|Transaction Details|取引詳細
+单据预览|Preview slip|伝票プレビュー
+预览|Preview|プレビュー
+打印|Print|印刷
+存 PDF|Save PDF|PDF保存
+记录|Records|履歴
+收款情况|Payment received|入金状況
+已收齐|Paid in full|全額入金済み
+只收一部分|Partially paid|一部入金済み
+还没收|Unpaid|未入金
+实收|Received|入金額
+实付|Paid|支払額
+收付方式|Payment method|決済方法
+微信|WeChat Pay|WeChat Pay
+支付宝|Alipay|Alipay
+现金|Cash|現金
+银行转账|Bank transfer|銀行振込
+其他|Other|その他
+登记收款|Record receipt|入金を記録
+登记付款|Record payment|支払いを記録
+登记已退款|Record refund|返金を記録
+确认已退款|Confirm refunded|返金済みを確認
+本次实际退款|Refund paid now|今回の返金実額
+每日对账|Daily reconciliation|日次照合
+客户应收|Receivables|売掛金
+供应商应付|Payables|買掛金
+收付流水|Cash movements|入出金履歴
+毛利统计|Gross profit|粗利益集計
+开始|Start|開始
+结束|End|終了
+实际收款|Actual receipts|入金実額
+实际支出|Actual payments|支出実額
+实际付供应商|Actual supplier payments|仕入先への実支払額
+实际退款|Actual refunds|返金実額
+现金净流入|Net cash inflow|純現金流入
+累计客户未收|Total receivables|売掛残高
+累计供应商未付|Total payables|買掛残高
+核对实际资金|Verify actual cash movements|実際の入出金を照合
+保存对账|Save reconciliation|照合を保存
+已核对|Reconciled|照合済み
+尚未核对|Not reconciled|未照合
+无差额|No difference|差額なし
+收款差额|Receipt difference|入金差額
+支出差额|Payment difference|支出差額
+当期开单明细|Orders in this period|期間内の注文明細
+单据明细|Document details|伝票明細
+累计实收付|Actual payments to date|入出金実額の累計
+欠款|Outstanding|未決済
+净额|Net amount|純額
+已发货毛利|Gross profit on shipments|出荷分粗利益
+未结金额|Outstanding amount|未決済額
+往来单位汇总|Balances by partner|取引先別残高
+搜索往来单位|Search trading partners|取引先を検索
+应收|Receivable|請求額
+未结|Outstanding|未決済
+余额|Balance|残高
+方式|Method|方法
+原单|Original order|元の伝票
+收款|Receipt|入金
+付款|Payment|支払い
+收入|Income|収入
+支出|Expense|支出
+净销售额|Net sales|純売上高
+毛利|Gross profit|粗利益
+按客户|By customer|顧客別
+按鞋款|By model|型番別
+收到|Received|受領
+请选择|Select|選択してください
+请填写|Enter|入力してください
+请输入|Enter|入力してください
+请添加|Add|追加してください
+保存失败|Save failed|保存に失敗しました
+数量必须为正整数|Quantity must be a positive whole number|数量は正の整数を入力してください
+金额不正确|Invalid amount|金額が正しくありません
+收款不能超过销售金额|Payment received cannot exceed the order amount|入金額は販売金額を超えられません
+付款不能超过采购金额|Payment cannot exceed the purchase amount|支払額は仕入金額を超えられません
+请选择收款情况|Select a payment status|入金状況を選択してください
+可用库存不足|Insufficient available stock|販売可能な在庫が不足しています
+实际库存不足|Insufficient stock on hand|実在庫が不足しています
+本单数量超过可用库存|This order exceeds available stock|注文数量が販売可能な在庫を超えています
+低于进货价|below purchase cost|仕入単価を下回っています
+仍可开单|Order can still be created|注文は登録できます
+关联记录不存在|Linked record not found|関連記録が見つかりません
+最多|Maximum|上限
+折价再售|Discount resale|値下げ再販売
+共|Total |合計 
+第|No. |第
+双| pairs| 足
+箱| cartons| 箱
+条| entries| 件
+个| items| 件
+码| size| サイズ
+元| CNY| 元
+品牌搜索|Search brands|ブランド検索
+准备入库|Ready to receive|入庫準備
+购买数量|Order quantity|購入数量
+编号|Number|番号
+新建供货商|New supplier|仕入先を新規作成
+请输入之前设置的加密密码|Enter your existing encryption password|設定済みの暗号化パスワードを入力してください
+选择型号查看本行可开数量|Choose a model to see available quantity for this row|型番を選ぶとこの行の販売可能数が表示されます
+选择型号查看可用数量及折价建议|Choose a model for stock and discount details|型番を選ぶと在庫と値下げ情報が表示されます
+长名称可左右滑|Swipe to see long names|長い名称は左右にスワイプ
+可左右滑动|Swipe horizontally|左右にスワイプ
+供应商或单号|Supplier or order no.|仕入先または伝票番号
+客户、型号、单号或地址|Customer, model, order no. or address|顧客・型番・伝票番号・住所
+型号、客户、供应商或单号|Model, customer, supplier or order no.|型番・顧客・仕入先・伝票番号
+型号、鞋名、颜色或尺码|Model, shoe name, color or size|型番・商品名・色・サイズ
+单号、型号、鞋名、颜色或箱号|Order no., model, shoe name, color or carton no.|伝票番号・型番・商品名・色・箱番号
+箱号|Carton number|箱番号
+采购详情|Purchase details|仕入詳細
+请先填写收货地址|Enter a delivery address first|先に配送先住所を入力してください
+选择同一天即可保存核对结果|Select a single date to save reconciliation|照合結果を保存するには同じ日付を選択してください
+汇总微信、支付宝、现金、银行实际收付流水（非账户余额），分别核对收入与支出。中国时间。|Reconcile receipts and payments from WeChat Pay, Alipay, cash and bank transfers. Account balances are not included. China time.|WeChat Pay・Alipay・現金・銀行振込の実際の入出金を照合します。口座残高ではありません。中国時間。
+以实际发货确认收入和成本|Revenue and cost are recognized at shipment|出荷時に売上と原価を計上
+并非净利润|Not net profit|純利益ではありません
+按本单合计实收|Record the full order amount as received|注文合計を全額入金として記録
+本单不记收款|Do not record a payment for this order|この注文の入金は記録しない
+先选择收款情况|Choose the payment status first|先に入金状況を選択してください
+填写实际收到的金额|Enter the amount actually received|実際に受け取った金額を入力
+请添加进货明细|Add purchase items|仕入明細を追加してください
+请添加销售明细|Add sales items|販売明細を追加してください
+请添加整箱或散双|Add cartons or loose pairs|箱またはバラを追加してください
+请先选择每一行的箱型和箱数|Select carton type and quantity for every row|各行の箱タイプと箱数を選択してください
+每组箱数须为|Cartons per group must be|グループごとの箱数は次の範囲にしてください：
+一张进货单最多登记|Maximum per purchase order:|仕入伝票ごとの登録上限：
+请分单入库|Use separate purchase orders|仕入伝票を分けてください
+箱型名称已存在|This carton name already exists|同じ箱タイプ名が既にあります
+请换一个名称|Choose another name|別の名前を入力してください
+请至少填一个尺码的双数|Enter quantities for at least one size|少なくとも1サイズの足数を入力してください
+请填写每码双数|Enter the quantity for each size|サイズごとの足数を入力してください
+请选择有效鞋类|Select a valid shoe category|有効な靴の分類を選択してください
+同一款的全部颜色和尺码一起分类，不改数量或历史订单。|The category applies to all colors and sizes of this model. Quantities and past orders are unchanged.|同じ型番のすべての色・サイズに適用します。数量や過去の注文は変更しません。
+确认收到鞋？会回补折价库存，不会登记退款。|Confirm receipt of the returned shoes? Discounted stock will be restored, but no refund will be recorded.|返品の受領を確認しますか？値下げ在庫に戻りますが、返金は記録されません。
+确认拒绝？|Reject this return?|この返品を却下しますか？
+超过可退数量|Quantity exceeds the returnable amount|返品可能数を超えています
+退款不能超过原销售金额|Refund cannot exceed the original sale amount|返金額は元の販売額を超えられません
+退款必须大于零且不能超过尚未退的金额|Refund must be positive and cannot exceed the outstanding refund|返金額は0より大きく、未返金額以下にしてください
+金额必须大于零且不能超过未结金额|The amount must be positive and cannot exceed the outstanding amount|金額は0より大きく、未決済額以下にしてください
+实际把钱退给客户后，再记录这笔退款。|Record the refund only after the money is returned to the customer.|顧客への返金完了後に記録してください。
+未确认的操作不会显示为成功|Unconfirmed changes are not shown as saved|確認できない操作は保存済みとして表示しません
+正在读取数据库，完成后自动保存|Reading the database; the save will resume automatically|データベース読み込み後に自動で保存します
+单据不存在|Document not found|伝票が見つかりません
+体验数据库暂时无法连接|Demo database is temporarily unavailable|デモデータベースに一時的に接続できません
+云端资料格式不正确|Invalid cloud data format|クラウドデータの形式が正しくありません
+请先连接体验数据库|Connect to the demo database first|先にデモデータベースに接続してください
+体验保存未成功|Could not save demo data|デモデータを保存できませんでした
+服务器响应异常|Unexpected server response|サーバーからの応答が異常です
+售出|Sold|販売済み
+条记录| records| 件
+个规格| variants| 規格
+颜色或尺码|Color or size|色またはサイズ
+颜色或箱号|Color or carton number|色または箱番号
+品类|Category|分類
+确认数量|Confirm quantity|数量を確認
+输入或选择|Type or select|入力または選択
+直接输入新名称即可|Type the new name directly|新しい名称を直接入力
+暂无历史记录|No recent entries|履歴はありません
+参考|Reference|参考
+已填|Entered|入力済み
+超出|Over limit|超過
+销售金额|Sales amount|販売金額
+系统提示|System message|システムメッセージ
+确认删除|Confirm deletion|削除を確認
+历史记录|History|履歴
+实际支出（含退款）|Actual payments (including refunds)|実支出（返金を含む）
+支出（含退款）|Payments (including refunds)|支出（返金を含む）
+款规格| variants| 規格
+附近库房|Nearby warehouse|近くの倉庫
