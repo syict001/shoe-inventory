@@ -464,7 +464,7 @@ function saleFacetOptions(variants,dimension){
 function saleChoices(category,supplierId,available=saleVariants(category,supplierId)){
  return '<option value="">'+(available.length?'选择商品':'暂无符合条件的商品')+'</option>'+available.map(v=>{
   const p=get(d,'products',v.product_id),c=p.category,base=e((shoeCategories.includes(c)?c+' · ':'')+label(d,v));
-  return '<option value="'+e(v.id)+'" data-stock-label="'+base+'" data-shoe-title="'+e(p.sku+' · '+p.name)+'" data-shoe-color="'+e(v.color)+'" data-shoe-size="'+e(v.size)+'">'+base+'</option>';
+  return '<option value="'+e(v.id)+'" data-stock-label="'+base+'" data-shoe-title="'+e(p.sku+' · '+p.name)+'" data-shoe-sku="'+e(p.sku)+'" data-shoe-color="'+e(v.color)+'" data-shoe-size="'+e(v.size)+'">'+base+'</option>';
  }).join('');
 }
 function editShoeCategory(variantId){
@@ -515,7 +515,19 @@ function openSkuPicker(row){
  if(dlg.open)return;
  const select=row.querySelector('[name=variant_id]'),trigger=row.querySelector('[data-sku-picker]'),options=[...select.options].filter(o=>o.value),condition=row.querySelector('[name=condition]').value;
  dlg.currentSkuRow=row;dlg.classList.add('box-sheet','sku-sheet');trigger.setAttribute('aria-expanded','true');
- dlg.innerHTML='<div class="row sku-sheet-head"><div><h2>选择商品规格</h2><p class="meta">'+e(condition)+' · 长名称可左右滑</p></div>'+btn('关闭','close')+'</div><div class="sku-choice-scroll" role="group" aria-label="商品列表，可左右滑动"><div class="sku-choice-list">'+(options.length?options.map(o=>'<button type="button" class="sku-choice-item" data-sku-option="'+e(o.value)+'" aria-label="'+e(o.textContent)+'" aria-pressed="'+String(o.value===select.value)+'">'+skuOptionMarkup(o)+'</button>').join(''):'<p class="empty">'+e(select.options[0]?.textContent||'暂无可用商品')+'</p>')+'</div></div>';
+ dlg.innerHTML='<div class="row sku-sheet-head"><div><h2>选择商品规格</h2><p class="meta">'+e(condition)+' · 长名称可左右滑</p></div>'+btn('关闭','close')+'</div><label class="sku-search">款号搜索<input type="search" data-sku-search placeholder="如 903" autocomplete="off" spellcheck="false"></label><p data-sku-no-results class="empty" hidden>没有找到符合条件的款号</p><div class="sku-choice-scroll" role="group" aria-label="商品列表，可左右滑动"><div class="sku-choice-list">'+(options.length?options.map(o=>'<button type="button" class="sku-choice-item" data-sku-option="'+e(o.value)+'" data-option-sku="'+e(o.dataset.shoeSku||'')+'" aria-label="'+e(o.textContent)+'" aria-pressed="'+String(o.value===select.value)+'">'+skuOptionMarkup(o)+'</button>').join(''):'<p class="empty">'+e(select.options[0]?.textContent||'暂无可用商品')+'</p>')+'</div></div>';
+ const search=dlg.querySelector('[data-sku-search]'),noResult=dlg.querySelector('[data-sku-no-results]');
+ const filterSku=()=>{
+  row.skuQuery=search.value;
+  const needle=search.value.trim().toLowerCase();
+  let visible=0;
+  dlg.querySelectorAll('[data-sku-option]').forEach(button=>{
+   button.hidden=!!needle&&!button.dataset.optionSku.toLowerCase().includes(needle);
+   if(!button.hidden)visible++;
+  });
+  noResult.hidden=!needle||visible>0||options.length===0;
+ };
+ search.value=row.skuQuery||'';search.oninput=filterSku;filterSku();
  const previousFocus=trigger;
  dlg.addEventListener('close',()=>{
   dlg.currentSkuRow=null;dlg.classList.remove('box-sheet','sku-sheet');previousFocus.setAttribute('aria-expanded','false');

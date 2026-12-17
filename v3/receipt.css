@@ -115,3 +115,7 @@
 }
 .sku-sheet .sku-choice-item[aria-pressed="true"]{background:#dcefe3;box-shadow:inset 0 0 0 1px #62a883}
 #entry.sale-entry [data-sku-required]{color:#ad251e;margin:4px 0}
+
+.sku-sheet .sku-search{display:block;margin:2px 0 7px}
+.sku-sheet .sku-search input{margin-top:3px;min-height:36px;padding:5px 8px;font-size:16px}
+.sku-sheet [data-sku-no-results]{margin:5px 0}

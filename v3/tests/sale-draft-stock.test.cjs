@@ -24,6 +24,13 @@ test('same-order rows share stock, mixed condition is not added to the displayed
   assert.equal(popup.open,true);
   const pool=popup.querySelector('.sku-choice-scroll'), item=[...pool.querySelectorAll('[data-sku-option]')].find(o=>o.dataset.skuOption===variant);
   assert.match(item.textContent,/65双38码黑DRAFT-38 · 测试鞋/);
+  const search=popup.querySelector('[data-sku-search]');
+  search.value=' DRAFT-38 ';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(pool.querySelectorAll('button:not([hidden])').length,1);
+  search.value='并不存在';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(popup.querySelector('[data-sku-no-results]').hidden,false);
+  search.value='draft-38';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(popup.querySelector('[data-sku-no-results]').hidden,true);
   item.click();assert.equal(popup.open,false);assert.equal(first.querySelector('[name=variant_id]').value,variant);
   set(second,'variant_id',variant,'change');
   const option=row=>[...row.querySelector('[name=variant_id]').options].find(o=>o.value===variant).textContent;
