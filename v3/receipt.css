@@ -128,3 +128,5 @@
 .stock-filter-panel .stock-query-fields{margin-top:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .stock-filter-panel .stock-query-fields label{min-width:0}
 .stock-filter-panel .stock-query-fields select{font-size:16px;min-height:36px;padding:5px 8px;margin-top:3px}
+
+#entry.sale-entry .sale-collection-label{margin-top:8px}

@@ -53,7 +53,7 @@ test('same-order rows share stock, mixed condition is not added to the displayed
   set(first,'qty','50');set(second,'condition','正品','change');assert.match(option(second),/正品可开 15 双/);assert.equal(next.max,'15');
   set(second,'qty','16');assert.equal(next.checkValidity(),false);
   set(second,'qty','15');assert.equal(next.checkValidity(),true);
-  f.requestSubmit();await settle();await settle();assert.equal(writes,1);
+  set(f,'collection_state','none','change');f.requestSubmit();await settle();await settle();assert.equal(writes,1);
   const id=saved.sales.at(-1).id;assert.equal(saved.sale_lines.filter(l=>l.sale_id===id).reduce((n,l)=>n+l.qty,0),65);
  }finally{await settle();w.close()}
 });
@@ -78,7 +78,7 @@ test('below-cost warning matches actual FIFO batch and does not block saving',{s
   const warning=q('[data-price-warning]');assert.equal(warning.hidden,true);
   set('qty',3);assert.equal(warning.hidden,false);assert.match(warning.textContent,/1 双售价低于进货价.*18\.00/);
   set('price',18);assert.equal(warning.hidden,true);
-  set('price',12);assert.equal(f.checkValidity(),true);
+  set('price',12);set('collection_state','none','change');assert.equal(f.checkValidity(),true);
   f.requestSubmit();await settle();await settle();
   assert.equal(writes,1);
   const id=saved.sales.at(-1).id;assert.deepEqual(saved.sale_lines.filter(l=>l.sale_id===id).map(l=>[l.qty,l.unit_cost]),[[2,10],[1,18]]);

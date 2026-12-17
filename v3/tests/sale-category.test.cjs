@@ -26,7 +26,7 @@ test('sales combine category, supplier, color and size; inventory tags do not ch
   filter('男鞋');assert.match(choices(),/M40/);assert.match(choices(),/MX40/);assert.doesNotMatch(choices(),/W40|U40/);
   const supplier=q('[name=supplier_id]');supplier.value=fox.id;supplier.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(choices(),/M40/);assert.doesNotMatch(choices(),/MX40|W40|可用/);
   const f=q('#entry'),sel=f.elements.variant_id;sel.value=sel.options[1].value;sel.dispatchEvent(new w.Event('change',{bubbles:true}));assert.match(q('[data-hint]').textContent,/本行可开 10 双/);f.elements.qty.value=2;f.elements.price.value=25;
-  f.elements.price.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(f.elements.paid.value,'50.00');
+  f.elements.price.dispatchEvent(new w.Event('input',{bubbles:true}));f.elements.collection_state.value='full';f.elements.collection_state.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(f.elements.paid.value,'50.00');
   filter('女鞋');assert.equal(sel.value,'');assert.equal(f.elements.paid.value,'0.00');
   const facet=(name,value)=>{const x=q('[name='+name+']');x.value=value;x.dispatchEvent(new w.Event('change',{bubbles:true}));return x};
   assert.equal(sel.options.length,4);
