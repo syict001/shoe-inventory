@@ -91,7 +91,7 @@ function decideReturn(o,q,approve){
  q.state=approve?'已退货':'已拒绝';q.handled=new Date().toISOString()
 }
 function returnUI(){
- view.innerHTML='<h2>销售退货</h2><section id="returnPanel"><p>分享退货链接给买家，或直接代录。审核时先抵扣原单欠款，剩余金额记为退款。系统不转账。</p><button id="importR">导入申请码</button><p><input type="search" placeholder="客户、款号、颜色或尺码" style="width:100%"></p><select aria-label="退货筛选"><option>可退销售</option><option>待审核</option><option>已退货</option><option>已拒绝</option></select><div id="returnRows"></div></section>';
+ view.innerHTML='<h2>销售退货</h2><section id="returnPanel"><p>分享退货链接给买家，或直接代录。审核时先抵扣原单欠款，剩余金额记为退款。系统不转账。</p><button id="importR">导入申请码</button><p><input type="search" placeholder="客户、型号、颜色或尺码" style="width:100%"></p><select aria-label="退货筛选"><option>可退销售</option><option>待审核</option><option>已退货</option><option>已拒绝</option></select><div id="returnRows"></div></section>';
  const panel=el('returnPanel'),filter=panel.querySelector('input'),state=panel.querySelector('select'),list=el('returnRows');
  el('importR').onclick=importRequest;
  const sales=d.orders.filter(o=>!o.void&&o.type==='销售').reverse();

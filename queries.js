@@ -22,7 +22,7 @@ function queryCenter(root,data,title){
  #queryBox dt{color:#64748b}#queryBox dd{margin:0 0 8px;overflow-wrap:anywhere}
  @media(max-width:600px){#queryBox{padding:9px}#queryBox form{grid-template-columns:repeat(2,minmax(0,1fr))}#queryBox label:first-child{grid-column:1/-1}#queryBox button{padding:9px 7px}}
  </style><h2>${title}</h2><section id="queryBox"><form>
- ${field('q','款号或鞋名','search','输入关键词')}${field('color','颜色','search','如 黑')}${field('size','尺码','text','如 38')}
+ ${field('q','型号或鞋名','search','输入关键词')}${field('color','颜色','search','如 黑')}${field('size','尺码','text','如 38')}
  ${stock?'<label>库存状态<select name="state"><option value="">全部库存</option><option value="low">低库存（1–5 双）</option><option value="zero">零库存</option><option value="yes">有库存</option></select></label>':field('party',party,'search','名称关键词')+field('from','开始日期','date')+field('to','结束日期','date')+'<label>结算状态<select name="balance"><option value="">全部</option><option value="open">有'+due+'款</option><option value="done">已结清</option></select></label>'}
  <div class="tools"><button>查询</button><button type="button" class="light" id="clearQ">重置</button><button type="button" class="light" id="exportQ">导出 Excel</button></div></form>
  <div id="qError" role="alert" style="color:#a33626"></div>
@@ -32,7 +32,7 @@ function queryCenter(root,data,title){
  <dialog><button class="light" style="float:right">关闭</button><h3>查询明细</h3><div id="qDetail"></div></dialog></section>`;
  const get=s=>root.querySelector(s),form=get('form'),dlg=get('dialog');
  get('dialog button').onclick=()=>dlg.close();
- const cols=stock?['款号','颜色','尺码','库存双数','鞋名','平均成本','库存成本','批发价','状态']:['日期','类型',party,'款号','颜色','尺码','双数','单价','金额',paid,due,...(buy?[]:['销售成本','毛利']),'鞋名'];
+ const cols=stock?['型号','颜色','尺码','库存双数','鞋名','平均成本','库存成本','批发价','状态']:['日期','类型',party,'型号','颜色','尺码','双数','单价','金额',paid,due,...(buy?[]:['销售成本','毛利']),'鞋名'];
  if(title==='利润查询')cols.unshift(cols.splice(cols.indexOf('毛利'),1)[0]);
  const heads=group?[party,'交易笔数','双数','金额',paid,due,...(buy?[]:['销售成本','毛利'])]:cols;
  const moneyCols=new Set(['平均成本','库存成本','批发价','单价','金额',paid,due,'销售成本','毛利']);
@@ -44,7 +44,7 @@ function queryCenter(root,data,title){
  const norm=x=>String(x??'').normalize('NFKC').trim().toLowerCase();
  const match=(x,s)=>norm(x).includes(norm(s));
  const round=n=>Math.round(n*100)/100;
- let rows=[],at=0,sort=title==='利润查询'?'毛利':group?'金额':stock?'款号':'日期',dir=stock?1:-1;
+ let rows=[],at=0,sort=title==='利润查询'?'毛利':group?'金额':stock?'型号':'日期',dir=stock?1:-1;
  function query(){
   const f=Object.fromEntries(new FormData(form));
   if(f.from&&f.to&&f.from>f.to){get('#qError').textContent='开始日期不能晚于结束日期';get('#exportQ').disabled=true;get('#qList').innerHTML=get('#qPaging').innerHTML=get('#qSum').innerHTML='';return}
@@ -55,7 +55,7 @@ function queryCenter(root,data,title){
    const i=stock?o:items.get(o.itemId)||{}, parts=String(o.label||'').split('/');
    const sku=stock?i.sku:parts[0]||i.sku,color=stock?i.color:parts[1]||i.color,size=stock?i.size:parts[2]||i.size;
    if(!(match(sku,f.q)||match(i.name,f.q))||!match(color,f.color)||(norm(f.size)&&norm(size)!==norm(f.size)))continue;
-   const n=Number(o.qty),base={款号:sku,颜色:color,尺码:size,鞋名:i.name||'—'};
+   const n=Number(o.qty),base={型号:sku,颜色:color,尺码:size,鞋名:i.name||'—'};
    if(stock){
     if(f.state==='zero'&&n!==0||f.state==='low'&&!(n>0&&n<=5)||f.state==='yes'&&n<=0)continue;
     rows.push({...base,库存双数:n,平均成本:+o.cost,库存成本:round(n*o.cost),批发价:+o.price,状态:o.disabled?'停用':'启用'});continue;
