@@ -458,8 +458,8 @@ function saleSupplierOptions(){
 function saleChoices(category,supplierId){
  const available=saleVariants(category,supplierId);
  return '<option value="">'+(available.length?'选择商品':supplierId?'该供货商暂无符合条件的库存':category?'暂无可用'+category:'暂无可用商品')+'</option>'+available.map(v=>{
-  const p=get(d,'products',v.product_id),c=p.category;
-  return '<option value="'+e(v.id)+'">'+e((shoeCategories.includes(c)?c+' · ':'')+label(d,v))+'</option>';
+  const p=get(d,'products',v.product_id),c=p.category,base=e((shoeCategories.includes(c)?c+' · ':'')+label(d,v));
+  return '<option value="'+e(v.id)+'" data-stock-label="'+base+'">'+base+'</option>';
  }).join('');
 }
 function editShoeCategory(variantId){
@@ -479,7 +479,7 @@ function editShoeCategory(variantId){
  };
  if(!dlg.open)dlg.showModal();
 }
-function showDraftSaleStock(data,rows,baseLots,source){
+function showDraftSaleStock(rows,baseLots,source){
  const remaining=new Map(baseLots.map(l=>[l.lot_id,l.available]));
  const pools=new Map();
  for(const l of baseLots){
@@ -488,11 +488,17 @@ function showDraftSaleStock(data,rows,baseLots,source){
   pools.get(key).push(l);
  }
  for(const row of rows){
-  const id=row.querySelector('[name=variant_id]').value, condition=row.querySelector('[name=condition]').value;
+  const select=row.querySelector('[name=variant_id]'),id=select.value,condition=row.querySelector('[name=condition]').value;
   const supplier=row.querySelector('[name=supplier_id]').value,qtyInput=row.querySelector('[name=qty]'),hint=row.querySelector('[data-hint]');
-  const selected=pools.get(id+'|'+condition)||[];
-  const eligible=supplier?selected.filter(l=>source(l.lot_id)===supplier):selected;
-  const now=eligible.reduce((n,l)=>n+(remaining.get(l.lot_id)||0),0);
+  const eligibleFor=variant=>{const group=pools.get(variant+'|'+condition)||[];return supplier?group.filter(l=>source(l.lot_id)===supplier):group};
+  const tally=group=>group.reduce((n,l)=>n+(remaining.get(l.lot_id)||0),0);
+  const eligible=eligibleFor(id),now=tally(eligible);
+  for(const option of select.options){
+   if(!option.value||!option.dataset.stockLabel)continue;
+   const count=option.value===id?now:tally(eligibleFor(option.value));
+   const text=condition+'可开 '+count+' 双 · '+option.dataset.stockLabel;
+   if(option.textContent!==text)option.textContent=text;
+  }
   const entered=Number(qtyInput.value),over=!!id&&entered>now;
   if(id)qtyInput.max=String(now);else qtyInput.removeAttribute('max');
   const msg=over?'第 '+(Array.prototype.indexOf.call(rows,row)+1)+' 行超过本单可开的数量（最多 '+now+' 双）':'';
@@ -513,7 +519,7 @@ function filterSaleRow(row,calc){
  select.innerHTML=saleChoices(category,supplier.value);
  if(prior&&[...select.options].some(o=>o.value===prior))select.value=prior;
  if(prior&&!select.value){row.querySelector('[name=qty]').value='';row.querySelector('[name=price]').value='';row.querySelector('[data-hint]').textContent='选择商品查看可用数量及折价建议';calc()}
- if(select.value)select.dispatchEvent(new Event('change',{bubbles:true}));
+ if(select.value)select.dispatchEvent(new Event('change',{bubbles:true}));else calc();
 }
 function saleLine(){return '<div class="formline"><div class="row"><h3>销售明细</h3>'+btn('移除','remove')+'</div><div class="actions" style="gap:6px;margin:4px 0 8px" aria-label="筛选鞋类"><button type="button" data-sale-category="" aria-pressed="true">全部</button><button type="button" class="secondary" data-sale-category="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-sale-category="男鞋" aria-pressed="false">男鞋</button></div><label>供货商<select name="supplier_id">'+saleSupplierOptions()+'</select></label><label>商品规格<select name="variant_id" required>'+saleChoices('')+'</select></label><label>商品状态<select name="condition"><option>正品</option><option>折价</option></select></label><p class="meta" data-hint>选择商品查看本行可开数量</p><div class="fields">'+field('qty','双数','number','required min="1" step="1"')+field('price','销售单价','number','required min="0" step=".01"')+'</div></div>'}
 function partyPicker(buy){const label=buy?'供货商':'客户';return '<div class="party-picker"><label for="partyInput">'+label+'名称</label><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择'+label+'" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开'+label+'列表">▾</button></div><div class="party-options" id="partyOptions" hidden></div></div>'}
@@ -526,9 +532,9 @@ const f=document.getElementById('entry'),lines=document.getElementById('lines');
 function draftStock(){
  if(buy)return;
  if(stockSnapshot!==d){stockSnapshot=d;stockLots=lots(d);stockSource=lotSupplierLookup(d)}
- showDraftSaleStock(d,lines.children,stockLots,stockSource)
+ showDraftSaleStock(lines.children,stockLots,stockSource)
 }
-if(!buy)f.refreshDraftStock=draftStock;
+if(!buy){f.refreshDraftStock=draftStock;draftStock()}
 const paidInput=f.elements.paid,paidAuto=buy?null:document.getElementById('paidAuto'),paidHint=buy?null:document.getElementById('paidHint');function calc(){let q=0,a=0,b=0;for(const el of lines.children){const pick=el.boxChoice;let n=el.hasAttribute('data-box-row')?(pick?boxQty(pick.counts)*pick.boxes:0):Number(el.querySelector('[name=qty]').value)||0,p=Number(el.querySelector('[name='+ (buy?'cost':'price')+']').value)||0;q+=n;a+=n*p;if(pick)b+=pick.boxes}document.getElementById('total').textContent='合计 '+(b?b+' 箱 · ':'')+q+' 双 · '+fmt(a);if(!buy&&!manualPaid)paidInput.value=money(a).toFixed(2);draftStock()}
 if(paidAuto)paidAuto.onclick=()=>{manualPaid=false;paidHint.textContent='默认按合计，没收款请改为 0。';paidAuto.hidden=true;calc()};
 wirePartyPicker(f,buy);
