@@ -5,7 +5,7 @@ const esbuild=require('esbuild'),acorn=require('acorn');
 const dir=path.resolve(__dirname,'..'), file=n=>path.join(dir,n);
 const read=n=>fs.readFileSync(file(n),'utf8');
 const hash=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'";
-const semver='354';
+const semver='355';
 let source=read('release-327.js');
 if((source.match(/crypto\.randomUUID\(\)/g)||[]).length!==2||(source.match(/new AbortController\(\)/g)||[]).length!==2)throw Error('Expected app helper sites changed');
 source=source.replace(/crypto\.randomUUID\(\)/g,'appRandomUUID()').replace(/new AbortController\(\)/g,'appAbortController()').replace(/structuredClone\(/g,'appCloneData(');

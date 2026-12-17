@@ -89,7 +89,9 @@ test('built shipping screen copies the grouped text to the clipboard',{skip:!DOM
  try{
   await q('#demoEntry').onclick();
   q('#nav [data-go="ship"]').click();
-  q('[data-action="copy:'+id+'"]').click();
+  q('[data-action="wechat:'+id+'"]').click();
+  assert.equal(clipboard.length,0);
+  q('#pickingCopy').click();
   assert.equal(clipboard.length,1);
   assert.match(clipboard[0],new RegExp('单号：'+d.sales.find(s=>s.id===id).doc_no));
   assert.deepEqual(clipboard[0].split('\n').filter(x=>x.startsWith('型号：Aba')),['型号：Aba · Hdhd · 灰色 / 40 × 5 双（正品 · 迈瑞雪）']);

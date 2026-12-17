@@ -196,3 +196,6 @@ html[lang="en"] #app .top h1,html[lang="ja"] #app .top h1{margin-right:auto;min-
 @media print{#textZoom,#textZoomScrim{display:none!important}}
 .return-tabs{margin:0 0 10px}
 .return-tabs button{min-height:36px}
+#detail .picking-preview{width:100%;min-height:140px;max-height:37vh;font-family:inherit;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+#detail .picking-share-hint{margin-top:8px}
+#detail #pickingStatus{overflow-wrap:anywhere}

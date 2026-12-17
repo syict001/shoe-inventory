@@ -493,3 +493,14 @@
 请滚动选择每码双数|Scroll to select pairs for each size|スクロールしてサイズごとの足数を選択
 手机号须为 11 位，座机请填写区号；国际号码以 + 开头。|Use an 11-digit mobile number, a landline with area code, or an international number starting with +.|携帯番号は11桁、固定電話は市外局番付き、国際番号は＋から入力してください。
 手机号 11 位，座机带区号|11-digit mobile or landline with area code|携帯は11桁、固定電話は市外局番付き
+微信提醒|WeChat Reminder|WeChat通知
+先核对配货单，只发给负责配货的人或群。|Review the picking slip and share it only with the person or group handling the shipment.|ピッキングリストを確認し、出荷担当者または担当グループにのみ共有してください。
+配货单预览|Picking slip preview|ピッキングリスト確認
+打开分享菜单|Open share menu|共有メニューを開く
+分享菜单有微信就选择微信；没有的话，复制后去微信粘贴。|Choose WeChat if it appears in the share menu. Otherwise, copy the slip and paste it into WeChat.|共有メニューにWeChatがあれば選択してください。表示されない場合はコピーしてWeChatに貼り付けてください。
+当前浏览器不能打开分享菜单。复制后，去微信选择联系人或群，再粘贴发送。|This browser cannot open a share menu. Copy the slip, choose a recipient or group in WeChat, then paste and send.|このブラウザーでは共有メニューを開けません。コピー後、WeChatで宛先を選び、貼り付けて送信してください。
+已复制。打开微信，选联系人或群后粘贴发送。|Copied. Open WeChat, choose a recipient or group, then paste and send.|コピーしました。WeChatで宛先を選び、貼り付けて送信してください。
+已选中配货单文字。请用手机的复制菜单，再到微信粘贴。|The picking slip is selected. Use your phone's Copy menu, then paste into WeChat.|ピッキングリストを選択しました。端末のメニューでコピーし、WeChatに貼り付けてください。
+已交给你选择的应用。本系统不会确认消息是否已发送。|Passed to the app you selected. Delivery is not tracked here.|選択したアプリに渡しました。このシステムでは送信結果を確認できません。
+未完成分享，可以重试或复制配货单。|Sharing did not complete. Try again or copy the picking slip.|共有は完了していません。再試行するか、ピッキングリストをコピーしてください。
+分享菜单未能打开，请复制配货单后到微信发送。|The share menu did not open. Copy and send the picking slip in WeChat.|共有メニューを開けませんでした。ピッキングリストをコピーし、WeChatで送信してください。

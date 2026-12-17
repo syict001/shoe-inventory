@@ -76,7 +76,7 @@ test('published app finds old and new numbers, aligns China date and prints matc
   input('#recordDay','2026-12-17','change');assert.match(q('#records').textContent,/JH-261217-001/);
   q('#nav [data-go="ship"]').click();input('#shipSearch','XS-261218-001');
   assert.equal(q('#shipList tbody').children.length,1);
-  action('copy:'+s1);assert.match(copied[0],/单号：XS-261218-001/);
+  action('wechat:'+s1);assert.equal(copied.length,0);q('#pickingCopy').click();assert.match(copied[0],/单号：XS-261218-001/);
  }finally{await settle();w.close()}
 });
 
