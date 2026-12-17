@@ -441,6 +441,39 @@ function boxWheel(host,values,valueOf,picked,onPick){
  host.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();choose(index+(ev.key==='ArrowDown'?1:-1),true);options[index].focus({preventScroll:true})}});
  choose(picked,true);
 }
+function boxSizeQuantityWheel(host,picked,onPick){
+ const rowHeight=33,max=999;
+ const track=document.createElement('div');track.className='box-qty-track';
+ track.style.height=(max+3)*rowHeight+'px';
+ const cells=Array.from({length:11},()=>{const el=document.createElement('span');el.className='box-qty-option';el.setAttribute('aria-hidden','true');track.appendChild(el);return el});
+ host.appendChild(track);
+ const clamp=n=>Math.max(0,Math.min(max,n));
+ let index=-1,timer;
+ function choose(n,snap=false){
+  const next=clamp(n);
+  if(next!==index){
+   index=next;host.setAttribute('aria-valuenow',String(index));
+   cells.forEach((el,i)=>{
+    const value=index+i-5;el.hidden=value<0||value>max;if(el.hidden)return;
+    el.dataset.wheelValue=String(value);el.textContent=String(value);el.style.top=(value+1)*rowHeight+'px';
+    el.classList.toggle('selected',value===index);
+   });
+   onPick(index);
+  }
+  if(snap&&host.scrollTop!==index*rowHeight)host.scrollTop=index*rowHeight;
+ }
+ host.addEventListener('scroll',()=>{
+  choose(Math.round(host.scrollTop/rowHeight));clearTimeout(timer);
+  timer=setTimeout(()=>{if(host.isConnected)choose(Math.round(host.scrollTop/rowHeight),true)},140);
+ },{passive:true});
+ host.addEventListener('click',ev=>{const option=ev.target.closest('[data-wheel-value]');if(option)choose(Number(option.dataset.wheelValue),true)});
+ host.addEventListener('keydown',ev=>{
+  const steps={ArrowUp:-1,ArrowDown:1,PageUp:-10,PageDown:10};
+  if(Object.prototype.hasOwnProperty.call(steps,ev.key)){ev.preventDefault();choose(index+steps[ev.key],true)}
+  if(ev.key==='Home'||ev.key==='End'){ev.preventDefault();choose(ev.key==='Home'?0:max,true)}
+ });
+ choose(picked,true);
+}
 function openBoxPicker(row,calc){
  const options=boxOptions(d),prev=row.boxChoice;
  let index=prev?.option||0,boxes=prev?.boxes||1,counts=prev?prev.counts.slice():[],editing=false;
@@ -449,12 +482,12 @@ function openBoxPicker(row,calc){
  dlg.addEventListener('close',()=>dlg.classList.remove('box-sheet'),{once:true});
  dlg.innerHTML='<div class="row"><h2>选箱型和箱数</h2>'+btn('取消','close')+'</div><p class="box-preview" data-box-preview aria-live="polite"></p><div class="box-wheel-labels"><span>箱型</span><span>箱数</span></div><div class="box-wheels"><div class="box-wheel" data-box-type aria-label="箱型"></div><div class="box-wheel" data-box-count aria-label="箱数"></div></div><div data-box-fields></div><div class="box-picker-foot"><button type="button" class="secondary" data-box-adjust>调整配码</button><button type="button" data-box-confirm>确定</button></div><p class="meta" data-box-error role="status"></p>';
  const preview=dlg.querySelector('[data-box-preview]'),fields=dlg.querySelector('[data-box-fields]'),error=dlg.querySelector('[data-box-error]');
- function update(){const total=boxQty(counts);preview.textContent=total?'每箱 '+total+' 双 × '+boxes+' 箱 = '+total*boxes+' 双｜'+boxShort(options[index].sizes,counts):'尺码 '+options[index].sizes[0]+'–'+options[index].sizes[4]+'，请填写每码双数';error.textContent=''}
+ function update(){const total=boxQty(counts);preview.textContent=total?'每箱 '+total+' 双 × '+boxes+' 箱 = '+total*boxes+' 双｜'+boxShort(options[index].sizes,counts):'尺码 '+options[index].sizes[0]+'–'+options[index].sizes[4]+'，请滚动选择每码双数';error.textContent=''}
  function drawFields(preset=''){
-  fields.innerHTML=editing?'<div class="box-size-grid">'+options[index].sizes.map((size,i)=>field('boxQty'+i,size+'码','number','inputmode="numeric" min="0" max="999" step="1" value="'+e(counts[i]||'')+'"')).join('')+'</div>'+field('boxPreset','保存为新箱型（选填）','text','maxlength="24" placeholder="例如：男鞋 24 双箱" value="'+e(preset)+'"'):'';
+  fields.innerHTML=editing?'<div class="box-size-grid">'+options[index].sizes.map((size,i)=>'<div class="box-size-column"><span aria-hidden="true">'+e(size+'码')+'</span><div class="box-size-dial"><div class="box-qty-wheel" data-box-size="'+i+'" role="spinbutton" tabindex="0" aria-label="'+e(size+'码双数')+'" aria-valuemin="0" aria-valuemax="999"></div></div></div>').join('')+'</div>'+field('boxPreset','保存为新箱型（选填）','text','maxlength="24" placeholder="例如：男鞋 24 双箱" value="'+e(preset)+'"'):'';
   dlg.querySelector('[data-box-adjust]').hidden=editing;
+  if(editing)fields.querySelectorAll('[data-box-size]').forEach((host,i)=>boxSizeQuantityWheel(host,counts[i]||0,n=>{counts[i]=n;update()}));
  }
- fields.addEventListener('input',ev=>{const key=ev.target.name;if(key&&/^boxQty[0-4]$/.test(key)){counts[Number(key.slice(-1))]=Number(ev.target.value);update()}});
  dlg.querySelector('[data-box-adjust]').onclick=()=>{editing=true;drawFields()};
  dlg.querySelector('[data-box-confirm]').onclick=()=>{
   const chosen=options[index],presetName=fields.querySelector('[name=boxPreset]')?.value.trim()||'';

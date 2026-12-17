@@ -69,3 +69,49 @@ test('mobile entry wheels expand three standard boxes and do not write before co
   assert.equal(writes,1, q("#entryStatus")?.textContent+" "+q("#total")?.textContent);
  }finally{await settle();w.close();}
 });
+
+test('per-size quantity wheels replace the numeric keyboard and save exact box distributions',{skip:!DOM},async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ let data=seed(),revision=1,writes=0;
+ const dom=new DOM(html,{url:'https://box-quantity-wheels.invalid/v3/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+  w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.scrollTo=()=>{};
+  w.fetch=async(url,o)=>{
+   const b=JSON.parse(o.body);
+   if(url.endsWith('_read'))return Response.json(b.p_revision===revision?{revision}:{revision,payload:data});
+   writes++;data=b.p_payload;return Response.json({status:'saved',revision:++revision});
+  };
+ }});
+ const w=dom.window,q=s=>w.document.querySelector(s),wait=()=>new Promise(r=>setImmediate(r));
+ const values=()=>[...w.document.querySelectorAll('[data-box-size]')].map(x=>Number(x.getAttribute('aria-valuenow')));
+ try{
+  await q('#demoEntry').onclick();q('#nav [data-go="purchase"]').click();
+  q('[data-action="box-pick"]').click();
+  q('[data-box-count] [data-index="1"]').click();
+  q('[data-box-adjust]').click();
+  assert.deepEqual(values(),[3,4,5,5,3]);
+  assert.equal(q('.box-size-grid input'),null);
+  const wheel=q('[data-box-size="4"]');
+  wheel.scrollTop=33;wheel.dispatchEvent(new w.Event('scroll'));
+  assert.deepEqual(values(),[3,4,5,5,1]);
+  assert.match(q('[data-box-preview]').textContent,/每箱 18 双 × 2 箱 = 36 双/);
+  const w3=q('[data-box-size="3"]');
+  w3.dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true}));assert.equal(values()[3],999);
+  w3.scrollTop=165;w3.dispatchEvent(new w.Event('scroll'));assert.equal(values()[3],5);
+  q('[data-action="close"]').click();assert.equal(writes,0);
+  q('[data-action="box-pick"]').click();
+  q('[data-box-adjust]').click();assert.deepEqual(values(),[3,4,5,5,3],'cancel does not commit the draft');
+  q('[data-box-count] [data-index="1"]').click();
+  q('[data-box-size="4"] [data-wheel-value="1"]').click();
+  q('[data-box-confirm]').click();assert.equal(writes,0);
+  const form=q('#entry');
+  for(const [name,v] of [['party','测试供货商'],['sku','PACK-WHEEL'],['name','测试鞋'],['color','灰色'],['cost','10']]){
+   const el=form.elements[name];el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));
+  }
+  assert.match(q('#total').textContent,/2 箱 · 36 双/);
+  form.requestSubmit(form.querySelector('button:not([type])'));await wait();await wait();
+  assert.equal(writes,1);
+  const id=data.purchases.at(-1).id, cartons=boxBalances(data,id);
+  assert.deepEqual(cartons.map(b=>b.physical),[18,18]);
+  assert.deepEqual(cartons[0].sizes.map(v=>[v.size,v.physical]),[['36',3],['37',4],['38',5],['39',5],['40',1]]);
+ }finally{await wait();w.close()}
+});

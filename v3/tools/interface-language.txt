@@ -490,3 +490,4 @@
 没有待处理退货|No returns need action|対応待ちの返品はありません
 没有可退的已发货商品。请先确认原销售单已发货。|No shipped items are eligible for return. Check that the original sale has shipped.|返品可能な出荷済み商品がありません。元の販売注文が出荷済みか確認してください。
 保存退货|Save return|返品を保存
+请滚动选择每码双数|Scroll to select pairs for each size|スクロールしてサイズごとの足数を選択

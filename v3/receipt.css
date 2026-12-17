@@ -61,7 +61,16 @@
 .box-picker-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:12px}
 .box-picker-foot [hidden]{display:none}
 .box-size-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0 3px}
-.box-size-grid input{width:100%;min-width:0;padding:6px}
+.box-size-column{min-width:0;text-align:center;font-size:13px;color:#465a50}
+.box-size-dial{position:relative;margin-top:3px;background:#f4f7f5;border-radius:8px;overflow:hidden}
+.box-size-dial::before{content:"";position:absolute;top:33px;height:33px;left:2px;right:2px;background:#dfede4;border-radius:6px;pointer-events:none}
+.box-qty-wheel{height:99px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:relative;touch-action:pan-y}
+.box-qty-wheel::-webkit-scrollbar{display:none}
+.box-qty-track{position:relative}
+.box-qty-option{display:flex;-webkit-tap-highlight-color:transparent;position:absolute;left:0;right:0;align-items:center;justify-content:center;height:33px;font-size:15px;font-variant-numeric:tabular-nums;color:#54685e;user-select:none;-webkit-user-select:none;cursor:pointer}
+.box-qty-option[hidden]{display:none}
+.box-qty-option.selected{color:#155437;font-weight:750}
+.box-sheet [name=boxPreset]{font-size:16px}
 .box-record{margin-bottom:8px}
 
 [data-stock-invalid="true"]{color:#ad251e;font-weight:700}
