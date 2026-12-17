@@ -18,7 +18,14 @@ test('same-order rows share stock, mixed condition is not added to the displayed
   await q('#demoEntry').onclick();q('#nav [data-go="sale"]').click();await settle();
   const f=q('#entry');set(f,'party','虚构客户');q('[data-action="add"]').click();
   const [first,second]=q('#lines').children;
-  set(first,'supplier_id',supplier,'change');set(first,'variant_id',variant,'change');set(second,'variant_id',variant,'change');
+  set(first,'supplier_id',supplier,'change');
+  first.querySelector('[data-sku-picker]').click();
+  const popup=q('#detail');
+  assert.equal(popup.open,true);
+  const pool=popup.querySelector('.sku-choice-scroll'), item=[...pool.querySelectorAll('[data-sku-option]')].find(o=>o.dataset.skuOption===variant);
+  assert.match(item.textContent,/65双38码黑DRAFT-38 · 测试鞋/);
+  item.click();assert.equal(popup.open,false);assert.equal(first.querySelector('[name=variant_id]').value,variant);
+  set(second,'variant_id',variant,'change');
   const option=row=>[...row.querySelector('[name=variant_id]').options].find(o=>o.value===variant).textContent;
   assert.match(option(first),/正品可开 65 双/);assert.doesNotMatch(option(first),/67/);
   assert.match(hint(first),/正品.*本行可开 65 双/);
