@@ -491,3 +491,5 @@
 没有可退的已发货商品。请先确认原销售单已发货。|No shipped items are eligible for return. Check that the original sale has shipped.|返品可能な出荷済み商品がありません。元の販売注文が出荷済みか確認してください。
 保存退货|Save return|返品を保存
 请滚动选择每码双数|Scroll to select pairs for each size|スクロールしてサイズごとの足数を選択
+手机号须为 11 位，座机请填写区号；国际号码以 + 开头。|Use an 11-digit mobile number, a landline with area code, or an international number starting with +.|携帯番号は11桁、固定電話は市外局番付き、国際番号は＋から入力してください。
+手机号 11 位，座机带区号|11-digit mobile or landline with area code|携帯は11桁、固定電話は市外局番付き

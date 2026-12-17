@@ -46,7 +46,7 @@ test('sales detail uses matching single-line rows and folds address, source, shi
  const {requestReturn}=c.exports;
  const d=empty(),shoe={sku:'DEMO-F01',name:'透气运动鞋',cost:45};
  const p=purchase(d,{supplier:'迈瑞雪',lines:[{...shoe,color:'黑色',size:'38',qty:20},{...shoe,color:'白色',size:'39',qty:20}]});
- const id=sale(d,{customer:'测试鞋店',memo:'测试备注',delivery:{recipient:'测试收货人',phone:'0000',delivery_address:'虚构测试地址'},lines:[{variant_id:d.variants[0].id,qty:3,price:65},{variant_id:d.variants[0].id,qty:2,price:65},{variant_id:d.variants[1].id,qty:4,price:70}]});
+ const id=sale(d,{customer:'测试鞋店',memo:'测试备注',delivery:{recipient:'测试收货人',phone:'024-0000-0100',delivery_address:'虚构测试地址'},lines:[{variant_id:d.variants[0].id,qty:3,price:65},{variant_id:d.variants[0].id,qty:2,price:65},{variant_id:d.variants[1].id,qty:4,price:70}]});
  notifyWarehouse(d,id);
  const sh=ship(d,id);
  const ret=requestReturn(d,{shipment_line_id:d.shipment_lines.find(l=>l.shipment_id===sh).id,quantity:1,refund:0,reason:'测试退货',resale_price:45});
