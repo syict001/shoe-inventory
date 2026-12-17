@@ -65,3 +65,25 @@
 .box-record{margin-bottom:8px}
 
 [data-stock-invalid="true"]{color:#ad251e;font-weight:700}
+
+/* Compact sales-only layout; retain legible mobile input text and a large submit target. */
+#entry.sale-entry {padding:12px}
+#entry.sale-entry .formline {padding:8px 10px;margin:7px 0}
+#entry.sale-entry .formline h3 {margin:0 0 4px}
+#entry.sale-entry .fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+#entry.sale-entry label {min-width:0;margin-top:4px}
+#entry.sale-entry input:not([type=checkbox]),#entry.sale-entry select,#entry.sale-entry textarea {
+ min-height:36px;margin-top:3px;padding:5px 8px;font-size:16px;line-height:20px
+}
+#entry.sale-entry textarea {min-height:48px}
+#entry.sale-entry input[type=checkbox]{margin-top:0}
+#entry.sale-entry .party-input {margin-top:3px}
+#entry.sale-entry .party-input input {margin-top:0}
+#entry.sale-entry button[type=button] {min-height:36px;padding:5px 9px}
+#entry.sale-entry .party-input button {flex-basis:38px;padding:0}
+#entry.sale-entry [aria-label="筛选鞋类"] {margin:2px 0 3px!important;gap:5px!important}
+#entry.sale-entry [data-hint],#entry.sale-entry #total,#entry.sale-entry #entryStatus {margin:5px 0}
+#entry.sale-entry .sale-payment {margin-top:8px!important}
+#entry.sale-entry .sale-payment > label:last-child {grid-column:1/-1}
+#entry.sale-entry #paidHint {display:block;margin-top:4px}
+#entry.sale-entry > button:not([type]) {min-height:44px}
