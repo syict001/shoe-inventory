@@ -1,6 +1,7 @@
 'use strict';
 const TABLES=['shops','shop_members','products','variants','suppliers','customers','purchases','purchase_lines','sales','sale_lines','shipments','shipment_lines','returns','return_lines','inventory_movements','payments','attachments','notification_settings','notification_outbox'];
 const SHOP='demo-shop';
+const shoeCategories=['女鞋','男鞋'];
 const BOX_WOMEN=[36,37,38,39,40], BOX_MEN=[40,41,42,43,44], BOX_MAX=99;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const stamp=()=>new Date().toISOString();
@@ -14,7 +15,7 @@ function get(d,t,id){const v=d[t].find(x=>x.id===id);check(v,'关联记录不存
 function atomic(d,work){const copy=structuredClone(d);const result=work(copy);for(const t of TABLES)d[t]=copy[t];return result}
 function empty(){return Object.fromEntries(TABLES.map(t=>[t,[]]))}
 function party(d,t,name){name=word(name);return d[t].find(x=>x.name===name)||add(d,t,{name,contact:'',notes:''})}
-function variant(d,r){let p=d.products.find(x=>x.sku===word(r.sku));if(!p)p=add(d,'products',{sku:word(r.sku),name:word(r.name)});const color=word(r.color),size=word(r.size);return d.variants.find(x=>x.product_id===p.id&&x.color===color&&x.size===size)||add(d,'variants',{product_id:p.id,color,size})}
+function variant(d,r){let p=d.products.find(x=>x.sku===word(r.sku));if(!p)p=add(d,'products',{sku:word(r.sku),name:word(r.name)});if(r.category){check(shoeCategories.includes(r.category),'请选择女鞋或男鞋');check(!shoeCategories.includes(p.category)||p.category===r.category,'同款已有分类，请到库存详情修改');p.category=r.category}if(r.brand){const brand=word(r.brand);check(brand.length<=40,'品牌最多 40 字');check(!p.brand||p.brand.toLowerCase()===brand.toLowerCase(),'同款已有品牌，请到库存详情修改');p.brand=p.brand||brand}const color=word(r.color),size=word(r.size);return d.variants.find(x=>x.product_id===p.id&&x.color===color&&x.size===size)||add(d,'variants',{product_id:p.id,color,size})}
 function label(d,v){const p=get(d,'products',v.product_id);return p.sku+' · '+p.name+' · '+v.color+' / '+v.size}
 function lotBalance(d,lot){return d.inventory_movements.filter(x=>x.lot_id===lot).reduce((s,x)=>s+x.qty_delta,0)}
 function reservation(d,lot){return d.sale_lines.filter(l=>l.lot_id===lot&&get(d,'sales',l.sale_id).status==='待发货').reduce((s,x)=>s+x.qty,0)}
@@ -270,7 +271,7 @@ function render(){nav.innerHTML=items.map(([k,i,t])=>'<button data-go="'+k+'" cl
 function home(){const all=inventory(d),pending=d.sales.filter(s=>s.status==='待发货').length,rr=d.returns.filter(s=>s.status==='待收货审核').length;root.innerHTML=head('工作台',btn('业务记录','records') +btn('财务对账','finance') )+'<div class="notice">'+(mode==='cloud'?'账号加密云存储 · 同一账号跨设备同步':'公开共享体验 · 所有访客可见 · 请只录入虚构资料')+'</div><div class="actions" style="margin:0 0 12px">'+btn('客户管理','customers')+btn('供货商管理','suppliers')+'</div><div class="tiles">'+[['可用库存',all.reduce((s,v)=>s+v.available,0)+' 双'],['待发货',pending+' 单'],['待审核退货',rr+' 单']].map(([l,v])=>'<div class="tile"><span>'+l+'</span><strong>'+v+'</strong></div>').join('')+'</div><h2>日常业务</h2><div class="shortcuts">'+[['purchase','↓','进货入库','按款号、颜色、尺码'],['sale','＋','销售开单','选商品、确认数量'],['ship','⇢','库房发货','配货并确认出库'],['stock','▤','库存查询','可用、锁定、折价库存'],['return','↶','销售退货','审核、收货、折价再售'],['records','≡','业务记录','查询与详情追踪']].map(([k,i,t,desc])=>'<button class="shortcut" data-go="'+k+'"><i>'+i+'</i><b>'+t+'</b><small>'+desc+'</small></button>').join('')+'</div><h2>待发货订单</h2>'+saleCards(d.sales.filter(s=>s.status==='待发货').slice(-3).reverse())}
 function boxOptions(data){
  const presets=data.shops[0]?.box_presets;
- return [{title:'女鞋 · 20 双标准箱',sizes:BOX_WOMEN,counts:[3,4,5,5,3]},{title:'女鞋 · 自配',sizes:BOX_WOMEN,counts:[]},{title:'男鞋 · 自配',sizes:BOX_MEN,counts:[]}].concat(Array.isArray(presets)?presets.filter(p=>p&&typeof p.title==='string'&&p.title.trim()&&p.title.length<=24&&validRun(p.sizes,p.counts)).slice(0,30):[]);
+ return [{title:'女鞋 · 20 双标准箱',category:'女鞋',sizes:BOX_WOMEN,counts:[3,4,5,5,3]},{title:'女鞋 · 自配',category:'女鞋',sizes:BOX_WOMEN,counts:[]},{title:'男鞋 · 自配',category:'男鞋',sizes:BOX_MEN,counts:[]}].concat(Array.isArray(presets)?presets.filter(p=>p&&typeof p.title==='string'&&p.title.trim()&&p.title.length<=24&&validRun(p.sizes,p.counts)).slice(0,30):[]);
 }
 function validRun(sizes,counts){return Array.isArray(sizes)&&sizes.length===5&&[BOX_WOMEN,BOX_MEN].some(range=>range.every((n,i)=>n===sizes[i]))&&Array.isArray(counts)&&counts.length===5&&counts.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999)&&counts.some(n=>n>0)}
 function sizeRun(sizes,counts){
@@ -284,10 +285,10 @@ function expandPurchaseBoxes(groups){
   const {sizes,counts,boxes,title,presetName}=row.box;
   check(Number.isSafeInteger(boxes)&&boxes>=1&&boxes<=BOX_MAX,'每组箱数须为 1–99');
   const run=sizeRun(sizes,counts), boxTitle=word(title);
-  if(presetName)presets.push({title:word(presetName),sizes,counts});
+  if(presetName)presets.push({title:word(presetName),sizes,counts,...(shoeCategories.includes(row.category)?{category:row.category}:{})});
   for(let i=0;i<boxes;i++){
    boxNo++;
-   for(const item of run)lines.push({sku:row.sku,name:row.name,color:row.color,cost:row.cost,...item,box_no:boxNo,box_title:boxTitle});
+   for(const item of run)lines.push({sku:row.sku,name:row.name,color:row.color,cost:row.cost,category:row.category,brand:row.brand,...item,box_no:boxNo,box_title:boxTitle});
   }
  }
  check(boxNo<=BOX_MAX,'一张进货单最多登记 99 箱，请分单入库');
@@ -307,7 +308,7 @@ function rememberBoxPresets(data,presets){
 function boxQty(counts){return counts.reduce((n,c)=>n+(Number(c)||0),0)}
 function boxShort(sizes,counts){return sizes.map((n,i)=>n+'码×'+(Number(counts[i])||0)).join(' · ')}
 function boxLine(){
- return '<div class="formline" data-box-row><div class="row"><h3>整箱进货</h3>'+btn('移除','remove')+'</div><div class="fields">'+field('sku','款号','text','required')+field('name','鞋名','text','required')+field('color','颜色','text','required')+field('cost','每双进价','number','min="0" step=".01" required')+'</div><div class="box-pick-line">'+btn('选择箱型 / 箱数','box-pick')+'<div class="meta" data-box-brief>还没选箱型</div></div></div>';
+ return '<div class="formline" data-box-row><div class="row"><h3>整箱进货</h3>'+btn('移除','remove')+'</div><div class="fields">'+field('sku','款号','text','required')+field('name','鞋名','text','required')+field('color','颜色','text','required')+shoeCategoryField('')+brandEditField()+field('cost','每双进价','number','min="0" step=".01" required')+'</div><div class="box-pick-line">'+btn('选择箱型 / 箱数','box-pick')+'<div class="meta" data-box-brief>还没选箱型</div></div></div>';
 }
 function boxWheel(host,values,valueOf,picked,onPick){
  const rowHeight=40;
@@ -346,6 +347,8 @@ function openBoxPicker(row,calc){
   try{
    sizeRun(chosen.sizes,counts);
    if(presetName){check(!boxOptions(d).slice(0,3).some(p=>p.title===presetName),'这个名称属于内置箱型，请另起名称');check(presetName.length<=24,'箱型名称最多 24 字')}
+   const category=row.querySelector('[name=category]');
+   if(category&&!category.dataset.manual)category.value=shoeCategories.includes(chosen.category)?chosen.category:'';
    row.boxChoice={option:index,boxes,sizes:chosen.sizes,counts:counts.slice(),title:presetName||chosen.title,presetName};
    row.querySelector('[data-box-brief]').textContent=boxes+' 箱 · '+boxQty(counts)*boxes+' 双｜'+boxShort(chosen.sizes,counts);
    dlg.close();calc();
@@ -392,8 +395,78 @@ function stockBoxes(){
  search.oninput=()=>{page=1;draw()};draw();
 }
 
-function purchaseLine(){return '<div class="formline"><div class="row"><h3>进货明细</h3>'+btn('移除','remove')+'</div><div class="fields">'+field('sku','款号','text','required')+field('name','鞋名','text','required')+field('color','颜色','text','required')+field('size','尺码','text','required')+field('qty','双数','number','min="1" step="1" required')+field('cost','每双进价','number','min="0" step=".01" required')+'</div></div>'}
-function saleLine(){const available=inventory(d).filter(v=>v.available>0);return '<div class="formline"><div class="row"><h3>销售明细</h3>'+btn('移除','remove')+'</div><label>商品规格<select name="variant_id" required><option value="">选择商品</option>'+available.map(v=>'<option value="'+e(v.id)+'">'+e(label(d,v))+' · 可用 '+v.available+' 双</option>').join('')+'</select></label><label>商品状态<select name="condition"><option>正品</option><option>折价</option></select></label><p class="meta" data-hint>选择商品查看可用数量及折价建议</p><div class="fields">'+field('qty','双数','number','required min="1" step="1"')+field('price','销售单价','number','required min="0" step=".01"')+'</div></div>'}
+function purchaseLine(){return '<div class="formline"><div class="row"><h3>进货明细</h3>'+btn('移除','remove')+'</div><div class="fields">'+field('sku','款号','text','required')+field('name','鞋名','text','required')+field('color','颜色','text','required')+shoeCategoryField('')+brandEditField()+field('size','尺码','text','required')+field('qty','双数','number','min="1" step="1" required')+field('cost','每双进价','number','min="0" step=".01" required')+'</div></div>'}
+function shoeCategoryField(value){
+ return '<label>鞋类<select name="category"><option value="">未标记</option>'+shoeCategories.map(c=>'<option value="'+c+'"'+(c===value?' selected':'')+'>'+c+'</option>').join('')+'</select></label>';
+}
+function typedBrand(data,raw){
+ const name=String(raw||'').trim();
+ if(!name)return '';
+ check(name.length<=40,'品牌最多 40 字');
+ const same=data.products.find(p=>typeof p.brand==='string'&&p.brand.toLowerCase()===name.toLowerCase());
+ return same?same.brand:name;
+}
+function brandsOf(products){
+ const map=new Map();
+ for(const p of products)if(typeof p.brand==='string'&&p.brand.trim())map.set(p.brand.toLowerCase(),p.brand);
+ return [...map.values()].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+}
+function brandOptions(brands){return brands.map(b=>'<option value="brand:'+e(b.toLowerCase())+'">'+e(b)+'</option>').join('')}
+function brandEditField(value=''){
+ const brands=brandsOf(d.products);
+ return '<div data-brand-editor><label>品牌<select name="brandPick"><option value="">未标记</option>'+brandOptions(brands)+'<option value="new:">＋ 新品牌</option></select></label><label data-brand-new hidden>新品牌<input name="brandNew" maxlength="40" disabled></label></div>'.replace('value="brand:'+e(value.toLowerCase())+'"','value="brand:'+e(value.toLowerCase())+'" selected');
+}
+function brandEditorChange(holder){
+ const el=holder.querySelector('[name=brandNew]'),active=holder.querySelector('[name=brandPick]').value==='new:';
+ holder.querySelector('[data-brand-new]').hidden=!active;el.disabled=!active;el.required=active;if(active)el.focus();
+}
+function chosenBrand(holder){
+ const select=holder.querySelector('[name=brandPick]');
+ if(!select.value)return '';
+ if(select.value==='new:')return typedBrand(d,holder.querySelector('[name=brandNew]').value);
+ return select.options[select.selectedIndex].textContent;
+}
+function saleVariants(category){
+ return inventory(d).filter(v=>v.available>0&&(!category||get(d,'products',v.product_id).category===category));
+}
+function saleBrandOptions(category){
+ const products=saleVariants(category).map(v=>get(d,'products',v.product_id));
+ return '<option value="">全部品牌</option>'+brandOptions(brandsOf(products))+(products.some(p=>!p.brand)?'<option value="unmarked:">未标品牌</option>':'');
+}
+function saleChoices(category,brand){
+ const available=saleVariants(category).filter(v=>{if(!brand)return true;const b=get(d,'products',v.product_id).brand;return brand==='unmarked:'?!b:typeof b==='string'&&'brand:'+b.toLowerCase()===brand});
+ return '<option value="">'+(available.length?'选择商品':(category?'暂无可用'+category:'暂无可用商品'))+'</option>'+available.map(v=>{
+  const p=get(d,'products',v.product_id),c=p.category;
+  return '<option value="'+e(v.id)+'">'+e((shoeCategories.includes(c)?c+' · ':'')+(p.brand?p.brand+' · ':'')+label(d,v))+' · 可用 '+v.available+' 双</option>';
+ }).join('');
+}
+function editShoeCategory(variantId){
+ const v=get(d,'variants',variantId),p=get(d,'products',v.product_id);
+ dlg.innerHTML='<div class="row"><h2>标记鞋类和品牌</h2>'+btn('取消','close')+'</div><p>'+e(p.sku+' · '+p.name)+'</p><p class="meta">同一款的全部颜色和尺码一起分类，不改数量或历史订单。</p><form id="shoeCategoryForm">'+shoeCategoryField(p.category)+brandEditField(typeof p.brand==='string'?p.brand:'')+'<button type="submit">保存</button><p class="meta" data-category-status role="status"></p></form>';
+ const f=dlg.querySelector('form'),button=f.querySelector('button'),cancel=dlg.querySelector('[data-action="close"]'),status=f.querySelector('[data-category-status]');
+ f.elements.brandPick.onchange=()=>brandEditorChange(f.querySelector('[data-brand-editor]'));
+ f.onsubmit=async ev=>{
+  ev.preventDefault();if(button.disabled)return;
+  const c=f.elements.category.value;let brand;try{brand=chosenBrand(f)}catch(err){status.textContent=err.message;return}
+  button.disabled=true;cancel.disabled=true;status.textContent='正在保存…';
+  try{
+   if(syncPending){try{await syncPending}catch{}}
+   if(!f.isConnected)return;
+   if(await act(()=>atomic(d,x=>{const row=get(x,'products',v.product_id);check(c===''||shoeCategories.includes(c),'请选择有效鞋类');if(c)row.category=c;else delete row.category;if(brand)row.brand=brand;else delete row.brand}),m=>{status.textContent=m},()=>{}))showDetail('variant',variantId);
+  }finally{button.disabled=false;cancel.disabled=false}
+ };
+ if(!dlg.open)dlg.showModal();
+}
+function filterSaleRow(row,calc){
+ const category=row.querySelector('[data-sale-category][aria-pressed="true"]').dataset.saleCategory;
+ const brand=row.querySelector('[name=saleBrand]'),priorBrand=brand.value,select=row.querySelector('[name=variant_id]'),prior=select.value;
+ brand.innerHTML=saleBrandOptions(category);
+ if([...brand.options].some(o=>o.value===priorBrand))brand.value=priorBrand;
+ select.innerHTML=saleChoices(category,brand.value);
+ if(prior&&[...select.options].some(o=>o.value===prior))select.value=prior;
+ if(prior&&!select.value){row.querySelector('[name=qty]').value='';row.querySelector('[name=price]').value='';row.querySelector('[data-hint]').textContent='选择商品查看可用数量及折价建议';calc()}
+}
+function saleLine(){return '<div class="formline"><div class="row"><h3>销售明细</h3>'+btn('移除','remove')+'</div><div class="actions" style="gap:6px;margin:4px 0 8px" aria-label="筛选鞋类"><button type="button" data-sale-category="" aria-pressed="true">全部</button><button type="button" class="secondary" data-sale-category="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-sale-category="男鞋" aria-pressed="false">男鞋</button></div><label>品牌<select name="saleBrand">'+saleBrandOptions('')+'</select></label><label>商品规格<select name="variant_id" required>'+saleChoices('')+'</select></label><label>商品状态<select name="condition"><option>正品</option><option>折价</option></select></label><p class="meta" data-hint>选择商品查看可用数量及折价建议</p><div class="fields">'+field('qty','双数','number','required min="1" step="1"')+field('price','销售单价','number','required min="0" step=".01"')+'</div></div>'}
 function partyPicker(buy){const label=buy?'供货商':'客户';return '<div class="party-picker"><label for="partyInput">'+label+'名称</label><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择'+label+'" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开'+label+'列表">▾</button></div><div class="party-options" id="partyOptions" hidden></div></div>'}
 function wirePartyPicker(f,buy){const input=f.elements.party,box=f.querySelector('#partyOptions'),toggle=f.querySelector('#partyToggle'),type=buy?'供货商':'客户',table=buy?'suppliers':'customers';let lastParty='';const autofill=()=>{const name=input.value.trim(),c=d[table].find(c=>c.name===name);if(!buy&&name!==lastParty){for(const k of ['recipient','phone','delivery_address'])f.elements[k].value=c?.[k]||''}lastParty=name;};
 const close=()=>{box.hidden=true;input.setAttribute('aria-expanded','false')};
@@ -403,9 +476,17 @@ function entry(buy){root.innerHTML=head(buy?'进货入库':'销售开单','<div 
 const f=document.getElementById('entry'),lines=document.getElementById('lines');let manualPaid=false;const paidInput=f.elements.paid,paidAuto=buy?null:document.getElementById('paidAuto'),paidHint=buy?null:document.getElementById('paidHint');function calc(){let q=0,a=0,b=0;for(const el of lines.children){const pick=el.boxChoice;let n=el.hasAttribute('data-box-row')?(pick?boxQty(pick.counts)*pick.boxes:0):Number(el.querySelector('[name=qty]').value)||0,p=Number(el.querySelector('[name='+ (buy?'cost':'price')+']').value)||0;q+=n;a+=n*p;if(pick)b+=pick.boxes}document.getElementById('total').textContent='合计 '+(b?b+' 箱 · ':'')+q+' 双 · '+fmt(a);if(!buy&&!manualPaid)paidInput.value=money(a).toFixed(2)}
 if(paidAuto)paidAuto.onclick=()=>{manualPaid=false;paidHint.textContent='默认按合计，没收款请改为 0。';paidAuto.hidden=true;calc()};
 wirePartyPicker(f,buy);
-f.addEventListener('input',ev=>{if(!buy&&ev.target===paidInput){manualPaid=true;paidHint.textContent='已手动填写，改数量或单价不会覆盖。';paidAuto.hidden=false}calc()});f.addEventListener('change',ev=>{if(!buy&&['variant_id','condition'].includes(ev.target.name)){const row=ev.target.closest('.formline'),v=row.querySelector('[name=variant_id]').value,c=row.querySelector('[name=condition]').value;const matches=lots(d).filter(l=>l.variant_id===v&&l.condition===c&&l.available>0);row.querySelector('[data-hint]').textContent='可用 '+matches.reduce((s,l)=>s+l.available,0)+' 双'+(c==='折价'&&matches.length?' · 建议 '+fmt(matches[0].resale_price||0):'');if(c==='折价'&&matches.length)row.querySelector('[name=price]').value=matches[0].resale_price||0;calc()}});
-f.addEventListener('click',ev=>{const a=ev.target.dataset.action;if(a==='box-pick'){openBoxPicker(ev.target.closest('[data-box-row]'),calc);return}if(a==='add-box'){lines.insertAdjacentHTML('beforeend',boxLine());calc()}if(a==='add'){const first=lines.firstElementChild;if(buy&&lines.children.length===1&&first.hasAttribute('data-box-row')&&!first.boxChoice&&[...first.querySelectorAll('input')].every(el=>!el.value))first.remove();lines.insertAdjacentHTML('beforeend',buy?purchaseLine():saleLine());calc()}if(a==='remove'&&(buy||lines.children.length>1)){ev.target.closest('.formline').remove();calc()}});
-f.onsubmit=async ev=>{ev.preventDefault();const submit=ev.submitter;if(submit?.disabled)return;calc();if(submit)submit.disabled=true;let linesData=[...lines.children].map(r=>{const values=Object.fromEntries([...r.querySelectorAll('input,select')].map(i=>[i.name,i.value]));if(r.hasAttribute('data-box-row'))values.box=r.boxChoice||null;return values}),presets=[];
+f.addEventListener('input',ev=>{if(!buy&&ev.target===paidInput){manualPaid=true;paidHint.textContent='已手动填写，改数量或单价不会覆盖。';paidAuto.hidden=false}calc()});f.addEventListener('change',ev=>{if(buy&&ev.target.name==='brandPick'){brandEditorChange(ev.target.closest('[data-brand-editor]'));return}if(!buy&&ev.target.name==='saleBrand'){filterSaleRow(ev.target.closest('.formline'),calc);return}if(buy&&ev.target.name==='category'){ev.target.dataset.manual='1';return}if(!buy&&['variant_id','condition'].includes(ev.target.name)){const row=ev.target.closest('.formline'),v=row.querySelector('[name=variant_id]').value,c=row.querySelector('[name=condition]').value;const matches=lots(d).filter(l=>l.variant_id===v&&l.condition===c&&l.available>0);row.querySelector('[data-hint]').textContent='可用 '+matches.reduce((s,l)=>s+l.available,0)+' 双'+(c==='折价'&&matches.length?' · 建议 '+fmt(matches[0].resale_price||0):'');if(c==='折价'&&matches.length)row.querySelector('[name=price]').value=matches[0].resale_price||0;calc()}});
+f.addEventListener('click',ev=>{
+ const tag=ev.target.closest('[data-sale-category]');
+ if(!buy&&tag){
+  const row=tag.closest('.formline');
+  row.querySelectorAll('[data-sale-category]').forEach(b=>{b.setAttribute('aria-pressed',String(b===tag));b.classList.toggle('secondary',b!==tag)});
+  filterSaleRow(row,calc);
+  return;
+ }
+ const a=ev.target.dataset.action;if(a==='box-pick'){openBoxPicker(ev.target.closest('[data-box-row]'),calc);return}if(a==='add-box'){lines.insertAdjacentHTML('beforeend',boxLine());calc()}if(a==='add'){const first=lines.firstElementChild;if(buy&&lines.children.length===1&&first.hasAttribute('data-box-row')&&!first.boxChoice&&[...first.querySelectorAll('input')].every(el=>!el.value))first.remove();lines.insertAdjacentHTML('beforeend',buy?purchaseLine():saleLine());calc()}if(a==='remove'&&(buy||lines.children.length>1)){ev.target.closest('.formline').remove();calc()}});
+f.onsubmit=async ev=>{ev.preventDefault();const submit=ev.submitter;if(submit?.disabled)return;calc();if(submit)submit.disabled=true;let linesData,presets=[];try{linesData=[...lines.children].map(r=>{const values=Object.fromEntries([...r.querySelectorAll('input,select')].map(i=>[i.name,i.value]));if(buy)values.brand=chosenBrand(r);if(r.hasAttribute('data-box-row'))values.box=r.boxChoice||null;return values})}catch(err){document.getElementById('total').textContent=err.message;if(submit)submit.disabled=false;return}
  if(buy){try{check(linesData.length>0,'请添加整箱或散双');check(!linesData.some(l=>l.box===null),'请先选择每一行的箱型和箱数');const packed=expandPurchaseBoxes(linesData);linesData=packed.lines;presets=packed.presets}catch(err){document.getElementById('total').textContent=err.message;if(submit)submit.disabled=false;return}}
  const party=f.elements.party.value,paid=f.elements.paid.value,memo=f.elements.memo.value,file=f.elements.image.files[0];let photo='';if(file){try{photo=await photoData(file)}catch(err){alert(err.message);if(submit)submit.disabled=false;return}}if(!f.isConnected)return;const info=document.getElementById('entryStatus');const report=message=>{info.hidden=false;info.textContent=message};if(buy&&syncPending){report('正在读取数据库，完成后自动保存…');try{await syncPending}catch{}if(!f.isConnected)return}if(buy)report('正在保存到数据库…');await act(()=>{const id=buy?purchase(d,{supplier:party,paid,memo,lines:linesData,presets}):sale(d,{customer:party,paid,memo,lines:linesData,delivery:{recipient:f.elements.recipient.value,phone:f.elements.phone.value,delivery_address:f.elements.delivery_address.value,save_default:f.elements.save_default.checked}});if(Number(paid)>0){const cash=d.payments.find(p=>p[buy?'purchase_id':'sale_id']===id);if(cash)cash.method=f.elements.payMethod?.value||'未记录'}if(photo)add(d,'attachments',{business_type:buy?'purchase':'sale',business_id:id,storage_path:'local-preview',photo});if(!buy)screen='ship'},buy?report:undefined,buy?()=>{filter='purchase';screen='records'}:undefined);if(submit?.isConnected)submit.disabled=false;};
 }
@@ -464,10 +545,10 @@ if(kind==='purchase'){let p=get(d,'purchases',id);const boxed=boxBalances(d,id);
 if(kind==='sale'){let s=get(d,'sales',id);h=fieldRow('销售单号',short(id))+fieldRow('客户',get(d,'customers',s.customer_id).name)+fieldRow('状态',saleState(s))+fieldRow('收货人',s.recipient||'未填写')+fieldRow('电话',s.phone||'未填写')+fieldRow('地址',s.delivery_address||'未填写')+fieldRow('备注',s.notes||'暂无')+lines('商品',d.sale_lines.filter(l=>l.sale_id===id),l=>{let m=d.inventory_movements.find(x=>x.lot_id===l.lot_id);return '<div class="record">'+product(get(d,'variants',l.variant_id))+fieldRow('销售数量',l.qty+' 双')+fieldRow('销售单价',fmt(l.unit_price))+fieldRow('商品状态',l.condition)+'<div class="actions">'+(m?.purchase_line_id?link('查看原采购','purchase',get(d,'purchase_lines',m.purchase_line_id).purchase_id):m?.return_line_id?link('查看退货来源','return',get(d,'return_lines',m.return_line_id).return_id):'')+'</div></div>'})+stampBeside(lines('发货记录',d.shipments.filter(sh=>sh.sale_id===id),sh=>'<p>'+e(sh.status)+' · '+dt(sh.shipped_at)+'</p>')+lines('退货记录',d.returns.filter(r=>r.sale_id===id),r=>link(r.status+' · '+short(r.id),'return',r.id)))}
 if(kind==='shipment'){const sh=get(d,'shipments',id),s=get(d,'sales',sh.sale_id),c=get(d,'customers',s.customer_id);h=fieldRow('发货单号',short(id))+fieldRow('客户',c.name)+fieldRow('状态',sh.status)+fieldRow('发货时间',dt(sh.shipped_at))+fieldRow('收货人',s.recipient||'未填写')+fieldRow('电话',s.phone||'未填写')+fieldRow('收货地址',s.delivery_address||'未填写')+stampBeside(lines('发货商品',d.shipment_lines.filter(l=>l.shipment_id===id),l=>{const sl=get(d,'sale_lines',l.sale_line_id);return '<p>'+e(label(d,get(d,'variants',sl.variant_id)))+' · '+l.qty+' 双</p>'})+'<div class="actions">'+link('查看原销售','sale',s.id)+'</div>')}
 if(kind==='return'){let r=get(d,'returns',id),l=d.return_lines.find(x=>x.return_id===id);h=fieldRow('退货单号',short(id))+fieldRow('状态',r.status)+fieldRow('退货原因',r.reason)+fieldRow('退货数量',l.qty+' 双')+fieldRow('退款金额',fmt(l.refund_amount))+fieldRow('折价单价',fmt(l.resale_price))+link('查看原销售','sale',r.sale_id)+stampBeside(lines('回补及再次出库',d.inventory_movements.filter(m=>m.lot_id===l.id),flow))}
-if(kind==='variant'){let v=get(d,'variants',id),inv=inventory(d).find(x=>x.id===id);h=product(v)+fieldRow('实物库存',inv.physical+' 双')+fieldRow('可用库存',inv.available+' 双')+fieldRow('折价库存',inv.discounted+' 双')+lines('待发货锁定',d.sale_lines.filter(l=>l.variant_id===id&&get(d,'sales',l.sale_id).status==='待发货'),l=>'<p>'+l.qty+' 双 · '+link('查看销售','sale',l.sale_id)+'</p>')+lines('库存流水',d.inventory_movements.filter(x=>x.variant_id===id),flow)}
+if(kind==='variant'){let v=get(d,'variants',id),inv=inventory(d).find(x=>x.id===id);const p=get(d,'products',v.product_id);h=product(v)+fieldRow('鞋类',shoeCategories.includes(p.category)?p.category:'未标记')+fieldRow('品牌',p.brand||'未标记')+'<div class="actions">'+btn('标记鞋类／品牌','shoe-category:'+id)+'</div>'+fieldRow('实物库存',inv.physical+' 双')+fieldRow('可用库存',inv.available+' 双')+fieldRow('折价库存',inv.discounted+' 双')+lines('待发货锁定',d.sale_lines.filter(l=>l.variant_id===id&&get(d,'sales',l.sale_id).status==='待发货'),l=>'<p>'+l.qty+' 双 · '+link('查看销售','sale',l.sale_id)+'</p>')+lines('库存流水',d.inventory_movements.filter(x=>x.variant_id===id),flow)}
 const photos=d.attachments.filter(a=>a.business_type===kind&&a.business_id===id&&typeof a.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo));if(photos.length)h+='<h2>附件照片</h2>'+photos.map(a=>'<img class="photo" alt="订单照片" src="'+e(a.photo)+'">').join('');dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:minmax(76px,32%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee;font-size:14px}#detail .detail-field span{color:#65756a}#detail .detail-field b{text-align:right;overflow-wrap:anywhere;font-weight:600}#detail h2{font-size:16px;margin:16px 0 6px}#detail .record{border:0;box-shadow:none;border-radius:0;padding:8px 0;margin:0;border-bottom:1px solid #e4e9e6}#detail .record .record{padding-left:8px}#detail .detail-head{position:sticky;top:0;background:white;z-index:1;padding:4px 0 10px;border-bottom:1px solid #e4e9e6;margin-bottom:8px}#detail .detail-head strong{font-size:19px}#detail .photo{max-width:96px;max-height:96px;object-fit:cover;cursor:zoom-in}</style><div class="row detail-head"><strong>'+e(titles[kind]||'业务详情')+'</strong>'+(SLIP_TYPES[kind]?'<div class="actions" style="margin:0">'+btn(SLIP_TYPES[kind].title+'预览','receipt:'+kind+':'+id)+btn('关闭','close')+'</div>':btn('关闭','close'))+'</div>'+h;dlg.querySelectorAll('.photo').forEach(img=>img.onclick=()=>{const full=img.style.maxWidth==='100%';img.style.maxWidth=full?'96px':'100%';img.style.maxHeight=full?'96px':'none';img.style.objectFit=full?'cover':'contain'});if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.addEventListener('cancel',ev=>{if(saving)ev.preventDefault()});
-document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.go){route(b.dataset.go);return}const a=b.dataset.action;if(!a||['add','remove','add-box','box-pick'].includes(a))return;if(a==='close'){dlg.close();return}if(a==='stock-boxes'){route('stockboxes');return}if(a==='stock-sizes'){route('stock');return}if(a==='finance'){route('finance');return}if(a==='customers'||a==='suppliers'){route(a);return}if(a.startsWith('records')){filter=a.split('-')[1]||'all';route('records');return}const [t,x,y]=a.split(':');if(t==='detail'){showDetail(x,y);return}if(t==='receipt'){showBusinessReceipt(x,y);return}if(t==='receipt-print'){window.print();return}if(t==='partynew'){partyEditor(x);return}if(t==='partyedit'){partyEditor(x,y);return}if(t==='customer'){partyEditor('customers',x);return}if(t==='address'){editDelivery('sale',x);return}if(t==='notify'){const s=get(d,'sales',x);if(!s.delivery_address){editDelivery('sale',x);return}if(confirm('将此订单加入库房待发货队列？暂不会自动发微信。'))act(()=>notifyWarehouse(d,x));return}if(t==='ship'&&confirm('确认仓库已配货并发出？'))act(()=>ship(d,x));if(t==='approve'&&confirm('确认收到退货？回补至折价库存。'))act(()=>decide(d,x,true));if(t==='reject'&&confirm('确认拒绝？'))act(()=>decide(d,x,false));if(t==='copy'){const text=shipmentText(d,x);try{await navigator.clipboard.writeText(text);alert('已复制，请到仓库微信群粘贴发送。')}catch{prompt('复制配货单',text)}}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.go){route(b.dataset.go);return}const a=b.dataset.action;if(!a||['add','remove','add-box','box-pick'].includes(a))return;if(a==='close'){dlg.close();return}if(a==='stock-boxes'){route('stockboxes');return}if(a==='stock-sizes'){route('stock');return}if(a==='finance'){route('finance');return}if(a==='customers'||a==='suppliers'){route(a);return}if(a.startsWith('records')){filter=a.split('-')[1]||'all';route('records');return}const [t,x,y]=a.split(':');if(t==='shoe-category'){editShoeCategory(x);return}if(t==='detail'){showDetail(x,y);return}if(t==='receipt'){showBusinessReceipt(x,y);return}if(t==='receipt-print'){window.print();return}if(t==='partynew'){partyEditor(x);return}if(t==='partyedit'){partyEditor(x,y);return}if(t==='customer'){partyEditor('customers',x);return}if(t==='address'){editDelivery('sale',x);return}if(t==='notify'){const s=get(d,'sales',x);if(!s.delivery_address){editDelivery('sale',x);return}if(confirm('将此订单加入库房待发货队列？暂不会自动发微信。'))act(()=>notifyWarehouse(d,x));return}if(t==='ship'&&confirm('确认仓库已配货并发出？'))act(()=>ship(d,x));if(t==='approve'&&confirm('确认收到退货？回补至折价库存。'))act(()=>decide(d,x,true));if(t==='reject'&&confirm('确认拒绝？'))act(()=>decide(d,x,false));if(t==='copy'){const text=shipmentText(d,x);try{await navigator.clipboard.writeText(text);alert('已复制，请到仓库微信群粘贴发送。')}catch{prompt('复制配货单',text)}}});
 authGate();
 
 
