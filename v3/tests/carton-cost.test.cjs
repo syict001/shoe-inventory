@@ -35,3 +35,20 @@ for(const version of ['v3','v3-test']){
     assert.equal(sum(allocate(run,'480',Object.fromEntries(sizes.map(x=>[x,'20']))).items),48000);
   });
 }
+
+for(const version of ['v3','v3-test']){
+  const html=fs.readFileSync(path.join(__dirname,'../..',version,'index.html'),'utf8');
+  const range=html.slice(html.indexOf('function validRun('),html.indexOf('function cartonCents('));
+  const limit=Number(html.match(/\bBOX_SIZE_MAX=(\d+)/)[1]);
+  const women=[36,37,38,39,40],men=[40,41,42,43,44];
+  const sizeRun=new Function('check','BOX_WOMEN','BOX_MEN','BOX_SIZE_MAX',range+'return sizeRun;')(
+    (ok,error)=>{if(!ok)throw Error(error);},women,men,limit);
+  test(version+' carton: 20-pair cap applies per size, not per carton',()=>{
+    assert.equal(limit,20);
+    for(const sizes of [women,men]){
+      assert.equal(sizeRun(sizes,[20,10,0,0,0]).reduce((sum,row)=>sum+row.qty,0),30);
+      assert.throws(()=>sizeRun(sizes,[21,0,0,0,0]),/最多 20 双/);
+      assert.throws(()=>sizeRun(sizes,[0,0,0,0,0]),/至少填一个尺码/);
+    }
+  });
+}
