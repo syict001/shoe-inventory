@@ -122,6 +122,7 @@ export async function buildPreview(data,user) {
     out.payment_allocations.push({user_id:user,id:await stableId(user,'allocation',r.id),created_at:r.created_at,transaction_id:id('payments',r.id),
       sales_id:r.sale_id?id('sales',r.sale_id):null,purchase_id:p?id('purchases',p.id):null,return_id:r.return_id?id('returns',r.return_id):null,amount:r.amount});
   }
+  if(Object.keys(shop.daily_checks??{}).length) blockers.add('每日对账结果尚未接入分表');
   if(data.attachments.length) blockers.add('附件照片尚无对应存储入口');
   if(data.notification_settings.length||data.notification_outbox.length) blockers.add('库房通知历史尚无对应表');
   if(data.shop_members.length) blockers.add('旧账号成员信息需核对');

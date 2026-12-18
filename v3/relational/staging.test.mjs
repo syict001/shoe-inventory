@@ -77,6 +77,11 @@ test('existing schema, supplier/customer joins, shipment address, stock and cash
   await assert.rejects(buildPreview(bad,user),/缺失的关联/);
   const sample=structuredClone(d);sample.shops[0].environment='demo';
   await assert.rejects(buildPreview(sample,user),/正式账套/);
+  const withReconciliation=structuredClone(d);
+  withReconciliation.shops[0].daily_checks={'2026-12-18':{income:140,expense:350}};
+  const preflight=await buildPreview(withReconciliation,user);
+  assert.ok(preflight.summary.blockers.includes('每日对账结果尚未接入分表'));
+  assert.equal(preflight.summary.canCutOver,false);
   const withPhoto=structuredClone(d);withPhoto.attachments.push({id:'fixture-photo',shop_id:sample.shops[0].id});
   assert.ok((await buildPreview(withPhoto,user)).summary.blockers.includes('附件照片尚无对应存储入口'));
  } finally {await db.close();}
