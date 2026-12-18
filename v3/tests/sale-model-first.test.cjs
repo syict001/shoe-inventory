@@ -26,3 +26,21 @@ for(const version of ['v3','v3-test']){
   assert.equal(facets(stock,'B','灰色','42').size,'37');
  });
 }
+
+for(const version of ['v3','v3-test']){
+ const html=fs.readFileSync(path.join(__dirname,'../..',version,'index.html'),'utf8');
+ const start=html.indexOf('function latestPurchaseByModel(');
+ assert.notEqual(start,-1);
+ const source=html.slice(start,html.indexOf('function updateSkuTrigger(',start));
+ test(version+' model picker sorts by latest purchase including repeat purchases; one option per model',()=>{
+  const d={
+   products:[{id:'pA',sku:'A-2',name:'次新'}, {id:'pZ',sku:'Z-9',name:'复购'}, {id:'pNone',sku:'N-1',name:'无入库日期'}],
+   variants:[{id:'a',product_id:'pA'},{id:'z1',product_id:'pZ'},{id:'z2',product_id:'pZ'},{id:'n',product_id:'pNone'}],
+   purchases:[{id:'first-z',created_at:'2026-12-10T00:00:00Z'},{id:'second-a',created_at:'2026-12-15T00:00:00Z'},{id:'last-z',created_at:'2026-12-16T00:00:00Z'}],
+   purchase_lines:[{purchase_id:'last-z',variant_id:'z2'},{purchase_id:'second-a',variant_id:'a'},{purchase_id:'first-z',variant_id:'z1'}]
+  };
+  const options=new Function('d','get','e',source+'return saleModelOptions;')(d,(x,table,id)=>x[table].find(row=>row.id===id),String);
+  const ids=[...options(d.variants).matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids,['pZ','pA','pNone']);
+ });
+}
