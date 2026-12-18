@@ -1,3 +1,5 @@
+import {readFile} from 'node:fs/promises';
+import {deriveTestKey} from './derive-test-key.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import {chromium,devices} from 'playwright-core';
 import {createServer} from 'node:http';
@@ -30,6 +32,12 @@ const sqlLoad=(u,e,v)=>run(u,'select public.'+rpcPrefix(e)+'load($1) data',[v]);
 const sqlSave=(u,e,v,i,d)=>run(u,'select public.'+rpcPrefix(e)+'save($1,$2,$3) data',[v,i,d]);
 const sample=secureClient(QA.id,{load:r=>sqlLoad(QA,'test',r),save:(r,i,d)=>sqlSave(QA,'test',r,i,d)},'test');
 await sample.unlock(pw,pw);await sample.save(await sampleData());
+await db.exec(await readFile(new URL('test-auto-open.sql',import.meta.url),'utf8'));
+const {payload:{salt}}=await sqlLoad(QA,'test',null);
+await db.query('insert into shoe_test.browser_keys(owner_id,salt,browser_key) values($1,$2,$3)',[QA.id,salt,await deriveTestKey(pw,salt)]);
+assert.equal(await run(FORMAL,'select public.inventory_v3_secure_test_access_key() data',[]),null);
+await assert.rejects(db.transaction(async tx=>{await tx.exec('set local role anon');await tx.query('select public.inventory_v3_secure_test_access_key()');}),/permission denied/);
+
 const pages=Object.fromEntries(await Promise.all(Object.entries(routes).map(async([env,route])=>[route,await buildPage(env,{staging:true})])));
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
@@ -44,11 +52,13 @@ const server=createServer(async(req,res)=>{
  }
  const user=users.find(v=>'Bearer '+v.id===req.headers.authorization);
  if(url.pathname.includes('visit'))return json(200,[]);
- const rpc=url.pathname.match(/^\/rest\/v1\/rpc\/inventory_v3_secure_(prod|test)_(load|save)$/);
+ const rpc=url.pathname.match(/^\/rest\/v1\/rpc\/inventory_v3_secure_(prod|test)_(load|save|access_key)$/);
  if(!user||!rpc)return json(403,{message:'fixture route denied'});
  try{
    const [,env,action]=rpc;
-   const result=action==='load'?await sqlLoad(user,env,body.p_revision):await sqlSave(user,env,body.p_expected,body.p_write_id,body.p_payload);
+   const result=action==='load'?await sqlLoad(user,env,body.p_revision):action==='access_key'?
+     await run(user,'select public.inventory_v3_secure_test_access_key() data',[]):
+     await sqlSave(user,env,body.p_expected,body.p_write_id,body.p_payload);
    if(action==='save'){
      const message=JSON.stringify(body);
      assert.doesNotMatch(message,/虚构|data:image|Browser fixture/);
@@ -72,14 +82,14 @@ async function signIn(path,user){
 }
 try{
  await signIn(routes.test,QA);
- await p.locator('#unlockForm [name=pass]').fill(pw);await button('进入云端系统').click();
+ await button('供货商管理').waitFor();assert.equal(await p.locator('#unlockForm').count(),0);
  await button('供货商管理').click();await p.getByText('【仅测试】样例供货商',{exact:true}).waitFor();
  await p.locator('nav [data-go=stock]').click();assert.ok(await p.locator('#stocklist tbody tr').count()>0);
  await p.locator('nav [data-go=finance]').click();await p.locator('[data-finance-tab=flows]').click();assert.ok(await p.locator('#finContent tbody tr').count()>0);
  await signIn(routes.prod,QA);
  await p.locator('#authMsg').filter({hasText:'account is not allowed'}).waitFor();
  await signIn(routes.test,FORMAL);
- await p.locator('#authMsg').filter({hasText:'account is not allowed'}).waitFor();
+ await p.locator('#authMsg').filter({hasText:'此账号未开通测试账套'}).waitFor();
  await signIn(routes.prod,FORMAL);
  await button('进入系统').click();await button('启用云端保存').click();
  const form=p.locator('#enableCloudForm');
@@ -92,7 +102,8 @@ try{
  assert.equal(data.payload.rows.purchases.length,0);
  assert.equal(data.payload.rows.sales.length,0);
  assert.equal(data.payload.rows.attachments.length,0);
+ await signIn(routes.prod,FORMAL);await p.locator('#unlockForm [name=pass]').waitFor();
  assert.deepEqual(errors,[]);
- console.log('Two UI paths: test seed visible only on /v3-test/, wrong accounts denied, /v3/ initializes empty.');
+ console.log('Test opens after sign-in without a data password; unauthorized users cannot fetch a key; formal still requires its own key.');
 }catch(e){console.log(await p.locator('body').innerText());throw e;}
 finally{await chrome.close();await new Promise(r=>server.close(r));await db.close();}

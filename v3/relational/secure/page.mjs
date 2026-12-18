@@ -18,7 +18,8 @@ export async function buildPage(environment,{staging=false}={}){
  if(part.length!==2)throw Error('V3 inline script layout changed');
  const [f,c]=await Promise.all([load('format.mjs'),load('client.mjs')]);
  const dropExports=s=>s.replace(/^export /gm,'');
- const module='\nconst RelationalClient=(()=>{'+dropExports(f)+'\n'+dropExports(c.replace(/^import .+\n/,''))+'\nreturn secureClient;})();\n';
+ const stripTestMethod=s=>environment==='test'?s:s.replace(/  async openWithTestKey\(bundle\)\{[\s\S]*?\n  \},\n/,'');
+ const module='\nconst RelationalClient=(()=>{'+dropExports(f)+'\n'+dropExports(stripTestMethod(c.replace(/^import .+\n/,'')))+'\nreturn secureClient;})();\n';
  const old=part[1][1], start=old.indexOf('const path=()=>TABLE'), end=old.indexOf('function loginDeadline()',start);
  if(start<0||end<0||end<=start)throw Error('V3 vault boundary changed');
  const glue=`let relational=null,relOwner=null;
@@ -36,6 +37,14 @@ export async function buildPage(environment,{staging=false}={}){
    }
    return relational;
  }
+ ${environment==='test'?`async function openManagedTest(){
+   const before=session?.user?.id;
+   const active=activeRelational();
+   const bundle=await currentCall("access_key",{});
+   const data=await active.openWithTestKey(bundle);
+   if(!before||session?.user?.id!==before){active.clear();throw Error("登录账号已变化");}
+   return data;
+ }`:''}
  async function status(){return !!await currentCall("load",{p_revision:null});}
  async function unlock(pass,confirm){return activeRelational().unlock(pass,confirm);}
  async function save(data){return activeRelational().save(data);}
@@ -53,6 +62,16 @@ export async function buildPage(environment,{staging=false}={}){
  // No link may cross from these two entrances into the prior shared fixture.
  // Demo selectors still exist internally so the common boot code remains intact.
  if(environment==='test'){
+  main=exact(main,'return{loginDeadline,expireLogin,enrollPasskey','return{openManagedTest,loginDeadline,expireLogin,enrollPasskey');
+  const gateStart=main.indexOf('async function completeCloudSignIn(');
+  const gateEnd=main.indexOf('function ',gateStart+15);
+  if(gateStart<0||gateEnd<0)throw Error('test gate not found');
+  // Replace only this one-line handler; preserve subsequent declarations and exports.
+  const lineEnd=main.indexOf('\n',gateStart);
+  if(lineEnd<0)throw Error('test gate boundary');
+  const oldGate=main.slice(gateStart,lineEnd);
+  if(!oldGate.endsWith('showPasskeySetup(true)}'))throw Error('test gate shape changed');
+  main=exact(main,oldGate,'async function completeCloudSignIn(user){checkLoginDeadline();const data=await V3Cloud.openManagedTest();startWork("cloud",data);showPasskeySetup(true)}');
   const visitStart=main.indexOf('async function isVisitDeveloper()');
   const visitEnd=main.indexOf('function canUsePasskeys()',visitStart);
   if(visitStart<0||visitEnd<=visitStart)throw Error('test release cannot isolate visit UI');

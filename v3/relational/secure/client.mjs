@@ -19,6 +19,19 @@ export function secureClient(owner,transport,environment){
    const data=await decryptRecords(domain,current.revision,current.payload,candidate);
    key=candidate;salt=current.payload.salt;revision=current.revision;return data;
   },
+  async openWithTestKey(bundle){
+   if(environment!=='test'||!bundle?.key||typeof bundle.salt!=='string')throw Error('此账号未开通测试账套');
+   const raw=Uint8Array.from(atob(bundle.key),value=>value.charCodeAt(0));
+   if(raw.length!==32)throw Error('测试账套密钥格式错误');
+   let candidate;
+   try{candidate=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);}
+   finally{raw.fill(0);}
+   const current=await transport.load(null);
+   if(!current||current.payload?.salt!==bundle.salt)throw Error('没有找到可用的测试账套');
+   const data=await decryptRecords(domain,current.revision,current.payload,candidate);
+   key=candidate;salt=current.payload.salt;revision=current.revision;
+   return data;
+  },
   async save(data){
    if(!key||pending)throw Error('请先解锁账套并等待上一次保存结束');
    pending=true;
