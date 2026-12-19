@@ -42,7 +42,7 @@ function withdrawPendingReturn(data,id){return atomic(data,x=>{
 })}
 
 /* @shoe-part decide */
-function decide(d2,id,approve){return atomic(d2,x=>{const r=get(x,"returns",id);if(check(r.status==="待收货审核","此退货已处理"),!approve)return r.status="已拒绝",id;for(const l of x.return_lines.filter(l2=>l2.return_id===id)){const sl=get(x,"shipment_lines",l.shipment_line_id),s=get(x,"sale_lines",sl.sale_line_id);add(x,"inventory_movements",{lot_id:l.id,variant_id:s.variant_id,return_line_id:l.id,qty_delta:l.qty,condition:"折价",unit_cost:s.unit_cost,resale_price:l.resale_price})}return r.status="已收货",r.approved_at=stamp(),id})}
+function decide(d2,id,approve){return atomic(d2,x=>{const r=get(x,"returns",id);if(check(r.status==="待收货审核","此退货已处理"),!approve)return r.status="已拒绝",id;for(const l of x.return_lines.filter(l2=>l2.return_id===id)){const sl=get(x,"shipment_lines",l.shipment_line_id),s=get(x,"sale_lines",sl.sale_line_id);add(x,"inventory_movements",{lot_id:l.id,variant_id:s.variant_id,return_line_id:l.id,qty_delta:l.qty,condition:"折价",unit_cost:s.unit_cost,resale_price:l.resale_price})}return r.status="已收货",r.approved_at=stamp(),captureOriginalReceipt(x,"return",id),id})}
 /* @shoe-part returnRefundInfo */
 function returnRefundInfo(data,id){const r=get(data,"returns",id),request=money(data.return_lines.filter(l=>l.return_id===id).reduce((n,l)=>n+Number(l.refund_amount||0),0)),paid=money(data.payments.filter(p=>p.return_id===id&&p.direction==="支出").reduce((n,p)=>n+Number(p.amount||0),0)),due=Math.max(0,money(request-paid)),status=r.status==="已拒绝"?returnState(r):request===0?"无需退款":r.status!=="已收货"?"收货后再退款":due===0?"已登记退款":paid>0?"已退一部分":"待退款";return{request,paid,due,status,canRecord:r.status==="已收货"&&due>0}}
 /* @shoe-part recordReturnRefund */

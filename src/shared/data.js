@@ -23,6 +23,44 @@ function variant(d2,r){let p=d2.products.find(x=>x.sku===word(r.sku));if(p||(p=a
 /* @shoe-part label */
 function label(d2,v){const p=get(d2,"products",v.product_id);return p.sku+" · "+p.name+" · "+v.color+" / "+v.size}
 
+/* @shoe-part originalReceipt */
+function receiptRecord(data,kind,id){
+ const table={purchase:"purchases",sale:"sales",shipment:"shipments",return:"returns"}[kind];
+ return get(data,table,id);
+}
+function originalReceipt(data,kind,id){
+ const ref=receiptRecord(data,kind,id);
+ const sale=kind==="sale"?ref:kind==="purchase"?null:get(data,"sales",ref.sale_id);
+ const party=kind==="purchase"?get(data,"suppliers",ref.supplier_id):get(data,"customers",sale.customer_id);
+ let when=ref.created_at, rows, status="", approved=true;
+ if(kind==="purchase") rows=data.purchase_lines.filter(x=>x.purchase_id===id).map(x=>[x,x,{price:x.unit_cost}]);
+ if(kind==="sale") rows=data.sale_lines.filter(x=>x.sale_id===id).map(x=>[x,x,{price:x.unit_price}]);
+ if(kind==="shipment"){
+  when=ref.shipped_at||when;
+  rows=data.shipment_lines.filter(x=>x.shipment_id===id).map(x=>[x,get(data,"sale_lines",x.sale_line_id),{}]);
+ }
+ if(kind==="return"){
+  status=ref.status;approved=status==="已收货";when=approved&&ref.approved_at||when;
+  rows=data.return_lines.filter(x=>x.return_id===id).map(x=>{
+   const shipment=get(data,"shipment_lines",x.shipment_line_id);
+   return [x,get(data,"sale_lines",shipment.sale_line_id),{sum:x.refund_amount}];
+  });
+ }
+ const lines=rows.map(([line,original,values])=>{
+  const variant=get(data,"variants",original.variant_id), product=get(data,"products",variant.product_id);
+  return {id:line.id,variant_id:variant.id,sku:product.sku,productName:product.name,color:variant.color,size:variant.size,
+   condition:kind==="return"?"":original.condition||"",qty:line.qty,...values};
+ });
+ return {kind,id,partyId:party.id,party:party.name,number:orderNumber(ref),when,
+  saleNumber:kind==="shipment"?orderNumber(sale):"",approved,status,hasPrice:kind!=="shipment",lines};
+}
+function captureOriginalReceipt(data,kind,id,{reissue=false}={}){
+ const record=receiptRecord(data,kind,id);
+ if(record.receipt_snapshot&&!reissue)return;
+ const receipt=originalReceipt(data,kind,id);
+ record.receipt_snapshot=appCloneData({version:1,revision:(record.receipt_snapshot?.revision||0)+1,...receipt});
+}
+
 /* @shoe-part seed */
 function seed(){const d2=empty();return d2.shops.push({id:SHOP,name:"演示档口",environment:"demo"}),purchase(d2,{supplier:"示例供货商",lines:[{sku:"BL101",name:"轻便跑鞋",color:"黑色",size:"40",qty:100,cost:55},{sku:"BL101",name:"轻便跑鞋",color:"黑色",size:"41",qty:80,cost:55},{sku:"BL102",name:"休闲板鞋",color:"白色",size:"39",qty:60,cost:48}],paid:0}),sale(d2,{customer:"示例客户",lines:[{variant_id:d2.variants[0].id,qty:12,price:89}],paid:0,memo:"示例配货单"}),d2}
 /* @shoe-part typeof-module--u----module-exports--TABLES-empty-seed */
