@@ -141,24 +141,20 @@ function previousSalePrices(data,customerName){
 }
 
 /* @shoe-part saleWithExtras */
-function saleDuplicateLines(lines){
- const seen=new Map(),duplicates=[];
- for(const [index,line] of lines.entries()){
-  if(!line.variant_id)continue;
-  const key=JSON.stringify([line.variant_id,line.supplier_id||"",line.condition||"正品"]);
-  if(!seen.has(key)){seen.set(key,index);continue}
-  const first=seen.get(key),original=lines[first];
-  const priced=x=>x!==null&&x!==undefined&&String(x).trim()!==""&&Number.isFinite(Number(x));
-  const known=priced(line.price)&&priced(original.price);
-  const differentPrice=known&&Math.round(Number(line.price)*100)!==Math.round(Number(original.price)*100);
-  duplicates.push({first,index,differentPrice,samePrice:known&&!differentPrice});
- }
- return duplicates;
+function sameSaleSelection(a,b){
+ return !!a?.variant_id&&a.variant_id===b.variant_id&&(a.supplier_id||"")===(b.supplier_id||"")&&(a.condition||"正品")===(b.condition||"正品");
 }
-function saleDuplicateMessage({first,index,differentPrice,samePrice}){
- const rows="第 "+(first+1)+" 行和第 "+(index+1)+" 行是同一款鞋";
- if(differentPrice)return rows+"，但单价不同。请核对单价，再合到第 "+(first+1)+" 行开单。";
- return rows+(samePrice?"。":"，请先填好一致的单价。")+"请合到第 "+(first+1)+" 行开单。";
+function existingSaleSelection(lines,index,candidate){
+ return lines.findIndex((line,i)=>i!==index&&sameSaleSelection(candidate,line));
+}
+function saleDuplicateLines(lines){
+ return lines.flatMap((line,index)=>{
+  const first=lines.findIndex((earlier,i)=>i<index&&sameSaleSelection(line,earlier));
+  return first<0?[]:[{first,index}];
+ });
+}
+function saleDuplicateMessage({first}){
+ return "这款鞋已在第 "+(first+1)+" 行，同款同码只开一行。请回第 "+(first+1)+" 行增加双数。";
 }
 function saleWithExtras(data,draft,photo){
  const duplicate=saleDuplicateLines(draft.lines)[0];

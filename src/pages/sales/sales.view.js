@@ -159,7 +159,41 @@ function filterSaleRow(row,calc,changed){
  color.innerHTML=saleFacetOptions(facets.colors,"color","请选择颜色");keepOption(color,facets.color,facets.color);color.disabled=!facets.colors.length;
  size.innerHTML=saleFacetOptions(facets.sizes,"size","请选择尺码");keepOption(size,facets.size,facets.size+"码");size.disabled=!facets.sizes.length;
  variant.innerHTML=saleChoices(category,supplier,facets.variants);
- variant.value=facets.color&&facets.size&&facets.variants.length===1?facets.variants[0].id:"";
+ const candidate=facets.color&&facets.size&&facets.variants.length===1?facets.variants[0].id:"";
+ const conflict=candidate?calc.existingSelection?.(row,candidate)??-1:-1;
+ let note=row.querySelector("[data-sale-selection-blocked]");
+ if(conflict>=0){
+  const previous=row._acceptedSaleSelection,existing=[...row.parentElement.children][conflict];
+  let message=saleDuplicateMessage({first:conflict}),noticeRow=row,goToQty=false;
+  if(previous&&prior===previous.variant&&(previous.variant!==candidate||previous.supplier!==supplier||previous.condition!==condition)&&changed!=="restore-selection"){
+   // Undo a rejected change without touching the existing row's quantity or price.
+   row.querySelector("[name=supplier_id]").value=previous.supplier;
+   row.querySelector("[name=condition]").value=previous.condition;
+   keepOption(model,previous.model,previous.model);
+   keepOption(color,previous.color,previous.color);
+   keepOption(size,previous.size,previous.size+"码");
+   keepOption(variant,prior,prior);
+   filterSaleRow(row,calc,"restore-selection");
+  }else if(!prior&&existing&&changed!=="restore-selection"){
+   const triedQty=Number(row.querySelector("[name=qty]").value);
+   const triedPrice=row.querySelector("[name=price]").value,originalPrice=existing.querySelector("[name=price]").value;
+   if(Number.isSafeInteger(triedQty)&&triedQty>0)message+=" 此行原填 "+triedQty+" 双，数量未自动加入。";
+   if(triedPrice!==""&&originalPrice!==""&&Number(triedPrice)!==Number(originalPrice))message+=" 本次输入的单价和原行不同，请在原行核对。";
+   row.remove();calc();noticeRow=existing;goToQty=true;
+  }else{
+   size.value="";variant.value="";row.dataset.supplierConflict="false";calc();
+  }
+  note=noticeRow.querySelector("[data-sale-selection-blocked]");
+  if(!note){
+   note=document.createElement("p");note.className="notice";note.setAttribute("data-sale-selection-blocked","");note.setAttribute("role","status");noticeRow.append(note);
+  }
+  note.hidden=false;note.textContent=message;
+  if(goToQty){noticeRow.scrollIntoView({block:"center"});noticeRow.querySelector("[name=qty]").focus({preventScroll:true});}
+  return;
+ }
+ if(note)note.hidden=true;
+ variant.value=candidate;
+ row._acceptedSaleSelection=candidate?{variant:candidate,supplier,condition,model:model.value,color:color.value,size:size.value}:null;
  row.dataset.supplierConflict=String(!!supplier&&keepSelection&&!matches.length);
  if(prior&&prior!==variant.value){row.querySelector("[name=qty]").value="";row.querySelector("[name=price]").value=""}
  if(changed==="condition"&&prior&&prior===variant.value)row.querySelector("[name=price]").value="";
