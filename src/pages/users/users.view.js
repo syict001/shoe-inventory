@@ -1,5 +1,5 @@
 /* @shoe-part mountWarehouseAccounts */
-function mountWarehouseAccounts(root,{call,confirmDisable=globalThis.confirm?.bind(globalThis)}){
+function mountWarehouseAccounts(root,{call,demo=false,confirmDisable=globalThis.confirm?.bind(globalThis)}){
  const doc=root.ownerDocument;
  let busy=false, editing=null, rows=[];
  const node=(tag,label)=>{const x=doc.createElement(tag);if(label!==undefined)x.textContent=label;return x;};
@@ -15,7 +15,7 @@ function mountWarehouseAccounts(root,{call,confirmDisable=globalThis.confirm?.bi
  const save=button("新建账号");save.type="submit";
  const cancel=button("取消重置");cancel.hidden=true;
  const refresh=button("刷新账号列表");
- const hint=node("p","用户名用 3–32 个英文字母、数字、点、下划线或短横线；第一位须是字母或数字。密码至少 12 个字符。");
+ const hint=node("p",demo?"测试用户名用 3–27 个字符，保存时加上 demo.；到库房测试页用显示的完整用户名登录。请勿使用正式密码。":"用户名用 3–32 个英文字母、数字、点、下划线或短横线；第一位须是字母或数字。密码至少 12 个字符。");
  hint.className="meta";
  form.append(nameLabel,passLabel,save,cancel,status);
  section.append(title,hint,form,refresh,list);root.replaceChildren(section);
@@ -55,10 +55,10 @@ function mountWarehouseAccounts(root,{call,confirmDisable=globalThis.confirm?.bi
  form.onsubmit=e=>{
   e.preventDefault();
   if(busy)return;
-  const name=(editing??username.value).trim().toLowerCase(),secret=password.value,operation=editing?"reset":"create";
-  if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)){username.focus();status.textContent="用户名须为 3–32 个字符，使用字母、数字、点、下划线或短横线。";return;}
+  const raw=(editing??username.value).trim().toLowerCase(),name=demo&&raw&&!raw.startsWith("demo.")?"demo."+raw:raw,secret=password.value,operation=editing?"reset":"create";
+  if(!(demo?/^(?:demo\.)[a-z0-9][a-z0-9._-]{2,26}$/:/^[a-z0-9][a-z0-9._-]{2,31}$/).test(name)){username.focus();status.textContent=demo?"测试用户名须为 3–27 个字符，使用字母、数字、点、下划线或短横线。":"用户名须为 3–32 个字符，使用字母、数字、点、下划线或短横线。";return;}
   if(secret.length<12||new TextEncoder().encode(secret).length>72||secret.trim()!==secret){password.focus();status.textContent="密码至少 12 个字符，且首尾不能有空格。";return;}
-  if(operation==="create"&&rows.some(a=>a.username===name)){username.focus();status.textContent="这个用户名已存在，请换一个。";return;}
+  if(operation==="create"&&rows.some(a=>a.username===name&&(!demo||a.state!=="disabled"))){username.focus();status.textContent="这个用户名已存在，请换一个。";return;}
   const resultText=operation==="create"?"已创建库房账号："+name+"。":"密码已重置，请用新密码登录。";
   void job(async()=>{
    await call(operation,{username:name,password:secret});edit(null);
@@ -72,9 +72,9 @@ function mountWarehouseAccounts(root,{call,confirmDisable=globalThis.confirm?.bi
 /* @shoe-part showTestOwnerManagement */
 function showTestOwnerManagement(){
  if(mode!=="demo")return;
- dlg.innerHTML='<div class="row"><h2>管理</h2>'+btn("关闭","close")+'</div><div class="actions">'+btn("客户管理","customers")+btn("供货商管理","suppliers")+(testOwnerToken?'<button type="button" id="testOwnerUserAdmin">用户管理</button>':'')+'</div><div id="testOwnerUserContent"></div>';
+ dlg.innerHTML='<div class="row"><h2>管理</h2>'+btn("关闭","close")+'</div><div class="actions">'+btn("客户管理","customers")+btn("供货商管理","suppliers")+'<button type="button" id="testOwnerUserAdmin">用户管理</button></div><div id="testOwnerUserContent"></div>';
  const admin=dlg.querySelector("#testOwnerUserAdmin");
- if(admin)admin.onclick=()=>mountWarehouseAccounts(dlg.querySelector("#testOwnerUserContent"),{call:callTestWarehouseOwner});
+ if(admin)admin.onclick=()=>mountWarehouseAccounts(dlg.querySelector("#testOwnerUserContent"),{call:testOwnerToken?callTestWarehouseOwner:callDemoWarehouseAccount,demo:!testOwnerToken});
  dlg.open||dlg.showModal();
 }
 

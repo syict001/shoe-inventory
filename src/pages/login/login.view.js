@@ -36,9 +36,12 @@ function warehouseLogin(){
   if(buttons.some(x=>x.disabled))return;
   buttons.forEach(x=>x.disabled=true);note.textContent="正在登录…";
   try{
-   if(guest)await warehouseAuth.logout();
-   else await warehouseAuth.login(f.elements.username.value,f.elements.password.value);
-   warehouseGuest=guest;f.reset();
+   const username=f.elements.username.value.trim().toLowerCase();
+   const demoLogin=!guest&&username.startsWith("demo.");
+   if(guest||demoLogin)await warehouseAuth.logout();
+   if(demoLogin)await callDemoWarehouseAccount("login",{username,password:f.elements.password.value});
+   else if(!guest)await warehouseAuth.login(username,f.elements.password.value);
+   warehouseGuest=guest||demoLogin;f.reset();
    await startWarehouse(note);
   }catch(err){note.textContent=err.message;}
   finally{buttons.forEach(x=>x.disabled=false);}
