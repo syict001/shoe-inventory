@@ -5,8 +5,8 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const logic=read('src/pages/suppliers/suppliers.order.test-env.js');
-const history=read('src/pages/purchase/purchase.suppliers.test-env.js');
+const logic=read('src/pages/suppliers/suppliers.order.js');
+const history=read('src/pages/purchase/purchase.suppliers.js');
 const env=()=>{const ctx={partyPicker(){},wirePartyPicker(){}};vm.createContext(ctx);vm.runInContext(logic+history,ctx);return ctx;};
 test('saved order survives serialization, new suppliers follow existing order, stale list rejected',()=>{
  const {orderedSuppliers,saveSupplierOrder}=env();
@@ -26,9 +26,19 @@ test('purchase history is supplier-scoped, newest first, and calculates batch to
  assert.equal(r[0].qty,21);
  assert.equal(r[0].cost,52301);
 });
-test('sort controls and wrapping overrides stay test-only',()=>{
+test('sort controls and wrapping are shared; formal keeps the existing login boundary',()=>{
  const prod=read('v3/index.html'),demo=read('v3-test/index.html');
  for(const token of ['data-sort-grip','data-purchase-supplier-history','function saveSupplierOrder']){
-  assert.ok(demo.includes(token));assert.ok(!prod.includes(token));
+  assert.ok(demo.includes(token));assert.ok(prod.includes(token));
+ }
+});
+
+test('formal is isolated from the anonymous test endpoints',()=>{
+ const prod=read('v3/index.html');
+ for(const token of ['inventory_v3_guest_read','inventory_v3_guest_warehouse_', 'inventory_v3_demo_warehouse_account','id="testOwnerGuest"','id="warehouseGuestLogin"','data-owner-wh-evidence']){
+  assert.ok(!prod.includes(token),token);
+ }
+ for(const token of ['data-sale-merge','data-open-supplier-order','pickingSentFeedback','stockSupplierBadge','id="shipSupplier"','formal-party-manage']){
+  assert.ok(prod.includes(token),token);
  }
 });

@@ -12,7 +12,7 @@ function warehouseReminder(id){
  const text=shipmentText(d,id);let images=[];try{images=renderPickingImages(text,orderNumber(sale2))}catch(err){}
  const files=images.map(pickingImageFile);
  const sent=sale2.wechat_sent_at;
- dlg.innerHTML='<div class="row"><h2>微信发送配货单</h2>'+btn("关闭","close")+'</div><div class="notice">'+(sent?'已手动确认发送 · '+e(dt(sent)):'已加入库房队列 · 微信尚未确认发送')+'</div><div class="actions picking-primary"><button type="button" id="pickingShareImage">分享到微信（图片）</button><button type="button" class="secondary" id="pickingCopy">复制配货单</button></div><p class="meta">微信分享失败时：长按下方配货单图片保存，然后在微信群从相册发送；也可复制文字到群里粘贴。</p><p id="pickingStatus" role="status" aria-live="polite" class="notice" hidden></p><div id="pickingImages"></div><details class="purchase-detail-more"><summary>配货单文字</summary><textarea class="picking-preview" id="pickingPreview" readonly rows="9" spellcheck="false"></textarea></details><div class="actions"><button type="button" id="pickingSent" '+(sent?'disabled':'')+'>'+(sent?'已确认发送':'我已发送到微信群')+'</button></div><p class="meta">只有你确认已发到微信群后，系统才登记通知已发送。分享菜单返回不代表微信送达。</p>';
+ dlg.innerHTML='<div class="row"><h2>微信发送配货单</h2>'+btn("关闭","close")+'</div><div class="notice" id="pickingSentState">'+(sent?'已手动确认发送 · '+e(dt(sent)):'已加入库房队列 · 微信尚未确认发送')+'</div><div class="actions picking-primary"><button type="button" id="pickingShareImage">分享到微信（图片）</button><button type="button" class="secondary" id="pickingCopy">复制配货单</button></div><p class="meta">微信分享失败时：长按下方配货单图片保存，然后在微信群从相册发送；也可复制文字到群里粘贴。</p><p id="pickingStatus" role="status" aria-live="polite" class="notice" hidden></p><div id="pickingImages"></div><details class="purchase-detail-more"><summary>配货单文字</summary><textarea class="picking-preview" id="pickingPreview" readonly rows="9" spellcheck="false"></textarea></details><div class="actions"><button type="button" id="pickingSent" '+(sent?'disabled':'')+'>'+(sent?'已确认发送':'我已发送到微信群')+'</button></div><p id="pickingSentFeedback" role="status" class="meta" hidden></p><p class="meta">只有你确认已发到微信群后，系统才登记通知已发送。分享菜单返回不代表微信送达。</p>';
  const preview=dlg.querySelector("#pickingPreview"),copy=dlg.querySelector("#pickingCopy"),share=dlg.querySelector("#pickingShareImage"),status=dlg.querySelector("#pickingStatus"),host=dlg.querySelector("#pickingImages"),sentButton=dlg.querySelector("#pickingSent");preview.value=text;
  const report=message=>{status.hidden=false;status.textContent=message};
  function selectText(){preview.closest("details").open=true;preview.focus({preventScroll:true});preview.select();try{preview.setSelectionRange(0,text.length)}catch(err){}}
@@ -22,7 +22,37 @@ function warehouseReminder(id){
  share.onclick=()=>{if(!images.length){report("图片暂时无法生成，请使用复制配货单。");return}if(images.length>1){report("此配货单有 "+images.length+" 页，请逐张分享或保存全部图片。");host.scrollIntoView({block:"nearest"});return}shareOne(0,share)};
  if(!images.length){share.disabled=true;report("图片暂时无法生成，请复制配货单文字发送。")}
  images.forEach((item,n)=>{const card=document.createElement("section");card.className="picking-image-card";card.innerHTML='<div class="actions"><button class="secondary" type="button">分享'+(images.length>1?'第 '+(n+1)+' 页':'图片')+'</button><a class="picking-download" download>保存到手机</a></div><img class="picking-image" alt="配货单 '+(n+1)+' / '+images.length+'">';const img=card.querySelector("img"),anchor=card.querySelector("a"),button=card.querySelector("button");img.src=item.data;anchor.href=item.data;anchor.download=item.name;anchor.onclick=()=>report("已请求保存图片。如果在微信里，长按图片并选择保存到相册更可靠。");button.onclick=()=>shareOne(n,button);host.appendChild(card)});
- sentButton.onclick=async()=>{if(!appConfirm("确认配货单已实际发到微信群？此操作只登记发送记录，不会再次发微信。"))return;sentButton.disabled=true;try{if(syncPending)try{await syncPending}catch(err){}const ok=await act(()=>confirmWarehouseSent(d,id),report,()=>{});if(ok&&dlg.open)warehouseReminder(id)}finally{if(sentButton.isConnected)sentButton.disabled=false}};
+
+ const sentFeedback=dlg.querySelector("#pickingSentFeedback"),sentState=dlg.querySelector("#pickingSentState");
+ const close=dlg.querySelector('[data-action="close"]');
+ sentButton.onclick=async()=>{
+  if(sentButton.disabled||!dlg.open)return;
+  const tr=key=>interfaceLanguage.translate(key);
+  const feedback=message=>{
+   if(!sentFeedback.isConnected)return;
+   sentFeedback.hidden=false;sentFeedback.textContent=tr(message);
+  };
+  sentButton.disabled=true;if(close)close.disabled=true;
+  sentButton.textContent=tr("正在保存…");feedback("正在保存…");
+  let saved=false;
+  try{
+   if(syncPending)try{await syncPending}catch(err){}
+   if(!sentButton.isConnected||!dlg.open)return;
+   saved=await act(()=>confirmWarehouseSent(d,id),feedback,()=>{},true)===true;
+   if(!sentButton.isConnected)return;
+   if(saved){
+    const confirmedAt=get(d,"sales",id).wechat_sent_at;
+    sentButton.textContent=tr("已确认发送");
+    sentState.textContent=tr("已手动确认发送")+(confirmedAt?" · "+dt(confirmedAt):"");
+    feedback("已确认发送");
+   }else if(sentFeedback.textContent===tr("正在保存…"))feedback("保存未确认，请稍后重试。");
+  }catch(err){feedback(err?.message||"保存未确认，请稍后重试。");}
+  finally{
+   if(close?.isConnected)close.disabled=false;
+   if(sentButton.isConnected&&!saved){sentButton.disabled=false;sentButton.textContent=tr("我已发送到微信群");}
+  }
+ };
+
  dlg.open||dlg.showModal();dlg.scrollTop=0
 }
 

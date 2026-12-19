@@ -1,4 +1,4 @@
-/* @shoe-part test-mobile-input-focus */
+/* @shoe-part mobile-input-focus */
 /* Avoid zoom on a double tap while still permitting scrolling and pinch zoom. */
 :where(html, body, main, nav, header, dialog, *) { touch-action: manipulation; }
 /* Keep mobile text controls at a readable size without restricting user zoom. */

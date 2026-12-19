@@ -56,6 +56,7 @@ function acceptWarehouse(x){
 function warehouseDesc(x){return [x.model,x.product_name,x.color,x.size].filter(Boolean).join(" · ");}
 
 /* @shoe-part stockSupplierNames */
+function stockSupplierBadge(names){return names?.size?'<small>供货商：'+e([...names].join("、"))+'</small>':"";}
 function stockSupplierNames(data,supplier=""){
  const source=lotSupplierLookup(data),names=new Map(data.suppliers.map(s=>[s.id,s.name])),byVariant=new Map();
  const balances=new Map();
