@@ -10,19 +10,23 @@ function showTestIssueList(){
  dlg.innerHTML='<div class="row"><h2>问题一览</h2>'+btn("关闭","close")+'</div>'+
  '<p class="meta">提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>'+
  '<details class="panel" id="testNewIssue"><summary>新增问题</summary><form id="testCreateIssue">'+
- '<label>问题<input name="title" maxlength="120" required></label>'+
- '<label>说明（选填）<textarea name="body" rows="2" maxlength="800"></textarea></label>'+
+ '<label>提问人<input name="author" placeholder="例如：店主、开发者" maxlength="32" required></label>'+
+ '<label>问题标题<input name="title" maxlength="120" required></label>'+
+ '<label>问题描述<textarea name="body" rows="2" maxlength="800" required></textarea></label>'+
+ '<label>建议解决方案（选填）<textarea name="solution" rows="2" maxlength="800"></textarea></label>'+
  '<button type="submit">发布问题</button><p class="meta" role="status"></p></form></details>'+
  '<div id="testIssueBoard" aria-live="polite">正在读取问题…</div>';
  const close=dlg.querySelector('[data-action="close"]');close.onclick=evt=>{evt.stopPropagation();dlg.close();};
  dlg.open||dlg.showModal();dlg.scrollTop=0;
  const board=dlg.querySelector("#testIssueBoard"),form=dlg.querySelector("#testCreateIssue");
  const submitStatus=(r,fallback)=>{if(r.status!=="saved")throw Error(r.status==="rate"?"提交太频繁，请稍后再试。":fallback);};
- const replyList=rows=>rows.length?'<ul>'+rows.map(x=>'<li style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(x.answer)+' <small>'+e(dt(x.time))+'</small></li>').join("")+'</ul>':"还没有答复。";
+ const replyList=rows=>rows.length?'<ul>'+rows.map(x=>'<li style="white-space:pre-wrap;overflow-wrap:anywhere">'+'<b>答复人：'+e(x.answered_by||"未署名")+'</b> <small>'+e(dt(x.time))+'</small><br>'+e(x.answer)+'</li>').join("")+'</ul>':"还没有答复。";
  const block=x=>'<section class="panel" data-topic="'+e(x.id)+'"><h3>'+e(x.title)+'</h3>'+
- (x.body?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(x.body)+'</p>':'')+
+ '<p class="meta">提问人：'+e(x.asked_by||"未署名")+(x.time?' · '+e(dt(x.time)):'')+'</p>'+
+ (x.body?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>问题描述：</b>'+e(x.body)+'</p>':'')+
+ '<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>建议解决方案：</b>'+e(x.solution||"待讨论")+'</p>'+
  '<div class="meta" data-reply-list>'+replyList(x.replies)+'</div><form data-test-issue="'+e(x.id)+'">'+
- '<label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>'+
+ '<label>答复人<input name="author" placeholder="例如：店主、开发者" maxlength="32" required></label><label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>'+
  '<button type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
  async function refresh(){
   const topics=await testIssueRequest("topics");
@@ -46,7 +50,7 @@ function showTestIssueList(){
  form.onsubmit=e=>{
   e.preventDefault();
   void sub(form,async()=>{
-   submitStatus(await testIssueRequest("create",{p_title:form.elements.title.value.trim(),p_body:form.elements.body.value.trim()}),"请填写问题，最多 120 字。");
+   submitStatus(await testIssueRequest("create_named",{p_title:form.elements.title.value.trim(),p_body:form.elements.body.value.trim(),p_author:form.elements.author.value.trim(),p_solution:form.elements.solution.value.trim()}),"请填写提问人、问题标题和描述。");
    return "问题已发布。";
   });
  };
@@ -54,7 +58,7 @@ function showTestIssueList(){
   e.preventDefault();const f=e.target;
   if(!f.matches("[data-test-issue]"))return;
   void sub(f,async()=>{
-   submitStatus(await testIssueRequest("reply",{p_issue:f.dataset.testIssue,p_answer:f.elements.answer.value.trim()}),"请填写 1–800 字的答复。");
+   submitStatus(await testIssueRequest("reply_named",{p_issue:f.dataset.testIssue,p_answer:f.elements.answer.value.trim(),p_author:f.elements.author.value.trim()}),"请填写答复人和答复内容。");
    return "答复已保存。";
   });
  };
