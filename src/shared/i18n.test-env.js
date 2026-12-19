@@ -445,8 +445,8 @@ const interfaceTranslations=`演示用户名|Demo username|デモ用ユーザー
 确认已退款|Confirm refunded|返金済みを確認
 本次实际退款|Refund paid now|今回の返金実額
 每日对账|Daily reconciliation|日次照合
-客户应收|Receivables|売掛金
-供应商应付|Payables|買掛金
+客户欠款|Receivables|売掛金
+待付货款|Payables|買掛金
 收付流水|Cash movements|入出金履歴
 毛利统计|Gross profit|粗利益集計
 开始|Start|開始

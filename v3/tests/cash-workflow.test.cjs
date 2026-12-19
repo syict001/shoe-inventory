@@ -43,7 +43,7 @@ test('finance payment save failure keeps entered amount, method and note; retry 
  const w=dom.window,q=s=>w.document.querySelector(s),settle=()=>new Promise(r=>setImmediate(r));
  try{
   await q('#demoEntry').onclick();q('#nav [data-go="finance"]').click();
-  [...w.document.querySelectorAll('button')].find(b=>b.textContent==='客户应收').click();
+  [...w.document.querySelectorAll('button')].find(b=>b.textContent==='客户欠款').click();
   q('[data-fin-pay^="sale:"]').click();
   const f=q('#finPayment');f.elements.value.value='25';f.elements.method.value='现金';f.elements.note.value='付了第一笔';
   f.requestSubmit();await settle();
