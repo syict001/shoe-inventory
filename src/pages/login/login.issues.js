@@ -82,5 +82,8 @@ function mountLoginIssueLink(){
  const p=document.createElement("p"),link=document.createElement("a");
  link.id="testLoginIssues";link.href="#test-issues";link.textContent="问题一览";
  link.onclick=evt=>{evt.preventDefault();showTestIssueList();};p.append(link);panel.append(p);
+ const todoRow=document.createElement("p"),todo=document.createElement("a");
+ todo.id="testLoginTodo";todo.href="./todo/";todo.textContent="待办清单";
+ todoRow.append(todo);panel.append(todoRow);
 }
 /* @shoe-end */
