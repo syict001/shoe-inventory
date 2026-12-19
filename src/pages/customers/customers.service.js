@@ -44,7 +44,7 @@ function customerStateChange(data,id,action){return atomic(data,x=>{
 })}
 
 /* @shoe-part saveCustomer */
-function saveCustomer(d2,id,info){return atomic(d2,x=>{const c=get(x,"customers",id);return Object.assign(c,deliveryInfo(info)),id})}
+function saveCustomer(d2,id,info){return atomic(d2,x=>{const c=get(x,"customers",id);return Object.assign(c,deliveryInfo(info,c.phone)),id})}
 /* @shoe-part customerLookupRows */
 function customerLookupRows(data){
  const recent=new Map();

@@ -1,7 +1,7 @@
 /* @shoe-part deliveryInfo */
-function deliveryInfo(v={}){return{recipient:String(v.recipient||"").trim().slice(0,120),phone:checkedPhone(v.phone),delivery_address:String(v.delivery_address||"").trim().slice(0,500)}}
+function deliveryInfo(v={},previousPhone=""){return{recipient:String(v.recipient||"").trim().slice(0,120),phone:checkedNewMobilePhone(v.phone,previousPhone),delivery_address:String(v.delivery_address||"").trim().slice(0,500)}}
 /* @shoe-part setDelivery */
-function setDelivery(d2,id,info){return atomic(d2,x=>{const s=get(x,"sales",id);return check(s.status==="待发货"&&!s.warehouse_notified_at,"已通知库房，不能直接修改收货地址"),Object.assign(s,deliveryInfo(info)),info.save_default&&Object.assign(get(x,"customers",s.customer_id),deliveryInfo(info)),id})}
+function setDelivery(d2,id,info){return atomic(d2,x=>{const s=get(x,"sales",id),customer=get(x,"customers",s.customer_id),previous=info.phone===s.phone?s.phone:customer.phone,next=deliveryInfo(info,previous);return check(s.status==="待发货"&&!s.warehouse_notified_at,"已通知库房，不能直接修改收货地址"),Object.assign(s,next),info.save_default&&Object.assign(customer,next),id})}
 /* @shoe-part notifyWarehouse */
 function notifyWarehouse(d2,id){return atomic(d2,x=>{var _a;const s=get(x,"sales",id);return check(s.status==="待发货"&&!s.warehouse_notified_at,"此单已通知或已发货"),check((_a=s.delivery_address)==null?void 0:_a.trim(),"请先填写收货地址"),s.warehouse_notified_at=stamp(),add(x,"notification_outbox",{sale_id:id,event_type:"warehouse_request",idempotency_key:"warehouse:"+id,status:"pending",attempts:0}),id})}
 /* @shoe-part ship */

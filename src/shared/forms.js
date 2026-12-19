@@ -2,6 +2,14 @@
 function phoneDigits(value){return (String(value||"").match(/[0-9０-９]/g)||[]).length;}
 
 /* @shoe-part checkedPhone */
+const MOBILE_PHONE_MAX=11,MOBILE_PHONE_HINT="请输入 11 位中国大陆手机号，不带 +86。";
+function checkedNewMobilePhone(raw,previous=""){
+ const input=String(raw??"").trim();
+ if(!input||input===String(previous??"").trim())return input;
+ const normalized=input.normalize("NFKC");
+ check(/^1[3-9][0-9]{9}$/.test(normalized),MOBILE_PHONE_HINT);
+ return normalized;
+}
 function checkedPhone(value){const input=String(value!=null?value:"").trim().replace(/[０-９]/g,ch=>String(ch.charCodeAt(0)-65296)).replace(/＋/g,"+").replace(/[－–—]/g,"-").replace(/（/g,"(").replace(/）/g,")");if(!input)return"";check(phoneDigits(input)<=PHONE_MAX_DIGITS,PHONE_LIMIT_TEXT);check(input.length<=35&&/^\+?[0-9\s()-]+$/.test(input),PHONE_HINT);const number=input.replace(/[\s()-]/g,""),mainland=n=>/^1[3-9]\d{9}$/.test(n)||/^0[1-9]\d{8,10}$/.test(n);let valid;if(number.startsWith("+86")){const local=number.slice(3);valid=mainland(local)||!/^1[3-9]/.test(local)&&/^[1-9]\d{8,10}$/.test(local)&&mainland("0"+local)}else valid=number.startsWith("+")?/^\+[1-9]\d{7,14}$/.test(number):mainland(number);return check(valid,PHONE_HINT),input}
 /* @shoe-part e */
 const e=s=>String(s!=null?s:"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]),fmt=n=>"¥"+money(n).toFixed(2),dt=x=>beijingDateKey(x)?beijingClock(x).toISOString().slice(0,19).replace("T"," ")+"（北京时间）":"日期未记录",titles={home:"工作台",purchase:"进货入库",sale:"销售开单",ship:"库房发货",stock:"库存查询",return:"退货管理",records:"业务记录"},items=[["home","⌂","首页"],["purchase","↓","进货"],["sale","＋","销售"],["ship","⇢","发货"],["stock","▤","库存"],["return","↶","退货"],["finance","¥","对账"]],btn=(label2,action,cls="secondary")=>'<button type="button" class="'+cls+'" data-action="'+e(action)+'">'+e(label2)+"</button>";
@@ -28,7 +36,7 @@ function chosenBrand(holder){const select=holder.querySelector("[name=brandPick]
 /* @shoe-part partyPicker */
 function partyPicker(buy){const label2=buy?"供货商":"客户";return'<div class="party-picker"><div class="customer-party-label"><label for="partyInput">'+label2+'名称</label></div><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择'+label2+'" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开'+label2+'列表">▾</button>'+(buy?"":'<button type="button" class="secondary" data-open-customer-history disabled>历史订单</button>')+'</div><div class="party-options" id="partyOptions" hidden></div></div>'}
 /* @shoe-part wirePartyPicker */
-function wirePartyPicker(f,buy){const input=f.elements.party,box=f.querySelector("#partyOptions"),toggle=f.querySelector("#partyToggle"),type=buy?"供货商":"客户",table=buy?"suppliers":"customers";let lastParty="";const autofill=()=>{const name=input.value.trim(),c=d[table].find(c2=>c2.name===name&&(buy||!c2.inactive_at));if(!buy&&name!==lastParty){for(const k of["recipient","phone","delivery_address"])f.elements[k].value=(c?.[k])||"";syncPhoneDial(f.elements.phone);}lastParty=name};if(!buy){
+function wirePartyPicker(f,buy){const input=f.elements.party,box=f.querySelector("#partyOptions"),toggle=f.querySelector("#partyToggle"),type=buy?"供货商":"客户",table=buy?"suppliers":"customers";let lastParty="";const autofill=()=>{const name=input.value.trim(),c=d[table].find(c2=>c2.name===name&&(buy||!c2.inactive_at));if(!buy&&name!==lastParty){for(const k of["recipient","phone","delivery_address"])f.elements[k].value=(c?.[k])||"";f.elements.phone.dataset.phoneOriginal=f.elements.phone.value;syncPhoneDial(f.elements.phone);}lastParty=name};if(!buy){
   toggle.setAttribute("aria-haspopup","dialog");toggle.setAttribute("aria-controls","detail");
   input.removeAttribute("aria-controls");input.removeAttribute("aria-expanded");
   toggle.onclick=()=>openCustomerFinder(input.value,name=>{input.value=name;autofill();draftTouched=true;input.dispatchEvent(new Event("change",{bubbles:true}))},toggle);
@@ -139,7 +147,7 @@ function phoneDialDisplay(raw){
 
 /* @shoe-part phoneField */
 function phoneField(label2,value){
- return '<div class="phone-dial-field"><div class="phone-dial-input">'+field("phone",label2,"tel",'data-phone-limit inputmode="tel" autocomplete="tel" maxlength="35" placeholder="手机号 11 位，座机带区号" value="'+e(value||"")+'"')+phoneDialAnchor(phoneDialHref(value))+'</div><small class="phone-limit-note" role="status" data-phone-limit-note hidden>'+PHONE_LIMIT_TEXT+'</small></div>';
+ return '<div class="phone-dial-field"><div class="phone-dial-input">'+field("phone",label2,"tel",'data-phone-limit data-phone-original="'+e(value||"")+'" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="11 位手机号，不带 +86" value="'+e(value||"")+'"')+phoneDialAnchor(phoneDialHref(value))+'</div><small class="phone-limit-note" role="status" data-phone-limit-note hidden>'+MOBILE_PHONE_HINT+'</small></div>';
 }
 
 /* @shoe-part syncPhoneDial */
@@ -156,7 +164,7 @@ function rejectOverlongPhone(ev,input,inserted){
  if(typeof inserted!=="string"||!ev.cancelable)return;
  const first=input.selectionStart??input.value.length,last=input.selectionEnd??first;
  const next=input.value.slice(0,first)+inserted+input.value.slice(last);
- if(phoneDigits(next)<=PHONE_MAX_DIGITS)return;
+ if(phoneDigits(next)<=MOBILE_PHONE_MAX)return;
  ev.preventDefault();
  const note=input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]");
  note.hidden=false;
@@ -179,7 +187,7 @@ for(const type of ["input","change","focusin"])document.addEventListener(type,ev
  const input=ev.target;
  if(!input.matches?.("[data-phone-limit]"))return;
  syncPhoneDial(input);
- if(type!=="focusin")input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]").hidden=phoneDigits(input.value)<=PHONE_MAX_DIGITS;
+ if(type!=="focusin")input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]").hidden=phoneDigits(input.value)<=MOBILE_PHONE_MAX || input.value===input.dataset.phoneOriginal;
 });
 
 /* @shoe-part deliveryFields */

@@ -28,7 +28,7 @@ function label(el){if(el.hasAttribute("data-carton-color"))return "颜色";if(el
 function fieldHint(el,f){
   const n=el.name,v=el.value, val=el.validity, l=label(el);
   if(el.disabled||el.type==="file"||el.type==="hidden"||el.type==="checkbox"||el.type==="radio")return "";
-  if(n==="phone")return phoneHint(v);
+  if(n==="phone"){if(!el.hasAttribute("data-phone-limit"))return phoneHint(v);try{checkedNewMobilePhone(v,el.dataset.phoneOriginal);return ""}catch(err){return T(err.message,"Enter an 11-digit mainland China mobile number without +86.","中国本土の携帯番号を +86 なしの11桁で入力してください。");}}
   if(n==="party"&&f.classList.contains("sale-entry")&&d?.customers.some(c=>c.inactive_at&&c.name===v.trim()))
     return T("该客户已停用，请在客户管理恢复使用后再开单。","This customer is inactive. Reactivate them in Customers before creating an order.","この顧客は停止中です。顧客管理で利用を再開してから注文を登録してください。");
   if(n==="party"&&f.id==="entry"&&!f.classList.contains("sale-entry")&&d?.suppliers.some(s=>s.inactive_at&&s.name===v.trim()))
