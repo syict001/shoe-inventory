@@ -241,13 +241,25 @@ function makeWarehouseOwnerApi({url,key,getAccessToken,request=fetch}){
  return async (action, fields={})=>{
   const token=await getAccessToken();
   if(!token)throw Error("请先用有权限的店主账号登录。");
-  const r=await request(url+"/functions/v1/warehouse-test-accounts",{
-   method:"POST",cache:"no-store",headers:{apikey:key,Authorization:"Bearer "+token,
-    "Content-Type":"application/json"},body:JSON.stringify({...fields,action})
-  });
-  if(r.status===401||r.status===403)throw Error("当前账号没有库房账号管理权限。");
-  if(!r.ok)throw Error("操作未确认，请先刷新账号列表再重试。");
-  return r.json();
+  const controller=appAbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const r=await request(url+"/functions/v1/warehouse-test-accounts",{
+    method:"POST",cache:"no-store",signal:controller.signal,headers:{apikey:key,Authorization:"Bearer "+token,
+     "Content-Type":"application/json"},body:JSON.stringify({...fields,action})
+   });
+   if(r.status===401||r.status===403)throw Error("请用有权限的店主账号重新登录。");
+   if(r.status===429)throw Error("操作太频繁，请稍后再试。");
+   if(r.status===400){
+    const reply=await r.json().catch(()=>null);
+    if(reply?.error==="invalid_username")throw Error("用户名格式不正确，请检查。");
+    if(reply?.error==="invalid_password")throw Error("密码至少 12 个字符，首尾不能有空格。");
+   }
+   if(!r.ok)throw Error("操作未确认，请先刷新账号列表再重试。");
+   return await r.json();
+  }catch(error){
+   if(error.name==="AbortError"||error instanceof TypeError)throw Error("账号服务连接超时或中断，请先刷新账号列表再试。");
+   throw error;
+  }finally{clearTimeout(timeout);}
  };
 }
 
