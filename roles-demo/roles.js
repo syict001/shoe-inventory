@@ -3,9 +3,9 @@ const byId=id=>document.getElementById(id);
 const login=byId("login"),workspace=byId("workspace"),content=byId("content"),status=byId("status");
 const params=new URLSearchParams(location.search);
 if(params.get("role")==="owner")location.replace("../v3-test/?entry=owner");
-byId("entry-version").textContent="测试版 · 角色试用";
+byId("entry-version").textContent="测试版";
 let role=null,shipped=false,warehouseTab="pick";
-const titles={warehouse:"仓库试用"};
+const titles={warehouse:"库房"};
 const stock=[
  {model:"BL-101",color:"黑色",size:"40",onHand:12,reserved:2},
  {model:"BL-101",color:"黑色",size:"41",onHand:8,reserved:1}
@@ -50,9 +50,19 @@ function render(){
 }
 function enter(selected){
  if(!Object.prototype.hasOwnProperty.call(titles,selected))return;
- role=selected;warehouseTab="pick";login.hidden=true;workspace.hidden=false;status.textContent="";render();byId("switch").focus();
+ role=selected;warehouseTab="pick";login.hidden=true;workspace.hidden=false;status.textContent="";byId("warehouse-header").hidden=false;byId("workspace-notice").hidden=false;render();byId("switch").focus();
 }
-byId("choices").onclick=ev=>{const button=ev.target.closest("[data-role]");if(button)enter(button.dataset.role);};
-byId("switch").onclick=()=>{role=null;content.replaceChildren();status.textContent="";workspace.hidden=true;login.hidden=false;login.querySelector("button").focus();};
-
-enter(params.get("role"));
+const loginForm=byId("warehouse-login");
+loginForm.onsubmit=ev=>{
+ ev.preventDefault();
+ const username=loginForm.elements.username.value.trim(),password=loginForm.elements.password.value;
+ if((username||password)&&(username!=="warehouse-demo"||password!=="WarehouseDemo2026!")){
+  byId("warehouse-login-status").textContent="用户名或密码不正确。";
+  return;
+ }
+ loginForm.reset();byId("warehouse-login-status").textContent="";enter("warehouse");
+};
+byId("switch").onclick=()=>{
+ role=null;content.replaceChildren();status.textContent="";workspace.hidden=true;
+ byId("warehouse-header").hidden=true;byId("workspace-notice").hidden=true;login.hidden=false;loginForm.elements.username.focus();
+};
