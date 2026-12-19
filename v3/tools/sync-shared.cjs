@@ -32,13 +32,14 @@ const blocks=[
   }
 ];
 const hash=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'";
+const styleIds=["layout-1","layout-2","layout-4","layout-5","layout-6","layout-7"];
 function bundle(html) {
  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  if(script.length!==2) throw Error('Expected two inline scripts');
  let js=script[1][1];
  const oldHash=hash(js);
  if(!html.includes(oldHash)) throw Error('Existing bundle does not match its CSP');
- for(const {id,a,b} of blocks){
+ for(const {id,a,b} of blocks.concat([{"id":"front-helpers","a":"function appAlert","b":"function renderPickingImages"},{"id":"picking-images","a":"function renderPickingImages","b":"const TABLES="},{"id":"legacy-wechat-ui","a":"function appDialogCompat","b":"const interfaceTranslations"},{"id":"wechat-confirm-state","a":"function confirmWarehouseSent","b":"function warehouseReminder"}])){
   const i=js.indexOf(a),j=js.indexOf(b,i+1);
   if(i<0||j<=i||js.indexOf(a,i+1)>=0||js.indexOf(b,j+1)>=0) throw Error('Ambiguous or missing shared block '+id);
   const source=fs.readFileSync(path.resolve(root,'v3/shared',id+'.js'),'utf8');
@@ -46,7 +47,15 @@ function bundle(html) {
   js=js.slice(0,i)+source+js.slice(j);
  }
  const at=script[1].index+'<script>'.length;
- return (html.slice(0,at)+js+html.slice(at+script[1][1].length)).replace(oldHash,()=>hash(js));
+ let next=(html.slice(0,at)+js+html.slice(at+script[1][1].length)).replace(oldHash,()=>hash(js));
+ for(const id of styleIds){
+  const open='<style data-v3-shared="'+id+'">',i=next.indexOf(open),a=i+open.length,b=next.indexOf('</style>',a);
+  if(i<0||b<a||next.indexOf(open,a)>=0) throw Error('Ambiguous or missing shared style '+id);
+  const css=fs.readFileSync(path.resolve(root,'v3/shared',id+'.css'),'utf8');
+  if(/<\/style/i.test(css)) throw Error('Invalid shared style '+id);
+  next=next.slice(0,a)+css+next.slice(b);
+ }
+ return next;
 }
 if(require.main===module){
  const write=process.argv[2]==='--write';

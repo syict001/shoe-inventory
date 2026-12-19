@@ -1,0 +1,7 @@
+
+.customer-wechat-fields{margin:7px 0 4px;min-width:0}
+.customer-wechat-fields input{min-width:0;width:100%}
+.customer-wechat-id>small{display:block;overflow-wrap:anywhere}
+.customer-wechat-id button{min-height:30px;padding:4px 7px;margin-inline-start:0;white-space:nowrap;font-size:12px}
+.customer-wechat-id [data-copy-wechat-status]:not([hidden]){display:block}
+.customer-wechat-id input{min-width:0;width:100%}
