@@ -1,0 +1,26 @@
+/* @shoe-part layout-1-11 */
+.customer-region-filters{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.customer-region-filters details{flex:1 1 min(29%,8rem);min-width:0}
+.customer-region-filters summary{cursor:pointer;padding:7px 5px;overflow-wrap:anywhere}
+.customer-region-choices{display:flex;flex-wrap:wrap;gap:4px;max-height:10rem;overflow:auto}
+.customer-region-choices button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+.customer-region-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:6px}
+
+/* @shoe-part layout-6-0 */
+
+.customer-wechat-fields{margin:7px 0 4px;min-width:0}
+.customer-wechat-fields input{min-width:0;width:100%}
+.customer-wechat-id>small{display:block;overflow-wrap:anywhere}
+.customer-wechat-id button{min-height:30px;padding:4px 7px;margin-inline-start:0;white-space:nowrap;font-size:12px}
+.customer-wechat-id [data-copy-wechat-status]:not([hidden]){display:block}
+.customer-wechat-id input{min-width:0;width:100%}
+
+/* @shoe-part layout-7-0 */
+
+.customer-rating-stars{display:block;color:#895300;font-size:14px;letter-spacing:1px;white-space:nowrap}
+.customer-rating-unfilled{color:#63716a}
+.customer-rating-meta,.customer-rating-empty{display:block;color:#53645a}
+.customer-rating-help{margin-top:7px;font-size:13px}
+.customer-rating-help summary{cursor:pointer;color:#17573b}
+
+/* @shoe-end */

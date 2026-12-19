@@ -1,0 +1,17 @@
+/* @shoe-part layout-2-21 */
+#detail .picking-preview{width:100%;min-height:140px;max-height:37vh;font-family:inherit;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+#detail .picking-share-hint{margin-top:8px}#detail .picking-primary{position:sticky;top:0;background:white;z-index:2;padding:8px 0;display:flex;flex-wrap:nowrap;gap:7px}#detail .picking-primary button{flex:1;min-width:0;padding:10px 6px;font-size:14px}#detail .picking-image{user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+
+/* @shoe-part layout-2-23 */
+#detail .shipment-number-copy{min-width:0;display:flex;justify-content:flex-end;align-items:center;gap:4px}
+#detail .shipment-number-copy b{font-size:13px;white-space:nowrap}
+#detail .shipment-number-copy button{padding:5px 7px;font-size:12px;white-space:nowrap;min-height:30px}
+#detail .shipment-copy-fallback{font-size:16px;margin:5px 0}
+#detail .shipment-copy-fallback[hidden],#detail #shipmentCopyStatus[hidden]{display:none}
+
+/* @shoe-part layout-2-25 */
+#detail .picking-image-card{margin:0 0 14px;padding:7px;border:1px solid #e3e9e5;border-radius:9px}
+#detail .picking-image{display:block;width:100%;height:auto;background:white;border:1px solid #ecf1ee;border-radius:4px;-webkit-touch-callout:default}
+#detail .picking-download{display:inline-block;padding:8px 12px;color:#245541;background:#edf4ef;border-radius:7px;text-decoration:none;font-weight:650}
+
+/* @shoe-end */

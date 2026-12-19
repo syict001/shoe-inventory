@@ -1,0 +1,52 @@
+/* @shoe-part layout-1-6 */
+.carton-inline{margin-top:8px}.carton-genders,.carton-controls,.carton-stepper{display:flex;align-items:center;gap:8px}.carton-genders button{flex:1}.carton-genders button[aria-pressed=true]{color:#173e2e;background:#e0ede4;border-color:#7ca38b}.carton-controls{align-items:flex-end;flex-wrap:wrap;margin-top:7px}.carton-controls>label,.carton-controls>div{flex:1 1 125px;margin:0}.carton-box-label{display:block;font-size:13px;margin-bottom:5px}.carton-stepper{justify-content:space-between}.carton-stepper output{font-weight:700;font-variant-numeric:tabular-nums}.carton-stepper button{min-width:40px}.carton-status{margin:7px 0 4px}.carton-status.carton-invalid,#entryStatus.carton-invalid{color:#a12826}.carton-amount{color:#234a3b;font-weight:700;margin:5px 0}.carton-inline .box-size-grid{margin:2px 0 6px}
+
+/* @shoe-part layout-2-15 */
+#detail .purchase-detail{min-width:0;padding:2px 0 4px}
+#detail .purchase-detail-meta{display:flex;flex-wrap:wrap;gap:7px 18px;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid #314537;font-size:13px}
+#detail .purchase-detail-meta div{min-width:0;overflow-wrap:anywhere}
+#detail .purchase-detail-meta dt{display:inline;color:#506356;margin-right:5px}
+#detail .purchase-detail-meta dd{display:inline;margin:0;font-weight:700}
+#detail .purchase-detail-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#detail .purchase-detail-table{table-layout:auto;width:100%;margin:0;font-size:14px}
+#detail .purchase-detail-table td,#detail .purchase-detail-table th{text-align:right;padding:7px 3px;border-bottom:1px solid #e4e9e6;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+#detail .purchase-detail-table th:first-child{text-align:left}
+#detail .purchase-detail-table tbody th{font-weight:400}
+#detail .purchase-detail-table tbody strong{font-size:14px}
+#detail .purchase-detail-table .purchase-detail-spec{color:#526358;font-size:12px}
+#detail .purchase-detail-total{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:8px 0}
+#detail .purchase-detail-total strong{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+#detail .purchase-detail-total .receipt-stamp{width:76px;max-width:30%}
+#detail .purchase-detail-more{border-top:1px solid #e4e9e6;padding:0 0 4px}
+#detail .purchase-detail-more summary{padding:9px 0;cursor:pointer;color:#365346;font-weight:650}
+
+/* @shoe-part layout-2-17 */
+#detail .purchase-detail-head{flex-wrap:nowrap;gap:6px}
+#detail .purchase-detail-head strong,#detail .purchase-detail-head button{white-space:nowrap}
+#detail .purchase-detail-head .actions{flex-wrap:nowrap;gap:5px}
+
+/* @shoe-part layout-2-19 */
+html[lang="en"] .purchase-detail-head,html[lang="ja"] .purchase-detail-head{flex-wrap:wrap}
+
+/* @shoe-part layout-2-27 */
+.box-unit-field [data-carton-result]{display:block;overflow-wrap:anywhere;line-height:1.15}
+/* @shoe-part layout-2-29 */
+.carton-cost-error{color:#b42318;margin:5px 0 0;font-size:13px}.carton-cost-error:empty{display:none}
+
+/* @shoe-part entry-production-1-1 */
+#entry [data-box-row][data-carton-tone="1"]{border-left-color:#6c92b3;background:#f1f7fc}#entry .carton-range{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:6px;background:#e1f0e7;color:#24573e;white-space:nowrap;font-size:.78em}#entry [data-carton-tone="1"] .carton-range{background:#deebf7;color:#2c5274}.carton-range [data-carton-range]{display:none}.carton-range [data-carton-range="zh"],html:lang(en) .carton-range [data-carton-range="en"],html:lang(ja) .carton-range [data-carton-range="ja"]{display:inline}html:lang(en) .carton-range [data-carton-range="zh"],html:lang(ja) .carton-range [data-carton-range="zh"]{display:none}
+
+#app .purchase-entry-head .page-title{flex:0 0 auto}
+#app .purchase-entry-head h1{white-space:nowrap}
+#app .purchase-entry-head .purchase-header-actions,.pending-purchase-actions{flex-wrap:nowrap;white-space:nowrap}
+#app .purchase-entry-head .purchase-header-actions button,.pending-purchase-actions button{flex:0 0 auto;white-space:nowrap}
+
+/* @shoe-part entry-test-1-1 */
+#entry [data-box-row][data-carton-tone="1"]{border-left-color:#6c92b3;background:#f1f7fc}#entry .carton-range{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:6px;background:#e1f0e7;color:#24573e;white-space:nowrap;font-size:.78em}#entry [data-carton-tone="1"] .carton-range{background:#deebf7;color:#2c5274}.carton-range [data-carton-range]{display:none}.carton-range [data-carton-range="zh"],html:lang(en) .carton-range [data-carton-range="en"],html:lang(ja) .carton-range [data-carton-range="ja"]{display:inline}html:lang(en) .carton-range [data-carton-range="zh"],html:lang(ja) .carton-range [data-carton-range="zh"]{display:none}
+
+#app .purchase-entry-head .page-title{flex:0 0 auto}
+#app .purchase-entry-head h1{white-space:nowrap}
+#app .purchase-entry-head .purchase-header-actions,.pending-purchase-actions{flex-wrap:nowrap;white-space:nowrap}
+#app .purchase-entry-head .purchase-header-actions button,.pending-purchase-actions button{flex:0 0 auto;white-space:nowrap}
+
+/* @shoe-end */

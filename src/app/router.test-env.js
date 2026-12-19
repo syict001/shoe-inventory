@@ -1,0 +1,5 @@
+/* @shoe-part route */
+function route(s,fromHistory=false,returnFilter="pending"){if(mode==="warehouse"&&!["home","ship","stock"].includes(s))return;if(saving&&!fromHistory){appAlert("正在保存，请稍候再返回。");return}if(!fromHistory&&s!==screen&&!mayLeaveDraft())return;if(s!==screen)draftTouched=false;s==="return"&&screen!=="return"&&!fromHistory&&(returnView=returnFilter,returnPageNo=1);screen=s;render();window.scrollTo(0,0);syncCloud(!0)}
+/* @shoe-part render */
+function render(){rememberScreen();nav.innerHTML=(mode==="warehouse"?items.filter(([key])=>key==="home"||key==="ship"||key==="stock"):items).map(([k,i,t])=>'<button data-go="'+k+'" class="'+(screen===k?"active":"")+'"><span>'+i+"</span>"+t+"</button>").join(""),screen==="home"?(home(),(mode==="cloud"||mode==="preview")&&V3Visit.offer()):screen==="purchase"?entry(!0):screen==="sale"?entry(!1):screen==="ship"?shipping():screen==="stock"?stock():screen==="stockboxes"?stockBoxes():screen==="return"?returnPage():screen==="finance"?financePage():screen==="customers"||screen==="suppliers"?partiesPage(screen):records()}
+/* @shoe-end */
