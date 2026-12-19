@@ -100,14 +100,48 @@ async function syncWarehouse(){
  finally{warehouseLoading=false;}
 }
 
+/* @shoe-part warehouseLogisticsFields */
+const warehouseLogisticsFields=[
+ ["carrier","物流公司",80],["tracking_no","物流单号",80],["freight_fen","实际运费（元）",11,"decimal"],
+ ["courier_name","快递员姓名",60],["courier_phone","快递员电话",40,"tel"]
+];
+function collectWarehouseLogistics(container){
+ const result={};
+ for(const [key] of warehouseLogisticsFields){
+  const input=container.querySelector('[data-wh-logistics="'+key+'"]'),value=input.value.trim();
+  if(!value)continue;
+  if(key==="freight_fen"){
+   const match=/^([0-9]{1,8})(?:[.,]([0-9]{1,2}))?$/.exec(value);
+   if(!match){input.focus();throw Error("实际运费请输入非负金额，最多两位小数。");}
+   result[key]=Number(match[1])*100+Number((match[2]||"").padEnd(2,"0"));
+  }else result[key]=value;
+ }
+ return result;
+}
+
 /* @shoe-part warehouseEvidencePreview */
 function warehouseEvidencePreview(host,value){
  if(!host?.isConnected)return;host.replaceChildren();
- if(!value?.note&&!value?.photo){host.textContent="未填写物流备注或照片。";return;}
+ const rows=warehouseLogisticsFields.flatMap(([key,label])=>{
+  const field=value?.[key];
+  if(key==="freight_fen")return Number.isSafeInteger(field)&&field>=0?[[label,(field/100).toFixed(2)]]:[];
+  return typeof field==="string"&&field?[[label,field]]:[];
+ });
+ if(!rows.length&&!value?.note&&!value?.photo){host.textContent="未填写物流信息。";return;}
+ host.insertAdjacentHTML("beforeend",rows.map(([label,field])=>warehouseDetailField(label,field)).join(""));
  if(value.note){const p=document.createElement("p");p.textContent="物流备注："+value.note;p.style.whiteSpace="pre-wrap";host.append(p);}
  if(typeof value.photo==="string"&&value.photo.length<=320000&&/^[A-Za-z0-9+/]+={0,2}$/.test(value.photo)){
   const img=document.createElement("img");img.alt="发货照片";img.style.maxWidth="100%";img.style.maxHeight="320px";img.src="data:image/jpeg;base64,"+value.photo;host.append(img);
  }
+}
+
+/* @shoe-part requestOwnerShipmentLogistics */
+async function requestOwnerShipmentLogistics(endpoint,body){
+ const r=await fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_warehouse_test_"+endpoint,{method:"POST",
+  headers:{apikey:testOwnerApiKey,Authorization:"Bearer "+testOwnerToken,"Content-Type":"application/json"},
+  body:JSON.stringify(body),cache:"no-store"});
+ if(!r.ok)throw Error("暂时无法读取");
+ return r.json();
 }
 
 /* @shoe-part loadWarehouseEvidence */
@@ -115,33 +149,34 @@ async function loadWarehouseEvidence(host,sale,owner=false){
  if(!host)return;
  try{
   if(!owner){warehouseEvidencePreview(host,await warehouseRpc("evidence",{p_sale:sale}));return;}
-  const r=await fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_warehouse_test_evidence",{method:"POST",
-   headers:{apikey:testOwnerApiKey,Authorization:"Bearer "+testOwnerToken,"Content-Type":"application/json"},
-   body:JSON.stringify({p_sale:sale}),cache:"no-store"});
-  if(!r.ok)throw Error("暂时无法读取");
-  warehouseEvidencePreview(host,await r.json());
- }catch{if(host.isConnected)host.textContent="暂时无法读取发货照片和备注。";}
+  warehouseEvidencePreview(host,await requestOwnerShipmentLogistics("evidence",{p_sale:sale}));
+ }catch{if(host.isConnected)host.textContent="暂时无法读取物流信息。";}
 }
 
 /* @shoe-part warehouseShipEvidence */
 function warehouseShipEvidence(id,button){
- const order=warehouseSnapshot.orders.find(x=>x.id===id);if(!order)return;
- dlg.innerHTML='<div class="row"><h2>确认发货</h2>'+btn("关闭","close")+'</div><p>'+e(order.number)+'</p>'+warehouseDeliveryFields(order)+'<p class="meta">照片和物流备注可以不填。测试版请勿上传真实面单或客户资料。</p><label>发货照片<input type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
+ const order=warehouseSnapshot.orders.find(x=>x.id===id);if(!order||warehouseGuest)return;
+ const fields=warehouseLogisticsFields.map(([key,label,max,keyboard])=>'<label>'+e(label)+'<input data-wh-logistics="'+key+'" maxlength="'+max+'"'+(keyboard?' inputmode="'+keyboard+'"':'')+' autocomplete="off"></label>').join("");
+ dlg.innerHTML='<div class="row"><h2>确认发货</h2>'+btn("关闭","close")+'</div><p>'+e(order.number)+'</p>'+warehouseDeliveryFields(order)+'<p class="meta">以下物流信息全部选填。测试版请勿上传真实面单或客户资料。</p>'+fields+'<label>发货照片<input type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
  const go=dlg.querySelector("#whSave"),photo=dlg.querySelector("#whPhoto"),note=dlg.querySelector("#whNote"),
   status=dlg.querySelector("[role=status]"),close=dlg.querySelector('[data-action="close"]');
+ const inputs=[go,photo,note,close,button,...dlg.querySelectorAll("[data-wh-logistics]")];
+ const disable=value=>{for(const input of inputs)input.disabled=value;};
  const cancel=e=>{if(warehouseConfirming)e.preventDefault();};
  dlg.addEventListener("cancel",cancel);dlg.addEventListener("close",()=>{dlg.removeEventListener("cancel",cancel);void syncWarehouse();},{once:true});
  go.onclick=async()=>{
   if(warehouseConfirming)return;
-  warehouseConfirming=true;go.disabled=photo.disabled=note.disabled=close.disabled=button.disabled=true;status.textContent="正在保存…";
+  let logistics;
+  try{logistics=collectWarehouseLogistics(dlg);}catch(err){status.textContent=err.message;return;}
+  warehouseConfirming=true;disable(true);status.textContent="正在保存…";
   let done=false;
   try{
    const photoData=await warehousePhotoBase64(photo.files[0]);
-   const result=await warehouseRpc("ship_evidence",{p_sale:id,p_revision:warehouseSnapshot.revision,p_note:note.value.trim(),p_photo_base64:photoData});
+   const result=await warehouseRpc("ship_logistics",{p_sale:id,p_revision:warehouseSnapshot.revision,p_note:note.value.trim(),p_photo_base64:photoData,p_logistics:logistics});
    if(result.status==="saved")done=true;
-   else status.textContent=({already_shipped:"这张单已经发货，本次没有重复保存。",invalid_photo:"照片格式不正确，请换一张。",note_too_long:"物流备注不能超过 500 个字。",conflict:"订单已更新，请重新核对后再确认。",stock_short:"实际库存不足。"})[result.status]||"发货未保存，照片和备注还在，请重试。";
+   else status.textContent=({already_shipped:"这张单已经发货，本次没有重复保存。",invalid_photo:"照片格式不正确，请换一张。",note_too_long:"物流备注不能超过 500 个字。",conflict:"订单已更新，请重新核对后再确认。",stock_short:"实际库存不足。",invalid_logistics:"物流信息格式不正确。",invalid_freight:"实际运费请输入非负金额，最多两位小数。"})[result.status]||"发货未保存，已填内容保留，请重试。";
   }catch(err){status.textContent=err.message;}
-  finally{warehouseConfirming=false;go.disabled=photo.disabled=note.disabled=close.disabled=button.disabled=false;if(done)dlg.close();}
+  finally{warehouseConfirming=false;disable(false);if(done)dlg.close();}
  };
  dlg.open||dlg.showModal();
 }
@@ -170,7 +205,7 @@ function warehousePickDetail(id){
  const rows=order.items.map(x=>'<tr><td>'+e(warehouseDesc(x))+'</td><td>'+e(x.qty)+'</td><td>***</td><td>***</td></tr>').join("");
  dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库房发货详情</h2>'+btn("关闭","close")+'</div>'+details+
  '<div class="record-list"><table><thead><tr><th>型号</th><th>双数</th><th>单价</th><th>金额</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
- warehouseDetailField("合计金额","***")+(!warehouseGuest&&order.status==="已发货"?'<div data-wh-evidence>正在读取发货照片和备注…</div>':"");
+ warehouseDetailField("合计金额","***")+(!warehouseGuest&&order.status==="已发货"?'<div data-wh-evidence>正在读取物流信息…</div>':"");
  dlg.showModal();
  if(!warehouseGuest&&order.status==="已发货")void loadWarehouseEvidence(dlg.querySelector("[data-wh-evidence]"),id);
 }

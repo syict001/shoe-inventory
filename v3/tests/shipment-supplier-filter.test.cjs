@@ -28,7 +28,7 @@ const data={
   {lot_id:'lr',return_line_id:'rl',qty_delta:1}
  ]
 };
-function load(entry,mode='owner'){
+function load(entry,mode='owner',authenticated=false){
  const html=readFileSync(resolve(__dirname,'../..',entry,'index.html'),'utf8');
  const elements=new Map();
  const root={set innerHTML(s){
@@ -38,7 +38,9 @@ function load(entry,mode='owner'){
  }};
  const env=vm.createContext({
   root,document:{getElementById:id=>elements.get(id)||null},d:mode==='warehouse'?{...data,sales:data.sales.map(s=>({...s,whItems:[{qty:1,model:'同型号'}]}))}:data,
-  mode,warehouseGuest:true,shipFilterKey:'all',filter:'shipment',
+  mode,warehouseGuest:!authenticated,testOwnerToken:authenticated&&mode==='owner'?'fixture':'',
+  requestOwnerShipmentLogistics:async type=>type==='tracking'?{'XS-MIXED':'SF00099'}:{},
+  warehouseRpc:async type=>type==='tracking'?{'XS-MIXED':'SF00099'}:{},shipFilterKey:'all',filter:'shipment',
   e:String,head:String,btn:()=>'',shipmentActions:()=>'',rememberScreen:()=>{},
   get:(d,key,id)=>d[key].find(x=>x.id===id),saleState:s=>s.status,warehouseDesc:x=>x.model,
   label:(d,v)=>v.name,orderLookupText:x=>x.id,orderNumber:x=>x.id,fmt:String,
@@ -101,4 +103,15 @@ test('库房接口没提供供货商信息时，不显示无效筛选',()=>{
  vm.runInContext('shipping()',env);
  assert.doesNotMatch(root.html,/id="shipSupplier"/);
  assert.match(result('shipList'),/XS-MIXED/);
+});
+
+for(const mode of ['owner','warehouse'])test('登录后 '+mode+' 可以用物流单号找发货单',async()=>{
+ const {env,root,result,choose}=load('v3-test',mode,true);
+ vm.runInContext('shipping()',env);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(root.html,/placeholder="[^"]*物流单号/);
+ assert.match(result('shipList'),/物流单号：SF00099/);
+ choose('shipSearch','sf00099','oninput');
+ assert.match(result('shipList'),/XS-MIXED/);
+ assert.doesNotMatch(result('shipList'),/XS-PENDING|XS-UNKNOWN|XS-RETURNED/);
 });
