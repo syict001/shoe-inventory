@@ -46,4 +46,10 @@ async function warehouseShip(id,button){
 
 
 
+/* @shoe-part shipmentSupplierMatcher */
+// Resolve the allocated lot, including stock from earlier customer returns.
+function shipmentSupplierMatcher(data){
+ const source=lotSupplierLookup(data);
+ return (lines,supplier)=>!supplier||lines.some(line=>String(source(line.lot_id))===supplier);
+}
 /* @shoe-end */
