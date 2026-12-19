@@ -12,7 +12,7 @@ function homeWorkShortcuts(items){return items.map(([k,i,t,desc])=>'<button clas
 /* @shoe-part renderWarehouseHome */
 function renderWarehouseHome(){
  const available=warehouseSnapshot.stock.reduce((sum,v)=>sum+v.available,0),pending=warehouseSnapshot.orders.filter(o=>o.status==="待发货").length;
- root.innerHTML=head("工作台","")+'<div class="notice">测试版 · 库房</div><div class="tiles"><button type="button" class="tile home-stat" data-action="home-stock"><span>可用库存</span><strong>'+available+' 双<i aria-hidden="true">›</i></strong></button><button type="button" class="tile home-stat" data-action="ship-pending"><span>待发货</span><strong>'+pending+' 单<i aria-hidden="true">›</i></strong></button></div><h2>日常业务</h2><div class="shortcuts">'+homeWorkShortcuts(homeWorkItems.filter(([key])=>warehouseSupportedItems.has(key)))+'</div>';
+ root.innerHTML=head("工作台","")+'<div class="notice">测试版 · 库房</div><div class="tiles"><button type="button" class="tile home-stat" data-action="ship-pending"><span>库房发货</span><strong>待发货 '+pending+' 单<i aria-hidden="true">›</i></strong></button><button type="button" class="tile home-stat" data-action="home-stock"><span>库存查询</span><strong>可用 '+available+' 双<i aria-hidden="true">›</i></strong></button></div>';
 }
 
 /* @shoe-end */

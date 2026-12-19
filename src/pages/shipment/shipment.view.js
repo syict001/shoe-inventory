@@ -99,7 +99,7 @@ async function startWarehouse(status){
  try{
   acceptWarehouse(await readWarehouseWithSuppliers());
   V3Cloud.clear();V3Demo.clear();mode="warehouse";screen="home";stockQuery=emptyStockQuery();shipFilterKey="all";resetNavigation();
-  document.body.dataset.warehouse="1";nav.hidden=false;
+  document.body.dataset.warehouse="1";nav.hidden=true;
   document.getElementById("account").hidden=false;document.getElementById("account").textContent="退出";
   document.getElementById("cloudStatus").textContent="测试版 · 库房";
   render();window.scrollTo(0,0);
@@ -209,10 +209,7 @@ function warehouseDetailField(label,value){
 
 /* @shoe-part warehouseDeliveryFields */
 function warehouseDeliveryFields(order){
- if(warehouseGuest)return "";
- return warehouseDetailField("收货人",order.recipient)+
- '<div class="detail-field"><span>电话</span><b>'+phoneDialDisplay(order.phone)+'</b></div>'+
- warehouseDetailField("收货地址",order.delivery_address);
+ return warehouseDetailField("收货人",order.recipient)+warehouseDetailField("电话",order.phone)+warehouseDetailField("收货地址",order.delivery_address);
 }
 
 /* @shoe-part warehousePickDetail */

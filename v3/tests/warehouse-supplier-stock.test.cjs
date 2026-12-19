@@ -35,6 +35,6 @@ test('仓库首页两张卡片可点击，仓库分支允许进入相应列表',
  const home=part('src/pages/home/home.view.js','renderWarehouseHome');
  assert.match(home,/<button[^>]*data-action="home-stock"/);
  assert.match(home,/<button[^>]*data-action="ship-pending"/);
- assert.match(built,/mode==="warehouse"&&!\["close","back","home-stock","ship-pending"\]\.includes\(a\)/);
+ assert.match(built,/mode==="warehouse"&&!\["close","back","home-stock","ship-pending","stock-boxes","stock-sizes"\]\.includes\(a\)/);
  assert.match(built,/shipFilterKey="pending";route\("ship"\)/);
 });

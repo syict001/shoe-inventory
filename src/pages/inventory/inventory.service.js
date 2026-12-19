@@ -46,7 +46,7 @@ function acceptWarehouse(x){
  if(Array.isArray(x.suppliers))safe.suppliers=x.suppliers.map(({id,name})=>({id,name}));
  x.stock.forEach((r,i)=>{const id="w-"+i;safe.products.push({id,sku:r.model,name:r.product_name||"",category:r.category});safe.variants.push({id,product_id:id,color:r.color,size:r.size});});
  x.orders.forEach(o=>{
-  safe.sales.push({id:o.id,doc_no:o.number,status:o.status,created_at:o.created_at||o.date||"",warehouse_notified_at:o.date||"test",whItems:o.items,...(!warehouseGuest?{recipient:o.recipient||"",phone:o.phone||"",delivery_address:o.delivery_address||""}:{})});
+  safe.sales.push({id:o.id,doc_no:o.number,status:o.status,created_at:o.created_at||o.date||"",warehouse_notified_at:o.date||"test",whItems:o.items,recipient:o.recipient||"",phone:o.phone||"",delivery_address:o.delivery_address||""});
   if(o.shipment)safe.shipments.push({id:o.id,doc_no:o.shipment,sale_id:o.id,shipped_at:o.shipped_at||o.date||""});
  });
  d=safe;
