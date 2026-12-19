@@ -6,11 +6,23 @@ async function testIssueRequest(action,body={}){
  if(!response.ok)throw Error("暂时无法连接，请稍后重试。");
  return response.json();
 }
+function questionCounterpart(author){
+ return author==="开发者"?"店主":author==="店主"?"开发者":"";
+}
+function issueRoleField(label,preferred=""){
+ const roles=["开发者","店主"];
+ return '<label>'+label+'<select name="author" required><option value="">请选择</option>'+
+  roles.map(role=>'<option'+(role===preferred?' selected':'')+'>'+role+'</option>').join("")+'</select></label>';
+}
+function issueWaitingText(topic){
+ const expected=questionCounterpart(topic.asked_by);
+ return expected&&!topic.replies.some(r=>r.answered_by===expected)?"待"+expected+"回答":"";
+}
 function showTestIssueList(){
  dlg.innerHTML='<div class="row"><h2>问题一览</h2>'+btn("关闭","close")+'</div>'+
  '<p class="meta">提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>'+
  '<details class="panel" id="testNewIssue"><summary>新增问题</summary><form id="testCreateIssue">'+
- '<label>提问人<input name="author" placeholder="例如：店主、开发者" maxlength="32" required></label>'+
+ issueRoleField("提问人")+
  '<label>问题标题<input name="title" maxlength="120" required></label>'+
  '<label>问题描述<textarea name="body" rows="2" maxlength="800" required></textarea></label>'+
  '<label>建议解决方案（选填）<textarea name="solution" rows="2" maxlength="800"></textarea></label>'+
@@ -25,8 +37,8 @@ function showTestIssueList(){
  '<p class="meta">提问人：'+e(x.asked_by||"未署名")+(x.time?' · '+e(dt(x.time)):'')+'</p>'+
  (x.body?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>问题描述：</b>'+e(x.body)+'</p>':'')+
  '<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>建议解决方案：</b>'+e(x.solution||"待讨论")+'</p>'+
- '<div class="meta" data-reply-list>'+replyList(x.replies)+'</div><form data-test-issue="'+e(x.id)+'">'+
- '<label>答复人<input name="author" placeholder="例如：店主、开发者" maxlength="32" required></label><label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>'+
+ '<p class="meta" data-issue-waiting>'+e(issueWaitingText(x))+'</p><div class="meta" data-reply-list>'+replyList(x.replies)+'</div><form data-test-issue="'+e(x.id)+'">'+
+ issueRoleField("答复人",questionCounterpart(x.asked_by))+'<label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>'+
  '<button type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
  async function refresh(){
   const topics=await testIssueRequest("topics");
@@ -35,13 +47,13 @@ function showTestIssueList(){
   if(!existing.size)board.textContent=topics.length?"":"还没有问题。";
   for(const x of [...topics].reverse()){
    const found=existing.get(x.id);
-   if(found){found.querySelector("[data-reply-list]").innerHTML=replyList(x.replies);existing.delete(x.id);continue;}
+   if(found){found.querySelector("[data-reply-list]").innerHTML=replyList(x.replies);found.querySelector("[data-issue-waiting]").textContent=issueWaitingText(x);existing.delete(x.id);continue;}
    board.insertAdjacentHTML("afterbegin",block(x));
   }
   for(const n of existing.values())n.remove();
  }
  const sub=async (target,work)=>{
-  const button=target.querySelector("button"),status=target.querySelector("[role=status]");
+  const button=target.querySelector('button[type="submit"]'),status=target.querySelector("[role=status]");
   button.disabled=true;status.textContent="正在保存…";
   try{status.textContent=await work();target.reset();await refresh().catch(()=>{});}
   catch(err){status.textContent=err.message;}
