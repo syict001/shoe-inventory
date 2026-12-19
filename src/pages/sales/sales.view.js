@@ -104,14 +104,15 @@ function wireSaleSupplierHold(form){
 }
 
 /* @shoe-part refreshEligibleSuppliers */
-function refreshEligibleSuppliers(row,allLots,remaining,source){
+function refreshEligibleSuppliers(row,allLots,remaining,source,saleableSources){
  const select=row.querySelector("[name=supplier_id]"),current=select.value;
  const counts=new Map();
   for(const lot of allLots){
    const id=source(lot.lot_id),qty=remaining.get(lot.lot_id)||0;
    if(id&&qty>0)counts.set(id,(counts.get(id)||0)+qty);
   }
-  const list=orderedSuppliers(d.suppliers);
+  // Keep an existing row tied to its chosen supplier even if stock runs out.
+  const list=orderedSuppliers(d.suppliers).filter(s=>!s.inactive_at||saleableSources.has(s.id)||s.id===current);
   const countText=qty=>interfaceLanguage.translate("可开 {n} 双").replace("{n}",String(qty));
  const html='<option value="">全部供货商</option>'+list.map(s=>'<option value="'+e(s.id)+'"'+(counts.has(s.id)?"":" disabled")+'>'+e(shortSaleSupplier(s.name)+" · "+countText(counts.get(s.id)||0))+"</option>").join("");
  if(select._supplierOptions!==html){select._supplierOptions=html;select.innerHTML=html;select.value=current}
@@ -119,7 +120,7 @@ function refreshEligibleSuppliers(row,allLots,remaining,source){
 }
 
 /* @shoe-part showDraftSaleStock */
-function showDraftSaleStock(rows,baseLots,source){const modelVariants=new Map(),variantById=new Map(d.variants.map(v=>[v.id,v])),productById=new Map(d.products.map(p=>[p.id,p]));for(const v of d.variants){if(!modelVariants.has(v.product_id))modelVariants.set(v.product_id,[]);modelVariants.get(v.product_id).push(v)}const remaining=new Map(baseLots.map(l=>[l.lot_id,l.available])),pools=new Map;for(const l of baseLots){if(l.available<=0)continue;const key=l.variant_id+"|"+l.condition;pools.has(key)||pools.set(key,[]),pools.get(key).push(l)}for(const row of rows){const select=row.querySelector("[name=variant_id]"),id=select.value,condition=row.querySelector("[name=condition]").value,supplier=row.querySelector("[name=supplier_id]").value,qtyInput=row.querySelector("[name=qty]"),hint=row.querySelector("[data-hint]"),eligibleFor=variant2=>{const group=pools.get(variant2+"|"+condition)||[];return supplier?group.filter(l=>source(l.lot_id)===supplier):group},tally=group=>group.reduce((n,l)=>n+(remaining.get(l.lot_id)||0),0),eligible=eligibleFor(id),now=tally(eligible);for(const option of select.options){if(!option.value||!option.dataset.stockLabel)continue;const count=option.value===id?now:tally(eligibleFor(option.value)),text=condition+"可开 "+count+" 双 · "+option.dataset.stockLabel;option.textContent!==text&&(option.textContent=text),option.dataset.stockCount=String(count)}updateSkuTrigger(row);
+function showDraftSaleStock(rows,baseLots,source){const modelVariants=new Map(),variantById=new Map(d.variants.map(v=>[v.id,v])),productById=new Map(d.products.map(p=>[p.id,p]));for(const v of d.variants){if(!modelVariants.has(v.product_id))modelVariants.set(v.product_id,[]);modelVariants.get(v.product_id).push(v)}const remaining=new Map(baseLots.map(l=>[l.lot_id,l.available])),pools=new Map,saleableSources=new Set;for(const l of baseLots){if(!(l.available>0))continue;const supplierId=source(l.lot_id);if(supplierId)saleableSources.add(supplierId);const key=l.variant_id+"|"+l.condition;pools.has(key)||pools.set(key,[]),pools.get(key).push(l)}for(const row of rows){const select=row.querySelector("[name=variant_id]"),id=select.value,condition=row.querySelector("[name=condition]").value,supplier=row.querySelector("[name=supplier_id]").value,qtyInput=row.querySelector("[name=qty]"),hint=row.querySelector("[data-hint]"),eligibleFor=variant2=>{const group=pools.get(variant2+"|"+condition)||[];return supplier?group.filter(l=>source(l.lot_id)===supplier):group},tally=group=>group.reduce((n,l)=>n+(remaining.get(l.lot_id)||0),0),eligible=eligibleFor(id),now=tally(eligible);for(const option of select.options){if(!option.value||!option.dataset.stockLabel)continue;const count=option.value===id?now:tally(eligibleFor(option.value)),text=condition+"可开 "+count+" 双 · "+option.dataset.stockLabel;option.textContent!==text&&(option.textContent=text),option.dataset.stockCount=String(count)}updateSkuTrigger(row);
  const model=row.querySelector("[name=sale_model]").value;
  const color=row.querySelector("[name=sale_color]").value,size=row.querySelector("[name=sale_size]").value;
  const category=row.querySelector('[data-sale-category][aria-pressed="true"]').dataset.saleCategory;
@@ -127,7 +128,7 @@ function showDraftSaleStock(rows,baseLots,source){const modelVariants=new Map(),
   .filter(v=>(!color||v.color===color)&&(!size||String(v.size)===size))
   .flatMap(v=>pools.get(v.id+"|"+condition)||[]):baseLots.filter(l=>
    l.condition===condition&&(!category||productById.get(variantById.get(l.variant_id)?.product_id)?.category===category));
- refreshEligibleSuppliers(row,modelLots,remaining,source);
+ refreshEligibleSuppliers(row,modelLots,remaining,source,saleableSources);
  refreshSaleChips(row,modelVariants,variantId=>tally(eligibleFor(variantId)));const entered=Number(qtyInput.value),over=!!id&&entered>now;id?qtyInput.max=String(now):qtyInput.removeAttribute("max");const supplierConflict=row.dataset.supplierConflict==="true",conflictText=interfaceLanguage.translate("这家供货商没有所选货品的可用库存，请换供货商或改选货品。"),msg=supplierConflict?conflictText:over?"第 "+(Array.prototype.indexOf.call(rows,row)+1)+" 行超过本单可开的数量（最多 "+now+" 双）":"";typeof qtyInput.setCustomValidity=="function"&&qtyInput.setCustomValidity(msg),qtyInput.setAttribute("aria-invalid",String(over||supplierConflict)),hint.dataset.stockInvalid=String(over||supplierConflict),hint.textContent=supplierConflict?conflictText:id?condition+"｜本行可开 "+now+" 双"+(over?"，已填 "+entered+" 双，超出 "+(entered-now)+" 双":""):interfaceLanguage.translate(row.querySelector("[name=sale_model]").value?"请选择颜色和尺码":"先选择进货型号");const priceInput=row.querySelector("[name=price]"),price=Number(priceInput.value),priced=priceInput.value!==""&&Number.isFinite(price)&&price>=0,enteredQty=Number.isSafeInteger(entered)&&entered>0?entered:0;const costHint=row.querySelector("[data-sale-cost-hint]"),costs=[];let pending=enteredQty||(id?1:0),lowPairs=0,highest=0;for(const l of eligible){if(!pending)break;const free=remaining.get(l.lot_id)||0,take=Math.min(pending,free);if(take){const cost=Number(l.unit_cost);if(l.unit_cost!=null&&l.unit_cost!==""&&Number.isFinite(cost))costs.push(cost);priced&&Number.isFinite(cost)&&money(price)<money(cost)&&(lowPairs+=take,highest=Math.max(highest,cost)),enteredQty&&remaining.set(l.lot_id,free-take),pending-=take}}const tr=x=>interfaceLanguage.translate(x);
  const low=costs.length?Math.min(...costs):0,high=costs.length?Math.max(...costs):0;
  const costText=costs.length?(enteredQty?tr("本行批次进价"):tr("首批进价"))+"："+fmt(low)+(high!==low?"～"+fmt(high):"")+"/"+tr("双"):"";

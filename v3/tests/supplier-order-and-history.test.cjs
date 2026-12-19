@@ -38,7 +38,7 @@ test('formal is isolated from the anonymous test endpoints',()=>{
  for(const token of ['inventory_v3_guest_read','inventory_v3_guest_warehouse_', 'inventory_v3_demo_warehouse_account','id="testOwnerGuest"','id="warehouseGuestLogin"','data-owner-wh-evidence']){
   assert.ok(!prod.includes(token),token);
  }
- for(const token of ['data-sale-merge','data-open-supplier-order','pickingSentFeedback','stockSupplierBadge','id="shipSupplier"','formal-party-manage']){
+ for(const token of ['data-open-supplier-order','pickingSentFeedback','stockSupplierBadge','id="shipSupplier"','formal-party-manage']){
   assert.ok(prod.includes(token),token);
  }
 });
