@@ -74,12 +74,30 @@ function shipping(){root.innerHTML=head("发货一览",btn("发货记录","recor
 function shipmentNumberField(sh){return'<div class="detail-field shipment-number-field"><span>发货单号</span><div class="shipment-number-copy"><b>'+e(orderNumber(sh))+'</b><button type="button" class="secondary" data-action="shipment-no-copy:'+e(sh.id)+'" aria-label="复制发货单号">复制</button></div></div><input class="shipment-copy-fallback" aria-label="发货单号" type="text" readonly hidden><p id="shipmentCopyStatus" class="meta" role="status" aria-live="polite" hidden></p>'}
 /* @shoe-part copyShipmentNumber */
 async function copyShipmentNumber(id,button){var _a;const number=orderNumber(get(d,"shipments",id)),status=dlg.querySelector("#shipmentCopyStatus"),fallback=dlg.querySelector(".shipment-copy-fallback");if(!status||!fallback||button.disabled)return;const report=message=>{status.hidden=!1,status.textContent=message};button.disabled=!0;try{if(typeof((_a=navigator.clipboard)==null?void 0:_a.writeText)!="function")throw Error("clipboard unavailable");await navigator.clipboard.writeText(number),fallback.isConnected&&(fallback.hidden=!0),report("发货单号已复制")}catch(e2){if(!fallback.isConnected)return;fallback.value=number,fallback.hidden=!1,fallback.focus({preventScroll:!0}),fallback.select();let copied=!1;try{copied=typeof document.execCommand=="function"&&document.execCommand("copy")}catch(e3){}copied?(fallback.hidden=!0,button.focus({preventScroll:!0}),report("发货单号已复制")):report("已选中单号，请用手机的复制菜单。")}finally{button.disabled=!1}}
+/* @shoe-part readWarehouseWithSuppliers */
+async function readWarehouseWithSuppliers(){
+ const [base,response]=await Promise.all([warehouseRpc("read",{}),
+  fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_guest_warehouse_supplier_labels",{
+   method:"POST",cache:"no-store",headers:{apikey:testOwnerApiKey,"Content-Type":"application/json"},body:"{}"
+  }).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ if(!base||response?.revision!==base.revision||!Array.isArray(response?.stock)||!Array.isArray(response?.suppliers))
+  return base;
+ const productKey=x=>JSON.stringify([x.model||"",x.color||"",String(x.size??""),x.category||""]);
+ const byKey=new Map(response.stock.map(row=>[productKey(row),row]));
+ const stock=base.stock.map(row=>{
+  const safe=byKey.get(productKey(row));
+  return safe?{...row,product_name:safe.product_name,by_supplier:safe.by_supplier,lots:safe.lots}:row;
+ });
+ const orders=base.orders.map(row=>Object.hasOwn(response.orders||{},row.id)?{...row,items:response.orders[row.id]}:row);
+ return {...base,stock,orders,suppliers:response.suppliers,supplierDataReady:true};
+}
+
 /* @shoe-part startWarehouse */
 async function startWarehouse(status){
  if(warehouseLoading)return;
  warehouseLoading=true;status.textContent="正在打开库房…";
  try{
-  acceptWarehouse(await warehouseRpc("read",{}));
+  acceptWarehouse(await readWarehouseWithSuppliers());
   V3Cloud.clear();V3Demo.clear();mode="warehouse";screen="home";stockQuery=emptyStockQuery();shipFilterKey="all";resetNavigation();
   document.body.dataset.warehouse="1";nav.hidden=false;
   document.getElementById("account").hidden=false;document.getElementById("account").textContent="退出";
@@ -93,8 +111,8 @@ async function syncWarehouse(){
  if(warehouseLoading||warehouseConfirming||document.hidden||dlg.open)return;
  warehouseLoading=true;
  try{
-  const x=await warehouseRpc("read",{});
-  if(mode!=="warehouse"||x.revision===warehouseSnapshot?.revision)return;
+  const x=await readWarehouseWithSuppliers();
+  if(mode!=="warehouse"||!x||x.revision===warehouseSnapshot?.revision&&Boolean(x.supplierDataReady)===Boolean(warehouseSnapshot?.supplierDataReady))return;
   acceptWarehouse(x);refreshView();
  }catch(err){if(mode==="warehouse")document.getElementById("cloudStatus").textContent=err.message;}
  finally{warehouseLoading=false;}
@@ -203,7 +221,7 @@ function warehousePickDetail(id){
  const details=warehouseDetailField("销售单号",order.number)+(order.shipment?warehouseDetailField("发货单号",order.shipment):"")+
   warehouseDetailField("状态",order.status)+(order.shipped_at?warehouseDetailField("发货时间",dt(order.shipped_at)):"")+
   warehouseDeliveryFields(order);
- const rows=order.items.map(x=>'<tr><td>'+e(warehouseDesc(x))+'</td><td>'+e(x.qty)+'</td><td>***</td><td>***</td></tr>').join("");
+ const rows=order.items.map(x=>'<tr><td>'+e(warehouseDesc(x))+'<small>供货商：'+e(x.supplier_name||(warehouseSnapshot.supplierDataReady?"未记录":"暂未加载"))+'</small></td><td>'+e(x.qty)+'</td><td>***</td><td>***</td></tr>').join("");
  dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库房发货详情</h2>'+btn("关闭","close")+'</div>'+details+
  '<div class="record-list"><table><thead><tr><th>型号</th><th>双数</th><th>单价</th><th>金额</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
  warehouseDetailField("合计金额","***")+(order.status==="已发货"?'<div data-wh-evidence>正在读取物流信息…</div>':"");

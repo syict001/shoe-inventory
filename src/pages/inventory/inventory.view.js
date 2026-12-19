@@ -29,11 +29,18 @@ function warehouseStockLabel(v){return warehouseDesc(warehouseSnapshot.stock[Num
 
 /* @shoe-part warehouseStockDetail */
 function warehouseStockDetail(id){
- const row=warehouseSnapshot.stock[Number(id.slice(2))];if(!row)return;
+ const raw=warehouseSnapshot.stock[Number(id.slice(2))];if(!raw)return;
+ const row=stockBySupplier(d,stockQuery.supplier).find(x=>x.id===id)||raw;
+ const names=(row.by_supplier||[]).map(x=>d.suppliers.find(s=>s.id===x.id)?.name).filter(Boolean);
+ const lots=(raw.lots||[]).filter(x=>!stockQuery.supplier||x.supplier_id===stockQuery.supplier);
+ const batches=lots.length?'<h3>库存批次</h3>'+lots.map(x=>'<div class="record"><b>'+e(x.supplier_name||"未记录供货商")+'</b><p>'+
+  e([x.purchase_no,x.box_no?"第 "+x.box_no+" 箱":"",x.arrival?recordDateKey(x.arrival):"",x.condition].filter(Boolean).join(" · "))+
+  '</p><small>实物 '+e(x.physical)+' · 锁定 '+e(x.reserved)+' · 可用 '+e(x.available)+' 双</small></div>').join(""):"";
  dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库存商品详情</h2>'+btn("关闭","close")+'</div><p><b>'+e(warehouseDesc(row))+'</b></p>'+
+ warehouseDetailField("供货商",names.join("、")||(warehouseSnapshot.supplierDataReady?"未记录":"暂未加载"))+
  warehouseDetailField("鞋类",row.category)+warehouseDetailField("实物库存",row.physical+" 双")+
  warehouseDetailField("锁定库存",row.reserved+" 双")+warehouseDetailField("可用库存",row.available+" 双")+
- warehouseDetailField("折价库存",row.discounted+" 双")+warehouseDetailField("库存成本","***");
+ warehouseDetailField("折价库存",row.discounted+" 双")+warehouseDetailField("库存成本","***")+batches;
  dlg.showModal();
 }
 

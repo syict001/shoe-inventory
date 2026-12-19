@@ -38,7 +38,10 @@ function load(entry,mode='owner',authenticated=false){
   if(elements.has('recordPeriod'))elements.get('recordPeriod').value='all';
  }};
  const env=vm.createContext({
-  root,document:{getElementById:id=>elements.get(id)||null},d:mode==='warehouse'?{...data,sales:data.sales.map(s=>({...s,whItems:[{qty:1,model:'同型号'}]}))}:data,
+  root,document:{getElementById:id=>elements.get(id)||null},d:mode==='warehouse'?{...data,sales:data.sales.map(s=>({...s,whItems:data.sale_lines.filter(l=>l.sale_id===s.id).map(l=>{
+    const supplier_id={la:'a',lb:'b',lr:'a'}[l.lot_id];
+    return {qty:l.qty,model:'同型号',supplier_id,supplier_name:data.suppliers.find(s=>s.id===supplier_id)?.name};
+   })}))}:data,
   mode:mode==='owner'?'demo':mode,warehouseGuest:!authenticated,
   requestOwnerShipmentLogistics:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},
   warehouseRpc:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},shipFilterKey:'all',filter:'shipment',
@@ -99,11 +102,22 @@ for(const entry of ['v3','v3-test']){
   assert.match(result('records'),/XS-UNKNOWN/);
  });
 }
-test('库房接口没提供供货商信息时，不显示无效筛选',()=>{
- const {env,root,result}=load('v3-test','warehouse');
+test('库房显示供货商筛选并按出库明细匹配',()=>{
+ const {env,root,result,choose}=load('v3-test','warehouse');
  vm.runInContext('shipping()',env);
- assert.doesNotMatch(root.html,/id="shipSupplier"/);
+ assert.match(root.html,/id="shipSupplier"/);
  assert.match(result('shipList'),/XS-MIXED/);
+ choose('shipSupplier','a');
+ assert.match(result('shipList'),/XS-MIXED/);
+ assert.match(result('shipList'),/XS-RETURNED/);
+ assert.doesNotMatch(result('shipList'),/XS-PENDING/);
+ choose('shipSupplier','b');
+ assert.match(result('shipList'),/XS-PENDING/);
+ assert.doesNotMatch(result('shipList'),/XS-RETURNED/);
+ choose('shipSupplier','');
+ choose('shipSearch','雪狐狸','oninput');
+ assert.match(result('shipList'),/XS-RETURNED/);
+ assert.doesNotMatch(result('shipList'),/XS-PENDING/);
 });
 
 for(const mode of ['owner','warehouse'])test('登录后 '+mode+' 可以用物流单号找发货单',async()=>{

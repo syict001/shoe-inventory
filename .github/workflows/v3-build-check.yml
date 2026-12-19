@@ -22,4 +22,4 @@ jobs:
         with:
           node-version: '22'
       - run: node tools/build-pages.cjs --check
-      - run: node --test v3/tests/shared-source.test.cjs v3/tests/build-guards.test.cjs v3/tests/shipment-supplier-filter.test.cjs v3/tests/shipment-logistics.test.cjs
+      - run: node --test v3/tests/shared-source.test.cjs v3/tests/build-guards.test.cjs v3/tests/shipment-supplier-filter.test.cjs v3/tests/shipment-logistics.test.cjs v3/tests/warehouse-supplier-stock.test.cjs
