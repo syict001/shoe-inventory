@@ -5,8 +5,11 @@ import {PGlite} from '@electric-sql/pglite';
 const db=new PGlite();
 await db.exec(`
  create schema auth;
- create role anon; create role authenticated;
+ create role anon; create role authenticated; create role service_role;
  create table auth.users(id uuid primary key);
+ create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz);
+ create function auth.jwt() returns jsonb language sql stable as
+ 'select jsonb_build_object(''session_id'',current_setting(''request.jwt.claim.session_id'',true))';
  create function auth.uid() returns uuid language sql stable as
  'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
 `);
@@ -15,11 +18,12 @@ const id=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
 const runRole=async(role, actor, f)=>{
  await db.exec('set role '+role);
- await q("select set_config('request.jwt.claim.sub',$1,false)",[actor||'']);
+ await q("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.session_id',$1,false)",[actor||'']);
  try{return await f();}finally{await db.exec('reset role');}
 };
 const [owner1,owner2,warehouse1,warehouse2,developer,shop1,shop2,stock1,stock2,faultStock,task1,task2,faultTask]=Array.from({length:13},(_,i)=>id(i+1));
 await q('insert into auth.users(id) select unnest($1::uuid[])',[[owner1,owner2,warehouse1,warehouse2,developer]]);
+await q("insert into auth.sessions select id,id,now() from auth.users");
 await q('insert into warehouse_stage.shops(id,owner_id) values($1,$2),($3,$4)',[shop1,owner1,shop2,owner2]);
 await q('insert into warehouse_stage.members(shop_id,actor_id) values($1,$2),($3,$4)',[shop1,warehouse1,shop2,warehouse2]);
 await q("insert into warehouse_stage.stock values($1,$2,'A1','黑','40',10,3),($3,$4,'B1','蓝','41',20,4),($1,$5,'A2','白','39',3,0)",[shop1,stock1,shop2,stock2,faultStock]);
@@ -56,5 +60,22 @@ await runRole('authenticated',warehouse1,async()=>{
  assert.deepEqual(await stock(shop1),[]);
  await assert.rejects(()=>confirm(shop1,task1),{code:'42501'});
 });
+
+const created=id(99);
+await q('insert into auth.users values($1)',[created]);
+await runRole('authenticated',owner1,async()=>{
+ await assert.rejects(()=>q("select public.inventory_warehouse_stage_enrol($1,$2,'warehouse99')",[owner1,created]),{code:'42501'});
+});
+await runRole('service_role',null,async()=>{
+ await assert.rejects(()=>q("select public.inventory_warehouse_stage_enrol($1,$2,'warehouse99')",[developer,created]),{code:'42501'});
+ await q("select public.inventory_warehouse_stage_enrol($1,$2,'warehouse99')",[owner1,created]);
+});
+const members=()=>q('select * from public.inventory_warehouse_stage_owner_members()');
+const disable=()=>q("select public.inventory_warehouse_stage_owner_disable('warehouse99') as changed");
+await runRole('authenticated',owner2,async()=>{assert.deepEqual(await members(),[]);assert.deepEqual(await disable(),[{changed:false}]);});
+await q("insert into auth.sessions values ($1,$1,clock_timestamp())",[created]);
+await runRole('authenticated',created,async()=>{assert.deepEqual(await members(),[]);assert.deepEqual(await disable(),[{changed:false}]);assert.ok((await stock(shop1)).length);});
+await runRole('authenticated',owner1,async()=>{assert.deepEqual(await members(),[{username:'warehouse99',active:true}]);assert.deepEqual(await disable(),[{changed:true}]);});
+await runRole('authenticated',created,async()=>{assert.deepEqual(await stock(shop1),[]);await assert.rejects(()=>confirm(shop1,task1),{code:'42501'});});
 await db.close();
 console.log('Warehouse role: access, scope, fields, transactional rollback, single deduction, and revocation passed.');

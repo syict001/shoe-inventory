@@ -63,11 +63,75 @@ alter table warehouse_stage.lines enable row level security;
 alter table warehouse_stage.dispatch_events enable row level security;
 revoke all on all tables in schema warehouse_stage from public, anon, authenticated;
 
+
+alter table warehouse_stage.members
+ add column username text unique check (username ~ '^[a-z0-9][a-z0-9._-]{2,31}$'),
+ add column session_after timestamptz not null default '-infinity';
+create unique index warehouse_member_actor_uq on warehouse_stage.members(actor_id);
+-- Use session creation, not access-token issuance: refreshing a pre-reset
+-- session does not make it new. Missing or revoked sessions fail closed.
+create function warehouse_stage.live_session(p_actor uuid,p_after timestamptz)
+returns boolean language sql stable set search_path=pg_catalog as $$
+ select exists (
+  select 1 from auth.sessions s
+  where s.user_id=p_actor and s.id::text=auth.jwt()->>'session_id'
+    and s.created_at>=p_after
+ )
+$$;
+revoke all on function warehouse_stage.live_session(uuid,timestamptz) from public,anon,authenticated;
+
+create function public.inventory_warehouse_stage_owner_members()
+returns table(username text,active boolean)
+language sql stable security definer set search_path=pg_catalog as $$
+ select m.username,m.active
+ from warehouse_stage.shops s join warehouse_stage.members m on m.shop_id=s.id
+ where s.owner_id=auth.uid() and warehouse_stage.live_session(auth.uid(),'-infinity')
+ and m.username is not null order by m.username
+$$;
+
+-- The Edge handler resolves the caller with Auth and provides only that ID.
+-- Execute for the service role only, after Auth creates a distinct principal.
+create function public.inventory_warehouse_stage_enrol(p_owner uuid,p_actor uuid,p_username text)
+returns void language plpgsql security definer set search_path=pg_catalog as $$
+declare target uuid;
+begin
+ select id into target from warehouse_stage.shops where owner_id=p_owner for update;
+ if not found or p_actor=p_owner or p_actor is null or exists (
+  select 1 from warehouse_stage.shops where owner_id=p_actor
+ ) or exists(select 1 from warehouse_stage.members where actor_id=p_owner) then
+  raise exception using errcode='42501',message='warehouse enrollment denied';
+ end if;
+ if p_username is null or p_username !~ '^[a-z0-9][a-z0-9._-]{2,31}$' then
+  raise exception using errcode='22023',message='invalid warehouse username';
+ end if;
+ insert into warehouse_stage.members(shop_id,actor_id,username,session_after)
+ values(target,p_actor,p_username,clock_timestamp());
+end
+$$;
+
+create function public.inventory_warehouse_stage_owner_disable(p_username text)
+returns boolean language plpgsql security definer set search_path=pg_catalog as $$
+begin
+ if not warehouse_stage.live_session(auth.uid(),'-infinity') then
+   raise exception using errcode='42501',message='warehouse account management denied';
+ end if;
+ update warehouse_stage.members m set active=false, session_after=clock_timestamp()
+ where m.username=p_username and exists(
+   select 1 from warehouse_stage.shops s where s.id=m.shop_id and s.owner_id=auth.uid()
+ );
+ return found;
+end
+$$;
+
+revoke all on function public.inventory_warehouse_stage_owner_members(),public.inventory_warehouse_stage_enrol(uuid,uuid,text),public.inventory_warehouse_stage_owner_disable(text) from public,anon,authenticated;
+grant execute on function public.inventory_warehouse_stage_owner_members(),public.inventory_warehouse_stage_owner_disable(text) to authenticated;
+grant execute on function public.inventory_warehouse_stage_enrol(uuid,uuid,text) to service_role;
+
 create function public.inventory_warehouse_stage_shops()
 returns table(shop_id uuid) language sql stable security definer set search_path=pg_catalog
 as $$
  select m.shop_id from warehouse_stage.members m
- where m.actor_id=auth.uid() and m.active
+ where m.actor_id=auth.uid() and m.active and warehouse_stage.live_session(m.actor_id,m.session_after)
  order by m.shop_id
 $$;
 
@@ -77,7 +141,7 @@ language sql stable security definer set search_path=pg_catalog as $$
  select s.model,s.color,s.size,s.on_hand-s.reserved
  from warehouse_stage.stock s
  where s.shop_id=p_shop and exists(
-  select 1 from warehouse_stage.members m where m.shop_id=p_shop and m.actor_id=auth.uid() and m.active
+  select 1 from warehouse_stage.members m where m.shop_id=p_shop and m.actor_id=auth.uid() and m.active and warehouse_stage.live_session(m.actor_id,m.session_after)
  )
  order by s.model,s.color,s.size,s.stock_id
  limit 100 offset greatest(p_offset,0)
@@ -94,7 +158,7 @@ language sql stable security definer set search_path=pg_catalog as $$
  )
  from warehouse_stage.tasks t
  where t.shop_id=p_shop and t.state in ('ready','shipped') and exists(
-  select 1 from warehouse_stage.members m where m.shop_id=p_shop and m.actor_id=auth.uid() and m.active
+  select 1 from warehouse_stage.members m where m.shop_id=p_shop and m.actor_id=auth.uid() and m.active and warehouse_stage.live_session(m.actor_id,m.session_after)
  )
  order by case t.state when 'ready' then 0 else 1 end, t.order_no desc
  limit 50 offset greatest(p_offset,0)
@@ -115,7 +179,7 @@ begin
  end if;
  -- Revocations serialize against confirmation; finance permissions are never granted.
  perform 1 from warehouse_stage.members m
- where m.shop_id=p_shop and m.actor_id=caller and m.active for share;
+ where m.shop_id=p_shop and m.actor_id=caller and m.active and warehouse_stage.live_session(m.actor_id,m.session_after) for share;
  if not found then raise exception using errcode='42501',message='warehouse access denied'; end if;
  -- All future owner-side projection writers must lock this same row first.
  perform 1 from warehouse_stage.shops s where s.id=p_shop for update;
