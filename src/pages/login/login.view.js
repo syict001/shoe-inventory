@@ -30,14 +30,19 @@ function unlockGate(exists){if(exists==="legacy"){root.innerHTML='<section class
 /* @shoe-part warehouseLogin */
 function warehouseLogin(){
  root.innerHTML='<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseGuestLogin">免用户名密码登录</button></div><p class="meta" role="status"></p></form></section>';
+ mountLoginIssueLink();
  const f=root.querySelector("form"),note=f.querySelector("[role=status]"),buttons=[...f.querySelectorAll("button")];
  async function open(guest){
   if(buttons.some(x=>x.disabled))return;
   buttons.forEach(x=>x.disabled=true);note.textContent="正在登录…";
   try{
-   if(guest)await warehouseAuth.logout();
-   else await warehouseAuth.login(f.elements.username.value,f.elements.password.value);
-   warehouseGuest=guest;f.reset();
+   const username=f.elements.username.value.trim().toLowerCase(),password=f.elements.password.value;
+   demoSandboxRole="";demoWarehouseSession=null;
+   if(guest){await warehouseAuth.logout();demoSandboxRole="warehouse";}
+   else if(username.startsWith("demo-")&&readDemoAccounts().some(a=>a.username===username)){
+    await loginDemoWarehouse(username,password);demoSandboxRole="warehouse";
+   }else await warehouseAuth.login(username,password);
+   warehouseGuest=false;f.reset();
    await startWarehouse(note);
   }catch(err){note.textContent=err.message;}
   finally{buttons.forEach(x=>x.disabled=false);}
@@ -50,11 +55,12 @@ function warehouseLogin(){
 /* @shoe-part testOwnerGate */
 function testOwnerGate(){
  root.innerHTML='<section class="panel auth-panel"><h1>测试版 · 店主登录</h1><form><label>店主邮箱<input name="ownerEmail" type="email" autocomplete="username"></label><label>密码<input name="ownerPassword" type="password" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="testOwnerGuest">免用户名密码登录</button></div><p class="meta" role="status"></p></form></section>';
+ mountLoginIssueLink();
  const form=root.querySelector("form"),note=form.querySelector("[role=status]");
  form.onsubmit=ev=>{ev.preventDefault();if(!testOwnerLoginLock)void enterTestOwner(form.elements.ownerEmail.value.trim(),form.elements.ownerPassword.value,note);};
  form.querySelector("#testOwnerGuest").onclick=async()=>{
   if(testOwnerLoginLock)return;testOwnerLoginLock=true;form.reset();note.textContent="正在打开测试账套…";
-  try{startWork("demo",await V3Demo.sync());}catch(err){note.textContent=err.message;}finally{testOwnerLoginLock=false;}
+  try{await openLocalTestOwner();}catch(err){demoSandboxRole="";note.textContent=err.message;}finally{testOwnerLoginLock=false;}
  };
 }
 

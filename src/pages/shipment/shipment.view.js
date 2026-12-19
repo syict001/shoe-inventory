@@ -83,7 +83,7 @@ async function startWarehouse(status){
   V3Cloud.clear();V3Demo.clear();mode="warehouse";screen=warehouseGuest?"ship":"home";stockQuery=emptyStockQuery();shipFilterKey="all";resetNavigation();
   document.body.dataset.warehouse="1";nav.hidden=false;
   document.getElementById("account").hidden=false;document.getElementById("account").textContent="退出";
-  document.getElementById("cloudStatus").textContent="测试版 · 库房";
+  document.getElementById("cloudStatus").textContent=demoSandboxRole==="warehouse"?"本机库房演示 · 仅限虚构资料":"测试版 · 库房";
   render();window.scrollTo(0,0);
  }catch(err){status.textContent=err.message;}finally{warehouseLoading=false;}
 }
@@ -137,6 +137,13 @@ function warehouseEvidencePreview(host,value){
 
 /* @shoe-part requestOwnerShipmentLogistics */
 async function requestOwnerShipmentLogistics(endpoint,body){
+ if(demoSandboxRole==="owner"){
+  const state=readRoleDemo(),id=body?.p_sale;
+  if(endpoint==="tracking")return readLocalTracking(state);
+  if(endpoint==="search_logistics")return readDemoLogisticsSearch(state);
+  if(endpoint==="evidence")return Object.hasOwn(state.evidence,id)?state.evidence[id]:null;
+  throw Error("不支持的演示操作。");
+ }
  const r=await fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_warehouse_test_"+endpoint,{method:"POST",
   headers:{apikey:testOwnerApiKey,Authorization:"Bearer "+testOwnerToken,"Content-Type":"application/json"},
   body:JSON.stringify(body),cache:"no-store"});

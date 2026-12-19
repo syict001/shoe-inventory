@@ -64,9 +64,18 @@ function mountWarehouseAccounts(root,{call,confirmDisable=globalThis.confirm?.bi
 
 /* @shoe-part showTestOwnerManagement */
 function showTestOwnerManagement(){
- if(!testOwnerToken||mode!=="demo")return;
- dlg.innerHTML='<div class="row"><h2>管理</h2>'+btn("关闭","close")+'</div><div class="actions">'+btn("客户管理","customers")+btn("供货商管理","suppliers")+'<button type="button" id="testOwnerUserAdmin">用户管理</button></div><div id="testOwnerUserContent"></div>';
- dlg.querySelector("#testOwnerUserAdmin").onclick=()=>mountWarehouseAccounts(dlg.querySelector("#testOwnerUserContent"),{call:callTestWarehouseOwner});
+ if(!hasTestOwnerTools())return;
+ dlg.innerHTML='<div class="row"><h2>管理</h2>'+btn("关闭","close")+'</div><div class="actions">'+btn("客户管理","customers")+btn("供货商管理","suppliers")+'<button type="button" id="testOwnerUserAdmin">用户管理</button><button type="button" id="testOwnerIssueAdmin">问题一览</button></div><div id="testOwnerUserContent"></div>';
+ dlg.querySelector("#testOwnerIssueAdmin").onclick=()=>showTestIssueList();
+ dlg.querySelector("#testOwnerUserAdmin").onclick=()=>{
+  const content=dlg.querySelector("#testOwnerUserContent"),local=demoSandboxRole==="owner";
+  mountWarehouseAccounts(content,{call:local?callDemoWarehouseOwner:callTestWarehouseOwner});
+  if(local){
+   const hint=document.createElement("p");hint.className="meta";
+   hint.textContent="仅在本浏览器练习，不会创建真实账号。练习用户名请用 demo- 开头，也不要使用真实密码。";
+   content.prepend(hint);
+  }
+ };
  dlg.open||dlg.showModal();
 }
 

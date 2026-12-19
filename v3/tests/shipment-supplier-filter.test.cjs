@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const {resolve}=require('node:path');
 const vm=require('node:vm');
 const at=(id,props)=>({id,...props});
+const logisticsFixture={tracking_no:'SF00099',carrier:'演示快递公司',courier_name:'示例快递员',phone_last4:'0123',freight_fen:1240,note:'一大一小'};
 const order=(id,status)=>at(id,{status,created_at:'2026-12-19T00:00:00Z',customer_id:'c',delivery_address:'地址'});
 const data={
  suppliers:[at('a',{name:'雪狐狸'}),at('b',{name:'迈瑞雪'}),at('other',{name:'其他'})],
@@ -38,9 +39,9 @@ function load(entry,mode='owner',authenticated=false){
  }};
  const env=vm.createContext({
   root,document:{getElementById:id=>elements.get(id)||null},d:mode==='warehouse'?{...data,sales:data.sales.map(s=>({...s,whItems:[{qty:1,model:'同型号'}]}))}:data,
-  mode,warehouseGuest:!authenticated,testOwnerToken:authenticated&&mode==='owner'?'fixture':'',
-  requestOwnerShipmentLogistics:async type=>type==='tracking'?{'XS-MIXED':'SF00099'}:{},
-  warehouseRpc:async type=>type==='tracking'?{'XS-MIXED':'SF00099'}:{},shipFilterKey:'all',filter:'shipment',
+  mode,warehouseGuest:!authenticated,hasTestOwnerTools:()=>authenticated&&mode==='owner',
+  requestOwnerShipmentLogistics:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},
+  warehouseRpc:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},shipFilterKey:'all',filter:'shipment',
   e:String,head:String,btn:()=>'',shipmentActions:()=>'',rememberScreen:()=>{},
   get:(d,key,id)=>d[key].find(x=>x.id===id),saleState:s=>s.status,warehouseDesc:x=>x.model,
   label:(d,v)=>v.name,orderLookupText:x=>x.id,orderNumber:x=>x.id,fmt:String,
@@ -109,9 +110,11 @@ for(const mode of ['owner','warehouse'])test('登录后 '+mode+' 可以用物流
  const {env,root,result,choose}=load('v3-test',mode,true);
  vm.runInContext('shipping()',env);
  await new Promise(resolve=>setImmediate(resolve));
- assert.match(root.html,/placeholder="[^"]*物流单号/);
+ assert.match(root.html,/placeholder="[^"]*物流信息/);
  assert.match(result('shipList'),/物流单号：SF00099/);
- choose('shipSearch','sf00099','oninput');
- assert.match(result('shipList'),/XS-MIXED/);
- assert.doesNotMatch(result('shipList'),/XS-PENDING|XS-UNKNOWN|XS-RETURNED/);
+ for(const key of ['sf00099','演示快递公司','示例快递员','0123','12.40','一大一小']){
+  choose('shipSearch',key,'oninput');
+  assert.match(result('shipList'),/XS-MIXED/);
+  assert.doesNotMatch(result('shipList'),/XS-PENDING|XS-UNKNOWN|XS-RETURNED/);
+ }
 });
