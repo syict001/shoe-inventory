@@ -1,0 +1,15 @@
+/* @shoe-part purchase-supplier-chips */
+.purchase-supplier-bar{display:flex;align-items:flex-start;gap:6px;margin:4px 0 8px;min-width:0}
+.purchase-supplier-bar [data-purchase-suppliers]{display:flex;flex:1;min-width:0;gap:3px;align-items:center;flex-wrap:wrap;padding:2px 1px 3px}
+.purchase-supplier-bar [data-purchase-supplier-history]{flex:none;white-space:nowrap;min-height:37px;padding:4px 7px;font-size:12px}
+.purchase-supplier-bar .sale-supplier-slot{flex:none;display:inline-flex;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.purchase-supplier-bar [data-purchase-supplier-id]{min-width:34px;min-height:37px;padding:3px 5px;white-space:nowrap;font-size:12px}
+.purchase-supplier-bar [data-purchase-supplier-id][aria-pressed=true]{background:#205849;border-color:#205849;color:white;box-shadow:0 0 0 1px #205849}
+#entry.sale-entry .sale-supplier-buttons{flex-wrap:wrap;overflow:visible;min-width:0}
+.supplier-order-list{max-height:49vh;overflow:auto;overscroll-behavior:contain}
+.supplier-order-row{display:grid;grid-template-columns:38px minmax(0,1fr) 40px 40px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dadfd9;overflow-wrap:anywhere}
+.supplier-order-row button{padding:4px;min-height:40px}
+.supplier-sort-grip{touch-action:none;user-select:none;-webkit-user-select:none;color:#205849;text-align:center;cursor:grab;font-size:24px;line-height:40px}
+.supplier-order-row.sorting{background:#e4f0e9}
+.supplier-order-row.sorting .supplier-sort-grip{cursor:grabbing}
+/* @shoe-end */

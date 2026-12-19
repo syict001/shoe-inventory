@@ -53,6 +53,7 @@
 </style><style>@@SHOE:shared/styles/layout.css#entry-test-2-0@@
 </style><style>@@SHOE:shared/styles/layout.css#entry-test-3-0@@
 @@SHOE:shared/styles/input-focus.test-env.css#test-mobile-input-focus@@
+@@SHOE:pages/purchase/purchase.suppliers.test-env.css#purchase-supplier-chips@@
 </style></head><body><div style="padding:8px;text-align:center;background:#fff1bf;color:#503e00">公开测试环境 · 不影响正式账套</div><header><div><b>百玲鞋业进销存</b><small>档口 · 库房业务管理</small><small id="cloudStatus" role="status"></small></div><div class="actions" style="margin:0"><select id="interfaceLanguage" aria-label="界面语言"><option value="zh" lang="zh-CN">中文</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select><button type="button" class="secondary" id="installShoeApp">添加桌面图标</button><button class="secondary" id="passkeySetup" type="button" hidden>开通通行密钥</button><button class="secondary" id="account" hidden>退出</button></div></header><p id="loginDeadlineNote" class="notice" role="status" hidden style="margin:8px 12px"></p><main id="app"><section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><p id="appBootMessage" role="status">正在加载登录界面…</p><p class="meta">如果页面没有加载完成，请重新打开，或从微信右上角菜单在系统浏览器打开。</p><p><a href="./" style="color:#17633e">重新打开</a></p><noscript><p>请在浏览器中启用 JavaScript。</p></noscript></section></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="shoeSelectWheel" aria-modal="true" aria-labelledby="shoeWheelTitle" translate="no"><div class="wheel-head"><strong id="shoeWheelTitle">滚动选择</strong><div class="wheel-head-actions"><button type="button" class="wheel-sound" data-wheel-sound aria-pressed="true" translate="no">声音开</button><button type="button" class="secondary" id="shoeWheelCancel">取消</button></div></div><input type="search" id="shoeWheelSearch" autocomplete="off" spellcheck="false" hidden style="margin:0 0 10px"><div class="wheel-window"><div class="wheel-list" role="listbox" tabindex="0" id="shoeWheelList" aria-labelledby="shoeWheelTitle"></div></div><p class="wheel-help" id="shoeWheelHelp">上下滑动，选择中间一项</p><button type="button" id="shoeWheelConfirm">确定</button></dialog><div id="textZoomScrim" hidden></div><dialog id="textZoom" aria-modal="true" aria-labelledby="textZoomTitle"><div class="text-zoom-head"><strong id="textZoomTitle">放大查看</strong><button type="button" class="secondary" id="textZoomClose">关闭</button></div><p id="textZoomValue"></p></dialog><script>@@SHOE:app/initial-message.js#-function---var-b-document-getElementById--appBootMes@@
 </script><script>@@SHOE:app/compat-bootstrap.js#-use-strict--@@
 @@SHOE:app/compat-bootstrap.js#globalThis@@
@@ -292,7 +293,7 @@
 @@SHOE:pages/sales/sales.view.js#saleSupplierCode@@
 @@SHOE:pages/sales/sales.view.js#paintSaleSupplierButtons@@
 @@SHOE:pages/sales/sales.view.js#wireSaleSupplierHold@@
-@@SHOE:pages/sales/sales.view.js#refreshEligibleSuppliers@@
+@@SHOE:pages/sales/sales.suppliers.test-env.js#refreshEligibleSuppliers@@
 @@SHOE:pages/sales/sales.view.js#showDraftSaleStock@@
 @@SHOE:pages/sales/sales.service.js#saleFacetsForModel@@
 @@SHOE:pages/sales/sales.view.js#filterSaleRow@@
@@ -304,6 +305,7 @@
 @@SHOE:pages/customers/customers.service.js#customerLookupRows@@
 @@SHOE:pages/customers/customers.view.js#openCustomerFinder@@
 @@SHOE:shared/forms.js#wirePartyPicker@@
+@@SHOE:pages/purchase/purchase.suppliers.test-env.js#purchaseSupplierControls@@
 @@SHOE:shared/forms.js#entry@@
 @@SHOE:pages/purchase/purchase.service.js#purchaseWithExtras@@
 @@SHOE:pages/purchase/purchase.service.js#purchaseDrafts@@
@@ -342,6 +344,7 @@
 @@SHOE:pages/customers/customers.view.js#customerRatingBadge@@
 @@SHOE:pages/customers/customers.view.js#customerRatingHelp@@
 @@SHOE:pages/suppliers/suppliers.view.js#supplierRowActions@@
+@@SHOE:pages/suppliers/suppliers.order.test-env.js#supplierOrder@@
 @@SHOE:shared/party-management.test-env.js#partiesPage@@
 @@SHOE:pages/customers/customers.view.js#customerStateDialog@@
 @@SHOE:pages/suppliers/suppliers.view.test-env.js#supplierStateDialog@@
