@@ -39,7 +39,7 @@ function load(entry,mode='owner',authenticated=false){
  }};
  const env=vm.createContext({
   root,document:{getElementById:id=>elements.get(id)||null},d:mode==='warehouse'?{...data,sales:data.sales.map(s=>({...s,whItems:[{qty:1,model:'同型号'}]}))}:data,
-  mode,warehouseGuest:!authenticated,hasTestOwnerTools:()=>authenticated&&mode==='owner',
+  mode:mode==='owner'?'demo':mode,warehouseGuest:!authenticated,
   requestOwnerShipmentLogistics:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},
   warehouseRpc:async type=>type==='search_logistics'?{'XS-MIXED':logisticsFixture}:{},shipFilterKey:'all',filter:'shipment',
   e:String,head:String,btn:()=>'',shipmentActions:()=>'',rememberScreen:()=>{},

@@ -44,7 +44,7 @@ test('库房可空填发货，有填写则一并提交并保留物流单号前�
  assert.deepEqual(b.sent,[['ship_logistics',{p_sale:'order',p_revision:7,p_note:'分两箱',p_photo_base64:'/9j/2Q==',
   p_logistics:{tracking_no:'001ABC',freight_fen:1230}}]]);
 });
-test('格式错或保存冲突不清空已填内容；访客不显示录入',async()=>{
+test('格式错或保存冲突不清空已填内容；测试免登录显示同一物流表单',async()=>{
  const a=ui();
  a.inputs.freight_fen.value='-1';await a.confirm();
  assert.equal(a.sent.length,0);
@@ -55,7 +55,7 @@ test('格式错或保存冲突不清空已填内容；访客不显示录入',asy
  assert.equal(a.dlg.open,true);
  assert.equal(a.inputs.carrier.value,'顺丰');
  assert.match(a.fields['[role=status]'].textContent,/订单已更新/);
- assert.equal(ui(true).dlg.innerHTML,'');
+ assert.match(ui(true).dlg.innerHTML,/物流单号/);
 });
 test('同一个物流详情显示零运费并转义输入，不在正式版显示测试表单',()=>{
  const env={e:escape,document:{createElement:tag=>({tag,style:{}})}};

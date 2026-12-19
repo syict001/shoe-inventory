@@ -1,8 +1,4 @@
 /* @shoe-part testIssueList */
-const testIssueItems=[
- ["freight-reconciliation","发货运费怎么对账？","现在只记在发货单，不自动进对账。待确认：店铺承担的运费是否单列为支出；客户自己承担的运费不扣店铺利润。"],
- ["carton-reconciliation","要不要按箱对账？","已经可以按箱查库存。待确认：是否还需要在采购单按箱核对双数、单价和小计；付款目前仍按整张采购单记。"]
-];
 async function testIssueRequest(action,body={}){
  const response=await fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_test_issue_"+action,{
   method:"POST",cache:"no-store",headers:{apikey:testOwnerApiKey,"Content-Type":"application/json"},body:JSON.stringify(body)
@@ -12,39 +8,57 @@ async function testIssueRequest(action,body={}){
 }
 function showTestIssueList(){
  dlg.innerHTML='<div class="row"><h2>问题一览</h2>'+btn("关闭","close")+'</div>'+
- '<p class="meta">答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>'+
- testIssueItems.map(([id,title,body])=>'<section class="panel"><h3>'+e(title)+'</h3><p>'+e(body)+'</p>'+
- '<div class="meta" data-issue-replies="'+id+'">正在读取答复…</div><form data-test-issue="'+id+'">'+
- '<label>你的答复<textarea name="answer" rows="3" maxlength="800" required></textarea></label>'+
- '<button type="submit">提交答复</button><p class="meta" role="status"></p></form></section>').join("");
+ '<p class="meta">提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>'+
+ '<details class="panel" id="testNewIssue"><summary>新增问题</summary><form id="testCreateIssue">'+
+ '<label>问题<input name="title" maxlength="120" required></label>'+
+ '<label>说明（选填）<textarea name="body" rows="2" maxlength="800"></textarea></label>'+
+ '<button type="submit">发布问题</button><p class="meta" role="status"></p></form></details>'+
+ '<div id="testIssueBoard" aria-live="polite">正在读取问题…</div>';
  const close=dlg.querySelector('[data-action="close"]');close.onclick=evt=>{evt.stopPropagation();dlg.close();};
  dlg.open||dlg.showModal();dlg.scrollTop=0;
- const lists=[...dlg.querySelectorAll("[data-issue-replies]")];
+ const board=dlg.querySelector("#testIssueBoard"),form=dlg.querySelector("#testCreateIssue");
+ const submitStatus=(r,fallback)=>{if(r.status!=="saved")throw Error(r.status==="rate"?"提交太频繁，请稍后再试。":fallback);};
+ const replyList=rows=>rows.length?'<ul>'+rows.map(x=>'<li style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(x.answer)+' <small>'+e(dt(x.time))+'</small></li>').join("")+'</ul>':"还没有答复。";
+ const block=x=>'<section class="panel" data-topic="'+e(x.id)+'"><h3>'+e(x.title)+'</h3>'+
+ (x.body?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(x.body)+'</p>':'')+
+ '<div class="meta" data-reply-list>'+replyList(x.replies)+'</div><form data-test-issue="'+e(x.id)+'">'+
+ '<label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>'+
+ '<button type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
  async function refresh(){
-  try{
-   const replies=await testIssueRequest("replies");
-   for(const list of lists){
-    if(!list.isConnected)continue;
-    const rows=replies.filter(x=>x.issue===list.dataset.issueReplies);
-    list.innerHTML=rows.length?'<ul>'+rows.map(x=>'<li style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(x.answer)+' <small>'+e(dt(x.time))+'</small></li>').join("")+'</ul>':"还没有答复。";
-   }
-  }catch(err){for(const list of lists)if(list.isConnected)list.textContent="暂时无法读取答复。";}
+  const topics=await testIssueRequest("topics");
+  if(!board.isConnected||!Array.isArray(topics))return;
+  const existing=new Map([...board.querySelectorAll("[data-topic]")].map(n=>[n.dataset.topic,n]));
+  if(!existing.size)board.textContent=topics.length?"":"还没有问题。";
+  for(const x of [...topics].reverse()){
+   const found=existing.get(x.id);
+   if(found){found.querySelector("[data-reply-list]").innerHTML=replyList(x.replies);existing.delete(x.id);continue;}
+   board.insertAdjacentHTML("afterbegin",block(x));
+  }
+  for(const n of existing.values())n.remove();
  }
- for(const form of dlg.querySelectorAll("[data-test-issue]")){
-  const answer=form.elements.answer,button=form.querySelector("button"),status=form.querySelector("[role=status]");
-  form.onsubmit=async event=>{
-   event.preventDefault();const text=answer.value.trim();
-   if(!text){status.textContent="请先填写答复。";return;}
-   button.disabled=true;status.textContent="正在保存…";
-   try{
-    const saved=await testIssueRequest("reply",{p_issue:form.dataset.testIssue,p_answer:text});
-    if(saved.status!=="saved")throw Error(saved.status==="rate"?"提交太频繁，请稍后再试。":"请填写 1–800 字的答复。");
-    answer.value="";status.textContent="答复已保存。";await refresh();
-   }catch(err){status.textContent=err.message;}
-   finally{button.disabled=false;}
-  };
- }
- void refresh();
+ const sub=async (target,work)=>{
+  const button=target.querySelector("button"),status=target.querySelector("[role=status]");
+  button.disabled=true;status.textContent="正在保存…";
+  try{status.textContent=await work();target.reset();await refresh().catch(()=>{});}
+  catch(err){status.textContent=err.message;}
+  finally{button.disabled=false;}
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  void sub(form,async()=>{
+   submitStatus(await testIssueRequest("create",{p_title:form.elements.title.value.trim(),p_body:form.elements.body.value.trim()}),"请填写问题，最多 120 字。");
+   return "问题已发布。";
+  });
+ };
+ board.onsubmit=e=>{
+  e.preventDefault();const f=e.target;
+  if(!f.matches("[data-test-issue]"))return;
+  void sub(f,async()=>{
+   submitStatus(await testIssueRequest("reply",{p_issue:f.dataset.testIssue,p_answer:f.elements.answer.value.trim()}),"请填写 1–800 字的答复。");
+   return "答复已保存。";
+  });
+ };
+ void refresh().catch(()=>{if(board.isConnected)board.textContent="暂时无法读取问题，请关闭后重开。";});
 }
 function mountLoginIssueLink(){
  const panel=root.querySelector(".auth-panel");

@@ -32,16 +32,7 @@ async function warehousePhotoBase64(file){
 
 /* @shoe-part warehouseShip */
 async function warehouseShip(id,button){
- if(!warehouseGuest){if(!warehouseConfirming)warehouseShipEvidence(id,button);return;}
- if(warehouseConfirming||!appConfirm("确认发货？"))return;
- warehouseConfirming=true;button.disabled=true;
- try{
-  const result=await warehouseRpc("ship",{p_sale:id,p_revision:warehouseSnapshot.revision});
-  if(result.status!=="saved"&&result.status!=="already_shipped"){
-   appAlert(result.status==="stock_short"?"实际库存不足。":result.status==="rate"?"保存太频繁，请稍后再试。":"这张单已变化，重新核对后再试。");
-  }
- }catch(err){appAlert(err.message);}
- finally{warehouseConfirming=false;button.disabled=false;await syncWarehouse();}
+ if(!warehouseConfirming)warehouseShipEvidence(id,button);
 }
 
 

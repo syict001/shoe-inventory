@@ -36,13 +36,9 @@ function warehouseLogin(){
   if(buttons.some(x=>x.disabled))return;
   buttons.forEach(x=>x.disabled=true);note.textContent="正在登录…";
   try{
-   const username=f.elements.username.value.trim().toLowerCase(),password=f.elements.password.value;
-   demoSandboxRole="";demoWarehouseSession=null;
-   if(guest){await warehouseAuth.logout();demoSandboxRole="warehouse";}
-   else if(username.startsWith("demo-")&&readDemoAccounts().some(a=>a.username===username)){
-    await loginDemoWarehouse(username,password);demoSandboxRole="warehouse";
-   }else await warehouseAuth.login(username,password);
-   warehouseGuest=false;f.reset();
+   if(guest)await warehouseAuth.logout();
+   else await warehouseAuth.login(f.elements.username.value,f.elements.password.value);
+   warehouseGuest=guest;f.reset();
    await startWarehouse(note);
   }catch(err){note.textContent=err.message;}
   finally{buttons.forEach(x=>x.disabled=false);}
@@ -60,7 +56,7 @@ function testOwnerGate(){
  form.onsubmit=ev=>{ev.preventDefault();if(!testOwnerLoginLock)void enterTestOwner(form.elements.ownerEmail.value.trim(),form.elements.ownerPassword.value,note);};
  form.querySelector("#testOwnerGuest").onclick=async()=>{
   if(testOwnerLoginLock)return;testOwnerLoginLock=true;form.reset();note.textContent="正在打开测试账套…";
-  try{await openLocalTestOwner();}catch(err){demoSandboxRole="";note.textContent=err.message;}finally{testOwnerLoginLock=false;}
+  try{startWork("demo",await V3Demo.sync());mountTestOwnerManagementButton();}catch(err){note.textContent=err.message;}finally{testOwnerLoginLock=false;}
  };
 }
 

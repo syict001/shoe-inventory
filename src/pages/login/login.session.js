@@ -55,10 +55,17 @@ function exitTestOwner(){
 }
 
 /* @shoe-part enterTestOwner */
+function mountTestOwnerManagementButton(){
+ document.getElementById("testOwnerManage")?.remove();
+ const button=document.createElement("button");
+ button.type="button";button.className="secondary";button.id="testOwnerManage";button.textContent="管理";
+ button.onclick=showTestOwnerManagement;document.getElementById("account").before(button);
+}
+
 async function enterTestOwner(email,password,note){
  if(testOwnerLoginLock)return;
  if(!email||!password){note.textContent="请输入店主邮箱和密码，或点免用户名密码登录。";return;}
- testOwnerLoginLock=true;demoSandboxRole="";note.textContent="正在验证店主账号…";
+ testOwnerLoginLock=true;note.textContent="正在验证店主账号…";
  try{
   const r=await fetch(testOwnerApiUrl+"/auth/v1/token?grant_type=password",{method:"POST",cache:"no-store",headers:{apikey:testOwnerApiKey,"Content-Type":"application/json"},body:JSON.stringify({email,password})});
   if(!r.ok)throw Error("店主账号或密码不正确。");

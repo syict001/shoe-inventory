@@ -80,10 +80,10 @@ async function startWarehouse(status){
  warehouseLoading=true;status.textContent="正在打开库房…";
  try{
   acceptWarehouse(await warehouseRpc("read",{}));
-  V3Cloud.clear();V3Demo.clear();mode="warehouse";screen=warehouseGuest?"ship":"home";stockQuery=emptyStockQuery();shipFilterKey="all";resetNavigation();
+  V3Cloud.clear();V3Demo.clear();mode="warehouse";screen="home";stockQuery=emptyStockQuery();shipFilterKey="all";resetNavigation();
   document.body.dataset.warehouse="1";nav.hidden=false;
   document.getElementById("account").hidden=false;document.getElementById("account").textContent="退出";
-  document.getElementById("cloudStatus").textContent=demoSandboxRole==="warehouse"?"本机库房演示 · 仅限虚构资料":"测试版 · 库房";
+  document.getElementById("cloudStatus").textContent="测试版 · 库房";
   render();window.scrollTo(0,0);
  }catch(err){status.textContent=err.message;}finally{warehouseLoading=false;}
 }
@@ -137,15 +137,9 @@ function warehouseEvidencePreview(host,value){
 
 /* @shoe-part requestOwnerShipmentLogistics */
 async function requestOwnerShipmentLogistics(endpoint,body){
- if(demoSandboxRole==="owner"){
-  const state=readRoleDemo(),id=body?.p_sale;
-  if(endpoint==="tracking")return readLocalTracking(state);
-  if(endpoint==="search_logistics")return readDemoLogisticsSearch(state);
-  if(endpoint==="evidence")return Object.hasOwn(state.evidence,id)?state.evidence[id]:null;
-  throw Error("不支持的演示操作。");
- }
- const r=await fetch(testOwnerApiUrl+"/rest/v1/rpc/inventory_v3_warehouse_test_"+endpoint,{method:"POST",
-  headers:{apikey:testOwnerApiKey,Authorization:"Bearer "+testOwnerToken,"Content-Type":"application/json"},
+ const prefix=testOwnerToken?"inventory_v3_warehouse_test_":"inventory_v3_guest_warehouse_";
+ const r=await fetch(testOwnerApiUrl+"/rest/v1/rpc/"+prefix+endpoint,{method:"POST",
+  headers:{apikey:testOwnerApiKey,...(testOwnerToken?{Authorization:"Bearer "+testOwnerToken}:{}),"Content-Type":"application/json"},
   body:JSON.stringify(body),cache:"no-store"});
  if(!r.ok)throw Error("暂时无法读取");
  return r.json();
@@ -162,7 +156,7 @@ async function loadWarehouseEvidence(host,sale,owner=false){
 
 /* @shoe-part warehouseShipEvidence */
 function warehouseShipEvidence(id,button){
- const order=warehouseSnapshot.orders.find(x=>x.id===id);if(!order||warehouseGuest)return;
+ const order=warehouseSnapshot.orders.find(x=>x.id===id);if(!order)return;
  const fields=warehouseLogisticsFields.map(([key,label,max,keyboard])=>'<label>'+e(label)+'<input data-wh-logistics="'+key+'" maxlength="'+max+'"'+(keyboard?' inputmode="'+keyboard+'"':'')+' autocomplete="off"></label>').join("");
  dlg.innerHTML='<div class="row"><h2>确认发货</h2>'+btn("关闭","close")+'</div><p>'+e(order.number)+'</p>'+warehouseDeliveryFields(order)+'<p class="meta">以下物流信息全部选填。测试版请勿上传真实面单或客户资料。</p>'+fields+'<label>发货照片<input type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
  const go=dlg.querySelector("#whSave"),photo=dlg.querySelector("#whPhoto"),note=dlg.querySelector("#whNote"),
@@ -181,7 +175,7 @@ function warehouseShipEvidence(id,button){
    const photoData=await warehousePhotoBase64(photo.files[0]);
    const result=await warehouseRpc("ship_logistics",{p_sale:id,p_revision:warehouseSnapshot.revision,p_note:note.value.trim(),p_photo_base64:photoData,p_logistics:logistics});
    if(result.status==="saved")done=true;
-   else status.textContent=({already_shipped:"这张单已经发货，本次没有重复保存。",invalid_photo:"照片格式不正确，请换一张。",note_too_long:"物流备注不能超过 500 个字。",conflict:"订单已更新，请重新核对后再确认。",stock_short:"实际库存不足。",invalid_logistics:"物流信息格式不正确。",invalid_freight:"实际运费请输入非负金额，最多两位小数。"})[result.status]||"发货未保存，已填内容保留，请重试。";
+   else status.textContent=({already_shipped:"这张单已经发货，本次没有重复保存。",invalid_photo:"照片格式不正确，请换一张。",note_too_long:"物流备注不能超过 500 个字。",conflict:"订单已更新，请重新核对后再确认。",rate:"提交太频繁，请稍后重试。",stock_short:"实际库存不足。",invalid_logistics:"物流信息格式不正确。",invalid_freight:"实际运费请输入非负金额，最多两位小数。"})[result.status]||"发货未保存，已填内容保留，请重试。";
   }catch(err){status.textContent=err.message;}
   finally{warehouseConfirming=false;disable(false);if(done)dlg.close();}
  };
@@ -212,9 +206,9 @@ function warehousePickDetail(id){
  const rows=order.items.map(x=>'<tr><td>'+e(warehouseDesc(x))+'</td><td>'+e(x.qty)+'</td><td>***</td><td>***</td></tr>').join("");
  dlg.innerHTML='<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库房发货详情</h2>'+btn("关闭","close")+'</div>'+details+
  '<div class="record-list"><table><thead><tr><th>型号</th><th>双数</th><th>单价</th><th>金额</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
- warehouseDetailField("合计金额","***")+(!warehouseGuest&&order.status==="已发货"?'<div data-wh-evidence>正在读取物流信息…</div>':"");
+ warehouseDetailField("合计金额","***")+(order.status==="已发货"?'<div data-wh-evidence>正在读取物流信息…</div>':"");
  dlg.showModal();
- if(!warehouseGuest&&order.status==="已发货")void loadWarehouseEvidence(dlg.querySelector("[data-wh-evidence]"),id);
+ if(order.status==="已发货")void loadWarehouseEvidence(dlg.querySelector("[data-wh-evidence]"),id);
 }
 
 /* @shoe-end */

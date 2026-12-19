@@ -215,7 +215,7 @@ function makeWarehouseAuth({url,key,request=fetch}){
  }
  async function rpc(name,args,guest=false){
   if(!["read","ship","ship_evidence","ship_logistics","evidence","tracking","search_logistics"].includes(name))throw Error("不支持的库房操作。");
-  if(guest){if(!["read","ship"].includes(name))throw Error("请使用库房账号登录。");return post("/rest/v1/rpc/inventory_v3_guest_warehouse_"+name,args);}
+  if(guest){if(!["read","ship","ship_logistics","evidence","search_logistics"].includes(name))throw Error("请使用库房账号登录。");return post("/rest/v1/rpc/inventory_v3_guest_warehouse_"+name,args);}
   if(!token)throw Error("请重新登录。");
   try{return await post("/rest/v1/rpc/inventory_v3_warehouse_test_"+name,args,token);}
   catch(error){if([401,403].includes(error.status)){await logout();throw Error("库房账号已退出，请重新登录。");}throw error;}
@@ -228,7 +228,6 @@ function makeWarehouseAuth({url,key,request=fetch}){
 
 /* @shoe-part warehouseRpc */
 async function warehouseRpc(name,args){
- if(demoSandboxRole==="warehouse")return demoWarehouseRequest(name,args);
  return warehouseAuth.rpc(name,args,warehouseGuest);
 }
 
