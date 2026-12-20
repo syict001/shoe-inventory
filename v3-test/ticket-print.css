@@ -1,0 +1,70 @@
+.ticket-print-frozen th,.ticket-print-frozen td{overflow-wrap:anywhere}
+.ticket-print-frozen p{margin:2px 0;overflow-wrap:anywhere}
+.ticket-print-frozen .ticket-print-font-original{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.ticket-print-frozen .ticket-print-font-system{font-family:system-ui,sans-serif}
+.ticket-print-frozen .ticket-print-font-hei{font-family:"SimHei","Microsoft YaHei",sans-serif}
+.ticket-print-frozen .ticket-print-font-song{font-family:"SimSun","Songti SC",serif}
+.ticket-print-frozen .ticket-print-font-kai{font-family:"KaiTi","Kaiti SC",serif}
+.ticket-print-frozen .ticket-print-size-8{font-size:8pt}
+.ticket-print-frozen .ticket-print-size-9{font-size:9pt}
+.ticket-print-frozen .ticket-print-size-10{font-size:10pt}
+.ticket-print-frozen .ticket-print-size-11{font-size:11pt}
+.ticket-print-frozen .ticket-print-size-12{font-size:12pt}
+.ticket-print-frozen .ticket-print-size-14{font-size:14pt}
+.ticket-print-frozen .ticket-print-size-16{font-size:16pt}
+.ticket-print-frozen .ticket-print-size-18{font-size:18pt}
+.ticket-print-frozen .ticket-print-size-20{font-size:20pt}
+.ticket-print-frozen .ticket-print-align-left{text-align:left}
+.ticket-print-frozen .ticket-print-align-center{text-align:center}
+.ticket-print-frozen .ticket-print-align-right{text-align:right}
+
+.ticket-print-frozen table{width:100%;table-layout:fixed;border-collapse:collapse}
+.ticket-print-frozen img,.ticket-print-frozen svg{max-width:100%}
+@media print{.ticket-print-frozen thead{display:table-header-group}.ticket-print-frozen tr,.ticket-print-frozen .receipt-stamp{break-inside:avoid;page-break-inside:avoid}}
+
+.ticket-print-frozen .ticket-print-ink-black{color:#151515}
+.ticket-print-frozen .ticket-print-ink-gray{color:#505050}
+.ticket-print-frozen .ticket-print-ink-red{color:#a5252c}
+
+/* Paper-reference layout is opt-in for new issue snapshots. Old ticket classes are unchanged. */
+#saleReceipt.ticket-paper-v2{--paper-font:"Songti SC","Noto Serif CJK SC",SimSun,serif;font-family:var(--paper-font);line-height:1.22}
+#saleReceipt.ticket-paper-v2 .ticket-print-font-original{font-family:var(--paper-font)}
+#saleReceipt.ticket-paper-v2 h2{margin:0 0 3px;line-height:1.15;font-weight:500}
+#saleReceipt.ticket-paper-v2 p{line-height:1.22}
+#saleReceipt.ticket-paper-v2 .ticket-paper-meta{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:5px;margin:2px 0 4px}
+#saleReceipt.ticket-paper-v2 .ticket-paper-meta>div{min-width:0}
+#saleReceipt.ticket-paper-v2 :is(td,th){white-space:normal;overflow-wrap:anywhere;text-align:var(--ticket-align,right);font-size:var(--ticket-size,8pt)}
+#saleReceipt.ticket-paper-v2 .ticket-paper-total{display:flex;justify-content:space-between;gap:5px;border-top:1px dashed #888;padding:2px 0}
+#saleReceipt.ticket-paper-v2 .ticket-paper-paid{border-block:1px dashed #888;padding:3px 0;margin:2px 0}
+#saleReceipt.ticket-paper-v2 .ticket-paper-paid p{font-weight:500;margin:1px 0}
+#saleReceipt.ticket-paper-v2 .ticket-paper-delivery{font-size:8pt;margin-top:4px}
+#saleReceipt.ticket-paper-v2 .ticket-paper-footer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt;text-align:left;margin:5px 0 0}
+@media print{#saleReceipt.ticket-paper-v2 .ticket-paper-total,#saleReceipt.ticket-paper-v2 .ticket-paper-paid{break-inside:avoid}}
+@media screen and (max-width:600px){
+ .shoe-ticket-dialog{width:calc(100% - 12px);padding:10px;overflow-x:hidden}
+ .shoe-ticket-style-table,.shoe-ticket-style-table tbody{display:block;white-space:normal}
+ .shoe-ticket-style-table thead{display:none}
+ .shoe-ticket-style-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px;margin-bottom:6px;border:1px solid #ddd;border-radius:6px}
+ .shoe-ticket-style-table tr>th,.shoe-ticket-style-table tr>td:not([data-label]){grid-column:1/-1}
+ .shoe-ticket-style-table tr>td[data-label="移动"]{grid-column:1/-1}
+ .shoe-ticket-style-table td,.shoe-ticket-style-table th{min-width:0;padding:2px;border:0}
+ .shoe-ticket-style-table td[data-label]::before{content:attr(data-label);display:block;font-size:11px}
+ .shoe-ticket-style-table select{width:100%;min-width:0}
+ .shoe-ticket-style-table button{margin-right:5px;padding:6px 9px}
+}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-8{--ticket-size:8pt;font-size:8pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-9{--ticket-size:9pt;font-size:9pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-10{--ticket-size:10pt;font-size:10pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-11{--ticket-size:11pt;font-size:11pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-12{--ticket-size:12pt;font-size:12pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-14{--ticket-size:14pt;font-size:14pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-16{--ticket-size:16pt;font-size:16pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-18{--ticket-size:18pt;font-size:18pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-size-20{--ticket-size:20pt;font-size:20pt}
+#saleReceipt.ticket-paper-v2 .ticket-print-align-left{--ticket-align:left;text-align:left}
+#saleReceipt.ticket-paper-v2 .ticket-print-align-center{--ticket-align:center;text-align:center}
+#saleReceipt.ticket-paper-v2 .ticket-print-align-right{--ticket-align:right;text-align:right}
+
+#saleReceipt.ticket-paper-v2 :is(td,th):first-child{text-align:var(--ticket-align,left)}
+.ticket-paper-v2 [data-seal-kind]{cursor:text}
+@media print{#saleReceipt.ticket-paper-v2 .sales-thermal-stamp .receipt-stamp{filter:none}}
