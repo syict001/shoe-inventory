@@ -1,0 +1,9 @@
+
+/* Screen fields only: retain font sizing, wheel hit areas, and generated/printed receipts. */
+@media screen {
+ body :is(#app,#detail,#shoeSelectWheel) input:not([hidden]):is(:not([type]),[type="text"],[type="search"],[type="number"],[type="email"],[type="tel"],[type="url"],[type="password"],[type="date"],[type="time"],[type="month"],[type="week"],[type="datetime-local"]){
+  box-sizing:border-box;min-height:32px;height:auto;padding-block:3px;
+ }
+ body :is(#app,#detail) textarea:not([hidden]){padding-block:4px}
+ body #app .purchase-pair-inline .pair-price-field>input[type="number"]{min-height:0;padding-block:0}
+}

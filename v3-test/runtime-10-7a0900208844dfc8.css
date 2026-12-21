@@ -1,0 +1,40 @@
+
+/* Compact, touch-friendly grouped settings; does not change business actions. */
+.ios-management{padding:4px 0 12px}
+#detail:has(.ios-management){background:#f2f2f7}
+.ios-settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 0 12px}
+#detail .ios-settings-head h2{font-size:calc(23px * var(--bailing-ui-scale,1));line-height:1.2;margin:0}
+.ios-settings-head button{background:transparent;color:#0868c6;padding:7px 10px;min-height:40px}
+.ios-settings-group{margin:13px 0}
+.ios-settings-group h3{color:#5e626c;font-size:calc(12px * var(--bailing-ui-scale,1));font-weight:550;margin:0 0 6px;padding-left:12px}
+.ios-settings-card{border-radius:13px;background:#fff;overflow:hidden;margin:0}
+.ios-settings-row{display:flex;align-items:center;gap:11px;min-height:49px;width:100%;text-align:left;padding:8px 13px;border:0;border-radius:0;background:#fff;color:#20242b;line-height:1.25;font:inherit;font-size:calc(15px * var(--bailing-ui-scale,1));font-weight:500;cursor:pointer;}
+.ios-settings-row+.ios-settings-row{border-top:1px solid #ececf2}
+.ios-settings-row:not(:disabled):active{background:#e9e9ef}
+.ios-settings-row:disabled{opacity:1;color:#555c67;cursor:default}
+.ios-settings-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:7px;background:var(--tile,#256cd6);color:#fff}
+.ios-settings-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.ios-settings-label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ios-settings-tail{margin-left:auto;color:#5e626c;font-size:calc(12px * var(--bailing-ui-scale,1));flex-shrink:0}
+.ios-settings-arrow{font-size:calc(23px * var(--bailing-ui-scale,1));line-height:1;color:#727983}
+.ios-switch,.ios-money-toggle{position:relative;box-sizing:border-box;width:48px;height:28px;min-height:28px;flex:0 0 48px;margin:0 0 0 auto;appearance:none;-webkit-appearance:none;border:0;border-radius:16px;display:block;padding:0;background:#dadde2;cursor:pointer}
+.ios-switch::before,.ios-money-toggle::before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003;transition:transform .14s ease}
+.ios-settings-row[aria-checked="true"] .ios-switch,.ios-money-toggle:checked{background:#278548}
+.ios-settings-row[aria-checked="true"] .ios-switch::before,.ios-money-toggle:checked::before{transform:translateX(20px)}
+.ios-settings-row:focus-visible,.ios-money-toggle:focus-visible{outline:2px solid #0868c6;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.ios-switch::before,.ios-money-toggle::before{transition:none}}
+.ios-order-editor{max-width:100%;color:#20242b}
+.ios-order-editor h3{font-size:calc(19px * var(--bailing-ui-scale,1));margin:0 0 5px}
+.ios-order-editor .order-style-label{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1.15fr);align-items:center;gap:12px;padding:7px 12px;min-height:45px;margin:0;color:#20242b}
+.ios-order-editor .order-style-label+.order-style-label{border-top:1px solid #ececf2}
+.ios-order-editor .order-style-label select,.ios-order-editor .order-style-label input{min-width:0;margin:0;padding:6px 7px;min-height:38px}
+.ios-order-editor .order-style-note{display:block;padding:9px 12px}
+.ios-order-editor .order-style-note textarea{width:100%;margin:5px 0 0;min-height:54px}
+.ios-order-editor details+details{border-top:1px solid #ececf2}
+.ios-order-editor summary{list-style:none}
+.ios-order-editor summary::-webkit-details-marker{display:none}
+.ios-order-editor details[open]>summary .ios-settings-arrow{transform:rotate(90deg)}
+.ios-order-editor .order-style-fields{padding:0 6px 5px;background:#fafafa;border-top:1px solid #ececf2}
+.ios-order-editor .order-style-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ios-order-editor .order-style-status{font-size:calc(13px * var(--bailing-ui-scale,1));margin:4px 0;color:#3f5960}
+.ios-order-editor .order-style-preview{padding:8px 12px}
