@@ -1,0 +1,653 @@
+
+/* Shared current purchase and sales entry layout and controls; screen only. */
+@media screen {
+html[data-ui-shell="1"] body:has(#app>form#entry:is(.sale-entry,:not(.sale-entry))){background:var(--ui-bg)}
+html[data-ui-shell="1"] #app>form#entry:is(.sale-entry,:not(.sale-entry)){color:var(--ui-text);background:transparent;box-shadow:none;border:0;border-radius:0;padding:0;min-width:0;color-scheme:var(--ui-scheme)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry))>.party-picker, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry))>.sale-entry-contact, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-radius);padding:8px;margin:var(--ui-gap) 0;box-shadow:none;color:var(--ui-text);min-width:0;}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline{padding:calc(var(--ui-field-pad) + 1px) 6px;margin:3px 0;border-radius:10px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline:nth-child(3n+1){background:var(--ui-surface);border-left-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline:nth-child(3n+2){background:var(--ui-item-b);border-left-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline:nth-child(3n){background:var(--ui-item-c);border-left-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline>.row{border-bottom:1px solid var(--ui-line);padding-bottom:var(--ui-field-pad);margin-bottom:var(--ui-gap);flex-wrap:wrap;gap:4px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines>.formline>.row h3, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry))>.sale-entry-contact>h3{font-size:calc(14px * var(--ui-font-scale));font-weight:550;line-height:1.25;margin:0;color:var(--ui-text)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) label, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.sale-sku-label,.carton-box-label){color:var(--ui-secondary);font-size:calc(13px * var(--ui-font-scale));font-weight:400;line-height:1.3;min-width:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.meta,.muted){color:var(--ui-secondary);overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(input:not([type=file],[type=hidden],[type=radio],[type=checkbox]),select:not([hidden]),textarea){background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text);font-size:16px;font-size:max(16px,calc(16px * var(--ui-font-scale)));padding-block:var(--ui-field-pad);border-radius:8px;min-width:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(input:not([type=file],[type=hidden]),select:not([hidden]),textarea):focus-visible{outline:2px solid var(--ui-focus);outline-offset:-2px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker>.party-input{margin:0;min-width:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker>.party-options{grid-column:1/-1;background:var(--ui-surface);border-color:var(--ui-line);margin:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker>.party-input>input{margin:0;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker>.party-input>button{min-height:44px;min-width:44px;padding:0 4px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker .party-option{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line);min-height:44px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .party-picker .party-option small{color:var(--ui-secondary)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(#lines>.formline>.fields,.sale-payment,.fields)>label>input, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) [data-brand-editor] label>input, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) label>.wheel-trigger, html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) [data-entry-cash-date] input{min-width:0;margin:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) [data-brand-editor]{min-width:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) button:not([hidden]){font-size:calc(13px * var(--ui-font-scale));font-weight:500}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .purchase-pair-inline>.pair-price-field>input[type=number]{font-weight:550}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.carton-genders,.carton-stepper,.sale-chip-row,.sale-collection-buttons) button:not([hidden]), html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) button.secondary:not([hidden]), html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines .purchase-pair-inline>button:not([hidden]){background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:8px;min-height:44px;box-shadow:none}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.carton-genders,.sale-chip-row,.sale-collection-buttons) button[aria-pressed=true]:not(:disabled), html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) button.secondary[aria-pressed=true]:not(:disabled){background:var(--ui-accent-soft);color:var(--ui-accent-ink);border-color:var(--ui-accent);font-weight:600}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .sale-chip-row button:not([hidden]){min-width:44px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.sale-chip-row,.sale-collection-buttons) button:disabled{opacity:.5}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .purchase-pair-inline{grid-template-columns:repeat(2,44px) minmax(0,1fr) repeat(2,44px);gap:3px;align-items:end;max-width:100%;overflow-x:auto}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .purchase-pair-inline>.pair-price-field{display:grid;gap:2px;background:transparent;border:0;box-shadow:none;padding:0;text-align:center;min-width:0}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .pair-price-field>span{white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:calc(12px * var(--ui-font-scale))}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .purchase-pair-inline>.pair-price-field>input[type=number]{min-height:44px;border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-text);border-radius:8px;width:100%;font-variant-numeric:tabular-nums}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #lines .purchase-pair-inline>button:not([hidden]){background:var(--ui-accent-soft);color:var(--ui-accent-ink);padding:2px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .purchase-pair-secondary button:not([hidden]){min-height:44px}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.box-size-dial,.box-wheels,.sale-inline-qty){background:var(--ui-control);color:var(--ui-text);border-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(.box-size-dial,.box-wheels,.sale-inline-qty)::before{background:var(--ui-accent-soft);box-shadow:none}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .box-qty-option{color:var(--ui-secondary)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .box-qty-option.selected{color:var(--ui-accent-ink);font-weight:700}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .carton-invalid,html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is([data-price-warning],[data-matrix-loss],.carton-cost-error,.sale-matrix-error){color:var(--ui-error)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) :is(#entry>[data-entry-preview],.sale-compact-footer>[data-entry-preview]):not(:disabled){background:var(--ui-accent);color:var(--ui-on-accent);min-height:44px;border:0;border-radius:10px;font-size:calc(15px * var(--ui-font-scale));font-weight:650}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) #total{background:var(--ui-surface);color:var(--ui-text);font-size:calc(16px * var(--ui-font-scale));font-weight:650;padding:var(--ui-gap);border-radius:var(--ui-radius)}
+html[data-ui-shell="1"] #app>#entry:is(.sale-entry,:not(.sale-entry)) .entry-photo .entry-photo-button{background:var(--ui-control);color:var(--ui-accent-ink);border-color:var(--ui-line);min-height:44px}
+}/* UI-R03/R05 candidate. ONLY the current purchase/sale entry, screen only.
+   No global selectors, business functions, auth/data writes or print styles. */
+@media screen {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Existing labels are real form labels. Only their CSS differs; no cloned inputs. */
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields>label:not([hidden]):has(>input),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines [data-brand-editor] label:not([hidden]),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>.fields>label:not([hidden]),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>.fields>div>label:not([hidden]),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-entry-cash-date]:not([hidden]){display:grid;grid-template-columns:minmax(52px,.8fr) minmax(0,1.2fr);align-items:center;gap:4px;margin:0;overflow-wrap:anywhere}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@media(max-width:360px){
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields{grid-template-columns:minmax(0,1fr)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields>label:not([hidden]):has(>input),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines [data-brand-editor] label:not([hidden]){grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr)}
+
+}
+
+html[data-ui-shell="1"] #app>details.purchase-work-drafts {background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-radius);padding:0 9px;margin:var(--ui-gap) 0;color:var(--ui-text);box-shadow:none}
+html[data-ui-shell="1"] #app>details.purchase-work-drafts>summary {min-height:44px;cursor:pointer;align-content:center;font-weight:600;font-size:calc(14px * var(--ui-font-scale));color:var(--ui-accent-ink)}
+html[data-ui-shell="1"] #app>details.purchase-work-drafts>.pending-purchase-card {background:transparent;border:0;border-top:1px solid var(--ui-line);border-radius:0;box-shadow:none;padding:4px 0;margin:0}
+html[data-ui-shell="1"] #app>details.purchase-work-drafts>.pending-purchase-card button{min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>.purchase-party-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current{display:grid;grid-template-columns:minmax(58px,.65fr) minmax(0,2.35fr) auto;align-items:center;gap:5px;min-width:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current input{margin:0;min-width:0;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current button{min-height:44px;max-width:96px;white-space:normal;overflow-wrap:anywhere;margin:0;padding:4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar{margin:0;min-width:0;display:block}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-suppliers]{display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;min-width:0;width:100%;margin:0;padding:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-suppliers]>.supplier-tab-strip{flex:1 1 0;min-width:0;width:auto;margin:0;max-width:100%;padding:0;border-bottom:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-suppliers]>button{flex:0 0 auto;max-width:104px;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .supplier-tab-strip{--supplier-tab-accent:var(--ui-accent-ink);--supplier-tab-selected:var(--ui-accent-soft)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .supplier-tab-strip button[data-purchase-supplier-id]{min-height:44px;color:var(--ui-secondary);border-radius:8px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .supplier-tab-strip button[data-purchase-supplier-id][aria-pressed=true]:not(:disabled){background:var(--ui-accent-soft);color:var(--ui-accent-ink);border-color:var(--ui-accent)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline{margin-top:6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls>label{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(64px,1fr);gap:4px;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls>label>.wheel-trigger{margin:0;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls .carton-stepper{gap:2px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls .carton-stepper button{min-width:44px;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-amount{border-top:1px solid var(--ui-line);padding-top:var(--ui-field-pad);font-weight:650;color:var(--ui-text);font-variant-numeric:tabular-nums}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-captioned{grid-template-columns:minmax(44px,.8fr) repeat(2,44px) minmax(54px,1.2fr) repeat(2,44px);align-items:center;gap:3px;margin-top:6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-caption{font-size:calc(12px * var(--ui-font-scale));overflow-wrap:anywhere;color:var(--ui-secondary)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-captioned>.pair-price-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-captioned>.pair-price-field{position:relative}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-entry-work-save]{min-height:44px;background:var(--ui-control);border-color:var(--ui-line);color:var(--ui-accent-ink)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>[data-entry-preview]{min-height:44px}
+@media(max-width:360px){
+ html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-captioned{grid-template-columns:repeat(2,44px) minmax(54px,1fr) repeat(2,44px)}
+ html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-pair-caption{grid-column:1/-1}
+ html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-controls{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Keep compact visible text with full names and accessible button targets. */
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-genders::before{content:attr(aria-label);flex:0 0 58px;color:var(--ui-secondary);font-size:calc(13px * var(--ui-font-scale));white-space:normal}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-genders button{flex:1}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current{grid-template-columns:minmax(52px,.55fr) minmax(0,2.45fr) auto}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-supplier-other]{white-space:nowrap;max-width:none;padding:4px 6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .entry-photo{margin-top:6px;gap:6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .entry-photo .entry-photo-button{min-height:0;background:transparent}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .entry-photo-label{background:var(--ui-control);color:var(--ui-accent-ink);min-height:44px;padding:4px 8px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .fields>label:has(>[name=memo]){grid-column:1/-1;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-supplier-order-fields]{grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-supplier-order-fields]>label{grid-template-columns:minmax(92px,1fr) minmax(0,2fr)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>[data-entry-work-save]{width:calc(32% - 3px);margin:7px 6px 0 0;vertical-align:bottom}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>[data-entry-work-save]+[data-entry-preview]{width:calc(68% - 3px)!important;margin-top:7px!important;vertical-align:bottom}
+}
+/* Revision 2: smaller visual gaps while retaining touch targets and native inputs. */
+@media screen {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>.purchase-party-picker{padding:6px;margin:4px 0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)>#lines>.formline>.row{padding-bottom:2px;margin-bottom:4px;gap:3px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) input:not([type=hidden],[type=file],[type=checkbox],[type=radio]):not(.pair-price-field>input){font-weight:400}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) :is(.box-qty-option.selected,.carton-amount){font-weight:600}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields{gap:3px 6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields>label:not([hidden]):has(>input),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines [data-brand-editor] label:not([hidden]){grid-template-columns:minmax(30px,2.5em) minmax(0,1fr);gap:3px;overflow-wrap:anywhere}
+html[data-ui-shell="1"][lang=en] #app>#entry:not(.sale-entry) #lines>.formline>.fields>label:not([hidden]):has(>input),
+html[data-ui-shell="1"][lang=en] #app>#entry:not(.sale-entry) #lines [data-brand-editor] label:not([hidden]){grid-template-columns:minmax(40px,3.2em) minmax(0,1fr)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields input:not([type=hidden]){min-height:32px;margin:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines [data-brand-editor] .wheel-trigger{min-width:0;margin:0;font-weight:400;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current{grid-template-columns:minmax(46px,auto) minmax(0,1fr) auto;gap:4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current input{font-weight:400}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>summary::-webkit-details-marker{display:none}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>summary::after{content:"›";font-size:18px;color:var(--ui-accent-ink);line-height:1}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info[open]>summary::after{transform:rotate(90deg)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-suppliers]{align-items:center;gap:3px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-supplier-other]{flex:0 0 auto;min-height:44px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-radius);margin:4px 0;color:var(--ui-text);padding:0 7px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;color:var(--ui-secondary);font-size:calc(13px * var(--ui-font-scale));cursor:pointer;list-style:none}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info[open]>summary{border-bottom:1px solid var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>label{display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);gap:5px;align-items:center;margin:5px 0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>label input{margin:0;min-width:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>[data-supplier-order-fields]{margin:4px 0 6px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-more-info>[data-supplier-order-fields]>label{display:grid;align-items:center;gap:4px;grid-template-columns:minmax(92px,1fr) minmax(0,2fr)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry)[data-purchase-stage=order] .purchase-empty-payment-fields{display:none}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #total{font-size:calc(17px * var(--ui-font-scale));font-weight:650}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines+.actions{display:flex;gap:4px;margin:4px 0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines+.actions>button{flex:1;min-height:44px;background:var(--ui-surface);color:var(--ui-accent-ink)}
+@media(max-width:360px){
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline>.fields>label:not([hidden]):has(>input),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines [data-brand-editor] label:not([hidden]){grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr)}
+}
+}
+@media screen {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-party-picker{gap:2px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .supplier-tab-strip button[data-purchase-supplier-id][aria-pressed=true]{font-weight:550}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current button{background:transparent;border-color:transparent;color:var(--ui-accent-ink)}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar button[data-purchase-supplier-other]{background:transparent;border-color:transparent;color:var(--ui-accent-ink)}
+}
+@media screen {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-current button,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-purchase-supplier-other]{min-width:44px;min-height:44px}
+}
+@media screen and (min-width:361px) {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline>.carton-genders,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline>.carton-controls{grid-column:1/-1}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline>.carton-status{grid-column:1;align-self:center;margin:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline>[data-carton-fields]:not([hidden]){display:contents}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline .carton-add-size-actions{grid-column:2;grid-row:3;margin:0}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline .carton-add-size-actions>button{min-width:44px;min-height:44px;padding:2px 5px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline .box-size-grid,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .carton-inline [data-carton-size-editor]{grid-column:1/-1}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 5px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.row,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.fields,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.carton-inline,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-inline{grid-column:1/-1}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.purchase-pair-price{display:contents}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-secondary{grid-column:1;gap:3px;align-content:center}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-secondary button:not([hidden]){padding:2px 4px;margin:0;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:calc(12px * var(--ui-font-scale))}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.carton-amount{grid-column:2;align-self:center;text-align:right;overflow-wrap:anywhere;font-size:calc(12px * var(--ui-font-scale));margin:0;padding:0;border:0}
+}
+@media screen and (min-width:361px) {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.row{margin-bottom:2px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.carton-inline{margin-top:2px}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-captioned{margin-top:2px}
+}
+/* The existing computed carton/line amount is also the optional input shortcut.
+   Keep the unit-price input canonical; do not add another always-visible row. */
+@media screen {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-carton-price-input]{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-height:44px;min-width:44px;max-width:100%;padding:3px 5px;margin:0;white-space:normal;overflow-wrap:anywhere;text-align:right;background:var(--ui-surface);color:var(--ui-accent-ink);font-size:calc(12px * var(--ui-font-scale))}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-carton-price-input]>.carton-amount{border:0;padding:0;margin:0;text-align:right;overflow-wrap:anywhere;font-weight:550;color:var(--ui-text);font-size:calc(12px * var(--ui-font-scale))}
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) [data-carton-price-input]:has(.carton-amount:not([hidden])) .carton-price-placeholder{display:none}
+}
+@media screen and (min-width:361px) {
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>[data-carton-price-input]{grid-column:2;align-self:stretch}
+}
+
+/* Mobile purchase refinements: only the current experience purchase form.
+   Existing quantities, controls and event handlers remain untouched. */
+@media screen {
+html[data-ui-shell="1"] #app:has(>.purchase-entry-head+.shoe-help-lane):has(>form#entry:not(.sale-entry)){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:start
+}
+html[data-ui-shell="1"] #app:has(>.purchase-entry-head+.shoe-help-lane):has(>form#entry:not(.sale-entry))>*{grid-column:1/-1;min-width:0}
+html[data-ui-shell="1"] #app:has(>.purchase-entry-head+.shoe-help-lane):has(>form#entry:not(.sale-entry))>.purchase-entry-head{
+ grid-column:1;grid-row:1;display:flex;align-items:center;min-height:44px;margin:0;padding:0
+}
+html[data-ui-shell="1"][data-ui-density="compact"] #app:has(>.purchase-entry-head+.shoe-help-lane):has(>form#entry:not(.sale-entry))>.purchase-entry-head h1{font-size:calc(16px * var(--ui-font-scale));margin:0}
+html[data-ui-shell="1"] #app:has(>.purchase-entry-head+.shoe-help-lane):has(>form#entry:not(.sale-entry))>.purchase-entry-head+.shoe-help-lane{grid-column:2;grid-row:1;align-self:center;margin:0}
+
+/* When a blank order has a closed draft list immediately after help,
+   the two existing controls fit one row. Opening the draft list restores
+   the full-width list; no control is moved or duplicated. */
+html[data-ui-shell="1"] #app:not(:has(>.purchase-entry-head)):has(>.shoe-help-lane+.purchase-work-drafts:not([open])):has(>form#entry:not(.sale-entry)){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;align-items:start
+}
+html[data-ui-shell="1"] #app:not(:has(>.purchase-entry-head)):has(>.shoe-help-lane+.purchase-work-drafts:not([open])):has(>form#entry:not(.sale-entry))>*{grid-column:1/-1;min-width:0}
+html[data-ui-shell="1"] #app:not(:has(>.purchase-entry-head)):has(>.shoe-help-lane+.purchase-work-drafts:not([open])):has(>form#entry:not(.sale-entry))>.shoe-help-lane{grid-column:2;grid-row:1;align-self:center;margin:0}
+html[data-ui-shell="1"] #app:not(:has(>.purchase-entry-head)):has(>.shoe-help-lane+.purchase-work-drafts:not([open])):has(>form#entry:not(.sale-entry))>.purchase-work-drafts{grid-column:1;grid-row:1}
+html[data-ui-shell="1"] #app:has(>form#entry:not(.sale-entry))>.shoe-help-lane .shoe-page-help>summary{min-width:44px;min-height:44px;align-content:center;text-align:right}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry)>#lines>.formline>.row{padding-bottom:1px;margin:0 0 2px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #total{margin:5px 0;padding:5px 6px;line-height:1.35}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry)>#entryStatus:not([hidden]){margin:3px 0;line-height:1.35}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry)>[data-entry-work-save],
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry)>[data-entry-work-save]+[data-entry-preview]{margin-top:4px!important;min-height:44px}
+}
+@media screen and (min-width:300px) and (max-width:360px){
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px;margin-top:3px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline>.carton-genders,
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline>.carton-controls{grid-column:1/-1}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline>.carton-status{grid-column:1;align-self:center;margin:0;min-width:0}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline>[data-carton-fields]:not([hidden]){display:contents}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline .carton-add-size-actions{grid-column:2;grid-row:3;margin:0}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline :is(.box-size-grid,[data-carton-size-editor]){grid-column:1/-1}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-controls{grid-template-columns:minmax(108px,.9fr) minmax(0,1.1fr);gap:4px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-controls>label{grid-template-columns:minmax(42px,1fr) minmax(54px,1fr);gap:2px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-controls>label>.wheel-trigger{padding:2px 4px;min-width:0}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-controls>div{grid-template-columns:minmax(23px,.3fr) minmax(106px,1fr);gap:2px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-controls .carton-stepper{display:grid;grid-template-columns:44px minmax(14px,1fr) 44px;gap:2px;text-align:center;min-width:0}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .carton-inline .carton-add-size-actions>button{min-width:44px;min-height:44px;padding:2px 5px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .purchase-pair-captioned{grid-template-columns:minmax(48px,.8fr) repeat(2,44px) minmax(52px,1.2fr) repeat(2,44px);gap:2px;align-items:center;margin-top:2px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) .purchase-pair-caption{grid-column:auto;line-height:1.25}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 4px}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>:is(.row,.fields,.carton-inline),
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-inline{grid-column:1/-1}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>.purchase-pair-price{display:contents}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-secondary{grid-column:1;display:grid;grid-template-columns:minmax(44px,.75fr) minmax(44px,1.25fr);gap:2px;align-items:stretch}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row] .purchase-pair-secondary button:not([hidden]){padding:2px 3px;margin:0;min-width:44px;white-space:normal;overflow-wrap:anywhere;font-size:calc(11px * var(--ui-font-scale))}
+html[data-ui-shell="1"][data-ui-density="compact"] #app>#entry:not(.sale-entry) #lines>.formline[data-box-row]>[data-carton-price-input]{grid-column:2;align-self:stretch;min-width:0}
+}
+/* UI-R03/R05 candidate. ONLY the current purchase/sale entry, screen only.
+   No global selectors, business functions, auth/data writes or print styles. */
+@media screen {
+
+html[data-ui-shell="1"] #app[data-sale-demo-theme]:has(>form.sale-entry){
+ --s-accent:var(--ui-accent);--s-ink:var(--ui-text);--s-line:var(--ui-line);--s-panel:var(--ui-surface);--s-button:var(--ui-control);--s-selected:var(--ui-accent-soft);--s-radius:var(--ui-radius);
+}
+
+
+
+
+
+
+
+
+
+
+
+html[data-ui-shell="1"] #app>#entry.sale-entry :is(.party-picker,.sale-entry-contact .party-picker) {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);gap:4px 6px;align-items:center}
+
+
+
+
+
+
+
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .fields {grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .fields>label:not([hidden]):has(>input) {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .fields>label>input {margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact textarea[name=delivery_address] {margin:0;min-height:38px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .fields>div {min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact label:has(textarea){grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-button{border-color:var(--ui-line);color:var(--ui-accent-ink);background:var(--ui-accent-soft)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier{display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:5px;margin:var(--ui-gap) 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier-buttons{margin:0;min-width:0;overflow-x:auto}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-control{display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:5px;min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-control>[data-sku-required]{grid-column:1/-1}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-actions{min-width:0;grid-template-columns:minmax(0,1fr) auto}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-trigger{background:var(--ui-control);border-color:var(--ui-line);color:var(--ui-text);min-height:44px;min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-intake-trigger{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters{display:grid;grid-template-columns:1fr;gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-line,
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-chip-line:not(.sale-size-section){display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);gap:5px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-row{flex-wrap:wrap}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-section{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier-slot button:not([hidden]){min-width:44px;width:auto;padding-inline:5px;min-height:44px}
+
+
+
+
+
+
+
+
+
+
+
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-section :is(.sale-matrix-cell,.sale-matrix-cell small){color:var(--ui-secondary)}
+
+
+
+
+@media(max-width:360px){
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-control{grid-template-columns:minmax(0,1fr)}
+}
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact {display:block;gap:0;margin:var(--ui-gap) 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact>h3 {font-size:calc(14px * var(--ui-font-scale));font-weight:600;margin-bottom:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact>.party-picker {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .sale-contact-details>.formline {display:grid;grid-template-columns:minmax(0,1fr);margin:4px 0 0;padding:4px 0 0;border-top:1px solid var(--ui-line);gap:4px;background:transparent;box-shadow:none;border-radius:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input {display:flex;align-items:center;gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input label {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:6px;margin:0;min-width:0;flex:1}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input label input {margin:0;min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input a:not([hidden]) {min-height:44px;max-width:60px;min-width:44px;padding:4px;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact label:has(>input[name=save_default]) {min-height:34px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters {display:flex;flex-wrap:wrap;gap:5px 8px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters>.sale-chip-line {display:flex;flex:1 1 145px;min-width:0;gap:4px;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-row {min-width:0;flex:1;display:flex;flex-wrap:wrap;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-row button:not([hidden]) {flex:1 1 44px;padding:3px 5px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons {display:flex;flex-wrap:nowrap;gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons>.supplier-tab-strip {flex:1 1 0;min-width:0;width:auto;max-width:100%;margin:0;padding:0;border:0;--supplier-tab-accent:var(--ui-accent-ink);--supplier-tab-selected:var(--ui-accent-soft)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons>button {flex:none;white-space:normal;max-width:86px;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned{grid-template-columns:minmax(44px,.8fr) repeat(2,44px) minmax(54px,1.2fr) repeat(2,44px);align-items:center;gap:3px;margin-top:6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-caption{font-size:calc(12px * var(--ui-font-scale));overflow-wrap:anywhere;color:var(--ui-secondary)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned>.pair-price-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned>.pair-price-field{position:relative}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:4px;margin:var(--ui-gap) 0;background:var(--ui-surface);border-radius:var(--ui-radius);padding:6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-buttons {margin:0;min-width:0;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-buttons button {font-size:calc(12px * var(--ui-font-scale));overflow-wrap:anywhere;white-space:normal;padding:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment {grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment>label:not([hidden]),
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment>div>label:not([hidden]),
+html[data-ui-shell="1"] #app>#entry.sale-entry [data-entry-cash-date]:not([hidden]) {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:6px;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry [data-entry-cash-date]:not([hidden]) {grid-template-columns:minmax(100px,1fr) minmax(0,2fr)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment #paidHint {margin:2px 0 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline .sale-matrix-cost {border-top:1px solid var(--ui-line);padding-top:4px;color:var(--ui-text);font-variant-numeric:tabular-nums}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-matrix-prices summary {color:var(--ui-accent-ink);min-height:44px;cursor:pointer;align-content:center}
+html[data-ui-shell="1"] #app>#entry.sale-entry [data-matrix-price-history]:not([hidden]) {color:var(--ui-secondary)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .entry-photo{margin-top:6px;gap:6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .entry-photo .entry-photo-button{min-height:0;background:transparent}
+html[data-ui-shell="1"] #app>#entry.sale-entry .entry-photo-label{background:var(--ui-control);color:var(--ui-accent-ink);min-height:44px;padding:4px 8px}
+html[data-ui-shell="1"] #app>#entry.sale-entry>button[data-action=add]{min-height:44px;background:var(--ui-surface);color:var(--ui-accent-ink);border:1px solid var(--ui-line);width:100%}
+@media(max-width:360px){
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact>.party-picker{grid-template-columns:minmax(0,1fr)}
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned{grid-template-columns:repeat(2,44px) minmax(54px,1fr) repeat(2,44px)}
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-caption{grid-column:1/-1}
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {grid-template-columns:minmax(0,1fr)}
+}
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .customer-party-label label {overflow-wrap:anywhere;white-space:normal}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-row button:not([hidden]) {white-space:normal;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app[data-sale-demo-theme]:has(>form.sale-entry) #entry.sale-entry .purchase-pair-inline>button.secondary:not(:disabled) {background:var(--ui-accent-soft);color:var(--ui-accent-ink);border-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-buttons button[data-collection-choice=none][aria-pressed=true] {background:var(--ui-accent-soft);color:var(--ui-debt);border-color:var(--ui-debt)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-buttons button[data-collection-choice=full][aria-pressed=true] {background:var(--ui-accent-soft);color:var(--ui-success);border-color:var(--ui-success)}
+@media(max-width:460px){
+ html[data-ui-shell="1"][lang=en] #app>#entry.sale-entry .sale-compact-filters{display:grid;grid-template-columns:minmax(0,1fr)}
+ html[data-ui-shell="1"][lang=en] #app>#entry.sale-entry .sale-compact-filters>.sale-chip-line{display:grid;grid-template-columns:minmax(88px,.7fr) minmax(0,2.3fr);gap:4px}
+}
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact>h3 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details {border-top:1px solid var(--ui-line);margin:4px 0 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details>summary {display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;color:var(--ui-secondary);font-size:calc(13px * var(--ui-font-scale));cursor:pointer;list-style:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details>summary::-webkit-details-marker {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details>summary::after {content:"›";color:var(--ui-accent-ink);font-size:19px;line-height:1}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details[open]>summary::after {transform:rotate(90deg)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details>summary small {flex:1;margin-left:5px;color:var(--ui-secondary);font-size:calc(12px * var(--ui-font-scale))}
+
+/* Compact sales follow-up: no public/global layout changes. */
+html[data-ui-shell="1"] #app>#entry.sale-entry {padding:6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline>.row {gap:4px;margin:0;min-height:30px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-line-actions {gap:3px;align-items:center}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-row-more {position:relative}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-row-more>summary {font-weight:500;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 8px;list-style:none;color:var(--ui-accent-ink);cursor:pointer}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-row-more>summary::-webkit-details-marker{display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-row-more>div {display:flex;gap:4px;position:absolute;right:0;top:100%;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:6px;padding:4px;z-index:3;white-space:nowrap;box-shadow:0 2px 6px #0002}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-row-more>div button {white-space:nowrap;min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier {grid-template-columns:minmax(0,1fr);gap:2px;margin:4px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;overflow:visible}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-selected-supplier {grid-column:1/-1;min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--ui-accent-ink);font-size:calc(12px * var(--ui-font-scale));padding:2px 4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons>button {max-width:none;white-space:nowrap;overflow-wrap:normal;min-height:44px;padding:4px 6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier-slot button:not([hidden]) {white-space:nowrap;min-height:44px;padding:3px 5px;max-width:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-chip-row button {min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-trigger,
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-intake-trigger {min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {padding:3px;background:transparent}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment {margin-top:3px!important}
+html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) :is(.sale-paid-fields,.sale-method-field) {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) .sale-payment {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras {margin:3px 0;border-top:1px solid var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary {min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--ui-accent-ink);font-weight:500;list-style:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary::after {content:"›";font-size:18px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras[open] summary::after {transform:rotate(90deg)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary::-webkit-details-marker {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-footer {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;padding:5px 2px calc(5px + env(safe-area-inset-bottom,0px));background:var(--ui-surface);border-top:1px solid var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-footer #total {margin:0;font-weight:600;color:var(--ui-text);min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-footer [data-entry-preview] {flex:0 0 auto;width:auto!important;margin:0!important;white-space:nowrap;min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry :is(input,textarea,button) {scroll-margin-bottom:90px}
+
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact {padding:4px 6px;margin:3px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details {margin:2px 0 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier{grid-template-columns: minmax(56px,.6fr) minmax(0,3.4fr)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .sale-supplier-buttons {gap:2px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-selected-supplier{margin-top:1px}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline .sale-sku-trigger [data-sku-trigger-label] {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-secondary-actions {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);align-items:start;gap:6px;margin:3px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-secondary-actions>button {width:100%;min-height:44px;background:var(--ui-surface);color:var(--ui-accent-ink);border:1px solid var(--ui-line);white-space:normal}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras {margin:0;border:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-secondary-actions:has(.sale-entry-extras[open]) .sale-entry-extras {grid-column:1/-1}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-matrix-cost {display:flex;flex-wrap:wrap;gap:0 6px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-matrix-cost p {margin:0;line-height:1.3}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-matrix-prices {margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-matrix-prices summary {min-height:40px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-footer #total {font-size:calc(14px * var(--ui-font-scale));padding:3px;background:transparent}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-footer {padding:2px 3px calc(2px + env(safe-area-inset-bottom,0px))}
+
+/* Screen-local stacked flex layout: a dedicated scrollable form region and
+   a non-overlapping, non-scrolling footer share the available screen. */
+html[data-ui-shell="1"]:has(#app>#entry.sale-docked) {overflow:hidden;overscroll-behavior:none}
+html[data-ui-shell="1"] body:has(#app>#entry.sale-docked) {position:fixed;inset:0 auto auto 0;width:100%;display:flex;flex-direction:column;height:100vh;height:var(--sale-dock-height,100dvh);overflow:hidden}
+html[data-ui-shell="1"] body:has(#app>#entry.sale-docked) #app {flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;padding-bottom:0!important;overflow:hidden}
+html[data-ui-shell="1"] #app:has(>#entry.sale-docked)>:not(#entry) {flex:none}
+html[data-ui-shell="1"] #app>#entry.sale-docked {display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;margin-bottom:0;padding:0}
+html[data-ui-shell="1"] #app>#entry.sale-docked>.sale-scroll-content {flex:1 1 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:3px 4px 5px;scroll-padding-block:4px}
+html[data-ui-shell="1"] #app>#entry.sale-docked>.sale-compact-footer {flex:0 0 auto;position:static;z-index:auto;margin:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+html[data-ui-shell="1"] #app>#entry.sale-docked.sale-keyboard-open>.sale-compact-footer {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-docked :is(input,textarea,button) {scroll-margin-bottom:4px}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-history summary {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:36px;list-style:none;font-weight:500;color:var(--ui-accent-ink);cursor:pointer}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-history summary::-webkit-details-marker {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-history summary::after {content:"›";font-size:18px;flex:none}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-history[open] summary::after {transform:rotate(90deg)}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-history summary small {font-size:inherit;color:var(--ui-text);overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline .sale-matrix-cost {font-size:calc(12px * var(--ui-font-scale));padding-top:2px;margin:1px 0;gap:0 5px}
+html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-cost p {line-height:1.3}
+html[data-ui-shell="1"] #shoeSelectWheel .sale-sku-full-option {font-size:calc(13px * var(--ui-font-scale));color:var(--ui-text);margin:4px 0;line-height:1.3;overflow-wrap:anywhere;max-height:5.2em;overflow:auto;overscroll-behavior:contain}
+/* Sales R3: reduce vertical stacking without reducing primary touch targets. */
+html[data-ui-shell="1"] #app>#entry.sale-docked>.sale-scroll-content {padding:2px 4px 4px;scroll-padding-block:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact {padding:3px 6px;margin:2px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact>.party-picker {gap:2px 5px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details {margin:1px 0 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-contact-details>summary {min-height:44px;padding-block:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline>.row {min-height:44px;padding-block:0;gap:3px;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier {margin:2px 0;gap:3px}
+html[data-ui-shell="1"][lang^="zh"]:not([data-ui-font="large"]) #app>#entry.sale-entry .sale-supplier {grid-template-columns:minmax(42px,.5fr) minmax(0,4fr)}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .supplier-picker-other {padding-inline:4px;min-width:44px;min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-control {margin:2px 0;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters {margin:2px 0;gap:3px 5px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-chip-line:not(.sale-size-section) {margin-top:2px;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-chip-line .sale-chip-row {gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry :is(.sale-compact-filters,.sale-chip-line:not(.sale-size-section)) .sale-chip-row button:not([hidden]) {min-width:44px;min-height:44px;padding:2px 5px}
+html[data-ui-shell="1"] #app>#entry.sale-entry :is(.sale-chip-row button:not([aria-pressed=true]),.sale-intake-trigger,[data-open-customer-history],.sale-supplier-buttons>button) {background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+html[data-ui-shell="1"] #app>#entry.sale-entry :is(.sale-chip-row button:not([aria-pressed=true]),.sale-intake-trigger,[data-open-customer-history]):disabled {background:var(--ui-surface);color:var(--ui-secondary);opacity:.68}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-section {margin-top:2px;gap:1px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-header {margin:0;gap:4px;line-height:1.2}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-header [data-hint] {margin:0;line-height:1.2}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell {gap:0;padding:1px;line-height:1.2}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell small {line-height:1.2;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row>.fields {gap:2px;margin:2px 0;padding:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned {margin:1px 0;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-caption {margin:0;padding:0;min-height:0;line-height:1.2}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 6px;align-items:start}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row>* {grid-column:1/-1;min-width:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-cost {order:1;margin:2px 0;gap:1px 5px;padding-top:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row [data-matrix-price-history] {order:2;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-prices {order:3;margin:0}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row :is(.sale-matrix-history,.sale-matrix-prices)>summary {min-height:44px;display:flex;align-items:center;gap:3px;line-height:1.2;padding:2px 3px;font-size:inherit;font-weight:500;overflow-wrap:anywhere}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-prices>summary {justify-content:space-between;list-style:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-prices>summary::-webkit-details-marker {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-prices>summary::after {content:"›";font-size:18px;flex:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.sale-size-matrix-row .sale-matrix-prices[open]>summary::after {transform:rotate(90deg)}
+@media(min-width:370px){
+ html[data-ui-shell="1"]:not([data-ui-font="large"]) #app>#entry.sale-entry #lines>.sale-size-matrix-row:has([data-matrix-price-history]:not([hidden])):has(.sale-matrix-prices:not([hidden])):not(:has(.sale-matrix-history[open],.sale-matrix-prices[open])) [data-matrix-price-history] {grid-column:1}
+ html[data-ui-shell="1"]:not([data-ui-font="large"]) #app>#entry.sale-entry #lines>.sale-size-matrix-row:has([data-matrix-price-history]:not([hidden])):has(.sale-matrix-prices:not([hidden])):not(:has(.sale-matrix-history[open],.sale-matrix-prices[open])) .sale-matrix-prices {grid-column:2;border-left:1px solid var(--ui-line);padding-left:5px}
+}
+@media (max-width:360px){
+ html[data-ui-shell="1"][lang^="zh"]:not([data-ui-font="large"]) #app>#entry.sale-entry .sale-compact-filters {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:3px}
+ html[data-ui-shell="1"][lang^="zh"]:not([data-ui-font="large"]) #app>#entry.sale-entry .sale-compact-filters>.sale-chip-line {display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px;align-items:center}
+ html[data-ui-shell="1"][lang^="zh"]:not([data-ui-font="large"]) #app>#entry.sale-entry .sale-compact-filters .sale-chip-row {display:flex;flex-wrap:nowrap;gap:2px}
+ html[data-ui-shell="1"][lang^="zh"]:not([data-ui-font="large"]) #app>#entry.sale-entry .sale-compact-filters .sale-chip-row button:not([hidden]) {flex:1 0 44px;padding-inline:2px;white-space:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned {grid-template-rows:auto minmax(44px,auto);gap:2px 3px;align-items:center}
+ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-pair-captioned>.sale-pair-caption {align-self:end}
+}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {margin:3px 0;padding:1px;gap:3px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-secondary-actions {margin:2px 0;gap:4px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-secondary-actions>button {background:var(--ui-surface);border-color:var(--ui-line)}
+}
+
+
+/* Sales V3.0: one price row, separate step controls, no duplicate inputs. */
+@media screen {
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline>.row {flex-wrap:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline>.row>h3 {flex:none;color:var(--ui-accent-ink)}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-line-actions {display:flex;align-items:center;flex-wrap:nowrap;gap:3px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-line-actions>button.secondary:not([hidden]) {min-width:44px;min-height:44px;padding-inline:4px;color:var(--ui-accent-ink);background:transparent;border-color:transparent;box-shadow:none}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-line-actions>button.secondary[data-action=remove]:not([hidden]) {color:var(--ui-error,#a52116)}
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline>.fields>.sale-pair-captioned {display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));grid-template-rows:auto auto;gap:3px;margin:0;min-width:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-pair-captioned>.sale-pair-caption {grid-area:1/1;align-self:center}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-pair-captioned>.pair-price-field {grid-area:1/2/2/4;min-width:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-pair-captioned>.pair-price-field>input {min-width:44px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-pair-captioned>[data-pair-price-step] {grid-row:2;justify-self:stretch;width:100%;min-width:44px;min-height:44px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-line-subtotal {grid-area:1/4;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:2px;text-align:right;min-width:0;overflow-wrap:anywhere;font-size:.82em}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-line-subtotal strong {font-variant-numeric:tabular-nums}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-contact-details [data-sale-contact-summary] {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-supplier-field {display:flex;justify-content:space-between;align-items:center;gap:4px;width:100%;min-width:0;min-height:44px;text-align:left}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-supplier-field>.sale-selected-supplier {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters {display:grid;grid-template-columns:minmax(91px,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:3px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters>.sale-chip-line {display:block;min-width:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters>.sale-chip-line>.sale-sku-label,
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters [data-sale-chip-group][hidden] {display:none}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters select {display:block;min-height:44px;min-width:0;width:100%;margin:0;padding:3px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters [aria-label="筛选鞋类"] {display:flex;flex-wrap:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters [aria-label="筛选鞋类"]>button {padding-inline:2px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-cost {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:4px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-cost [data-matrix-loss] {grid-column:1/-1}
+ html[data-ui-shell="1"] #app>#entry.sale-docked [data-matrix-profit] {text-align:right;min-width:0;overflow-wrap:anywhere}
+}
+
+@media screen {#shoeSelectWheel .sale-supplier-full-option {margin:2px 0 4px;font-size:.86em;line-height:1.25;overflow-wrap:anywhere;text-align:center}}
+
+
+/* Approved sales V3.2: preserve native backing fields, expose direct controls. */
+@media screen {
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters {display:flex;flex-wrap:wrap;gap:5px 8px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters>.sale-chip-line {display:flex;align-items:center;flex:1 1 auto;gap:4px;min-width:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters>.sale-chip-line>.sale-sku-label {display:block;white-space:nowrap}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters select[hidden] {display:none!important}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters .sale-chip-row {display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-compact-filters .sale-chip-row button:not([hidden]) {flex:0 1 auto;min-width:44px;min-height:44px;padding:4px 8px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-size-grid {display:flex;flex-wrap:wrap;justify-content:flex-start;gap:7px}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-matrix-size-grid>.sale-matrix-cell {box-sizing:border-box;flex:0 0 48px;width:48px;padding:0}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-inline-qty {box-sizing:border-box;width:48px;height:74px;border:1px solid #a3b0a6;border-radius:8px;background:linear-gradient(#b8c4bb,#f2f6f3 35%,#fff 50%,#edf2ee 65%,#b8c4bb);box-shadow:inset 0 3px 6px #0002,0 2px 2px #0002}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-inline-qty::before {left:0;right:0;border-radius:0;background:#ffffff20;border-block:1px solid #a1b4a5;box-shadow:none}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-inline-qty .box-qty-option {font-size:16px;color:#758279}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-inline-qty .box-qty-option[aria-pressed="true"] {font-size:23px;color:#195b39;font-weight:700}
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline>.fields>.sale-pair-captioned>.pair-price-field {grid-area:1/2}
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline>.fields>.sale-pair-captioned>.sale-line-subtotal {grid-area:1/3/2/5}
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-pair-captioned>.pair-price-field>input {width:100%;min-width:0;min-height:44px;text-align:center;background:#fff;box-shadow:inset 0 1px 4px #0002}
+}
+
+@media screen {
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-chip-row button[data-model-derived] {background:var(--ui-accent-soft);color:var(--ui-accent-ink);border-color:var(--ui-accent);font-weight:600}
+}
+
+/* PG visual review: display complete model names and keep each cost/profit
+   sentence in its own full-width row on phones, instead of clipping text
+   or breaking a monetary unit across two narrow columns. */
+@media screen and (max-width:600px) {
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline .sale-sku-trigger [data-sku-trigger-label] {
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.22;text-align:left
+ }
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline .sale-sku-trigger {height:auto;min-height:44px;align-items:center}
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline .sale-matrix-cost {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:2px
+ }
+ html[data-ui-shell="1"] #app>#entry.sale-docked #lines>.formline .sale-matrix-cost p {
+  text-align:left;word-break:normal;overflow-wrap:break-word;line-height:1.3
+ }
+ html[data-ui-shell="1"] #app>#entry.sale-docked .sale-scroll-content {
+  scroll-padding-block-end:8px;
+ }
+ html[data-ui-shell="1"] #app>#entry.sale-docked :is(.sale-collection-label,.sale-payment,.sale-secondary-actions) {
+  scroll-margin-block:8px
+ }
+}
+
+/* A collapsed row retains geometry of the inline native wheels. display:none
+   destroyed their scroll positions (PG05-UX-03), so visually hidden children
+   are out of normal flow but remain laid out at the existing inline width. */
+@media screen {
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline[data-sale-summary-collapsed] {position:relative;overflow:hidden;overflow:clip}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines>.formline[data-sale-summary-collapsed]>:not(:first-child):not([data-sale-edit-summary]) {
+ position:absolute!important;left:6px;right:6px;top:0;visibility:hidden!important;pointer-events:none!important
+}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines .sale-detail-summary:not([hidden]) {display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line);font-weight:500;padding:5px 8px}
+html[data-ui-shell="1"] #app>#entry.sale-entry #lines .sale-detail-summary span:last-child {color:var(--ui-accent-ink);white-space:nowrap;font-size:12px}
+}@media screen {
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared,
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .supplier-picker-shared,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar .supplier-picker-shared{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;width:100%;min-width:0;max-width:100%;padding:0;margin:0;overflow:visible
+}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared>.supplier-tab-strip,
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .supplier-picker-shared>.supplier-tab-strip,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar .supplier-picker-shared>.supplier-tab-strip{
+ display:flex;align-items:center;gap:4px;min-width:0;width:100%;max-width:100%;margin:0;padding:0;border:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-behavior:auto
+}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared .sale-supplier-slot{flex:none;display:inline-flex;min-width:0}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared .sale-supplier-slot>button:is([data-sale-supplier-id],[data-purchase-supplier-id]),
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared .supplier-tab-current{
+ box-sizing:border-box;flex:none;display:inline-flex;align-items:center;width:auto;min-width:44px;min-height:44px;height:44px;max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal;padding:0 8px;margin:0;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-control);color:var(--ui-secondary);font-size:calc(13px * var(--ui-font-scale));font-weight:500;line-height:1.25;box-shadow:none
+}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .supplier-picker-shared .sale-supplier-slot>button[data-sale-supplier-id][aria-pressed=true]:not(:disabled),
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar .supplier-picker-shared .sale-supplier-slot>button[data-purchase-supplier-id][aria-pressed=true]:not(:disabled),
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared .supplier-tab-current{background:var(--ui-accent-soft);color:var(--ui-accent-ink);border-color:var(--ui-accent);font-weight:550}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared button[data-sale-supplier-id]:disabled{opacity:.5;pointer-events:none}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared>.supplier-picker-other,
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-supplier .supplier-picker-shared>.supplier-picker-other,
+html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar .supplier-picker-shared>.supplier-picker-other{
+ display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;height:44px;width:auto;max-width:none;white-space:nowrap;overflow-wrap:normal;padding:0 6px;margin:0;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-control);color:var(--ui-accent-ink);font-size:calc(13px * var(--ui-font-scale));font-weight:500;box-shadow:none;line-height:1.25
+}
+html[data-ui-shell="1"] #app>#entry .supplier-picker-shared :is(button,.supplier-tab-current):focus-visible{outline:2px solid var(--ui-focus);outline-offset:-2px}
+}@media screen {
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step] {min-height:44px;border-radius:8px;background:linear-gradient(#fff,#e3e8e5);color:#36443c;border:1px solid #aebbb3;box-shadow:0 3px 0 #aebbb3}
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden]):is([data-pair-price-step="100"],[data-pair-price-step="1000"]) {background:linear-gradient(#32976b,#197653);color:white;border-color:#126344;box-shadow:0 3px 0 #104e36}
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step]:active {transform:translateY(3px);box-shadow:none}
+}
