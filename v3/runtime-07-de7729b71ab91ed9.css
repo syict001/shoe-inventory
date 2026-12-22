@@ -1,0 +1,60 @@
+
+.customer-rating-stars{display:block;color:#895300;font-size:14px;letter-spacing:1px;white-space:nowrap}
+.customer-rating-unfilled{color:#63716a}
+.customer-rating-meta,.customer-rating-empty{display:block;color:#53645a}
+.customer-rating-help{margin-top:7px;font-size:13px}
+.customer-rating-help summary{cursor:pointer;color:#17573b}
+
+/* 可点击的一览表标题，沿用原表头行高和横滑。 */
+th button.business-sort-head{display:inline-block;width:auto;min-height:26px;padding:0 2px;background:none;border:0;color:#17489b;white-space:nowrap;font:inherit;font-weight:700;text-align:inherit}
+th[aria-sort] button.business-sort-head{color:#0e397f;text-decoration:underline;text-underline-offset:3px}
+th button.business-sort-head:focus-visible{outline:2px solid #17489b;outline-offset:1px}.stock-filter-panel .stock-option-row{position:relative;margin-top:4px}
+.stock-filter-panel .stock-advanced{margin-top:0}
+.stock-filter-panel .stock-advanced summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;padding-right:50%;color:var(--green,#197b58);font-weight:600}
+.stock-filter-panel .stock-advanced summary::before{content:"▸"}
+.stock-filter-panel .stock-advanced[open] summary::before{content:"▾"}
+.stock-filter-panel .stock-zero-option{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:2px 0;position:absolute;right:0;top:0;font-size:calc(13px * var(--bailing-ui-scale,1));white-space:nowrap}
+.stock-filter-panel .stock-zero-option input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--green,#197b58)}/* Avoid zoom on a double tap while still permitting scrolling and pinch zoom. */
+:where(html, body, main, nav, header, dialog, *) { touch-action: manipulation; }
+/* Keep mobile text controls at a readable size without restricting user zoom. */
+@media (max-width: 850px), (pointer: coarse) {
+ input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+ textarea, select, [contenteditable="true"] { font-size: 16px !important; }
+}.purchase-supplier-bar{display:flex;align-items:flex-start;gap:6px;margin:4px 0 8px;min-width:0}
+.purchase-supplier-bar [data-purchase-suppliers]{display:flex;flex:1;min-width:0;gap:3px;align-items:center;flex-wrap:wrap;padding:2px 1px 3px}
+.purchase-supplier-bar [data-purchase-supplier-history]{flex:none;white-space:nowrap;min-height:37px;padding:4px 7px;font-size:12px}
+.purchase-supplier-bar .sale-supplier-slot{flex:none;display:inline-flex;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.purchase-supplier-bar [data-purchase-supplier-id]{min-width:34px;min-height:37px;padding:3px 5px;white-space:nowrap;font-size:12px}
+.purchase-supplier-bar [data-purchase-supplier-id][aria-pressed=true]{background:#205849;border-color:#205849;color:white;box-shadow:0 0 0 1px #205849}
+#entry.sale-entry .sale-supplier-buttons{flex-wrap:wrap;overflow:visible;min-width:0}
+.supplier-order-list{max-height:49vh;overflow:auto;overscroll-behavior:contain}
+.supplier-order-row{display:grid;grid-template-columns:38px minmax(0,1fr) 40px 40px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dadfd9;overflow-wrap:anywhere}
+.supplier-order-row button{padding:4px;min-height:40px}
+.supplier-sort-grip{touch-action:none;user-select:none;-webkit-user-select:none;color:#205849;text-align:center;cursor:grab;font-size:24px;line-height:40px}
+.supplier-order-row.sorting{background:#e4f0e9}
+.supplier-order-row.sorting .supplier-sort-grip{cursor:grabbing}/* Transitional formal purchase controls only. No other page or print styling. */
+@media screen{
+#entry:not(.sale-entry) .purchase-pair-price{grid-column:1/-1;min-width:0;max-width:100%}
+#entry:not(.sale-entry) .purchase-pair-inline{display:grid;grid-template-columns:repeat(2,44px) minmax(58px,1fr) repeat(2,44px);gap:3px;align-items:end;max-width:100%;overflow-x:auto}
+#entry:not(.sale-entry) .purchase-pair-caption{display:none}
+#entry:not(.sale-entry) .purchase-pair-inline>button{box-sizing:border-box;width:44px;min-width:44px;min-height:44px;margin:0;padding:2px;white-space:nowrap;touch-action:manipulation}
+#entry:not(.sale-entry) .purchase-pair-inline>.pair-price-field{min-width:0;margin:0;display:grid;gap:2px}
+#entry:not(.sale-entry) .pair-price-field>span{font-size:12px}
+#entry:not(.sale-entry) .pair-price-field>input{width:100%;min-width:0;min-height:44px;margin:0;padding:2px;font-size:16px;text-align:center}
+#entry:not(.sale-entry) .purchase-pair-secondary{display:flex;gap:4px;flex-wrap:wrap}
+#entry:not(.sale-entry) .purchase-pair-secondary button{min-height:44px;padding:4px 7px}
+#entry:not(.sale-entry) .purchase-pair-secondary button[hidden]{display:none}
+#entry:not(.sale-entry) [data-carton-price-input]{display:flex;flex-direction:column;min-height:44px;max-width:100%;justify-content:center;margin:4px 0;padding:4px 8px;text-align:left}
+#entry:not(.sale-entry) [data-carton-price-input]:has(.carton-amount:not([hidden])) .carton-price-placeholder{display:none}
+#entry:not(.sale-entry) [data-carton-price-input] .carton-amount{overflow-wrap:anywhere;min-width:0;margin:0;color:inherit}
+#entry:not(.sale-entry) [data-carton-size-editor]{max-width:100%;min-width:0}
+#entry:not(.sale-entry) .carton-add-size-actions button{min-height:44px}
+#entry:not(.sale-entry) .box-size-grid{max-width:100%;min-width:0}
+#entry:not(.sale-entry) .sale-collection-buttons{display:flex;gap:4px;flex-wrap:wrap}
+#entry:not(.sale-entry) .sale-collection-buttons button{min-height:44px;min-width:44px}
+#entry:not(.sale-entry) [data-entry-cash-date][hidden]{display:none}
+}@media screen {
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step] {min-height:44px;border-radius:8px;background:linear-gradient(#fff,#e3e8e5);color:#36443c;border:1px solid #aebbb3;box-shadow:0 3px 0 #aebbb3}
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden]):is([data-pair-price-step="100"],[data-pair-price-step="1000"]) {background:linear-gradient(#32976b,#197653);color:white;border-color:#126344;box-shadow:0 3px 0 #104e36}
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step]:active {transform:translateY(3px);box-shadow:none}
+}

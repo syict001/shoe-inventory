@@ -1,0 +1,4 @@
+
+/* Alternate backgrounds to make the sales form lines easier to follow. */
+#entry.sale-entry #lines>.formline:nth-child(odd){background:#f3faf6;box-shadow:inset 4px 0 0 #5a9679}
+#entry.sale-entry #lines>.formline:nth-child(even){background:#f1f7fc;box-shadow:inset 4px 0 0 #6c92b3}
