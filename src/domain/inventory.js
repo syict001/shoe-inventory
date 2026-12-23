@@ -62,7 +62,7 @@ function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPe
   const pending = (data.shops[0]?.purchase_drafts || []).filter((row) => row.id !== excludedPendingId);
   const key = (id, name) => (id != null ? "id:" + id : "name:" + word(name));
   const purchases = new Map(
-    data.purchases.map((row) => [row.id, row.supplier_id == null ? null : key(row.supplier_id)]),
+    data.purchases.map((row) => [row.id, row.supplier_id == null || row.voided_at ? null : key(row.supplier_id)]), // 作废的单不再绑定供货商
   );
   const idsByName = new Map();
   for (const row of data.suppliers) {

@@ -135,7 +135,9 @@ function editShoeCategory(variantId) {
 }
 
 function latestPurchaseByModel(data) {
-  const purchasedAt = new Map(data.purchases.map((order) => [order.id, Date.parse(order.created_at)]));
+  const purchasedAt = new Map(
+    data.purchases.filter((order) => !order.voided_at).map((order) => [order.id, Date.parse(order.created_at)]),
+  );
   const modelForVariant = new Map(data.variants.map((variant) => [variant.id, variant.product_id]));
   const latest = new Map();
   for (const line of data.purchase_lines) {
@@ -1079,7 +1081,7 @@ function saleIntakeOrders(data, model, supplier) {
   const variants = new Set(data.variants.filter((v) => v.product_id === model).map((v) => v.id));
   const ids = new Set(data.purchase_lines.filter((l) => variants.has(l.variant_id)).map((l) => l.purchase_id));
   return data.purchases
-    .filter((p) => ids.has(p.id) && (!supplier || p.supplier_id === supplier))
+    .filter((p) => ids.has(p.id) && !p.voided_at && (!supplier || p.supplier_id === supplier))
     .sort(
       (a, b) =>
         (+new Date(b.created_at) || 0) - (+new Date(a.created_at) || 0) ||
@@ -1105,15 +1107,17 @@ function openSaleIntake(trigger) {
     const flow = (m) => {
       const shipment = shipmentFor(m),
         sale = saleById.get(shipment?.sale_id);
-      const kind = m.adjustment_reason
-        ? m.qty_delta > 0
-          ? "盘盈"
-          : "盘亏"
-        : m.qty_delta > 0
-          ? "入库"
-          : sale
-            ? "已发货"
-            : "出库";
+      const kind = m.purchase_void
+        ? "进货作废"
+        : m.adjustment_reason
+          ? m.qty_delta > 0
+            ? "盘盈"
+            : "盘亏"
+          : m.qty_delta > 0
+            ? "入库"
+            : sale
+              ? "已发货"
+              : "出库";
       return (
         '<div class="meta">' +
         e(

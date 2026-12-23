@@ -916,6 +916,16 @@ Windows 风格|Windows Style|Windows 風
 只有实际没付出这笔钱才撤销。原记录保留，待付金额会加回来。|Void only if this money was never paid. The record is kept and the payable is restored.|実際に支払っていない場合のみ取り消してください。記録は残り、未払額が戻ります。
 原付款：|Original payment: |元の支払：
 这笔付款不能撤销，可能已经撤销过，请刷新核对。|This payment cannot be voided; it may already be voided. Refresh and check.|この支払は取り消せません。取消済みの可能性があります。更新して確認してください。
+已作废|Voided|無効済み
+作废进货单|Void purchase|仕入伝票を無効にする
+作废原因|Reason for voiding|無効の理由
+进货作废|Purchase voided|仕入無効
+进货作废冲减|Voided purchase|仕入無効による減額
+作废后，这批货从库存扣除，应付货款一起冲掉。原单保留，不能恢复。|Voiding removes this stock and its payable. The original record is kept and voiding cannot be undone.|無効にすると在庫と買掛金が取り消されます。元の伝票は残りますが、元に戻せません。
+这张进货单已经作废。|This purchase is already voided.|この仕入伝票はすでに無効です。
+这张进货单有付款记录，不能作废。如果是记错的付款，请先到“付款记录”撤销。|This purchase has payments and cannot be voided. If a payment was entered by mistake, void it in Payment history first.|支払記録があるため無効にできません。誤登録の場合は、先に「支払履歴」で取り消してください。
+这批货已经开过销售单，不能整单作废。|Items from this purchase have been sold; it cannot be voided.|この商品はすでに販売伝票があるため、伝票全体を無効にできません。
+请填写作废原因|Enter a reason for voiding|無効の理由を入力してください
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

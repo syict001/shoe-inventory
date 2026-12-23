@@ -26,7 +26,7 @@ function purchaseCorrectionHistory(p) {
     : "";
 }
 
-function correctionDialog(title, body, save, kind, id) {
+function correctionDialog(title, body, save, kind, id, reasonLabel = "更正原因") {
   dlg.innerHTML =
     '<div class="row"><h2>' +
     e(title) +
@@ -34,7 +34,9 @@ function correctionDialog(title, body, save, kind, id) {
     btn("关闭", "close") +
     "</div><form>" +
     body +
-    '<label>更正原因<input name="reason" maxlength="120" required></label><button type="submit">确认保存</button><p class="meta" role="status"></p></form>';
+    "<label>" +
+    e(reasonLabel) +
+    '<input name="reason" maxlength="120" required></label><button type="submit">确认保存</button><p class="meta" role="status"></p></form>';
   const form = dlg.querySelector("form"),
     submit = form.querySelector('[type="submit"]'),
     status = form.querySelector('[role="status"]');
@@ -73,6 +75,31 @@ function editPurchaseCorrection(id) {
     (f) => correctPurchaseNote(d, id, f.note.value, f.reason.value),
     "purchase",
     id,
+  );
+}
+
+function openVoidPurchase(id) {
+  if (saving) return;
+  const p = get(d, "purchases", id),
+    blocked = purchaseVoidBlock(d, id);
+  if (blocked) {
+    appAlert(blocked);
+    return;
+  }
+  const lines = d.purchase_lines.filter((l) => l.purchase_id === id),
+    pairs = lines.reduce((n, l) => n + l.qty, 0),
+    total = lines.reduce((n, l) => n + l.qty * cents(l.unit_cost), 0);
+  correctionDialog(
+    "作废进货单",
+    "<p>" +
+      e(
+        orderNumber(p) + " · " + get(d, "suppliers", p.supplier_id).name + " · " + pairs + " 双 · " + fmt(yuan(total)),
+      ) +
+      '</p><p class="notice">作废后，这批货从库存扣除，应付货款一起冲掉。原单保留，不能恢复。</p>',
+    (f) => voidPurchase(d, id, f.reason.value),
+    "purchase",
+    id,
+    "作废原因",
   );
 }
 

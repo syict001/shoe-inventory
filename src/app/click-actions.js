@@ -151,6 +151,10 @@
       showSupplierPaymentHistory(x);
       return;
     }
+    if (t === "void-purchase") {
+      openVoidPurchase(x);
+      return;
+    }
     if (t === "edit-purchase-note") {
       editPurchaseCorrection(x);
       return;

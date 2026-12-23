@@ -963,6 +963,7 @@ function financeBook(data) {
     }),
     ...data.purchases.map((p) => {
       const gross = sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
+        credit = p.voided_at ? gross : 0,
         paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
       return {
         id: p.id,
@@ -970,9 +971,10 @@ function financeBook(data) {
         ...identifiedParty(supplierBy, p.supplier_id),
         date: p.created_at,
         gross,
-        credit: 0,
+        credit,
         paid,
-        balance: financeAddCents(gross, -paid),
+        balance: financeAddCents(financeAddCents(gross, -credit), -paid),
+        voidedAt: p.voided_at || null,
       };
     }),
   ];
@@ -1040,7 +1042,7 @@ function financePeriod(book, from, to, confirmedFlows) {
       (o) => o.gross,
     ),
     purchases: sumFinanceCents(
-      orders.filter((o) => o.kind === "purchase"),
+      orders.filter((o) => o.kind === "purchase" && !o.voidedAt),
       (o) => o.gross,
     ),
     returnCredit: sumFinanceCents(ret, (r) => r.credit),
@@ -1286,7 +1288,18 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       kind: order.kind,
       id: order.id,
     }); // 使用原单金额而非当前余额。
-    if (!customer) continue;
+    if (!customer) {
+      if (order.voidedAt)
+        addEvent(owner, {
+          type: "credit",
+          label: "进货作废冲减",
+          date: eventDay(order.voidedAt),
+          amount: order.credit,
+          kind: "purchase",
+          id: order.id,
+        }); // 记在作废当天，不改进货那个月的账。
+      continue;
+    }
     const cancelled = eventDay(order.cancelledAt),
       oldCancelled = raw?.status === "已取消" && !cancelled; // 老作废单缺日期时不猜日期。
     let credits = 0,
@@ -1410,7 +1423,7 @@ function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPe
   const pending = (data.shops[0]?.purchase_drafts || []).filter((row) => row.id !== excludedPendingId);
   const key = (id, name) => (id != null ? "id:" + id : "name:" + word(name));
   const purchases = new Map(
-    data.purchases.map((row) => [row.id, row.supplier_id == null ? null : key(row.supplier_id)]),
+    data.purchases.map((row) => [row.id, row.supplier_id == null || row.voided_at ? null : key(row.supplier_id)]), // 作废的单不再绑定供货商
   );
   const idsByName = new Map();
   for (const row of data.suppliers) {
@@ -1626,6 +1639,7 @@ function businessMonths(data) {
     for (const row of data[table]) {
       addDay(fdate(row.created_at));
       if (row.cancelled_at) addDay(fdate(row.cancelled_at));
+      if (row.voided_at) addDay(fdate(row.voided_at));
     }
   for (const row of data.payments) addDay(row.occurred_on);
   return months;
@@ -1992,6 +2006,46 @@ function saveCustomer(d2, id, info) {
 }
 
 // domain/purchasing
+// 能整单作废就返回空串，否则返回原因。只有没卖、没锁定、没付款的进货单可以作废。
+function purchaseVoidBlock(data, id) {
+  const p = get(data, "purchases", id);
+  if (p.voided_at) return "这张进货单已经作废。";
+  if (data.payments.some((x) => x.purchase_id === id && !x.voided_at))
+    return "这张进货单有付款记录，不能作废。如果是记错的付款，请先到“付款记录”撤销。";
+  const lotIds = new Set(data.purchase_lines.filter((l) => l.purchase_id === id).map((l) => l.id)),
+    cancelled = new Set(data.sales.filter((s) => s.status === "已取消").map((s) => s.id));
+  if (data.sale_lines.some((l) => lotIds.has(l.lot_id) && !cancelled.has(l.sale_id)))
+    return "这批货已经开过销售单，不能整单作废。";
+  return "";
+}
+
+function voidPurchase(data, id, reason) {
+  return atomic(data, (x) => {
+    const why = String(reason ?? "").trim(),
+      blocked = purchaseVoidBlock(x, id);
+    check(!blocked, blocked);
+    check(why && why.length <= 120, "请填写作废原因");
+    for (const l of x.purchase_lines.filter((row) => row.purchase_id === id)) {
+      const left = lotBalance(x, l.id); // 已登记的盘亏不再扣第二次
+      check(Number.isSafeInteger(left) && left >= 0, "原批次库存异常，不能作废");
+      if (left)
+        add(x, "inventory_movements", {
+          lot_id: l.id,
+          variant_id: l.variant_id,
+          qty_delta: -left,
+          unit_cost: l.unit_cost,
+          condition: "正品",
+          adjustment_reason: "进货单作废：" + why,
+          purchase_void: true,
+        });
+    }
+    const p = get(x, "purchases", id);
+    p.voided_at = stamp();
+    p.void_reason = why;
+    return id;
+  });
+}
+
 function purchase(d2, { supplier, supplierId, lines, memo = "", paid = 0, presets = [] }, excludedPendingId = null) {
   return atomic(d2, (x) => {
     check(lines.length > 0, "请添加进货明细");

@@ -56,6 +56,37 @@ test("撤销付给供货商的误记：待付加回、留原因、不能撤第�
   assert.equal(stock(d).physical, 10);
 });
 
+test("作废进货单：库存和应付一起冲掉，原单保留", () => {
+  const d = shop(), id = d.purchases[0].id, lot = d.purchase_lines[0];
+  app.adjustStockLot(d, lot.variant_id, lot.id, 2, "盘亏");
+  app.cancelSale(d, sell(d, 3, 100), "取消"); // 已取消的销售单不妨碍作废
+  assert.throws(() => app.voidPurchase(d, id, " "), /作废原因/);
+  app.voidPurchase(d, id, "录错");
+  assert.deepEqual(stock(d), { physical: 0, reserved: 0, available: 0 });
+  const order = app.financeBook(d).orders.find((o) => o.id === id);
+  assert.equal(order.balance, 0);
+  const s = app.buildMonthlyStatement(d, app.financeBook(d), today.slice(0, 7), today, { day: app.fdate, isDate: app.isCashDate, add: app.addCents }).sides.supplier.rows[0];
+  assert.deepEqual([s.newOrders, s.credits, s.closing], [50000, 50000, 0]);
+  assert.equal(d.purchases[0].void_reason, "录错");
+  assert.throws(() => app.voidPurchase(d, id, "再来"), /已经作废/);
+  assert.throws(() => app.recordFinancePayment(d, "purchase", id, "1", "现金", "", today, token(9)), /不能超过/);
+  // 录错供货商的型号，作废后可以改由正确的供货商入库
+  app.purchase(d, { supplier: "正确供货商", lines: [{ sku: "A1", name: "短靴", brand: "", color: "黑色", category: "女鞋", size: "37", qty: 4, cost: 50 }], paid: 0 });
+  assert.equal(stock(d).physical, 4);
+});
+
+test("已开单、已发货或已付款的进货单不能作废", () => {
+  const held = shop(); sell(held, 1, 100);
+  assert.throws(() => app.voidPurchase(held, held.purchases[0].id, "错"), /开过销售单/);
+  const sent = shop(); shipped(sent, 1, 100);
+  assert.throws(() => app.voidPurchase(sent, sent.purchases[0].id, "错"), /开过销售单/);
+  const paid = shop(), id = paid.purchases[0].id, pay = app.recordFinancePayment(paid, "purchase", id, "20", "现金", "", today, token(1));
+  assert.throws(() => app.voidPurchase(paid, id, "错"), /付款记录/);
+  app.voidSupplierPayment(paid, pay, "记错");
+  app.voidPurchase(paid, id, "错");
+  assert.equal(stock(paid).physical, 0);
+});
+
 test("付款撤销不能用在客户收款上", () => {
   const d = shop(), id = sell(d, 1, 100, 100);
   assert.throws(() => app.voidSupplierPayment(d, d.payments.find((p) => p.sale_id === id).id, "错"), /不能撤销/);

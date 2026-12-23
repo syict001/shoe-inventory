@@ -97,6 +97,7 @@ function financeBook(data) {
     }),
     ...data.purchases.map((p) => {
       const gross = sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
+        credit = p.voided_at ? gross : 0,
         paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
       return {
         id: p.id,
@@ -104,9 +105,10 @@ function financeBook(data) {
         ...identifiedParty(supplierBy, p.supplier_id),
         date: p.created_at,
         gross,
-        credit: 0,
+        credit,
         paid,
-        balance: financeAddCents(gross, -paid),
+        balance: financeAddCents(financeAddCents(gross, -credit), -paid),
+        voidedAt: p.voided_at || null,
       };
     }),
   ];
@@ -174,7 +176,7 @@ function financePeriod(book, from, to, confirmedFlows) {
       (o) => o.gross,
     ),
     purchases: sumFinanceCents(
-      orders.filter((o) => o.kind === "purchase"),
+      orders.filter((o) => o.kind === "purchase" && !o.voidedAt),
       (o) => o.gross,
     ),
     returnCredit: sumFinanceCents(ret, (r) => r.credit),
@@ -420,7 +422,18 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       kind: order.kind,
       id: order.id,
     }); // 使用原单金额而非当前余额。
-    if (!customer) continue;
+    if (!customer) {
+      if (order.voidedAt)
+        addEvent(owner, {
+          type: "credit",
+          label: "进货作废冲减",
+          date: eventDay(order.voidedAt),
+          amount: order.credit,
+          kind: "purchase",
+          id: order.id,
+        }); // 记在作废当天，不改进货那个月的账。
+      continue;
+    }
     const cancelled = eventDay(order.cancelledAt),
       oldCancelled = raw?.status === "已取消" && !cancelled; // 老作废单缺日期时不猜日期。
     let credits = 0,

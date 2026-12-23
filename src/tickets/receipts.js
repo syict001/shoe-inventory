@@ -250,6 +250,10 @@ function openOriginalReceiptDialog(kind, id, markup) {
 }
 
 function showBusinessReceipt(kind, id) {
+  if (kind === "purchase" && get(d, "purchases", id).voided_at) {
+    showDetail(kind, id); // 作废的单不出盖章单据，直接看详情
+    return;
+  }
   if (typeof salesThermalOrder === "function" && typeof showSalesThermalTicket === "function") {
     // Experience uses the latest saved sales ticket; preview retains the existing fall-through.
     if (kind === "sale" && salesThermalOrder(kind, id)) {

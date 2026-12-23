@@ -10,7 +10,7 @@ function recordRows() {
         docNo: orderNumber(p),
         date: p.created_at,
         title: get(d, "suppliers", p.supplier_id).name,
-        status: "已入库",
+        status: p.voided_at ? "已作废" : "已入库",
         memo: p.notes,
         lines: ls,
         qty: ls.reduce((n, l) => n + l.qty, 0),
