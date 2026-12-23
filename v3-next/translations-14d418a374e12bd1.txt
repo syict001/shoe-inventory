@@ -966,3 +966,6 @@
 客户余额合计|Total customer balance|顧客残高の合計
 待付合计|Total payable|未払合計
 免登录体验里的数据是公开的，不能建库房账号。请先退出，用邮箱登录或注册自己的账号，再到这里新建。|Trial data is public, so warehouse accounts cannot be created here. Exit, log in or sign up with your email, then come back.|お試しのデータは公開されているため、倉庫アカウントは作成できません。終了して、メールアドレスでログインまたは登録してから、ここで作成してください。
+前天|2 days ago|一昨日
+前一天|Previous day|前日
+后一天|Next day|翌日
