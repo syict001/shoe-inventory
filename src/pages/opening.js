@@ -294,7 +294,7 @@ function showOpeningDetail(kind, id) {
     blocked = openingVoidBlock(d, kind, id),
     write = canWriteReceiptAudit();
   dlg.innerHTML =
-    '<div class="row"><h2>' +
+    '<div class="row" data-view-only><h2>' +
     (stock ? "期初库存" : customer ? "期初欠款（客户）" : "期初欠款（供货商）") +
     "</h2>" +
     btn("关闭", "close") +

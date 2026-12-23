@@ -1037,7 +1037,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-c611562a9f6b7c71.txt";
+    const file = "translations-806b693ccbc70271.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);
@@ -1126,10 +1126,6 @@ const interfaceLanguage = (() => {
             : n + { 行: "行目", 项: "件目", 版: "版", 页: "ページ" }[unit],
         )
         .replace(/(^|[^\u3400-\u9fff])有\s*(?=\d)/g, "$1")
-        .replace(
-          /(买|退|收)(?=\s\d)/g,
-          (m) => (en ? { 买: "bought", 退: "returned", 收: "received" } : { 买: "購入", 退: "返品", 收: "入金" })[m],
-        )
         .replace(re, (m) => dictionary[m][language])
         // 数字后面剩下的量词
         .replace(/(\d)\s*(笔|页|条|张|倍|位|家|版)(?![\u3400-\u9fff])/g, (_m, n, unit) =>

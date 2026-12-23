@@ -971,20 +971,58 @@
 后一天|Next day|翌日
 客户对账|By customer|顧客別照合
 搜客户名|Search customer|顧客名で検索
-买了|Bought|購入
-退了|Returned|返品
-还欠|Owes|未収
-多收客户|Overpaid|過入金
-之前欠|Owed before|以前の未収
-退款给客户|Refunded|返金
-当天结束还欠|Owes at end of day|当日末の未収
-当天结束多收客户|Overpaid at end of day|当日末の過入金
-看原单|View original|元伝票
-实际 |Net |差引 
-按开单日期算，没发货的单也算在内。退货要收到鞋才扣。|Based on order date, including orders not shipped yet. Returns count once the shoes are received.|作成日で計算し、未出荷の伝票も含みます。返品は靴を受け取ってから差し引きます。
-笔没有登记日期，没算进来。到「按月对账」最下面可以查。| records have no date and are not included. See the bottom of “Monthly reconciliation”.|件は日付が未登録のため含まれていません。「月次照合」の一番下で確認できます。
-这段时间没有客户往来。|No customer activity in this period.|この期間に顧客との取引はありません。
-这位客户在这段时间没有往来，也没有欠款。|No activity or balance for this customer in this period.|この顧客はこの期間に取引も未収もありません。
-这段时间没有买卖和收款，欠款是以前的。|No sales or payments in this period; the balance is from before.|この期間に売買や入金はありません。未収は以前のものです。
-取消订单，退|Order cancelled, returned|注文取消、返品
+应退客户|Due to customer|顧客への返金予定
+上期欠款|Balance brought forward|前期繰越未収
+截至当日客户欠款|Receivable at day end|当日末の未収
+截至当日应退客户|Due to customer at day end|当日末の返金予定
+净销售|Net sales|純販売
+欠款减少|Reduces balance|未収減
+欠款增加|Adds to balance|未収増
+按开单日期统计，含未发货订单。退货以确认收货为准。|By order date, including unshipped orders. Returns count once receipt is confirmed.|伝票の作成日で集計し、未出荷の注文も含みます。返品は受領確認後に反映します。
+笔未登记日期，未计入。可在「按月对账」底部查看。| records have no date and are not included. See the bottom of “Monthly reconciliation”.|件は日付が未登録のため含まれていません。「月次照合」の下部で確認できます。
+所选日期内无客户往来。|No customer activity in this period.|選択した期間に顧客との取引はありません。
+所选日期内无往来，也无欠款。|No activity or balance in this period.|選択した期間に取引も未収もありません。
+所选日期内无销售和收款，欠款为上期结转。|No sales or payments in this period; the balance is carried forward.|選択した期間に販売や入金はありません。未収は前期からの繰越です。
 全部客户|All customers|全顧客
+自选|Custom|期間指定
+退货待确认收货（未计入）|Returns awaiting receipt (not included)|受領確認待ちの返品（未計上）
+未计入|Not included|未計上
+上期未结清的销售单|Earlier unpaid sales orders|前期までの未決済伝票
+（已退|(returned|（返品済み
+双）| pairs)|足）
+应退|Refund due|返金予定
+登记退款|Record refund|返金を記録
+累计欠款|Total owed|未収残高
+昨日欠款|Yesterday's balance|前日残高
+上日欠款|Previous balance|前日残高
+今日销售|Sales today|本日の販売
+今日退货|Returns today|本日の返品
+今日取消|Cancelled today|本日の取消
+今日收款|Received today|本日の入金
+今日退款|Refunded today|本日の返金
+今日结余欠款|Balance today|本日の残高
+当日销售|Sales|当日の販売
+当日退货|Returns|当日の返品
+当日取消|Cancelled|当日の取消
+当日收款|Received|当日の入金
+当日退款|Refunded|当日の返金
+当日结余欠款|Closing balance|当日の残高
+新增欠款|Balance change|未収増減
+结余欠款|Balance|残高
+当天交易明细|Transactions|当日の取引明細
+当天无交易。|No transactions on this day.|この日の取引はありません。
+当日无客户往来。|No customer activity on this day.|この日の顧客取引はありません。
+当日无往来、仍有余额的客户（|Customers with a balance but no activity (|当日取引なし・残高あり（
+净销售已扣除取消订单|Net sales exclude cancelled orders|純販売は取消注文を除く
+该客户暂无往来。|No activity for this customer.|この顧客の取引はありません。
+历史对账|History|照合履歴
+时间|Time|時刻
+分享对账单|Share statement|照合書を共有
+选择收款的销售单|Choose an order to record receipt|入金する伝票を選択
+客户对账单|Customer statement|顧客照合書
+客户对账单图片|Customer statement image|顧客照合書の画像
+请核对后再发送。微信内可长按图片，发送给客户。|Check it before sending. In WeChat, long-press the image to send it.|確認してから送信してください。WeChat では画像を長押しして送れます。
+无法直接转发，请长按图片保存或发送。|Cannot share directly. Long-press the image to save or send it.|直接共有できません。画像を長押しして保存または送信してください。
+无法生成对账单图片，请稍后再试。|Could not create the statement image. Try again later.|照合書の画像を作成できません。後でもう一度お試しください。
+选择日期|Choose a date|日付を選択
+无法生成图片|Could not create the image|画像を作成できません

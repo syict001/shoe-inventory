@@ -152,7 +152,7 @@ function warehouseStockDetail(id) {
   if (!raw) return;
   const row = stockBySupplier(d, stockQuery.supplier).find((x) => x.id === id) || raw;
   dlg.innerHTML =
-    '<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库存商品详情</h2>' +
+    '<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row" data-view-only><h2>库存商品详情</h2>' +
     btn("关闭", "close") +
     "</div><p><b>" +
     e(warehouseDesc(row)) +
@@ -408,7 +408,7 @@ function warehousePickDetail(id) {
         lines: order.items.map((x) => ({ sku: x.model, color: x.color, size: x.size, qty: x.qty })),
       };
   const controls =
-    '<div class="row receipt-controls"><span>库房查看 · ' +
+    '<div class="row receipt-controls" data-view-only><span>库房查看 · ' +
     e(order.status) +
     "</span>" +
     btn("关闭", "close") +

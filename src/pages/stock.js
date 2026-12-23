@@ -423,7 +423,8 @@ function stock() {
             .join(""),
       )
       .join("");
-    dlg.innerHTML = '<div class="row"><h2>' + e(m.title) + "</h2>" + btn("关闭", "close") + "</div>" + colorRows;
+    dlg.innerHTML =
+      '<div class="row" data-view-only><h2>' + e(m.title) + "</h2>" + btn("关闭", "close") + "</div>" + colorRows;
     dlg.querySelectorAll("[data-stock-size-detail]").forEach(
       (b) =>
         (b.onclick = () => {

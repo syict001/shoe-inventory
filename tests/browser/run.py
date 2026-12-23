@@ -659,6 +659,8 @@ def test_finance_by_date(b, s):
         equal(page.get_attribute(f'[data-ro-when="{key}"]', "aria-pressed"), "true", "选中的亮着")
         equal(profit(), money, key + " 的毛利")
     day = page.evaluate("financeQuickRanges(fdate(new Date()))[2].from")
+    equal(page.locator("#financePreviewFrom").count(), 0, "平时不显示起止日期")
+    page.click('[data-ro-when="pick"]')
     page.fill("#financePreviewFrom", day)
     page.dispatch_event("#financePreviewFrom", "change")
     page.fill("#financePreviewTo", page.evaluate("financeQuickRanges(fdate(new Date()))[1].from"))
@@ -666,6 +668,8 @@ def test_finance_by_date(b, s):
     equal(profit(), 50, "自己选两天，合计两天")
     page.click('[data-ro-tab="flows"]')
     equal(page.input_value("#financePreviewFrom"), day, "切到收付流水，日期不变")
+    a, z = [page.locator(x).bounding_box() for x in ("#financePreviewFrom", "#financePreviewTo")]
+    equal([a["x"] + a["width"] <= z["x"], z["x"] + z["width"] <= 390], [True, True], "两个日期框不重叠、不出屏幕")
     page.click('[data-ro-when="today"]')
     equal(page.locator("[data-ro-day]").last.is_disabled(), True, "今天没有后一天")
     page.click('[data-ro-tab="profit"]')
@@ -674,7 +678,7 @@ def test_finance_by_date(b, s):
         equal(profit(), money, "一天一天翻")
     equal(page.get_attribute('[data-ro-when="yesterday"]', "aria-pressed"), "true", "翻到昨天，昨天也亮")
     page.locator("[data-ro-day]").last.click()
-    equal([page.input_value("#financePreviewFrom"), page.input_value("#financePreviewTo")], [base, base], "点今天就回到今天")
+    equal(page.inner_text("[data-ro-range]"), base, "翻回今天")
     page.close()
 
 
@@ -692,19 +696,38 @@ def test_customer_statement(b, s):
     page.set_viewport_size({"width": 390, "height": 844})
     page.evaluate("route('finance')")
     page.click('[data-ro-tab="customers"]')
-    page.fill("#financePreviewFrom", page.evaluate("financeQuickRanges(fdate(new Date()))[1].from"))
-    page.dispatch_event("#financePreviewFrom", "change")
+    cells = lambda q: [x.replace("\n", " ").strip() for x in page.locator(q).all_inner_texts()]
+    row = "[data-statement-customers] tbody tr:has-text('对账客') td"
+    equal(cells(row), ["对账客 ›", "0/0", "200/2", "500", "-700"], "今天：退 2 双、收 500")
+    page.locator("[data-cs-day]").first.click()
+    equal(cells(row), ["对账客 ›", "1000/10", "0/0", "0", "1000"], "前一天：销售 10 双")
+    equal([page.locator(".finance-preview-tiles").count(), page.locator("[data-customer-totals]").bounding_box()["y"] < 400], [0, True], "合计在最上面")
+    page.fill("#customerStatementDate", page.evaluate("fdate(new Date())"))
+    page.dispatch_event("#customerStatementDate", "change")
+    equal(page.locator("[data-cs-day]").last.is_disabled(), True, "日历选回今天，没有后一天")
+    page.click("[data-cs-search]")
     page.fill("#customerStatementSearch", "对账客")
-    row = page.locator("#customerStatementList [data-customer-statement]")
-    equal([row.count(), "买 10 双 · 退 2 双 · 收 ¥500.00" in row.inner_text(), "300.00" in row.inner_text()], [1, True, True], "名单上看得到买、退、收、欠")
-    row.click()
-    days = page.locator("[data-statement-day]").all_inner_texts()
-    equal(len(days), 2, "一天一块")
-    equal(["退 2 双" in days[0], "300.00" in days[0], "1000.00" in days[1], "买 10 双" in days[1]], [True] * 4, "每天的买、退、收和当天还欠")
-    page.click('[data-ro-when="today"]')
-    equal("1000.00" in page.inner_text("[data-customer-totals]"), True, "只看今天，昨天的算之前欠")
-    page.locator("[data-statement-line] a").first.click()
+    equal(page.locator("[data-statement-customers] tbody tr").count(), 1, "可搜客户")
+    page.click("[data-statement-customers] [data-customer-statement]")
+    equal("¥300" in page.inner_text("[data-statement-head]"), True, "累计欠款")
+    equal(cells("[data-statement-summary] dd"), ["1000", "0/0", "200/2", "-200/-2", "500", "0", "-700", "300"], "当日小计")
+    equal(cells("[data-statement-history] tbody tr:not(.statement-extra) td:not(:first-child)"), ["0/0", "200/2", "500", "300", "1000/10", "0/0", "0", "1000"], "历史每天的销售、退货、收款、结余")
+    equal([x.split("\t")[1:3] for x in page.locator("[data-statement-events] tbody tr").all_inner_texts()], [["退货", "200/2"], ["收款", "500"]], "当天每一笔")
+    page.locator("[data-statement-events] a").first.click()
     equal(page.evaluate("dlg.open"), True, "能打开原单")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    page.click("[data-statement-share]")
+    equal(page.evaluate("dlg.querySelector('img').src.length>20000"), True, "对账单图片")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    page.click("[data-statement-receipt]")
+    page.fill("#customerReceiptForm [name=amount]", "50")
+    page.evaluate("(()=>{const m=dlg.querySelector('[name=method]');if(!m.value)m.selectedIndex=1})()")
+    page.click("#customerReceiptForm [type=submit]")
+    until(page, "!dlg.open&&document.querySelector('[data-statement-head]').innerText.includes('250')", "就地收款，欠款马上变")
+    page.locator("[data-statement-history] [data-cs-day]").last.click()
+    equal(cells("[data-statement-summary] dd")[1], "1000/10", "点历史里的某一天就看那天")
     page.close()
 
 
@@ -723,6 +746,35 @@ def test_statement_follows_database(b, s):
     until(first, "(" + read + ")[3]===" + str(shown[3] - 10000), "第二台收 100，第一台自动少欠 100", 40)
     first.close()
     second.close()
+
+
+def test_tap_outside_closes(b, s):
+    page = enter(b, s)
+    if page.evaluate("!d.returns.length"):
+        act(page, STATEMENT)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    last = "({sale:d.sales,return:d.returns,purchase:d.purchases,shipment:d.shipments})[k].at(-1).id"
+
+    def tap(opener, x, y, closes, label, *arg):
+        page.wait_for_timeout(350)
+        page.evaluate(opener, *arg)
+        page.wait_for_timeout(350)
+        page.mouse.click(x, y)
+        page.wait_for_timeout(200)
+        equal(page.evaluate("dlg.open"), not closes, label)
+        page.evaluate("dlg.open&&dlg.close()")
+
+    for kind in ["sale", "return", "purchase", "shipment"]:
+        for x, y in [(195, 835), (3, 400), (195, 3)]:
+            tap("k=>showBusinessReceipt(k," + last + ")", x, y, True, kind + " 原单点外面就关", kind)
+    tap("k=>showBusinessReceipt(k," + last + ")", 25, 400, True, "单子旁边的空白也关", "sale")
+    tap("k=>showBusinessReceipt(k," + last + ")", 195, 440, False, "点单子本身不关", "sale")
+    tap("k=>showDetail(k," + last + ")", 195, 3, True, "详情点外面就关", "return")
+    tap("()=>showCustomerReceiptHistory(d.sales.at(-1).id)", 195, 835, True, "收款记录点外面就关")
+    tap("()=>openCustomerReceipt(financeBook(d).orders.find(o=>o.kind==='sale'&&o.balance>0).id)", 195, 835, False, "填写收款时点外面不关")
+    equal(page.evaluate("screen"), "finance", "关掉后还在原来那页")
+    page.close()
 
 
 def test_help_page(b, s):
