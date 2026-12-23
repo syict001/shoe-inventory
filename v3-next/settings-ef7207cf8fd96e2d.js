@@ -732,8 +732,24 @@ function createTestManagementScrollLock(body, win) {
   return { lock: sync, sync };
 }
 
+// 从管理打开的弹窗（期初账、历史版本等），关掉后回到管理原来的位置
+const managementChildren =
+  '[data-action="supplier-receiving-settings"],#openOpeningBooks,#warehouseAccountsLine,#ledgerHistory,#formalBackupCheck';
+let managementReturn = null;
+
+function returnToManagement() {
+  const from = managementReturn;
+  if (!from || saving || !ownerMode()) return false;
+  managementReturn = null;
+  if (dlg.querySelector(".ios-management")) return false;
+  showTestOwnerManagement();
+  dlg.scrollTop = from.top;
+  return true;
+}
+
 function showTestOwnerManagement(view = "main") {
   if (!ownerMode() || saving) return;
+  managementReturn = null;
   const ticketsView = view === "tickets";
   dlg.oncancel = ticketsView
     ? (event) => {
@@ -926,6 +942,19 @@ function showTestOwnerManagement(view = "main") {
   if (versions) versions.onclick = openLedgerHistory;
   const check = dlg.querySelector("#formalBackupCheck");
   if (check) check.onclick = openFormalBackupPrecheck;
+  for (const line of dlg.querySelectorAll(managementChildren))
+    line.addEventListener(
+      "click",
+      () => {
+        managementReturn = { top: dlg.scrollTop };
+        dlg.oncancel = (event) => {
+          if (event.target !== dlg || !managementReturn) return;
+          if (!event.cancelable) managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
+          else if (returnToManagement()) event.preventDefault();
+        };
+      },
+      true,
+    );
   dlg.open || dlg.showModal();
   testManagementScroll.lock(dlg);
 }

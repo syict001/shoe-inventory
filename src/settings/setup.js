@@ -79,5 +79,8 @@ new MutationObserver((records) => {
 }).observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true, childList: true });
 
 dlg.addEventListener("close", () => {
-  if (!dlg.open) dlg.oncancel = null;
+  if (dlg.open) return;
+  dlg.oncancel = null;
+  if (managementReturn?.reopen) returnToManagement();
+  managementReturn = null;
 });

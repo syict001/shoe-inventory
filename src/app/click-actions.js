@@ -39,6 +39,7 @@
         appAlert("正在保存，请稍候再返回。");
         return;
       }
+      if (returnToManagement()) return;
       dlg.close();
       return;
     }

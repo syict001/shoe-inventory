@@ -912,6 +912,36 @@ def test_change_colors(b, s):
     pick(guest, "blue")
 
 
+def test_management_returns(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    home = "!!document.querySelector('dialog[open] #openUserGuide')"
+    for line in ("[data-action=supplier-receiving-settings]", "#openOpeningBooks", "#warehouseAccountsLine", "#ledgerHistory", "#formalBackupCheck"):
+        for leave in ("button", "escape", "back"):
+            if not page.evaluate(home):
+                page.click("#testOwnerManage")
+            page.locator("dialog[open] " + line).scroll_into_view_if_needed()
+            top = page.evaluate("dlg.scrollTop")
+            page.click("dialog[open] " + line)
+            until(page, "!" + home, "打开 " + line)
+            page.wait_for_timeout(200)
+            if leave == "button":
+                page.locator('dialog[open] [data-action="close"]').first.click()
+            elif leave == "escape":
+                page.keyboard.press("Escape")
+            else:
+                page.go_back()
+            until(page, home, line + " 用 " + leave + " 关掉后回到管理")
+            equal(abs(page.evaluate("dlg.scrollTop") - top) < 3, True, "停在原来的位置")
+    page.locator("dialog[open]").get_by_text("关闭", exact=True).first.click()
+    until(page, "!dlg.open", "管理能关掉")
+    page.wait_for_timeout(400)
+    equal(page.evaluate("[dlg.open,screen]"), [False, "home"], "不会又弹出来")
+    page.evaluate("openOpeningBooks()")
+    page.locator('dialog[open] [data-action="close"]').first.click()
+    until(page, "!dlg.open", "不是从管理打开的，直接关掉")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:
