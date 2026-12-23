@@ -4,10 +4,23 @@ async function photoData(f, side = 600, quality = 0.55, limit = 18e4) {
   check(f.size <= 12 * 1024 * 1024 && f.type.startsWith("image/"), "请选择12MB以内的图片");
   let url = URL.createObjectURL(f);
   try {
-    let im = new Image();
-    await new Promise((ok, no) => {
-      ((im.onload = ok), (im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"))), (im.src = url));
-    });
+    const open = (src) =>
+      new Promise((ok, no) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"));
+        im.src = src;
+      });
+    // 个别浏览器打不开临时地址，就把整张图读进来再试一次
+    const im = await open(url).catch(
+      () =>
+        new Promise((ok, no) => {
+          const reader = new FileReader();
+          reader.onload = () => open(reader.result).then(ok, no);
+          reader.onerror = () => no(Error("不能读取图片，请用JPG或PNG"));
+          reader.readAsDataURL(f);
+        }),
+    );
     const draw = (longest, q) => {
       const c = document.createElement("canvas"),
         scale = Math.min(1, longest / Math.max(im.width, im.height));

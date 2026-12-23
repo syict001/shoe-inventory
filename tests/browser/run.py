@@ -50,6 +50,8 @@ class Server:
                 self.errors.append("缺少文件 " + str(path.relative_to(ROOT)))
                 return route.fulfill(status=404)
             return route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(path.name)[0] or "text/plain")
+        if url.startswith("blob:"):
+            print("说明：测试环境拦下了图片临时地址")  # 只有苹果内核会走到这里
         if ".supabase.co/" not in url or self.offline:
             return route.abort()
         reply = lambda body, status=200: route.fulfill(status=status, headers=CORS, content_type="application/json", body=json.dumps(body))
