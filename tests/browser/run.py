@@ -942,6 +942,57 @@ def test_management_returns(b, s):
     until(page, "!dlg.open", "不是从管理打开的，直接关掉")
 
 
+KEYBOARD = """(()=>{const v=new EventTarget();Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});
+Object.defineProperty(window,'visualViewport',{value:v,configurable:true});window.__keyboard=on=>{v.height=on?innerHeight-336:innerHeight;v.dispatchEvent(new Event('resize'))}})()"""
+
+
+def test_pickers_and_keyboard(b, s):
+    page = b.new_context(viewport={"width": 390, "height": 844}, locale="zh-CN", service_workers="block").new_page()
+    page.context.route("**/*", s.handle)
+    page.add_init_script(KEYBOARD)  # 电脑上没有手机键盘，用缩小可视区域来模拟
+    page.on("pageerror", lambda e: s.errors.append(str(e)[:200]))
+    page.goto(BASE + "v3-next/")
+    page.wait_for_selector("#loginForm")
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    unlock(page)
+    until(page, "mode==='cloud'", "进入")
+    act(page, "(()=>{for(let i=10;i<50;i++){saveParty(d,'customers',null,{name:'键盘客'+i,contact:'',phone:'',address:'',delivery_address:'',notes:''},null);saveParty(d,'suppliers',null,{name:'键盘供'+i,contact:'',phone:'',address:'',notes:''},null)}})()")
+    act(page, BUY % 1)
+    typing = "['INPUT','TEXTAREA'].includes(document.activeElement.tagName)"
+    room = 844 - 336
+    for screen, button in (("sale", "#partyToggle"), ("sale", "[data-sku-picker]"), ("sale", "button[aria-label^=供货商]"), ("purchase", "[data-purchase-supplier-other]"), ("purchase", "button[aria-label^=品牌]")):
+        page.evaluate("s=>{draftTouched=false;route(s)}", screen)
+        target = page.locator("#entry " + button)
+        name = screen + " " + button
+        target.first.click()
+        page.wait_for_selector("dialog[open]")
+        page.wait_for_timeout(400)
+        equal(page.evaluate(typing), False, name + " 打开列表时不弹键盘")
+        box = page.locator("dialog[open] input[type=search]")
+        if box.count() and box.first.is_visible():
+            box.first.click()
+            equal(page.evaluate(typing), True, name + " 点了搜索框才能输入")
+            page.evaluate("__keyboard(true)")
+            page.wait_for_timeout(100)
+            frame = page.locator("dialog[open]").bounding_box()
+            equal(frame["y"] >= 0 and frame["y"] + frame["height"] <= room, True, name + " 弹窗整个在键盘上方")
+            if button == "#partyToggle" and screen == "sale":
+                page.keyboard.type("键盘客")
+                until(page, "document.querySelectorAll('[data-customer-choice]').length>=25", "搜出很多客户")
+                page.evaluate("dlg.scrollTop=600")
+                equal(page.evaluate("dlg.scrollTop") > 300, True, "列表能滑动")
+                pick = page.evaluate("room=>{const x=[...document.querySelectorAll('[data-customer-choice]')].find(x=>{const r=x.getBoundingClientRect();return r.top>120&&r.bottom<room});return x&&x.querySelector('strong').innerText}", room)
+                page.locator("dialog[open] [data-customer-choice]", has_text=pick).first.click()
+                equal(page.input_value("#entry [name=party]"), pick, "键盘开着也能选中")
+            else:
+                ok = page.locator("#shoeWheelConfirm").bounding_box()
+                equal(ok["y"] + ok["height"] <= room, True, name + " 确定按钮没被挡住")
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach(x=>x.close());__keyboard(false)")
+        page.wait_for_timeout(200)
+        equal(page.locator("dialog.keyboard-open").count(), 0, name + " 键盘收起后恢复")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

@@ -499,7 +499,8 @@ function showTestOwnerManagement(view = "main") {
         managementReturn = { top: dlg.scrollTop };
         dlg.oncancel = (event) => {
           if (event.target !== dlg || !managementReturn) return;
-          if (!event.cancelable) managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
+          if (!event.cancelable)
+            managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
           else if (returnToManagement()) event.preventDefault();
         };
       },

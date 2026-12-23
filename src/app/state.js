@@ -126,7 +126,9 @@ window.addEventListener("popstate", (ev) => {
   ) {
     navWrite({ ...target, layer: "" }, true);
   }
-  if (target.screen !== screen) {
+  if (pending && target.screen !== screen) {
+    navWrite(navSnapshot("", target.depth + 1)); // 刚关弹窗就切了页：留在新页，不带回去
+  } else if (target.screen !== screen) {
     filter = target.filter || "all";
     shipFilterKey = target.shipFilter || "all";
     returnView = target.returnFilter || "pending";

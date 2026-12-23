@@ -207,8 +207,8 @@ function openCustomerFinder(value, choose, trigger) {
   drawResults();
   dlg.showModal();
   dlg.scrollTop = 0;
-  search.focus({ preventScroll: true });
-  search.select();
+  // 只打开列表，不自动进搜索框，免得手机键盘弹出来挡住客户；要搜索时自己点
+  dlg.querySelector('[data-action="close"]')?.focus({ preventScroll: true });
 }
 
 function wirePartyPicker(f, buy) {
