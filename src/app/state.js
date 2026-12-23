@@ -30,8 +30,6 @@ const readOnlyFinanceTabs = Object.freeze({
   profit: "毛利",
 });
 
-const readOnlyProfitSort = { key: "date", direction: "descending" };
-
 const root = document.getElementById("app"),
   nav = document.getElementById("nav"),
   dlg = document.getElementById("detail");

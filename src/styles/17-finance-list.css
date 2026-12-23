@@ -25,9 +25,7 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort .finance-sort-caption {flex:none;white-space:nowrap}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort :is(select,.wheel-trigger) {flex:1;min-width:0;width:auto;margin:0;min-height:44px}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort>button {flex:none;min-width:62px;min-height:44px;margin:0}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-sort-desktop-hint {display:none}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list thead tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ui-control)}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive thead tr {grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--ui-line)}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list :is(th,td) {width:auto;min-width:0;text-align:left;border-right:0;border-bottom:0}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list :is(th,td):nth-child(3) {width:auto;justify-self:stretch}
@@ -43,14 +41,6 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="collection"] {grid-row:3;grid-column:2/4}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-column:1/-1}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list td[data-finance-col="action"] .finance-adaptive-value {display:flex;gap:6px;flex-wrap:wrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="sku"] {grid-row:1;grid-column:1/-1;font-weight:600}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="date"] {grid-row:2;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="doc"] {grid-row:2;grid-column:2/4}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="qty"] {grid-row:3;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="price"] {grid-row:3;grid-column:2}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="unitCost"] {grid-row:3;grid-column:3}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="original"] {grid-column:1/-1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="original"] .finance-adaptive-value {display:flex;flex-wrap:wrap;gap:6px}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive :is(th,td):nth-child(2),
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):first-child {width:auto}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive thead tr {grid-template-columns:repeat(3,minmax(0,1fr))}

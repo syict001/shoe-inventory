@@ -29,6 +29,7 @@
     "pages/finance",
     "tickets/customer-statement-image",
     "pages/finance-customers",
+    "pages/finance-profit",
     "pages/finance-monthly",
     "pages/home",
     "pages/issues",

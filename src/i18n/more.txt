@@ -1026,3 +1026,14 @@
 无法生成对账单图片，请稍后再试。|Could not create the statement image. Try again later.|照合書の画像を作成できません。後でもう一度お試しください。
 选择日期|Choose a date|日付を選択
 无法生成图片|Could not create the image|画像を作成できません
+毛利率|Gross margin|粗利率
+商品/尺码|Item/sizes|商品/サイズ
+尺码明细|By size|サイズ別
+每笔记录|Records|取引ごとの記録
+尺码/双数|Size/Pairs|サイズ/足数
+全部商品|All items|全商品
+含退货|Incl. returns|返品を含む
+退货差额（店铺收入，不计入毛利）|Return difference (shop income, not in gross profit)|返品差額（店の収入、粗利に含めず）
+所选日期内无已发货或已收货退货的记录。|No shipped orders or received returns in this period.|選択した期間に出荷済みまたは受領済み返品の記録はありません。
+仅计算已发货及已收货退货，不含房租、人工等费用。|Only shipped orders and received returns. Rent, wages and other costs are not included.|出荷済みと受領済み返品だけを計算します。家賃や人件費などは含みません。
+=成本|Cost|原価

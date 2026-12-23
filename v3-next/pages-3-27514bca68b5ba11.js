@@ -1,4 +1,474 @@
 "use strict";
+// pages/party-picker
+function partyPicker(buy) {
+  const label2 = buy ? "供货商" : "客户";
+  return (
+    '<div class="party-picker"><div class="customer-party-label"><label for="partyInput">' +
+    label2 +
+    '名称</label></div><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择' +
+    label2 +
+    '" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开' +
+    label2 +
+    '列表">▾</button>' +
+    (buy ? "" : '<button type="button" class="secondary" data-open-customer-history disabled>历史订单</button>') +
+    '</div><div class="party-options" id="partyOptions" hidden></div></div>'
+  );
+}
+
+function customerLookupRows(data) {
+  const recent = new Map();
+  for (const order of data.sales) {
+    if (order.status === "已取消") continue;
+    const stamp2 = Date.parse(order.created_at);
+    if (Number.isFinite(stamp2)) recent.set(order.customer_id, Math.max(recent.get(order.customer_id) || 0, stamp2));
+  }
+  return data.customers
+    .filter((c) => !c.inactive_at)
+    .map((c) => {
+      const region = customerRegion(c),
+        phone = String(c.phone || "").replace(/\D/g, "");
+      return {
+        c,
+        region,
+        phone,
+        t: recent.get(c.id) || 0,
+        words: [
+          c.name,
+          c.contact,
+          c.recipient,
+          c.phone,
+          phone,
+          c.delivery_address,
+          region.province,
+          region.city,
+          region.district,
+        ]
+          .map((v) =>
+            String(v || "")
+              .toLowerCase()
+              .normalize("NFKC"),
+          )
+          .join(" "),
+      };
+    })
+    .sort((a, b) => b.t - a.t || a.c.name.localeCompare(b.c.name, "zh-CN"));
+}
+
+function openCustomerFinder(value, choose, trigger) {
+  if (dlg.open) return;
+  const all = customerLookupRows(d),
+    regions = ["province", "city", "district"],
+    regionLabels = ["省 / 直辖市", "市", "区 / 县"],
+    selected = { province: "", city: "", district: "" };
+  dlg.innerHTML =
+    '<div class="row"><h2>选择客户</h2>' +
+    btn("关闭", "close") +
+    '</div><input type="search" maxlength="120" data-customer-key aria-label="搜索客户" placeholder="店名、联系人、手机号后四位"><details class="purchase-detail-more" data-customer-regions><summary>按地区筛选</summary><div data-customer-chips></div></details><p class="meta" data-customer-summary role="status"></p><div class="customer-finder-results" data-customer-results></div>';
+  const search = dlg.querySelector("[data-customer-key]"),
+    chips = dlg.querySelector("[data-customer-chips]"),
+    results = dlg.querySelector("[data-customer-results]"),
+    summary = dlg.querySelector("[data-customer-summary]"),
+    filter = dlg.querySelector("[data-customer-regions]");
+  const tr = (x) => interfaceLanguage.translate(x),
+    terms = (x) => String(x).trim().normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  const lookup = new Map(all.map((row) => [row.c.id, row.c.name]));
+  const sameName = new Map();
+  for (const { c } of all) sameName.set(c.name, (sameName.get(c.name) || 0) + 1);
+  let pageSize = 25;
+  function select(name, id) {
+    dlg.close();
+    choose(name, id);
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  }
+  function rowsForRegion(row, upTo = regions.length) {
+    return regions.slice(0, upTo).every((k) => !selected[k] || row.region[k] === selected[k]);
+  }
+  function drawResults() {
+    const raw = search.value.trim(),
+      tokens = terms(raw),
+      filtered = all.filter(
+        (row) =>
+          rowsForRegion(row) &&
+          tokens.every(
+            (t) =>
+              row.words.includes(t) ||
+              (/^[\d()+\-]+$/.test(t) && row.phone.includes(t.replace(/\D/g, "")) && /\d/.test(t)),
+          ),
+      );
+    const scoped = !!tokens.length || regions.some((k) => selected[k]);
+    const recent = filtered.filter((row) => row.t);
+    const featured = !scoped && recent.length ? recent : filtered;
+    const shown = scoped ? featured.slice(0, pageSize) : featured.slice(0, 8);
+    summary.textContent = scoped
+      ? tr("找到 {n} 位客户").replace("{n}", String(filtered.length))
+      : recent.length
+        ? tr("最近开单的客户")
+        : tr("搜索客户，或从下面选择");
+    results.innerHTML =
+      shown
+        .map(({ c, region, phone }) => {
+          const details = [
+            region.province,
+            region.city,
+            region.district,
+            c.contact || c.recipient,
+            phone ? tr("尾号") + " " + phone.slice(-4) : "",
+            sameName.get(c.name) > 1 ? "编号 " + c.id : "",
+          ].filter((x, i, a) => x && a.indexOf(x) === i);
+          return (
+            '<button type="button" class="secondary customer-finder-choice" data-customer-choice="' +
+            e(c.id) +
+            '"><strong>' +
+            e(c.name) +
+            "</strong>" +
+            (details.length ? "<small>" + e(details.join(" · ")) + "</small>" : "") +
+            "</button>"
+          );
+        })
+        .join("") +
+      (scoped && filtered.length > shown.length
+        ? '<button type="button" class="secondary" data-customer-more>显示更多</button>'
+        : "") +
+      (!shown.length ? '<p class="meta">' + e(tr("没有匹配的客户")) + "</p>" : "") +
+      (raw &&
+      !regions.some((k) => selected[k]) &&
+      !all.some((r) => r.c.name === raw) &&
+      !d.customers.some((c) => c.inactive_at && c.name === raw)
+        ? '<button type="button" class="secondary" data-customer-new>' + e(tr("使用新客户") + "：" + raw) + "</button>"
+        : "");
+  }
+  function drawChips() {
+    chips.innerHTML = regions
+      .map((key, index) => {
+        if (index && !selected[regions[index - 1]]) return "";
+        const choices = [
+          ...new Set(
+            all
+              .filter((row) => rowsForRegion(row, index))
+              .map((row) => row.region[key])
+              .filter(Boolean),
+          ),
+        ].sort((a, b) => a.localeCompare(b, "zh-CN"));
+        if (!choices.length) return "";
+        const items = ["", ...choices]
+          .map(
+            (v) =>
+              '<button type="button" class="secondary" data-region-key="' +
+              key +
+              '" data-region-value="' +
+              e(v) +
+              '" aria-pressed="' +
+              String(v === selected[key]) +
+              '">' +
+              e(v || tr("不限")) +
+              "</button>",
+          )
+          .join("");
+        return (
+          '<p class="meta">' + e(tr(regionLabels[index])) + '</p><div class="customer-finder-chips">' + items + "</div>"
+        );
+      })
+      .join("");
+  }
+  chips.onclick = (ev) => {
+    const chip = ev.target.closest("[data-region-key]");
+    if (!chip) return;
+    const at = regions.indexOf(chip.dataset.regionKey);
+    if (at < 0) return;
+    selected[regions[at]] = chip.dataset.regionValue;
+    for (let i = at + 1; i < regions.length; i++) selected[regions[i]] = "";
+    pageSize = 25;
+    drawChips();
+    drawResults();
+  };
+  search.oninput = () => {
+    pageSize = 25;
+    drawResults();
+  };
+  results.onclick = (ev) => {
+    const button = ev.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-customer-more")) {
+      pageSize += 25;
+      drawResults();
+      return;
+    }
+    if (button.hasAttribute("data-customer-new")) {
+      select(search.value.trim());
+      return;
+    }
+    if (lookup.has(button.dataset.customerChoice))
+      select(lookup.get(button.dataset.customerChoice), button.dataset.customerChoice);
+  };
+  filter.ontoggle = () => {
+    if (filter.open) drawChips();
+  };
+  search.value = value.trim();
+  drawResults();
+  dlg.showModal();
+  dlg.scrollTop = 0;
+  // 只打开列表，不自动进搜索框，免得手机键盘弹出来挡住客户；要搜索时自己点
+  dlg.querySelector('[data-action="close"]')?.focus({ preventScroll: true });
+}
+
+function wirePartyPicker(f, buy) {
+  const input = f.elements.party,
+    box = f.querySelector("#partyOptions"),
+    toggle = f.querySelector("#partyToggle"),
+    type = buy ? "供货商" : "客户",
+    table = buy ? "suppliers" : "customers";
+  let lastParty = "";
+  const autofill = () => {
+    const name = input.value.trim(),
+      id = f.saleCustomerSelection?.name === name ? f.saleCustomerSelection.id : undefined,
+      key = JSON.stringify([name, id]);
+    if (!buy && key !== lastParty) {
+      let c;
+      try {
+        if (name) c = resolveSaleCustomer(d, name, id);
+      } catch {}
+      for (const k of ["recipient", "phone", "delivery_address"]) f.elements[k].value = c?.[k] || "";
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+    }
+    lastParty = key;
+  };
+  if (!buy) {
+    toggle.setAttribute("aria-haspopup", "dialog");
+    toggle.setAttribute("aria-controls", "detail");
+    input.removeAttribute("aria-controls");
+    input.removeAttribute("aria-expanded");
+    toggle.onclick = () =>
+      openCustomerFinder(
+        input.value,
+        (name, id) => {
+          input.value = name;
+          f.saleCustomerSelection = id ? { name, id } : null;
+          autofill();
+          draftTouched = true;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        },
+        toggle,
+      );
+    input.addEventListener("input", () => {
+      f.saleCustomerSelection = null;
+    });
+    input.addEventListener("change", autofill);
+    f.addEventListener("submit", autofill, { capture: true });
+    return;
+  }
+  const picker = document.createElement("select");
+  picker.hidden = true;
+  picker.setAttribute("aria-hidden", "true");
+  picker.setAttribute("aria-label", type);
+  box.append(picker);
+  toggle.setAttribute("aria-haspopup", "dialog");
+  toggle.setAttribute("aria-controls", "shoeSelectWheel");
+  input.removeAttribute("aria-controls");
+  input.removeAttribute("aria-expanded");
+  picker.addEventListener("change", () => {
+    input.value = picker.value;
+    autofill();
+    draftTouched = true;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  toggle.onclick = () => {
+    const key = input.value.trim(),
+      parties = d[table].filter((c) => !c.inactive_at).sort((a, b) => a.name.localeCompare(b.name, "zh-CN")),
+      inactive = d[table].some((c) => c.name === key && c.inactive_at);
+    picker.replaceChildren();
+    for (const c of parties) {
+      const o = new Option(c.name + (c.phone ? " · " + c.phone : ""), c.name);
+      picker.add(o);
+    }
+    if (key && !inactive && !parties.some((c) => c.name === key))
+      picker.add(new Option("＋ 使用新" + type + "：" + key, key));
+    picker.selectedIndex = Array.from(picker.options).findIndex((o) => o.value === key);
+    if (!picker.options.length) {
+      appAlert(buy && inactive ? "该供货商已停用，请先在供货商管理恢复使用。" : "暂无" + type + "，直接输入新名称即可");
+      input.focus();
+      return;
+    }
+    openShoeSelect(picker, {
+      title: interfaceLanguage.translate("选择" + type),
+      search: true,
+      trigger: toggle,
+      query: key && !parties.some((c) => c.name === key) ? key : "",
+    });
+  };
+  input.addEventListener("change", autofill);
+  f.addEventListener("submit", autofill, { capture: true });
+}
+
+function supplierPickerSlot(kind, item) {
+  if (kind !== "purchase" && kind !== "sale") throw Error("Unknown supplier picker");
+  const id = String(item.id ?? ""),
+    name = String(item.name ?? ""),
+    detail = String(item.detail ?? "");
+  const pressed = !!item.selected,
+    selectedClass = pressed && id ? " supplier-tab-selected" + (kind === "sale" ? " sale-selected-supplier" : "") : "";
+  const full = id ? ' data-sale-supplier-full="' + e(name) + '" title="' + e(name) + '" translate="no"' : "";
+  return (
+    '<span class="sale-supplier-slot"' +
+    full +
+    '><button type="button" class="secondary' +
+    selectedClass +
+    '" data-' +
+    kind +
+    '-supplier-id="' +
+    e(id) +
+    '" aria-pressed="' +
+    String(pressed) +
+    '"' +
+    (item.disabled ? " disabled" : "") +
+    ' aria-label="' +
+    e(detail ? name + " · " + detail : name) +
+    '">' +
+    e(name) +
+    "</button></span>"
+  );
+}
+
+function supplierPickerCurrentName(kind, name) {
+  if (!name) return "";
+  const alias = kind === "sale" ? " sale-selected-supplier" : "";
+  return (
+    '<span class="supplier-tab-current' +
+    alias +
+    '" data-supplier-current-name tabindex="0" title="' +
+    e(name) +
+    '" data-sale-supplier-full="' +
+    e(name) +
+    '" translate="no">' +
+    e(name) +
+    "</span>"
+  );
+}
+
+function supplierPickerMarkup(kind, items, otherMarkup = "", currentName = "") {
+  return (
+    '<div class="supplier-tab-strip" role="group" aria-label="常用供货商">' +
+    supplierPickerCurrentName(kind, currentName) +
+    items.map((item) => supplierPickerSlot(kind, item)).join("") +
+    "</div>" +
+    otherMarkup
+  );
+}
+
+function supplierPickerReveal(host) {
+  const strip = host.querySelector(".supplier-tab-strip"),
+    selected = strip?.querySelector("[data-supplier-current-name],[aria-pressed=true]");
+  if (!selected || !strip.clientWidth) return;
+  // Scroll only the picker. Never shift the page or a nearby wheel.
+  const box = strip.getBoundingClientRect(),
+    target = selected.getBoundingClientRect();
+  if (target.left < box.left - 1 || target.right > box.right + 1) {
+    const delta =
+      target.width > box.width || target.left < box.left ? target.left - box.left : target.right - box.right;
+    strip.scrollLeft += delta;
+  }
+}
+
+function supplierPickerPaintPurchase(host, currentId, currentName) {
+  const strip = host.querySelector(".supplier-tab-strip");
+  if (!strip) return;
+  let onShortcut = false;
+  for (const button of strip.querySelectorAll("[data-purchase-supplier-id]")) {
+    const pressed = !!currentId && button.dataset.purchaseSupplierId === String(currentId);
+    onShortcut ||= pressed;
+    button.setAttribute("aria-pressed", String(pressed));
+    button.classList.toggle("supplier-tab-selected", pressed);
+  }
+  const name = !onShortcut && currentId ? String(currentName ?? "") : "",
+    previous = strip.querySelector("[data-supplier-current-name]");
+  if (previous?.textContent !== name) {
+    previous?.remove();
+    if (name) strip.insertAdjacentHTML("afterbegin", supplierPickerCurrentName("purchase", name));
+  }
+  if (host._supplierCurrent !== currentId) {
+    host._supplierCurrent = currentId;
+    supplierPickerReveal(host);
+  }
+}
+
+function purchaseSupplierHistoryRows(data, id) {
+  const totals = new Map();
+  for (const line of data.purchase_lines) {
+    const tally = totals.get(line.purchase_id) || { qty: 0, cost: 0 };
+    tally.qty += Number(line.qty) || 0;
+    tally.cost += Math.round(Number(line.unit_cost) * 100) * (Number(line.qty) || 0);
+    totals.set(line.purchase_id, tally);
+  }
+  return data.purchases
+    .filter((p) => p.supplier_id === id && p.opening !== "debt")
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .map((p) => ({ p, ...(totals.get(p.id) || { qty: 0, cost: 0 }) }));
+}
+
+function showPurchaseSupplierHistory(supplier) {
+  const rows = purchaseSupplierHistoryRows(d, supplier.id);
+  dlg.innerHTML =
+    '<div class="row"><h2>交易记录</h2>' +
+    btn("关闭", "close") +
+    "</div><p><b>" +
+    e(supplier.name) +
+    "</b></p><div data-purchase-history></div>";
+  const host = dlg.querySelector("[data-purchase-history]"),
+    limit = 10;
+  let page = 0;
+  function draw() {
+    const pages = Math.max(1, Math.ceil(rows.length / limit));
+    host.innerHTML =
+      (rows.length
+        ? rows
+            .slice(page * limit, (page + 1) * limit)
+            .map(
+              ({ p, qty, cost }) =>
+                '<div class="record"><b>' +
+                e(orderNumber(p)) +
+                (p.opening ? " · 期初" : "") +
+                (p.voided_at ? " · 已作废" : "") +
+                '</b><p class="meta">' +
+                e(recordDateKey(p.created_at)) +
+                " · " +
+                e(qty) +
+                " 双 · " +
+                e(fmt(cost / 100)) +
+                "</p>" +
+                btn("进货详情", "detail:purchase:" + p.id) +
+                "</div>",
+            )
+            .join("")
+        : '<p class="empty">这家供货商还没有已入库记录。</p>') +
+      (pages > 1
+        ? '<div class="row record-paging"><button data-history-prev ' +
+          (page === 0 ? "disabled" : "") +
+          ">上一页</button><small>" +
+          (page + 1) +
+          " / " +
+          pages +
+          "</small><button data-history-next " +
+          (page === pages - 1 ? "disabled" : "") +
+          ">下一页</button></div>"
+        : "");
+    const prev = host.querySelector("[data-history-prev]"),
+      next = host.querySelector("[data-history-next]");
+    if (prev)
+      prev.onclick = () => {
+        page--;
+        draw();
+      };
+    if (next)
+      next.onclick = () => {
+        page++;
+        draw();
+      };
+  }
+  draw();
+  dlg.open || dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
 // pages/payments
 function paymentMethods() {
   return '<label>方式<select name="method"><option>微信</option><option>支付宝</option><option>现金</option><option>银行转账</option><option>其他</option></select></label>';
@@ -2033,181 +2503,5 @@ function openSaleConfirm(form, draft, photo, trial = null) {
     }
   };
   dlg.showModal();
-  dlg.scrollTop = 0;
-}
-
-// pages/sale-edit
-function pendingSaleEditor(id) {
-  const order = get(d, "sales", id);
-  if (!canEditPendingSale(d, order)) {
-    appAlert("此订单不能直接修改。");
-    return;
-  }
-  const original = d.sale_lines.filter((l) => l.sale_id === id),
-    expected = pendingSaleEditVersion(d, order);
-  const paid = pendingSaleNetPaid(d, id),
-    source = lotSupplierLookup(d),
-    available = pendingSaleReopenChoices(d, id, source);
-  const hasCash = d.payments.some((p) => p.sale_id === id);
-  const customers = d.customers.filter((c) => c.id === order.customer_id || !c.inactive_at);
-  const customerInput = hasCash
-    ? "<p>客户：<strong>" + e(get(d, "customers", order.customer_id).name) + "</strong>（已有收退款记录，不能更换）</p>"
-    : '<label>客户<select name="customer_id">' +
-      customers
-        .map(
-          (c) =>
-            '<option value="' +
-            e(c.id) +
-            '"' +
-            (c.id === order.customer_id ? " selected" : "") +
-            ">" +
-            e(c.name) +
-            "</option>",
-        )
-        .join("") +
-      "</select></label>";
-  const choices = [...available.values()]
-    .filter((group) => group.available > 0 || original.some((r) => pendingSaleReopenChoiceKey(r, source) === group.id))
-    .map((group) => ({
-      id: group.id,
-      title:
-        label(d, get(d, "variants", group.variant_id)) +
-        " · " +
-        group.condition +
-        " · " +
-        (d.suppliers.find((c) => c.id === group.supplier_id)?.name || "未记录供货商") +
-        " · 可用 " +
-        group.available +
-        " 双",
-    }));
-  const lotOptions = (selected) =>
-    '<option value="">请选择商品及供货商</option>' +
-    choices
-      .map(
-        (l) =>
-          '<option value="' + e(l.id) + '"' + (l.id === selected ? " selected" : "") + ">" + e(l.title) + "</option>",
-      )
-      .join("") +
-    (selected && !choices.some((l) => l.id === selected)
-      ? '<option value="' + e(selected) + '" selected>原商品已不可用，请重新选择</option>'
-      : "");
-  const lineMarkup = (line) =>
-    '<fieldset data-reopen-line data-line-id="' +
-    e(line?.id || "") +
-    '"><div class="row"><strong>商品明细</strong><button type="button" class="secondary" data-reopen-remove>移除</button></div><label>商品及供货商<select name="reopenLot" data-reopen-lot required>' +
-    lotOptions(line ? pendingSaleReopenChoiceKey(line, source) : "") +
-    '</select></label><div class="row"><label>双数<input name="reopenQty" data-reopen-qty type="number" inputmode="numeric" required min="0" max="1000000" step="1" value="' +
-    e(line?.qty ?? "") +
-    '"></label><label>每双售价（元）<input name="reopenPrice" data-reopen-price type="number" inputmode="decimal" required min="0" max="1000000000" step=".01" value="' +
-    e(line?.unit_price ?? "") +
-    '"></label></div></fieldset>';
-  const attachmentCount = d.attachments.filter((a) => a.business_type === "sale" && a.business_id === id).length;
-  dlg.innerHTML =
-    '<div class="row"><h2>编辑销售单 · ' +
-    e(orderNumber(order)) +
-    "</h2>" +
-    btn("关闭", "close") +
-    '</div><form id="pendingSaleEdit" class="panel" data-sale-reopen><p class="meta">原单日期：' +
-    e(dt(order.created_at)) +
-    "</p>" +
-    customerInput +
-    field("recipient", "收货人", "text", 'maxlength="120" value="' + e(order.recipient || "") + '"') +
-    phoneField("电话", order.phone) +
-    field("delivery_address", "收货地址", "text", 'maxlength="500" value="' + e(order.delivery_address || "") + '"') +
-    field("memo", "备注", "text", 'maxlength="300" value="' + e(order.notes || "") + '"') +
-    field(
-      "pickingNote",
-      "配货备注（给库房看，别写价格）",
-      "text",
-      'maxlength="200" value="' + e(order.picking_note || "") + '"',
-    ) +
-    (attachmentCount ? '<p class="meta">原附件 ' + attachmentCount + " 张继续保留。</p>" : "") +
-    '<p class="meta">整单重新录入，可增删商品并重新选供货商。原单在保存成功前保持不变，已收退款不重复登记。</p><div data-reopen-lines>' +
-    original.map(lineMarkup).join("") +
-    '</div><button type="button" class="secondary" data-reopen-add>＋ 添加商品</button><p data-edit-total aria-live="polite"></p><p class="meta" data-edit-status role="status" hidden></p><button type="submit">保存修改</button></form>';
-  const f = dlg.querySelector("form"),
-    holder = f.querySelector("[data-reopen-lines]"),
-    save = f.querySelector('[type="submit"]'),
-    status = f.querySelector("[data-edit-status]"),
-    back = dlg.querySelector("[data-action]");
-  const getLines = () =>
-    [...holder.children].map((row) => ({
-      id: row.dataset.lineId,
-      selection: row.querySelector("[data-reopen-lot]").value,
-      qty: row.querySelector("[data-reopen-qty]").value,
-      price: row.querySelector("[data-reopen-price]").value,
-    }));
-  const refresh = () => {
-    const total = getLines().reduce((n, l) => n + Number(l.qty) * Math.round(Number(l.price) * 100), 0);
-    const show = Number.isSafeInteger(total) ? fmt(total / 100) : "—";
-    f.querySelector("[data-edit-total]").textContent =
-      "修改后合计：" +
-      show +
-      " · 已收：" +
-      fmt(paid / 100) +
-      " · 应收：" +
-      (Number.isSafeInteger(total) ? fmt(Math.max(0, total - paid) / 100) : "—") +
-      (total < paid ? " · 低于已收款，不能保存。不会自动退款。" : "");
-  };
-  const report = (m) => {
-    status.textContent = m;
-    status.hidden = false;
-  };
-  f.addEventListener("input", refresh);
-  f.addEventListener("change", refresh);
-  f.addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-reopen-add]")) {
-      holder.insertAdjacentHTML("beforeend", lineMarkup(null));
-      refresh();
-    }
-    const remove = ev.target.closest("[data-reopen-remove]");
-    if (remove) {
-      remove.closest("[data-reopen-line]").remove();
-      refresh();
-    }
-  });
-  refresh();
-  f.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    if (save.disabled || saving) return;
-    const draft = {
-      expected,
-      customer_id: f.elements.customer_id?.value || order.customer_id,
-      delivery: {
-        recipient: f.elements.recipient.value,
-        phone: f.elements.phone.value,
-        delivery_address: f.elements.delivery_address.value,
-      },
-      memo: f.elements.memo.value,
-      pickingNote: f.elements.pickingNote.value,
-      lines: getLines(),
-    };
-    const controls = [...f.querySelectorAll("input,select,textarea,button"), back].map((control) => [
-      control,
-      control.disabled,
-    ]);
-    controls.forEach(([control]) => (control.disabled = true));
-    status.hidden = true;
-    try {
-      if (syncPending)
-        try {
-          await syncPending;
-        } catch (err) {}
-      if (!f.isConnected) return;
-      const ok = await act(
-        () => reopenPendingSale(d, id, draft),
-        report,
-        () => {},
-      );
-      // act 的成功回调先于界面解锁；等保存确认且 finally 解锁后再开已保存原票。
-      if (ok && f.isConnected && dlg.open) {
-        report("已保存");
-        showDetail("sale", id);
-      }
-    } finally {
-      if (save.isConnected) controls.forEach(([control, disabled]) => (control.disabled = disabled));
-    }
-  });
-  dlg.open || dlg.showModal();
   dlg.scrollTop = 0;
 }
