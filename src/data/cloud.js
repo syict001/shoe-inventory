@@ -72,7 +72,7 @@ const V3Cloud = (() => {
       alive();
       out += decoder.decode(value, { stream: true });
       size += value.length;
-      if (size > 3e5) document.dispatchEvent(new CustomEvent("bailing-download", { detail: size }));
+      if (size > 3e5 && !paging) document.dispatchEvent(new CustomEvent("bailing-download", { detail: size }));
     }
   }
   async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
@@ -161,7 +161,8 @@ const V3Cloud = (() => {
     opening = null;
   const prefix = "/rest/v1/rpc/inventory_v3_inc_prod_";
   let precheckOwner = null,
-    precheckEpoch = 0;
+    precheckEpoch = 0,
+    paging = false;
   function sessionIdentity() {
     return { owner: session?.user?.id, epoch: precheckEpoch, deadline: sessionDeadline };
   }
@@ -185,6 +186,24 @@ const V3Cloud = (() => {
     requireSession(context);
     return result;
   }
+  // 整本下载，用在新设备第一次打开、备份和资料对不上时
+  async function wholeLedger(context = sessionIdentity()) {
+    const call = (name, args) => currentCall(name, args, context);
+    paging = true;
+    try {
+      return await makeLedgerDownload({
+        start: () => call("load_start", {}),
+        page: (table, after, limit) => call("load_page", { p_table: table, p_after: after, p_limit: limit }),
+        load: (revision) => {
+          if (revision === null) paging = false; // 小账套一次取完，照旧按大小显示进度
+          return call("load", { p_revision: revision });
+        },
+        progress: (percent) => document.dispatchEvent(new CustomEvent("bailing-download", { detail: { percent } })),
+      })();
+    } finally {
+      paging = false;
+    }
+  }
   function activeRelational() {
     const context = sessionIdentity(),
       owner = context.owner;
@@ -197,11 +216,12 @@ const V3Cloud = (() => {
         owner,
         {
           load: async (revision) =>
-            (revision === null && opening?.owner === owner && opening.rows) ||
-            currentCall("load", { p_revision: revision }, context),
+            revision !== null
+              ? currentCall("load", { p_revision: revision }, context)
+              : (opening?.owner === owner && opening.rows) || wholeLedger(context),
           save: (revision, id, payload) =>
             currentCall("save", { p_expected: revision, p_write_id: id, p_payload: payload }, context),
-          loadAt: (revision) => currentCall("load_at", { p_revision: revision }, context),
+          loadAt: (revision) => currentCall("load_past", { p_revision: revision }, context),
           putPhoto: (id, body) => currentCall("photo_put", { p_id: id, p_body: body }, context),
           getPhotos: (ids) => currentCall("photo_get", { p_ids: ids }, context),
         },
@@ -214,7 +234,7 @@ const V3Cloud = (() => {
   async function status() {
     const owner = session?.user?.id,
       saved = await ledgerCache.read(owner);
-    let rows = await currentCall("load", { p_revision: saved?.revision ?? null }),
+    let rows = saved ? await currentCall("load", { p_revision: saved.revision }) : await wholeLedger(),
       merged = null;
     if (saved && rows) {
       merged = ledgerCache.merge(saved, rows);
@@ -451,7 +471,7 @@ const V3Cloud = (() => {
     return { report: backupValidation.inspectBackupRecords(data, [], "production"), data };
   }
   async function encryptedBackup() {
-    const row = await currentCall("load", { p_revision: null });
+    const row = await wholeLedger();
     if (!row) throw Error("云端资料不存在");
     const { photos, rest, absent } = await photoPack(row.payload.rows.attachments.map((x) => x.id));
     return {

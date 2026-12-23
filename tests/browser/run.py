@@ -17,6 +17,7 @@ class Server:
         self.head, self.rows, self.old, self.uploaded = None, {}, {}, 0
         self.offline, self.lose_reply, self.errors = None, False, []
         self.password, self.reset = "login-pass-1", None
+        self.pages, self.drop_pages = 0, set()
         self.photos, self.warehouse, self.published, self.loads = {}, None, None, 0
 
     def snapshot(self, since=0):
@@ -74,6 +75,16 @@ class Server:
             known = body["p_revision"] or 0
             self.loads += body["p_revision"] is None
             return reply({"same": True} if known == self.head["revision"] else self.snapshot(known))
+        if url.endswith("inc_prod_load_start"):
+            if not self.head:
+                return reply(None)
+            return reply({**{k: self.head[k] for k in ("revision", "write_id", "salt", "manifest")}, "counts": {t: len(v) for t, v in self.rows.items()}})
+        if url.endswith("inc_prod_load_page"):
+            self.pages += 1
+            if self.pages in self.drop_pages:
+                return route.abort()
+            rows = sorted(self.rows.get(body["p_table"], {}).values(), key=lambda r: r["id"])
+            return reply([r for r in rows if r["id"] > body["p_after"]][: body["p_limit"]])
         if url.endswith("photo_put"):
             self.photos[body["p_id"]] = body["p_body"]
             return reply(True)
@@ -91,8 +102,12 @@ class Server:
             return reply(self.warehouse)
         if url.endswith("inc_prod_history"):
             return reply([{"revision": r, "saved_at": "2026-12-23T03:00:00Z"} for r in sorted(self.old, reverse=True)])
-        if url.endswith("inc_prod_load_at"):
-            return reply(self.old.get(body["p_revision"]))
+        if url.endswith("inc_prod_load_past"):
+            old, at = self.old.get(body["p_revision"]), body["p_revision"]
+            if not old:
+                return reply(None)
+            past = {t: [r for r in rows if self.rows.get(t, {}).get(r["id"], {}).get("rev") != r["rev"]] for t, rows in old["payload"]["rows"].items()}
+            return reply({**old, "payload": {**old["payload"], "since": at, "rows": past}})
         if url.endswith("inc_prod_save"):
             result = self.save(body)
             if self.lose_reply:
@@ -172,7 +187,7 @@ def test_login_and_ledger(b, s):
     again = enter(b, s)
     equal(again.evaluate(STOCK), 10, "重新登录后的库存")
     act(again, customer("只加一个客户"))
-    equal(s.uploaded, 1, "只上传变动的记录")
+    equal(s.uploaded, 2, "只上传变动的记录和它那一段清单")
 
 
 def test_focus_during_sync(b, s):
@@ -991,6 +1006,34 @@ def test_pickers_and_keyboard(b, s):
         page.evaluate("document.querySelectorAll('dialog[open]').forEach(x=>x.close());__keyboard(false)")
         page.wait_for_timeout(200)
         equal(page.locator("dialog.keyboard-open").count(), 0, name + " 键盘收起后恢复")
+
+
+def test_large_ledger_opens_in_pages(b, s):
+    big = Server()
+    page = open_app(b, big)
+    login(page)
+    page.wait_for_selector("#newShopForm, form [name=key1]")
+    page.fill("[name=key1]", KEY)
+    page.fill("[name=key2]", KEY)
+    page.check("[name=kept]")
+    page.locator("form:has([name=key1]) [type=submit]").click()
+    until(page, "mode==='cloud'&&!saving&&!syncing", "新账套")
+    act(page, "(()=>{for(let i=0;i<6000;i++)add(d,'customers',{name:'大账'+i,contact:'',phone:'',address:'',delivery_address:'',notes:''})})()")
+    act(page, customer("最后一位"))
+    equal(big.uploaded <= 3, True, "六千条的账套，加一位客户只传几条")
+    big.pages, big.drop_pages = 0, {2}
+    other = open_app(b, big)
+    other.evaluate("window.__p=[];document.addEventListener('bailing-download',e=>__p.push(e.detail.percent))")
+    login(other)
+    other.wait_for_selector("#unlockForm")
+    equal([big.pages >= 4, other.evaluate("__p.at(-1)>=90")], [True, True], "分页下载，断一页自动重取，显示百分比")
+    unlock(other)
+    until(other, "mode==='cloud'", "大账套能打开", 40)
+    equal(other.evaluate("d.customers.length"), 6001, "一条不少")
+    until(other, "!saving&&!syncing", "空闲")
+    equal(act(other, customer("另一台加的")), True, "打开后能保存")
+    until(page, "d.customers.some(c=>c.name==='另一台加的')", "第一台同步到", 30)
+    s.errors += big.errors
 
 
 if __name__ == "__main__":

@@ -81,13 +81,10 @@ const RelationalClient = (() => {
   }
   const aad = (owner, revision, t, id2, refs = []) =>
     utf.encode(JSON.stringify(["shoe-secure-records-v1", owner, revision, t, id2, refs]));
-  async function seal(value, key, additionalData) {
+  const seal = (value, key, additionalData) => sealText(JSON.stringify(value), key, additionalData);
+  async function sealText(plain, key, additionalData) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv, additionalData },
-      key,
-      utf.encode(JSON.stringify(value)),
-    );
+    const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, utf.encode(plain));
     return [b64(iv), b64(new Uint8Array(cipher))].join(".");
   }
   const open = async (value, key, additionalData) => JSON.parse(await openText(value, key, additionalData));
@@ -116,6 +113,53 @@ const RelationalClient = (() => {
     }
     return { order, extras: Object.fromEntries(Object.entries(data).filter(([n]) => !tables.includes(n))) };
   }
+  // 清单记着每张表有哪些记录、各是第几版写的。每 100 条一段，单独加密存成 manifest_parts 的记录，
+  // 开一张单只重传末尾几段；总清单里只留每一段的版本。
+  const PARTS = "manifest_parts",
+    PART_SIZE = 100;
+  function splitManifest(order, revs) {
+    const parts = [];
+    for (const t of tables)
+      for (let i = 0; i * PART_SIZE < order[t].length; i++) {
+        const cut = (list) => list.slice(i * PART_SIZE, (i + 1) * PART_SIZE);
+        parts.push({ t, id: t + "." + i, plain: JSON.stringify([cut(order[t]), cut(revs[t])]) });
+      }
+    return parts;
+  }
+  async function joinManifest(owner, root, payload, key, base, fromCache) {
+    const rows = new Map((payload.rows[PARTS] || []).map((r) => [r.id, r])),
+      kept = new Map(),
+      order = {},
+      revs = {};
+    for (const t of tables) {
+      insist(Array.isArray(root.parts[t]), "账套清单不完整");
+      const parts = await Promise.all(
+        root.parts[t].map(async (rev, i) => {
+          const x = t + "." + i,
+            row = rows.get(x),
+            old = base[PARTS]?.get(x);
+          if (!row) {
+            insist(payload.since > 0 && old && old.rev === rev && rev <= payload.since, "账套清单不完整");
+            return [x, old];
+          }
+          rows.delete(x);
+          insist(row.rev === rev, "账套清单版本不符");
+          return [x, { plain: await openText(row.body, key, aad(owner, rev, PARTS, x)), rev }];
+        }),
+      );
+      order[t] = [];
+      revs[t] = [];
+      for (const [x, part] of parts) {
+        kept.set(x, part);
+        const [ids, versions] = JSON.parse(part.plain);
+        order[t].push(...ids);
+        revs[t].push(...versions);
+      }
+    }
+    insist(fromCache || !rows.size, "账套清单重复");
+    if (fromCache) payload.rows[PARTS] = (payload.rows[PARTS] || []).filter((r) => kept.has(r.id));
+    return { manifest: { order, revs, extras: root.extras }, kept };
+  }
   // base 记住云端每条记录的内容和写入版本；只加密并上传和 base 不同的记录。
   async function encryptChanges(owner, revision, data, base, key, salt) {
     insist(id(owner) && Number.isSafeInteger(revision) && revision >= 1, "账套版本无效");
@@ -124,8 +168,8 @@ const RelationalClient = (() => {
       next = {},
       upserts = {},
       deletes = {},
-      counts = {};
-    manifest.revs = {};
+      counts = {},
+      revs = {};
     for (const t of tables) {
       next[t] = new Map();
       const changed = [];
@@ -154,12 +198,27 @@ const RelationalClient = (() => {
       if (changed.length) upserts[t] = changed;
       if (gone.length) deletes[t] = gone;
       counts[t] = manifest.order[t].length;
-      manifest.revs[t] = manifest.order[t].map((x) => next[t].get(x).rev);
+      revs[t] = manifest.order[t].map((x) => next[t].get(x).rev);
     }
+    const root = { extras: manifest.extras, parts: Object.fromEntries(tables.map((t) => [t, []])) },
+      changedParts = [];
+    next[PARTS] = new Map();
+    for (const { t, id: x, plain } of splitManifest(manifest.order, revs)) {
+      const old = base[PARTS]?.get(x),
+        part = old?.plain === plain ? old : { plain, rev: revision };
+      if (part !== old)
+        changedParts.push({ id: x, links: {}, body: await sealText(plain, key, aad(owner, revision, PARTS, x)) });
+      next[PARTS].set(x, part);
+      root.parts[t].push(part.rev);
+    }
+    const goneParts = [...(base[PARTS]?.keys() ?? [])].filter((x) => !next[PARTS].has(x));
+    if (changedParts.length) upserts[PARTS] = changedParts;
+    if (goneParts.length) deletes[PARTS] = goneParts;
+    counts[PARTS] = next[PARTS].size;
     const payload = {
       version: 2,
       salt,
-      manifest: await seal(manifest, key, aad(owner, revision, "manifest", "manifest")),
+      manifest: await seal(root, key, aad(owner, revision, "manifest", "manifest")),
       upserts,
       deletes,
       counts,
@@ -173,13 +232,19 @@ const RelationalClient = (() => {
       [1, 2].includes(payload?.version) && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
       "无效的分表资料",
     );
-    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
+    const root = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
       err.wrongKey = true;
       throw err;
     });
-    insist(object(manifest?.order) && object(manifest.extras), "账套清单不完整");
-    const data = { ...manifest.extras },
-      next = {};
+    insist(object(root?.extras) && (object(root.parts) || object(root.order)), "账套清单不完整");
+    const next = {};
+    let manifest = root; // 没分段的旧清单照样能读，下次保存就换成分段的
+    if (root.parts) {
+      const joined = await joinManifest(owner, root, payload, key, base, fromCache);
+      manifest = joined.manifest;
+      next[PARTS] = joined.kept;
+    }
+    const data = { ...manifest.extras };
     for (const t of tables) {
       const order = manifest.order[t],
         revs = manifest.revs ? manifest.revs[t] : order?.map(() => revision);
@@ -352,13 +417,13 @@ const RelationalClient = (() => {
         if (!current) throw Error("云端账套不存在");
         let opened;
         try {
-          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, base);
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, base, current.fromCache);
         } catch (err) {
           if (!onlyChanges) throw err;
           current = await full(); // 变动和本机对不上时，整本重读一次
           checkGeneration(g);
           if (!current) throw Error("云端账套不存在");
-          opened = await decryptRecords(domain, current.revision, current.payload, activeKey);
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, {}, current.fromCache);
         }
         checkGeneration(g);
         const { data, base: loaded } = opened;
@@ -373,7 +438,7 @@ const RelationalClient = (() => {
           old = await transport.loadAt(version);
         checkGeneration(g);
         if (!old) throw Error("这个历史版本已不存在");
-        const { data } = await decryptRecords(domain, old.revision, old.payload, key);
+        const { data } = await decryptRecords(domain, old.revision, old.payload, key, base);
         checkGeneration(g);
         return data;
       },
