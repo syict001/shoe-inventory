@@ -1,0 +1,6 @@
+
+.customer-rating-stars{display:block;color:#895300;font-size:calc(14px * var(--bailing-ui-scale,1));letter-spacing:1px;white-space:nowrap}
+.customer-rating-unfilled{color:#63716a}
+.customer-rating-meta,.customer-rating-empty{display:block;color:#53645a}
+.customer-rating-help{margin-top:7px;font-size:calc(13px * var(--bailing-ui-scale,1))}
+.customer-rating-help summary{cursor:pointer;color:#17573b}

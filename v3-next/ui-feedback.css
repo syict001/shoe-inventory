@@ -1,0 +1,11 @@
+/* Short feedback only; no layout movement, looping animation or runtime assets. */
+.shoe-action-committed{font-weight:700}
+.shoe-action-check{display:inline-block;margin-inline-end:.28em;animation:shoe-check-in 150ms ease-out both}
+dialog.shoe-ticket-dialog[open]{animation:shoe-ticket-in 130ms ease-out both}
+.shoe-ticket-preview-flash{animation:shoe-ticket-preview 170ms ease-out both}
+@keyframes shoe-check-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes shoe-ticket-in{from{opacity:.76}to{opacity:1}}
+@keyframes shoe-ticket-preview{from{opacity:.78}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.shoe-action-check,dialog.shoe-ticket-dialog[open],.shoe-ticket-preview-flash{animation:none}}
+.shoe-save-indicator{margin-inline-end:auto}
+@media print{.shoe-save-indicator{display:none}}
