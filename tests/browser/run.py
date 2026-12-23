@@ -2,7 +2,7 @@
 
 运行：pip install playwright && playwright install chromium && python tests/browser/run.py
 """
-import json, mimetypes, sys, tempfile
+import json, mimetypes, os, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -545,6 +545,8 @@ def test_opening_books(b, s):
     until(page, "!saving&&!syncing", "空闲")
     stock = page.evaluate(STOCK)
     page.click("#testOwnerManage")
+    if page.inner_text("#appVersion").split()[-1] not in (ROOT / "v3-next/index.html").read_text():
+        raise AssertionError("管理页显示的版本和成品不一致")
     page.click("#openOpeningBooks")
     form = "#openingForm "
     page.check(form + "[name=unknown]")
@@ -639,11 +641,149 @@ def test_return_difference(b, s):
     again.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
 
 
+COUNT = "(()=>{window.__calls=[];const f=window.fetch;window.fetch=(u,o)=>{if(String(u).endsWith('inc_prod_load'))window.__calls.push(JSON.parse(o.body).p_revision);return f(u,o)}})()"
+
+
+def cached(page):
+    # 本机留存的密文是后台写入的，等它写完
+    page.evaluate("(async()=>{for(let i=0;i<50;i++){if(await ledgerCache.read('11111111-1111-4111-8111-111111111111'))return;await new Promise(r=>setTimeout(r,100))}throw Error('没有留存')})()")
+
+
+def reopen(page):
+    page.goto(BASE + "v3-next/")
+    page.wait_for_selector("#loginForm")
+    page.evaluate(COUNT)
+    login(page)
+    page.wait_for_selector("#unlockForm")
+
+
+def unlock(page, key=KEY):
+    page.fill("[name=pass]", key)
+    page.click("#unlockForm [type=submit]")
+
+
+def test_open_downloads_changes_only(b, s):
+    page = enter(b, s)
+    cached(page)
+    text = page.evaluate("(async()=>JSON.stringify(await ledgerCache.read('11111111-1111-4111-8111-111111111111')))()")
+    if KEY in text or "照片客户" in text or "customers" not in text:
+        raise AssertionError("本机只能留密文")
+    other = enter(b, s)
+    until(other, "!saving&&!syncing", "空闲")
+    act(other, customer("隔天新客户"))
+    act(other, customer("马上删掉"))
+    act(other, "d.customers=d.customers.filter(c=>c.name!=='马上删掉')")
+    reopen(page)
+    unlock(page, "wrong-key-99999")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('无法解密')", "密码输错")
+    unlock(page)
+    until(page, "mode==='cloud'", "只下载变动也能打开")
+    equal(page.evaluate("window.__calls.includes(null)"), False, "没有整本下载")
+    whole = "JSON.stringify(Object.keys(d).sort().map(k=>[k,d[k]]))"
+    until(other, "!saving&&!syncing", "空闲")
+    equal(page.evaluate(whole) == enter(b, s).evaluate(whole), True, "和整本下载的内容一样")
+    until(page, "!saving&&!syncing", "空闲")
+    equal(act(page, customer("接着用")), True, "打开后能照常保存")
+
+
+def test_broken_cache_falls_back(b, s):
+    page = enter(b, s)
+    cached(page)
+    page.evaluate("(async()=>{const o='11111111-1111-4111-8111-111111111111',r=await ledgerCache.read(o);r.payload.rows.sales.pop();await ledgerCache.write(o,r)})()")
+    reopen(page)
+    unlock(page)
+    until(page, "mode==='cloud'", "本机资料坏了，改为整本下载")
+    equal(page.evaluate("window.__calls.filter(x=>x===null).length"), 1, "整本下载一次")
+    equal(page.evaluate("d.sales.length"), enter(b, s).evaluate("d.sales.length"), "一张单不少")
+
+
+def test_last_pair_sold_once(b, s):
+    a = enter(b, s)
+    until(a, "!saving&&!syncing", "空闲")
+    act(a, "purchase(d,{supplier:'供货商',lines:[{sku:'只剩一双',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:1,cost:50}],paid:0})")
+    other = enter(b, s)
+    until(a, "!saving&&!syncing", "空闲")
+    until(other, "!saving&&!syncing", "空闲")
+    sell = "sale(d,{customer:'%s',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}})"
+    other.evaluate("window.__r=act(()=>" + sell % "乙" + ");0")
+    first = a.evaluate("(async()=>await act(()=>" + sell % "甲" + "))()")
+    equal(sorted(map(str, [first, other.evaluate("window.__r")])), ["False", "True"], "最后一双只卖出一次")
+    loser = other if first is True else a
+    until(loser, "!cloudBlocked&&!syncing&&inventory(d).find(v=>v.id===d.variants.at(-1).id).available===0", "另一台自动更新为没货")
+    equal(bool(act(loser, sell % "再试")), False, "没货时不能再卖")
+    equal(any("库存" in m or "可用" in m for m in loser.messages), True, "提示库存不足")
+    equal(enter(b, s).evaluate("d.sale_lines.filter(l=>l.variant_id===d.variants.at(-1).id).length"), 1, "重新登录后也只有一张")
+
+
+def test_big_photo_backup(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    act(page, BUY % 5)
+    act(page, "sale(d,{customer:'照片多',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}})")
+    before = len(s.photos)
+    page.evaluate("window.__big='data:image/jpeg;base64,'+'A'.repeat(12e5)")
+    act(page, "(()=>{const id=d.sales.at(-1).id;for(let i=0;i<45;i++)add(d,'attachments',{business_type:'sale',business_id:id,photo:window.__big})})()")
+    equal(len(s.photos), before + 45, "45 张大照片已上传")
+    folder, files = Path(tempfile.mkdtemp()), []
+    page.evaluate("route('home')")
+    with page.expect_download(timeout=60000) as got:
+        page.click('[data-action="backup"]')
+    files.append(folder / got.value.suggested_filename)
+    got.value.save_as(files[-1])
+    until(page, "document.getElementById('photoBackupLeft')?.textContent.includes('没下载')", "提示还有照片没下载")
+    while page.is_visible("#photoBackupNext"):
+        with page.expect_download(timeout=60000) as got:
+            page.click("#photoBackupNext")
+        files.append(folder / got.value.suggested_filename)
+        got.value.save_as(files[-1])
+        until(page, "!document.getElementById('photoBackupNext').disabled", "这一份下载完")
+    until(page, "document.getElementById('photoBackupLeft').textContent.includes('备份完整')", "照片全部下载")
+    kept = dict(s.photos)
+    equal(sum(len(json.loads(f.read_text())["photos"]) for f in files), len(kept), "所有文件加起来一张不少")
+    page.evaluate("dlg.close()")
+    s.photos.clear()
+
+    def check(chosen):
+        until(page, "!saving&&!syncing", "空闲")
+        if page.evaluate("dlg.open"):
+            page.evaluate("dlg.close()")
+        page.click("#testOwnerManage")
+        page.click("#formalBackupCheck")
+        page.set_input_files("#formalBackupPrecheck [name=archive]", chosen)
+        page.fill("#formalBackupPrecheck [name=password]", KEY)
+        page.click("#formalBackupPrecheck [type=submit]")
+        until(page, "document.querySelector('#formalBackupPrecheck output').textContent.length>20", "核对完", 60)
+        return page.inner_text("#formalBackupPrecheck output")
+
+    said = check([files[0]])
+    equal("张照片没找到" in said, True, "少选照片文件会提醒（" + said + "）")
+    equal("请选一个账目文件" in check(files[1:]), True, "只选照片文件会提醒")
+    equal("照片齐全" in check(files), True, "一起选上就齐全")
+    # 恢复到一半断网：原账套不动
+    revision, sales = s.head["revision"], page.evaluate("d.sales.length")
+    page.fill("[name=confirmRestore]", "恢复")
+    with page.expect_download(timeout=60000):
+        page.click("#restoreNow")
+    s.offline = True
+    until(page, "!saving", "恢复失败", 60)
+    equal(s.head["revision"], revision, "云端账套没有被改动")
+    s.offline = False
+    until(page, "!cloudBlocked&&!syncing&&!saving", "恢复连接", 30)
+    equal(page.evaluate("d.sales.length"), sales, "本机仍是原来的账")
+    check(files)
+    page.fill("[name=confirmRestore]", "恢复")
+    until(page, "!saving&&!syncing", "空闲")
+    with page.expect_download(timeout=60000):
+        page.click("#restoreNow")
+    until(page, "!dlg.open", "恢复完成", 60)
+    equal(len(s.photos), len(kept), "照片全部恢复")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        for name, test in [(n, f) for n, f in globals().copy().items() if n.startswith("test_")]:
+        browser = getattr(p, os.environ.get("BROWSER", "chromium")).launch()
+        for name, test in [(n, f) for n, f in globals().copy().items() if n.startswith("test_") and (len(sys.argv) < 2 or n in sys.argv[1:] or n == "test_login_and_ledger")]:
             try:
                 test(browser, server)
                 print("通过", name)

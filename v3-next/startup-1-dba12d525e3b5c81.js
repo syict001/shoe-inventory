@@ -986,6 +986,10 @@ Windows 风格|Windows Style|Windows 風
 撤销退货差额|Undo return difference|返品差額を取り消す
 不退多少（元）|Amount not refunded (CNY)|返金しない金額（元）
 客户仍要付多少（元）|Amount customer still owes (CNY)|顧客の支払残額（元）
+还有照片没下载|Photos not downloaded yet|未ダウンロードの写真があります
+下载下一份照片|Download next photo file|次の写真ファイルをダウンロード
+照片已经全部下载，备份完整。|All photos downloaded. Backup is complete.|写真をすべてダウンロードしました。バックアップは完全です。
+备份文件（照片分成几份的，请一起选上）|Backup files (select photo files together)|バックアップファイル（写真ファイルも一緒に選択）
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

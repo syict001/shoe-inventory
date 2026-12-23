@@ -6,8 +6,9 @@ const V3Cloud = (() => {
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
     TABLE = "/__old-vault-disabled",
     IDLE_LIMIT = 3e4, // 连续 30 秒没有任何数据才算断开
-    PHOTO_BACKUP_LIMIT = 6e7, // 照片超过约 60 MB 就不放进备份文件，手机会吃不消
-    BACKUP_LIMIT = 256 * 1024 * 1024;
+    PHOTO_BACKUP_LIMIT = 6e7, // 每个备份文件最多放约 60 MB 照片，再多就分成几个文件，不然手机会吃不消
+    BACKUP_LIMIT = 256 * 1024 * 1024,
+    PHOTO_FORMAT = "bailing-photos-encrypted-v1";
   let session = null,
     key = null,
     salt = null,
@@ -212,8 +213,14 @@ const V3Cloud = (() => {
   // 登录时已经下载过一次，解锁时直接用，不再下第二遍
   async function status() {
     const owner = session?.user?.id,
-      rows = await currentCall("load", { p_revision: null });
-    opening = rows ? { owner, rows } : null;
+      saved = await ledgerCache.read(owner);
+    let rows = await currentCall("load", { p_revision: saved?.revision ?? null }),
+      merged = null;
+    if (saved && rows) {
+      merged = ledgerCache.merge(saved, rows);
+      if (merged) rows = { ...merged.row, fromCache: true };
+    }
+    opening = rows ? { owner, rows, keep: !merged || merged.changes > 200, tries: 0 } : null;
     return !!rows;
   }
   function hasBackupPrecheck() {
@@ -233,15 +240,29 @@ const V3Cloud = (() => {
   async function unlock(pass, confirm) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
-    const data = await activeRelational().unlock(pass, confirm);
+    const first = opening;
+    let data;
+    try {
+      data = await activeRelational().unlock(pass, confirm);
+    } catch (err) {
+      // 密码输错先让人重输；本机留的那份对不上，就整本重新下载
+      if (!first?.rows.fromCache || opening !== first || (err.wrongKey && ++first.tries < 2)) throw err;
+      await ledgerCache.drop(owner);
+      opening = null;
+      data = await activeRelational().unlock(pass, confirm);
+    }
     if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
       throw Error("登录已结束，请重新登录。");
     precheckOwner = owner;
+    if (first && first === opening && first.keep) {
+      const { revision: at, write_id, payload } = first.rows;
+      if (payload.version === 2) void ledgerCache.write(owner, { revision: at, write_id, payload });
+    }
     opening = null; // 打开以后都读最新的
     return data;
   }
   // 解密并核对备份；只读，不写入账套。
-  async function readBackup(file, password, current) {
+  async function readBackup(file, password, current, photoFiles = []) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
     const valid = () => current() && epoch === precheckEpoch && owner === session?.user?.id && hasBackupPrecheck();
@@ -284,10 +305,21 @@ const V3Cloud = (() => {
       if (!valid()) throw Error();
       // 服务器上已经没有的照片，从备份里取出来，保存时会重新上传
       const onServer = new Set(await currentCall("photo_ids", {}));
+      const missing = new Set(data.attachments.map((r) => r.photo_ref).filter((x) => x && !onServer.has(x))),
+        found = {};
+      const collect = (photos) => {
+        for (const [x, body] of Object.entries(photos || {})) if (missing.has(x)) found[x] = body;
+      };
+      collect(archive.photos);
+      for (const extra of photoFiles) {
+        const pack = JSON.parse(await extra.text());
+        if (!valid() || pack?.format !== PHOTO_FORMAT || pack.environment !== "prod") throw Error();
+        collect(pack.photos);
+      }
       let lostPhotos = 0;
       for (const row of data.attachments) {
-        if (!row.photo_ref || onServer.has(row.photo_ref)) continue;
-        const body = archive.photos?.[row.photo_ref];
+        if (!missing.has(row.photo_ref)) continue;
+        const body = found[row.photo_ref];
         if (!body) {
           lostPhotos++;
           continue;
@@ -421,25 +453,42 @@ const V3Cloud = (() => {
   async function encryptedBackup() {
     const row = await currentCall("load", { p_revision: null });
     if (!row) throw Error("云端资料不存在");
-    const photos = {},
-      ids = row.payload.rows.attachments.map((x) => x.id);
+    const { photos, rest, absent } = await photoPack(row.payload.rows.attachments.map((x) => x.id));
+    return {
+      archive: {
+        format: "bailing-relational-encrypted-v1",
+        environment: "prod",
+        ...row,
+        photos,
+        photos_elsewhere: rest.length,
+      },
+      rest,
+      absent,
+    };
+  }
+  // 取一个文件放得下的照片（密文）。rest 是还没放进来的，absent 是云端也没有的。
+  async function photoPack(ids) {
+    const photos = {};
     let size = 0,
-      skipped = 0;
-    for (let i = 0; i < ids.length; i += 20) {
-      if (size > PHOTO_BACKUP_LIMIT) {
-        skipped = ids.length - i;
-        break;
-      }
-      const part = await currentCall("photo_get", { p_ids: ids.slice(i, i + 20) });
-      for (const [id, body] of Object.entries(part)) {
-        photos[id] = body;
-        size += body.length;
+      at = 0,
+      absent = 0;
+    for (; at < ids.length && size < PHOTO_BACKUP_LIMIT; at += 20) {
+      const wanted = ids.slice(at, at + 20),
+        part = await currentCall("photo_get", { p_ids: wanted });
+      for (const id of wanted) {
+        if (!part[id]) {
+          absent++;
+          continue;
+        }
+        photos[id] = part[id];
+        size += part[id].length;
       }
     }
-    return {
-      archive: { format: "bailing-relational-encrypted-v1", environment: "prod", ...row, photos },
-      photosSkipped: skipped,
-    };
+    return { photos, rest: ids.slice(at), absent };
+  }
+  async function encryptedPhotos(ids, revision, part) {
+    const { photos, rest, absent } = await photoPack(ids);
+    return { archive: { format: PHOTO_FORMAT, environment: "prod", revision, part, photos }, rest, absent };
   }
   const photo = (id) => activeRelational().photo(id);
   async function visitList(device, limit = 200) {
@@ -592,6 +641,7 @@ const V3Cloud = (() => {
     visitList,
     visitBind,
     encryptedBackup,
+    encryptedPhotos,
     photo,
     changeLoginPassword,
     hasBackupPrecheck,

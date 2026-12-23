@@ -411,14 +411,16 @@ function shipping() {
   const limit = 15,
     draw = () => {
       const key = search.value.trim().toLowerCase(),
+        saleLines = wh ? null : groupRows(d.sale_lines, "sale_id"),
+        shipments = groupRows(d.shipments, "sale_id"),
         rows = businessListSorted(
           "shipping",
           d.sales
             .filter((s) => !s.opening)
             .map((s) => {
-              const ls = wh ? s.whItems : d.sale_lines.filter((l) => l.sale_id === s.id),
+              const ls = wh ? s.whItems : saleLines(s.id),
                 c = wh ? { name: s.recipient || "" } : get(d, "customers", s.customer_id),
-                sh = d.shipments.find((x) => x.sale_id === s.id),
+                sh = shipments(s.id)[0],
                 names = [
                   ...new Set(ls.map((l) => (wh ? warehouseDesc(l) : label(d, get(d, "variants", l.variant_id))))),
                 ];

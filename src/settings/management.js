@@ -1,5 +1,15 @@
 "use strict";
 
+// 用启动文件名里的校验码当版本号，任何代码改动都会变
+function appVersion() {
+  return (
+    document
+      .querySelector("[data-bailing-loader]")
+      ?.getAttribute("src")
+      ?.match(/loader-([0-9a-f]{7})/)?.[1] || "未知"
+  );
+}
+
 function managementIcon(key) {
   const [color, path] = managementSymbols[key] ?? managementSymbols.receipt;
   return (
@@ -303,7 +313,10 @@ function showTestOwnerManagement(view = "main") {
               managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
               managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
-        )) +
+        ) +
+        '<p class="meta" id="appVersion">版本 ' +
+        e(appVersion()) +
+        "</p>") +
     '<div id="testOwnerUserContent"></div></div>';
   if (!ticketsView) {
     wheelFeedback.setupSound(dlg); // Only the main management page has the sound preference.
