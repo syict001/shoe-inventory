@@ -538,6 +538,58 @@ const v=buildWarehouseView(x,Date.now(),['S2900']).orders;return [v.length,v.som
     s.warehouse = None
 
 
+def test_warehouse_supplier_setting(b, s):
+    s.warehouse = {"enabled": True, "ledger_rev": 0, "shipped": []}
+    page = enter(b, s)
+    act(page, """(()=>{for(const [sup,sku] of [['甲厂','WM1'],['乙厂','WM2']])purchase(d,{supplier:sup,lines:[37,38].map(z=>({sku,name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:4,cost:77,box_no:'5',box_title:''})),paid:0});
+const v=k=>d.variants.filter(x=>d.products.find(p=>p.id===x.product_id).sku===k);
+sale(d,{customer:'秘密客户',lines:[...v('WM1'),...v('WM2')].map(x=>({variant_id:x.id,qty:1,price:155})),paid:0,delivery:{recipient:'收货的',phone:'13800138000',delivery_address:'沈阳'}});notifyWarehouse(d,d.sales.at(-1).id)})()""")
+    view = lambda: page.evaluate("JSON.stringify(buildWarehouseView(d))")
+    off = view()
+    equal(["甲厂" in off, "秘密客户" in off, "supplier" in off, "cost" in off], [False] * 4, "默认不给供货商、客户和进价")
+    # 打开开关：账本保存成功，资料里才有供货商
+    page.evaluate("openWarehouseAccounts()")
+    box = page.locator("#warehouseSupplierSwitch")
+    equal(box.is_checked(), False, "默认关")
+    box.click()
+    until(page, "warehouseSeesSupplier(d)&&!document.getElementById('warehouseSupplierSwitch').disabled", "开关已保存")
+    equal(["甲厂" in view(), "秘密客户" in view(), "cost" in view()], [True, False, False], "打开后只多出供货商")
+    page.evaluate("dlg.close()")
+    until(page, "!dlg.open&&!navClosePending&&!navState?.layer", "窗口关好")
+    snapshot = """()=>{const v=buildWarehouseView(d);acceptWarehouse({revision:5,stock:v.stock.map(x=>({by_supplier:[],...x,available:x.physical-x.reserved})),orders:v.orders.map(o=>({id:o.id,number:o.number,status:o.status==='shipped'?'已发货':'待发货',date:'2026-12-23',created_at:o.ordered_at,recipient:o.recipient,phone:o.phone,delivery_address:o.address,picking_note:'',items:o.items,shipment:'',shipped_at:o.shipped_at||null}))});
+mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen='ship';resetNavigation();render()}"""
+    page.evaluate(snapshot)
+    text = lambda: page.evaluate("document.getElementById('app').innerText")
+    equal(["供货商：甲厂" in text(), "供货商：乙厂" in text()], [True, True], "库房按供货商配货")
+    page.select_option("#shipSupplier", label="甲厂")
+    equal("WM1" in text(), True, "库房可按供货商筛选")
+    page.evaluate("route('stock')")
+    page.evaluate("stockQuery.supplier=d.suppliers.find(x=>x.name==='甲厂').id;render()")
+    equal(["WM1" in text(), "WM2" in text()], [True, False], "库存按供货商筛选")
+    page.evaluate("warehouseStockDetail('w-'+warehouseSnapshot.stock.findIndex(x=>x.model==='WM1'))")
+    detail = page.locator("#detail").inner_text()
+    equal(["第 5 箱" in detail, "供货商：甲厂" in detail, "77" in detail], [True, True, False], "详情有批次和箱号，没有进价")
+    page.evaluate("dlg.close();stockQuery.supplier='';warehouseStockBoxes()")
+    equal(["第 5 箱" in text(), "WM2" in text()], [True, True], "库房按箱查")
+    page.close()
+    # 关掉：供货商标题和筛选都没有，按箱仍可用
+    page = enter(b, s)
+    page.evaluate("openWarehouseAccounts()")
+    equal(page.locator("#warehouseSupplierSwitch").is_checked(), True, "重新打开后设置还在")
+    page.locator("#warehouseSupplierSwitch").click()
+    until(page, "!warehouseSeesSupplier(d)&&!document.getElementById('warehouseSupplierSwitch').disabled", "关掉已保存")
+    page.evaluate("dlg.close()")
+    until(page, "!dlg.open&&!navClosePending&&!navState?.layer", "窗口关好")
+    page.evaluate(snapshot)
+    equal(["供货商" in page.evaluate("document.getElementById('app').innerText"), page.locator("#shipSupplier").count()], [False, 0], "关掉后发货页没有供货商")
+    page.evaluate("route('stock')")
+    page.evaluate("warehouseStockBoxes()")
+    shown = page.evaluate("document.getElementById('app').innerText")
+    equal(["第 5 箱" in shown, "甲厂" in shown], [True, False], "关掉后按箱仍可用")
+    page.close()
+    s.warehouse = None
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

@@ -1007,6 +1007,8 @@ Windows 风格|Windows Style|Windows 風
 深色|Dark|ダーク
 跟随手机|Follow phone|端末に合わせる
 点一下马上换，只改这台手机。单据和打印的样子不变。|Tap to change, on this phone only. Tickets and printing stay the same.|タップですぐ変わります（この端末のみ）。伝票と印刷は変わりません。
+库房能看到供货商|Warehouse can see suppliers|倉庫に仕入先を表示
+入库批次|Received batches|入庫ロット
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

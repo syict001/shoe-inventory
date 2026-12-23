@@ -155,7 +155,7 @@ function pickingGroupMarkup(suppliers) {
     .map(
       (supplier) =>
         '<section class="warehouse-picking-supplier" data-supplier-group>' +
-        (mode === "warehouse"
+        (mode === "warehouse" && !supplier.name
           ? ""
           : '<div class="warehouse-picking-product"><b>供货商：' +
             e(supplier.name || "未记录") +
@@ -384,7 +384,9 @@ function shipping() {
     compactMainTitle(wh ? "库房发货管理" : "发货一览") +
     '<div id="warehousePickingSummary"></div>' +
     '<div class="panel record-filters"><label>状态<select id="shipFilter"><option value="all">全部</option><option value="pending">未发货（全部）</option><option value="待通知库房">待通知库房</option><option value="待发货">待发货</option><option value="已发货">已发货</option><option value="已取消">已取消</option></select></label>' +
-    (wh ? "" : '<label>供货商<select id="shipSupplier">' + saleSupplierOptions() + "</select></label>") +
+    (wh && !d.suppliers.length
+      ? ""
+      : '<label>供货商<select id="shipSupplier">' + saleSupplierOptions() + "</select></label>") +
     '<div class="ship-query-tools"><label>查询<input id="shipSearch" placeholder="' +
     (wh ? "收货人、型号、单号或地址" : "客户、型号、单号或地址") +
     (canTrack ? "、物流信息" : "") +

@@ -128,7 +128,23 @@ function openWarehouseAccounts() {
   dlg.innerHTML =
     '<div class="row"><h2>库房账号</h2>' +
     btn("关闭", "close") +
-    '</div><p class="notice">开通后，待发货单的收货人、电话、地址和库存双数会<b>不加密</b>保存在服务器，供库房查看。价格、客户名和供货商不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><div id="warehouseAccounts"></div>';
+    '</div><p class="notice">开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会<b>不加密</b>保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="warehouseSupplierSwitch" style="width:20px;min-height:20px;flex:none;margin:0"' +
+    (warehouseSeesSupplier(d) ? " checked" : "") +
+    '>库房能看到供货商</label><p class="meta" id="warehouseSupplierNote">打开后，库房可以按供货商配货、筛选和查库存，供货商名称会不加密保存。关掉后，已经给出去的也会清掉。</p><div id="warehouseAccounts"></div>';
+  const supplierSwitch = dlg.querySelector("#warehouseSupplierSwitch");
+  supplierSwitch.onchange = async () => {
+    supplierSwitch.disabled = true;
+    const saved = await act(
+      () => setWarehouseSeesSupplier(d, supplierSwitch.checked),
+      null,
+      () => {},
+    );
+    if (saved) warehouseDesk.version = 0;
+    else appAlert("没有保存，请稍后再试。");
+    if (!supplierSwitch.isConnected) return;
+    supplierSwitch.checked = warehouseSeesSupplier(d);
+    supplierSwitch.disabled = false;
+  };
   mountWarehouseAccounts(dlg.querySelector("#warehouseAccounts"), {
     call: async (action, fields) => {
       const result = await V3Cloud.warehouseAccounts(action, fields);
