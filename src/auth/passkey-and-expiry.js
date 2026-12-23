@@ -56,10 +56,11 @@ function checkLoginDeadline() {
       loginDeadlineTimer = setTimeout(checkLoginDeadline, 250);
       return;
     }
+    if (mode === "cloud" || mode === "preview") {
+      lockLogin();
+      return;
+    }
     V3Cloud.expireLogin();
-    if (dlg.open) dlg.close();
-    const wheel = document.getElementById("shoeSelectWheel");
-    if (wheel?.open) wheel.close();
     authGate();
     const status = document.getElementById("authMsg");
     if (status) status.textContent = "本次登录已满 1 小时，请重新登录。";
@@ -67,9 +68,80 @@ function checkLoginDeadline() {
   }
   if (remaining <= 120000 && note) {
     note.hidden = false;
-    note.textContent = "登录即将到期，请先保存正在填写的单据。";
+    note.textContent = "登录即将到期，到时输入登录密码就能接着用。";
   }
   loginDeadlineTimer = setTimeout(checkLoginDeadline, Math.max(1, remaining > 120000 ? remaining - 120000 : remaining));
+}
+
+function loginLocked() {
+  return !!document.getElementById("loginLock");
+}
+
+// 登录到期时盖住整个页面，不丢正在填的单；同一账号重新登录后回到原处。
+function lockLogin() {
+  if (loginLocked()) return;
+  V3Cloud.pauseLogin();
+  const lock = document.createElement("dialog");
+  lock.id = "loginLock";
+  lock.style.cssText = "width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;border-radius:0";
+  lock.innerHTML =
+    '<form class="panel" style="max-width:440px;margin:15vh auto 0"><h1>登录已到期</h1><p>已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。</p><p class="meta">' +
+    e(V3Cloud.accountEmail()) +
+    '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button type="submit">继续使用</button>' +
+    (V3Cloud.canUsePasskeys()
+      ? '<button type="button" class="secondary" data-lock-passkey>通行密钥登录</button>'
+      : "") +
+    '<button type="button" class="secondary" data-lock-exit>退出账号</button></div></form>';
+  const form = lock.querySelector("form"),
+    status = lock.querySelector("[role=status]"),
+    buttons = [...lock.querySelectorAll("button")];
+  const giveUp = setTimeout(leave, 8 * 3600000); // 太久没人回来就彻底退出
+  function close() {
+    clearTimeout(giveUp);
+    lock.close();
+    lock.remove();
+  }
+  function leave() {
+    close();
+    if (dlg.open) dlg.close();
+    const wheel = document.getElementById("shoeSelectWheel");
+    if (wheel?.open) wheel.close();
+    authGate();
+  }
+  async function resume(login) {
+    if (buttons[0].disabled) return;
+    buttons.forEach((b) => (b.disabled = true));
+    status.textContent = "正在登录…";
+    try {
+      await login();
+      close();
+      checkLoginDeadline();
+      void syncCloud();
+    } catch (err) {
+      status.textContent = interfaceLanguage.translate(err.message || "登录失败，请重试。");
+      buttons.forEach((b) => (b.disabled = false));
+    }
+  }
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    void resume(() => V3Cloud.resumeWithPassword(form.elements.password.value));
+  };
+  const passkey = lock.querySelector("[data-lock-passkey]");
+  if (passkey)
+    passkey.onclick = () =>
+      resume(async () => {
+        try {
+          await V3Cloud.resumeWithPasskey();
+        } catch (err) {
+          throw Error(passkeyFriendlyError(err));
+        }
+      });
+  lock.querySelector("[data-lock-exit]").onclick = () => {
+    if (appConfirm("退出后，没保存的内容会丢失。确定退出？")) leave();
+  };
+  lock.addEventListener("cancel", (ev) => ev.preventDefault());
+  document.body.append(lock);
+  lock.showModal();
 }
 
 async function completeCloudSignIn(user) {

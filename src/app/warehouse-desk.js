@@ -2,7 +2,8 @@
 
 // 店主端：把要发的单同步给库房，并把库房已发货的单记入正式账。
 async function warehouseDeskTick() {
-  if (mode !== "cloud" || saving || syncing || cloudBlocked || warehouseDesk.busy || document.hidden) return;
+  if (mode !== "cloud" || saving || syncing || cloudBlocked || warehouseDesk.busy || document.hidden || loginLocked())
+    return;
   const version = V3Cloud.ledgerVersion();
   if (version === warehouseDesk.version && Date.now() - warehouseDesk.checkedAt < 15000) return;
   warehouseDesk.busy = true;

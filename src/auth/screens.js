@@ -175,10 +175,10 @@ function newShopGate() {
   mode = "gate";
   resetNavigation();
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>更改登录密码</h1>' +
-    passwordFormMarkup() +
-    '<div class="actions"><button class="secondary" type="button" id="continueNewShop">进入系统</button><button class="secondary" type="button" id="exitNewShop">退出</button><span id="visitPrivateEntry"></span></div></section>';
-  bindPasswordForm(root.querySelector(".change-login-form"));
+    '<section class="panel auth-panel"><h1>第一次使用</h1><p>先设一个<b>数据加密密码</b>，以后打开账本要用。它和登录密码不是同一个。</p><p class="notice"><b>请抄下来收好。</b>忘记后谁也打不开账本，也没有办法找回。</p>' +
+    enableCloudForm("开始使用") +
+    '<p class="meta">只想先看看，可以试用。试用时录的单不会保存。</p><div class="actions"><button class="secondary" type="button" id="continueNewShop">先试用，不保存</button><button class="secondary" type="button" id="exitNewShop">退出</button><span id="visitPrivateEntry"></span></div></section>';
+  wireEnableCloudForm(root.querySelector("#enableCloudForm"));
   document.getElementById("continueNewShop").onclick = () => {
     if (!saving) startWork("preview", blankData());
   };
@@ -190,6 +190,43 @@ function newShopGate() {
     authGate();
   };
   V3Visit.offer();
+}
+
+function enableCloudForm(action) {
+  return (
+    '<form id="enableCloudForm"><label>数据加密密码（至少 12 位）<input name="key1" type="password" minlength="12" required autocomplete="new-password"></label><label>再输一次数据加密密码<input name="key2" type="password" minlength="12" required autocomplete="new-password"></label><label><input name="kept" type="checkbox" required> 我已经把加密密码抄下来了</label><p class="meta" role="status"></p><button type="submit">' +
+    e(action) +
+    "</button></form>"
+  );
+}
+
+function wireEnableCloudForm(form) {
+  const msg = form.querySelector("[role=status]");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (saving) return;
+    if (form.elements.key1.value.length < 12 || form.elements.key1.value !== form.elements.key2.value) {
+      msg.textContent = "加密密码至少 12 位，且两次输入须一致。";
+      return;
+    }
+    if (!form.elements.kept.checked) {
+      msg.textContent = "请先把加密密码抄下来，再打勾。";
+      return;
+    }
+    lockUI(true);
+    msg.textContent = "正在保存到数据库…";
+    try {
+      if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
+      const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
+      form.reset();
+      if (dlg.open) dlg.close();
+      startWork("cloud", data);
+    } catch (err) {
+      msg.textContent = err.message || "尚未启用云端保存。";
+    } finally {
+      lockUI(false);
+    }
+  };
 }
 
 function openPasswordChange() {
@@ -204,29 +241,9 @@ function openEnableCloud() {
   dlg.innerHTML =
     '<div class="row"><h2>启用云端保存</h2>' +
     btn("关闭", "close") +
-    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。</p><form id="enableCloudForm"><label>数据加密密码<input name="key1" type="password" minlength="12" required autocomplete="new-password"></label><label>确认数据加密密码<input name="key2" type="password" minlength="12" required autocomplete="new-password"></label><p class="meta" role="status"></p><button type="submit">启用云端保存</button></form>';
-  const form = dlg.querySelector("form"),
-    msg = form.querySelector("[role=status]");
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (saving) return;
-    if (form.elements.key1.value.length < 12 || form.elements.key1.value !== form.elements.key2.value) {
-      msg.textContent = "加密密码至少 12 位，且两次输入须一致。";
-      return;
-    }
-    lockUI(true);
-    try {
-      if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
-      const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
-      form.reset();
-      dlg.close();
-      startWork("cloud", data);
-    } catch (err) {
-      msg.textContent = err.message || "尚未启用云端保存。";
-    } finally {
-      lockUI(false);
-    }
-  };
+    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。</p>' +
+    enableCloudForm("启用云端保存");
+  wireEnableCloudForm(dlg.querySelector("form"));
   dlg.open || dlg.showModal();
 }
 
@@ -248,23 +265,21 @@ function unlockGate(exists) {
     '<section class="panel auth-panel"><h1>解锁云端资料</h1><p class="meta">' +
     (exists ? "请输入之前设置的加密密码。" : "首次使用新版，请设置独立数据加密密码，忘记后无法恢复。") +
     '</p><form id="unlockForm"><label>数据加密密码<input name="pass" type="password" minlength="12" ' +
-    (exists ? "required" : "") +
-    ' autocomplete="off"></label>' +
+    'required autocomplete="off"></label>' +
     (exists
       ? ""
-      : '<label>确认数据加密密码<input name="confirmPass" type="password" minlength="12" autocomplete="off"></label>') +
+      : '<label>确认数据加密密码<input name="confirmPass" type="password" minlength="12" required autocomplete="off"></label>') +
     '<button type="submit" style="margin-top:12px">进入云端系统</button></form><p class="meta" id="unlockMsg" role="status"></p><div class="actions"><button class="secondary" id="backAuth">返回登录</button><span id="visitPrivateEntry"></span></div></section>';
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
   ((f.onsubmit = async (ev) => {
     var _a, _b;
     ev.preventDefault();
-    if (!exists && !f.elements.pass.value && !f.elements.confirmPass.value) {
-      startWork("preview", blankData());
-      return;
-    }
     const b = ev.submitter;
     ((b.disabled = !0), (document.getElementById("backAuth").disabled = !0), (msg.textContent = "正在读取并解密…"));
+    const progress = (event) =>
+      (msg.textContent = interfaceLanguage.translate("正在下载账本…") + " " + (event.detail / 1e6).toFixed(1) + " MB");
+    document.addEventListener("bailing-download", progress);
     try {
       const data = await V3Cloud.unlock(
         f.elements.pass.value,
@@ -280,7 +295,9 @@ function unlockGate(exists) {
           : reason,
       );
     } finally {
-      ((b.disabled = !1), (_b = document.getElementById("backAuth")) == null || _b.removeAttribute("disabled"));
+      (document.removeEventListener("bailing-download", progress),
+        (b.disabled = !1),
+        (_b = document.getElementById("backAuth")) == null || _b.removeAttribute("disabled"));
     }
   }),
     (document.getElementById("backAuth").onclick = () => {

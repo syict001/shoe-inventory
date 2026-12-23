@@ -141,10 +141,12 @@ def test_login_and_ledger(b, s):
     login(page, "wrong-pass-9")
     until(page, "document.getElementById('authMsg').textContent.includes('不正确')", "密码错误提示")
     login(page)
-    page.click("#continueNewShop")
-    page.click('[data-action="enable-cloud"]')
+    page.wait_for_selector("#enableCloudForm")
     page.fill("[name=key1]", KEY)
     page.fill("[name=key2]", KEY)
+    page.click("#enableCloudForm [type=submit]")
+    until(page, "document.querySelector('#enableCloudForm [role=status]').textContent.includes('抄下来')", "没勾选已抄下密码不能继续")
+    page.check("[name=kept]")
     page.click("#enableCloudForm [type=submit]")
     until(page, "mode==='cloud'", "启用云端保存")
     equal(act(page, BUY % 10), True, "入库")
@@ -363,6 +365,85 @@ def test_password_reset(b, s):
     page.click("#unlockForm [type=submit]")
     until(page, "mode==='cloud'&&d.purchases.length>0", "原加密密码仍能打开账套")
     s.password = "login-pass-1"
+
+
+# 把等待时间缩短到 1/20，用来测慢网和断线
+SLOW = """(()=>{const s=window.setTimeout;window.setTimeout=(f,t,...a)=>s(f,t>=20000&&t<1e6?t/20:t,...a);
+const f=window.fetch;window.fetch=async(u,o)=>{const r=await f(u,o);if(!String(u).endsWith('inc_prod_load')||!window.__chunks)return r;
+const b=new Uint8Array(await r.arrayBuffer()),n=window.__chunks;return new Response(new ReadableStream({async start(c){for(let i=0;i<n;i++){
+await new Promise((k,x)=>{s(k,window.__gap);o.signal.addEventListener('abort',()=>x(new DOMException('aborted','AbortError')))}).catch(e=>{c.error(e);throw e});
+c.enqueue(b.slice(Math.floor(b.length*i/n),Math.floor(b.length*(i+1)/n)))}c.close()}}),{status:200})}})()"""
+
+
+def test_slow_network(b, s):
+    page = open_app(b, s)
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    page.evaluate(SLOW)
+    page.fill("[name=pass]", KEY)
+    page.evaluate("window.__chunks=1;window.__gap=4000")
+    page.click("#unlockForm [type=submit]")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('网络太慢')", "完全没数据时用中文说明")
+    page.evaluate("window.__chunks=10;window.__gap=500")  # 相当于下载 100 秒，但一直有数据
+    page.click("#unlockForm [type=submit]")
+    until(page, "mode==='cloud'", "慢但没断的网络能打开")
+
+
+def test_recover_with_changes_only(b, s):
+    a, other = enter(b, s), enter(b, s)
+    until(a, "!saving&&!syncing", "空闲")
+    a.evaluate("window.__full=0;(()=>{const f=window.fetch;window.fetch=(u,o)=>{if(String(u).endsWith('inc_prod_load')&&JSON.parse(o.body).p_revision===null)window.__full++;return f(u,o)}})()")
+    act(other, customer("别人先存"))
+    equal(act(a, customer("撞上")), False, "冲突不覆盖")
+    until(a, "!cloudBlocked&&!syncing&&d.customers.some(c=>c.name==='别人先存')", "自动补上别人的变动")
+    s.offline = True
+    equal(act(a, customer("断线中")), False, "断线不算成功")
+    s.offline = False
+    until(a, "!cloudBlocked&&!syncing", "恢复连接")
+    equal(act(a, customer("断线中")), True, "恢复后能保存")
+    equal(a.evaluate("window.__full"), 0, "恢复时不重新下载整本账")
+    equal(enter(b, s).evaluate("d.customers.filter(c=>c.name==='断线中').length"), 1, "没有重复")
+
+
+def test_login_expiry_keeps_draft(b, s):
+    page = enter(b, s)
+    page.evaluate("route('sale')")
+    page.fill("#app [name=party]", "填到一半的客户")
+    page.evaluate("(()=>{const r=Date.now;window.__shift=3600001;Date.now=()=>r()+window.__shift;checkLoginDeadline()})()")
+    page.wait_for_selector("#loginLock")
+    page.keyboard.press("Escape")
+    equal(page.locator("#loginLock").is_visible(), True, "按返回键不能绕过")
+    before = s.head["revision"]
+    page.wait_for_timeout(5500)
+    page.fill("#loginLock [name=password]", "wrong-pass-9")
+    page.click("#loginLock [type=submit]")
+    until(page, "document.querySelector('#loginLock [role=status]').textContent.includes('不正确')", "错误密码被拒")
+    page.fill("#loginLock [name=password]", "login-pass-1")
+    page.click("#loginLock [type=submit]")
+    until(page, "!document.getElementById('loginLock')", "重新登录")
+    equal(page.input_value("#app [name=party]"), "填到一半的客户", "草稿还在")
+    until(page, "!saving&&!syncing&&!cloudBlocked", "空闲")
+    equal(act(page, customer("续登后保存")), True, "续登后能保存")
+    equal(s.head["revision"], before + 1, "只保存一次")
+    page.evaluate("window.__shift+=3600001;checkLoginDeadline()")
+    page.wait_for_selector("#loginLock")
+    page.click("#loginLock [data-lock-exit]")
+    page.wait_for_selector("#loginForm")
+    equal(page.evaluate("d"), None, "退出后清掉账本")
+
+
+def test_trial_warns(b, s):
+    empty = Server()
+    page = open_app(b, empty)
+    login(page)
+    page.click("#continueNewShop")
+    until(page, "mode==='preview'", "进入试用")
+    act(page, BUY % 3)
+    page.evaluate("document.getElementById('account').click()")
+    until(page, "mode==='gate'", "退出试用")
+    if not any("没有保存" in m for m in page.messages):
+        raise AssertionError("退出试用没有提醒")
+    equal(empty.head, None, "试用不写服务器")
 
 
 if __name__ == "__main__":

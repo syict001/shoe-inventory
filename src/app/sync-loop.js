@@ -17,6 +17,7 @@ let syncing = !1,
   (document.getElementById("account").onclick = async () => {
     if (!(saving || syncing)) {
       if (mode === "preview") {
+        if (previewHasRecords() && !appConfirm("试用时录的单没有保存，退出后就没有了。确定退出？")) return;
         try {
           await V3Cloud.logout();
         } catch (err) {}
@@ -35,7 +36,7 @@ let syncing = !1,
     }
   }),
   window.addEventListener("beforeunload", (ev) => {
-    saving && (ev.preventDefault(), (ev.returnValue = ""));
+    (saving || previewHasRecords()) && (ev.preventDefault(), (ev.returnValue = ""));
   }));
 
 let cartonColorSerial = 0;

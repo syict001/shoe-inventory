@@ -273,7 +273,7 @@ const RelationalClient = (() => {
             result = await transport.save(prev, writeId, payload);
           } catch (err) {
             checkGeneration(g);
-            const r = await transport.load(null);
+            const r = await transport.load(prev); // 只取上次保存之后的变动，慢网时不用重下整本账
             checkGeneration(g);
             if (!r || r.write_id !== writeId || r.revision !== next) throw err;
             result = { status: "saved", revision: next };
@@ -290,12 +290,23 @@ const RelationalClient = (() => {
         if (!key) throw Error("请先解锁账套");
         const g = generation,
           activeKey = key,
-          current = await transport.load(onlyChanges ? revision : null);
+          full = async () => transport.load(null);
+        let current = await (onlyChanges ? transport.load(revision) : full());
         checkGeneration(g);
         if (current?.same) return null;
         if (!current) throw Error("云端账套不存在");
-        const { data, base: loaded } = await decryptRecords(domain, current.revision, current.payload, activeKey, base);
+        let opened;
+        try {
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, base);
+        } catch (err) {
+          if (!onlyChanges) throw err;
+          current = await full(); // 变动和本机对不上时，整本重读一次
+          checkGeneration(g);
+          if (!current) throw Error("云端账套不存在");
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey);
+        }
         checkGeneration(g);
+        const { data, base: loaded } = opened;
         base = loaded;
         revision = current.revision;
         return data;

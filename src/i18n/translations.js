@@ -887,6 +887,29 @@ Windows 风格|Windows Style|Windows 風
 这张进货单有付款记录，不能作废。如果是记错的付款，请先到“付款记录”撤销。|This purchase has payments and cannot be voided. If a payment was entered by mistake, void it in Payment history first.|支払記録があるため無効にできません。誤登録の場合は、先に「支払履歴」で取り消してください。
 这批货已经开过销售单，不能整单作废。|Items from this purchase have been sold; it cannot be voided.|この商品はすでに販売伝票があるため、伝票全体を無効にできません。
 请填写作废原因|Enter a reason for voiding|無効の理由を入力してください
+网络太慢或已经断开，请换个网络再试。|The network is too slow or disconnected. Try another network.|通信が遅いか切断されています。別のネットワークでお試しください。
+连不上服务器，请检查网络后再试。|Cannot reach the server. Check your network and try again.|サーバーに接続できません。通信を確認してください。
+正在下载账本…|Downloading ledger…|台帳をダウンロード中…
+登录即将到期，到时输入登录密码就能接着用。|Your sign-in expires soon. Enter your password then to continue.|まもなくログイン期限です。パスワードを入力すれば続けられます。
+登录已到期|Sign-in expired|ログイン期限切れ
+已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。|You have been signed in for 1 hour. Enter your password to continue; your entries are still here.|ログインから1時間経ちました。パスワードを入力すると続けられます。入力中の内容は残っています。
+继续使用|Continue|続ける
+退出账号|Sign out|ログアウト
+退出后，没保存的内容会丢失。确定退出？|Unsaved entries will be lost. Sign out?|保存していない内容は失われます。ログアウトしますか？
+请用刚才的账号登录。|Sign in with the same account.|同じアカウントでログインしてください。
+第一次使用|First-time setup|初回設定
+先设一个|First set a |まず
+，以后打开账本要用。它和登录密码不是同一个。|. You need it to open the ledger. It is not your login password.|を設定してください。台帳を開くときに使います。ログインパスワードとは別です。
+请抄下来收好。|Write it down and keep it safe.|書き留めて保管してください。
+忘记后谁也打不开账本，也没有办法找回。|If lost, nobody can open the ledger and it cannot be recovered.|忘れると誰も台帳を開けず、復元もできません。
+数据加密密码（至少 12 位）|Data encryption password (12+ characters)|データ暗号化パスワード（12文字以上）
+再输一次数据加密密码|Repeat the encryption password|暗号化パスワードを再入力
+我已经把加密密码抄下来了|I have written down the encryption password|暗号化パスワードを書き留めました
+开始使用|Get started|利用を開始
+只想先看看，可以试用。试用时录的单不会保存。|Just looking? Try it out. Nothing you enter will be saved.|試用もできます。試用中の入力は保存されません。
+先试用，不保存|Try without saving|保存せずに試す
+试用时录的单没有保存，退出后就没有了。确定退出？|Trial entries are not saved and will be lost. Leave?|試用中の入力は保存されず、終了すると消えます。終了しますか？
+请先把加密密码抄下来，再打勾。|Write down the encryption password first, then tick the box.|暗号化パスワードを書き留めてからチェックしてください。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;
