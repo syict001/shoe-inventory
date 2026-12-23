@@ -32,7 +32,7 @@ function startPersonalAppearance(uid, kind = "owner") {
     store?.setItem(key, id);
   } catch {}
   appearanceActiveGuestKey = key;
-  personalAppearance.enter({ env: "prod", kind: "guest", sessionId: id });
+  personalAppearance.enter({ env: "test", kind: "guest", sessionId: id }); // 免登录体验只记在这个网页里
 }
 
 function leavePersonalAppearance() {
@@ -59,16 +59,24 @@ function testSaleTextSize(host) {
 }
 
 function saleAppearanceSettings() {
+  return (
+    '<button type="button" class="ios-settings-row" data-appearance-settings>' +
+    managementIcon("appearance") +
+    '<span class="ios-settings-label">换颜色和字号</span><span class="ios-language-status"><span class="ios-settings-tail" data-ui-current-theme></span><span class="ios-settings-arrow" aria-hidden="true">›</span></span></button>'
+  );
+}
+
+function appearanceOptions() {
   const themes = Object.entries(appearanceThemes)
     .map(
       ([id, title]) =>
-        '<button type="button" class="ios-settings-row ui-appearance-theme" data-ui-preference-theme="' +
+        '<button type="button" data-ui-preference-theme="' +
         e(id) +
         '" aria-pressed="false"><span class="ui-theme-swatch" data-ui-swatch="' +
         e(id) +
-        '" aria-hidden="true"></span><span class="ios-settings-label">' +
+        '" aria-hidden="true"></span><span>' +
         e(title) +
-        '</span><span aria-hidden="true" class="ui-theme-check">✓</span></button>',
+        "</span></button>",
     )
     .join("");
   const group = (field, labels) =>
@@ -89,16 +97,15 @@ function saleAppearanceSettings() {
       .join("") +
     "</div>";
   return (
-    '<details class="ios-appearance-picker"><summary class="ios-settings-row">' +
-    managementIcon("appearance") +
-    '<span class="ios-settings-label">外观设置</span><span class="ios-settings-tail" data-ui-current-theme></span></summary><div class="ui-appearance-options">' +
+    '<div class="ios-settings-card ui-appearance-options"><div class="ui-theme-tiles" role="group" aria-label="颜色">' +
     themes +
+    "</div>" +
     '<button type="button" class="ios-settings-row" data-ui-follow-system role="switch" aria-checked="false"><span class="ios-settings-label">跟随手机深浅模式</span><span class="ios-switch" aria-hidden="true"></span></button>' +
     '<div class="ui-appearance-row"><span>页面密度</span>' +
     group("density", { compact: "紧凑", standard: "标准", comfortable: "舒适" }) +
     "</div>" +
     '<div class="ios-text-size-demo" data-text-sample="standard"><div class="ios-text-size-sample"><b>销售开单</b><span>预览文字</span></div><div class="ios-text-size-scale"><span aria-hidden="true">字</span><div class="ios-text-size-track"><input type="range" data-sale-text-size min="0" max="2" step="1" value="1" aria-label="界面字号"></div><span aria-hidden="true">字</span></div><output data-sale-text-current hidden></output></div>' +
-    '<p class="meta">外观预览及时生效；目前分批适配页面，账票和打印保持原样。体验设置仅本会话或本人本机。</p><button type="button" class="secondary ui-appearance-reset" data-ui-reset>恢复默认设置</button></div></details>'
+    '<p class="meta">点一下马上换，只改这台手机。单据和打印的样子不变。</p><button type="button" class="secondary ui-appearance-reset" data-ui-reset>恢复默认设置</button></div>'
   );
 }
 
@@ -106,8 +113,7 @@ function wireSaleAppearance(node) {
   if (!node) return;
   const levels = ["small", "standard", "large"],
     labels = ["紧凑字号", "标准字号", "较大字号"];
-  const current = node.querySelector("[data-ui-current-theme]"),
-    follow = node.querySelector("[data-ui-follow-system]"),
+  const follow = node.querySelector("[data-ui-follow-system]"),
     range = node.querySelector("[data-sale-text-size]"),
     sample = node.querySelector(".ios-text-size-demo"),
     output = node.querySelector("[data-sale-text-current]");
@@ -117,7 +123,6 @@ function wireSaleAppearance(node) {
     for (const field of ["theme", "density", "font"])
       for (const b of node.querySelectorAll("[data-ui-preference-" + field + "]"))
         b.setAttribute("aria-pressed", String(b.getAttribute("data-ui-preference-" + field) === p[field]));
-    if (current) current.textContent = interfaceLanguage.translate(appearanceThemes[p.theme]);
     if (follow) follow.setAttribute("aria-checked", String(p.followSystem));
     if (range) {
       const index = levels.indexOf(p.font);
@@ -152,6 +157,19 @@ function wireSaleAppearance(node) {
   paint();
 }
 
-function wireInterfaceTextSize(node) {
-  wireSaleAppearance(node.querySelector(".ios-appearance-picker") || node);
+function wireAppearanceRow(view) {
+  const entry = view.querySelector("[data-appearance-settings]");
+  if (!entry) return;
+  const paint = () => {
+    const { theme, followSystem } = personalAppearance.snapshot().preferences;
+    entry.querySelector("[data-ui-current-theme]").textContent = interfaceLanguage.translate(
+      followSystem ? "跟随手机" : appearanceThemes[theme],
+    );
+  };
+  paint();
+  entry.onclick = () => {
+    if (saving) return;
+    const opened = openManagementLayer(view, entry, "换颜色和字号", appearanceOptions(), paint);
+    if (opened) wireSaleAppearance(opened.layer);
+  };
 }

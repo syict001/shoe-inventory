@@ -5,6 +5,6 @@
 .phone-dial-input input{width:100%;min-width:0}
 .phone-dial-input>.phone-dial-button{margin-top:1.35em;min-height:36px}
 .phone-dial-display{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.phone-dial-button{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:4px 7px;border-radius:7px;background:#e7f2ec;color:#17573b;text-decoration:none;font-weight:700;font-size:calc(13px * var(--bailing-ui-scale,1));white-space:nowrap}
+.phone-dial-button{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:4px 7px;border-radius:7px;background:var(--ui-accent-soft,#e7f2ec);color:var(--ui-accent-ink,#17573b);text-decoration:none;font-weight:700;font-size:calc(13px * var(--bailing-ui-scale,1));white-space:nowrap}
 .phone-dial-button[aria-disabled="true"]{opacity:.42}
 .phone-limit-note{color:#a52c26;font-size:calc(12px * var(--bailing-ui-scale,1))}

@@ -655,7 +655,7 @@ html[data-ui-shell="1"] #app>#entry:not(.sale-entry) .purchase-supplier-bar .sup
 html[data-ui-shell="1"] #app>#entry .supplier-picker-shared :is(button,.supplier-tab-current):focus-visible{outline:2px solid var(--ui-focus);outline-offset:-2px}
 }@media screen {
  html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step] {min-height:44px;border-radius:8px;background:linear-gradient(#fff,#e3e8e5);color:#36443c;border:1px solid #aebbb3;box-shadow:0 3px 0 #aebbb3}
- html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden]):is([data-pair-price-step="100"],[data-pair-price-step="1000"]) {background:linear-gradient(#32976b,#197653);color:white;border-color:#126344;box-shadow:0 3px 0 #104e36}
+ html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden]):is([data-pair-price-step="100"],[data-pair-price-step="1000"]) {background:linear-gradient(color-mix(in srgb,var(--ui-accent) 86%,#fff),var(--ui-accent));color:var(--ui-on-accent);border-color:var(--ui-accent);box-shadow:0 3px 0 #104e36}
  html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step]:active {transform:translateY(3px);box-shadow:none}
 }
 #entry .purchase-order-only{display:none!important}

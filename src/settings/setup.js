@@ -24,11 +24,11 @@ const personalAppearance = appearancePreferences.createAppearanceController({
 });
 
 const appearanceThemes = Object.freeze({
-  "gray-white": "苹果经典灰白",
-  "green": "清新绿色",
-  "blue": "商务蓝色",
-  "minimal-white": "极简白色",
-  "dark": "深色模式",
+  "gray-white": "灰白",
+  green: "绿色",
+  blue: "蓝色",
+  "minimal-white": "黑白",
+  dark: "深色",
 });
 
 const managementSymbols = Object.freeze({

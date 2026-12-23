@@ -960,6 +960,14 @@ Windows 风格|Windows Style|Windows 風
 配货备注|Picking note|出荷メモ
 配货备注（给库房看，别写价格）|Picking note (visible to warehouse, no prices)|出荷メモ（倉庫に表示・価格は書かない）
 配货备注（给库房看）|Picking note (for warehouse)|出荷メモ（倉庫用）
+换颜色和字号|Colors and text size|色と文字サイズ
+灰白|Gray|グレー
+绿色|Green|グリーン
+蓝色|Blue|ブルー
+黑白|Mono|モノクロ
+深色|Dark|ダーク
+跟随手机|Follow phone|端末に合わせる
+点一下马上换，只改这台手机。单据和打印的样子不变。|Tap to change, on this phone only. Tickets and printing stay the same.|タップですぐ変わります（この端末のみ）。伝票と印刷は変わりません。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

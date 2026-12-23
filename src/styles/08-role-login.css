@@ -1,1 +1,1 @@
-.role-test-login{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:5px 12px;border-radius:9px;background:#e7f2ec;color:#17573b;font-weight:700;text-decoration:none;white-space:nowrap}
+.role-test-login{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:5px 12px;border-radius:9px;background:var(--ui-accent-soft,#e7f2ec);color:var(--ui-accent-ink,#17573b);font-weight:700;text-decoration:none;white-space:nowrap}
