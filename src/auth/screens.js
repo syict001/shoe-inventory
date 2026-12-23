@@ -194,7 +194,7 @@ function newShopGate() {
 
 function enableCloudForm(action) {
   return (
-    '<form id="enableCloudForm"><label>数据加密密码（至少 12 位）<input name="key1" type="password" minlength="12" required autocomplete="new-password"></label><label>再输一次数据加密密码<input name="key2" type="password" minlength="12" required autocomplete="new-password"></label><label><input name="kept" type="checkbox" required> 我已经把加密密码抄下来了</label><p class="meta" role="status"></p><button type="submit">' +
+    '<form id="enableCloudForm"><label>数据加密密码（至少 12 位）<input name="key1" type="password" minlength="12" required autocomplete="new-password"></label><label>再输一次数据加密密码<input name="key2" type="password" minlength="12" required autocomplete="new-password"></label><label style="display:flex;align-items:center;gap:8px"><input name="kept" type="checkbox" required style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>我已经把加密密码抄下来了</span></label><p class="meta" role="status"></p><button type="submit">' +
     e(action) +
     "</button></form>"
   );
