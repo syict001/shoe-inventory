@@ -812,6 +812,36 @@ def test_tap_outside_closes(b, s):
     page.close()
 
 
+def test_record_overview(b, s):
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "详情客").replace("对账厂", "详情厂").replace("DZ1", "XQ1"))
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('records')")
+    show = lambda k, x: page.evaluate("([k,x])=>showRecordOverview(k,(0,eval)(x))", [k, x])
+    rows = lambda: dict(x.split("\n") for x in page.locator("#detail dl[data-record-amounts] div").all_inner_texts())
+    sizes = lambda: page.inner_text("#detail .record-sizes").split()
+    show("sale", "d.sales.at(-1).id")
+    equal(sizes(), ["37", "×5", "38", "×5"], "尺码横排，数量是真的")
+    equal(rows(), {"合计数量": "10 双", "销售金额": "¥1000", "退货冲减": "¥200", "已收金额": "¥500", "未收金额": "¥300"}, "金额加减对得上")
+    show("return", "d.returns.at(-1).id")
+    equal([sizes(), rows()["合计数量"]], [["37", "×2"], "2 双"], "退货写退的双数，不是原单的")
+    equal(page.evaluate("dlg.innerText.includes(orderNumber(d.sales.at(-1)))&&!dlg.innerText.includes(d.sales.at(-1).id)"), True, "写原销售单号，不带内部编号")
+    show("shipment", "d.shipments.at(-1).id")
+    equal(rows()["合计数量"], "10 双", "发货")
+    show("purchase", "d.purchases.at(-1).id")
+    equal(rows(), {"合计数量": "18 双", "进货金额": "¥900", "已付金额": "¥0", "未付金额": "¥900"}, "进货")
+    page.mouse.click(195, 3)
+    page.wait_for_timeout(400)
+    equal(page.evaluate("dlg.open"), False, "点外面就关")
+    # 还没通知库房的单：四个按钮加取消，按钮真的能用
+    act(page, "sale(d,{customer:'详情客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'小李',phone:'13800138000',delivery_address:'沈阳'}})")
+    show("sale", "d.sales.at(-1).id")
+    equal(page.locator("#detail .record-actions button").all_inner_texts(), ["查看原单", "关联单据", "编辑订单", "通知库房", "取消订单"], "按钮")
+    page.click("#detail .record-actions button:has-text('通知库房')")
+    until(page, "dlg.open&&!dlg.querySelector('.record-overview')", "打开通知库房")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

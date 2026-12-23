@@ -321,21 +321,119 @@ function relatedDocumentAction(kind, id) {
     : "";
 }
 
+// 业务详情里的商品：同款同色一组，尺码横排。退货和发货按各自单据的双数，不用原销售单的。
+function recordGoods(kind, id) {
+  const saleLineOf = (shipmentLineId) =>
+      get(d, "sale_lines", get(d, "shipment_lines", shipmentLineId).sale_line_id).variant_id,
+    lines =
+      kind === "purchase"
+        ? d.purchase_lines.filter((l) => l.purchase_id === id)
+        : kind === "sale"
+          ? d.sale_lines.filter((l) => l.sale_id === id)
+          : kind === "shipment"
+            ? d.shipment_lines
+                .filter((l) => l.shipment_id === id)
+                .map((l) => ({ qty: l.qty, variant_id: saleLineOf(l.id) }))
+            : d.return_lines
+                .filter((l) => l.return_id === id)
+                .map((l) => ({ qty: l.qty, variant_id: saleLineOf(l.shipment_line_id) })),
+    groups = new Map();
+  for (const l of lines) {
+    const v = get(d, "variants", l.variant_id),
+      p = get(d, "products", v.product_id),
+      key = JSON.stringify([p.id, v.color]);
+    if (!groups.has(key)) groups.set(key, { sku: p.sku, name: p.name, color: v.color, sizes: new Map() });
+    const sizes = groups.get(key).sizes;
+    sizes.set(v.size, (sizes.get(v.size) || 0) + l.qty);
+  }
+  return [...groups.values()].map((g) => ({
+    ...g,
+    sizes: [...g.sizes].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "zh-CN", { numeric: true })),
+  }));
+}
+
+// 业务详情里的金额，每一项加减起来对得上
+function recordAmounts(kind, id, x) {
+  const money = (label, fen, color = "") => [label, "¥" + statementMoney(fen), color],
+    total = cents(x.amount);
+  if (kind === "return") {
+    const f = returnRefundInfo(d, id);
+    return [
+      money("计划退款", total),
+      ...(f.paid ? [money("已退款", cents(f.paid))] : []),
+      ...(f.canRecord ? [money("待退款", cents(f.due), "is-debt")] : []),
+    ];
+  }
+  if (kind === "shipment") return [money("销售金额", total)];
+  const sale = kind === "sale",
+    order = financeBook(d).orders.find((o) => o.kind === kind && o.id === id);
+  if (!order) return [money("进货金额", total)]; // 期初库存没有应付
+  return [
+    money(sale ? "销售金额" : "进货金额", order.gross),
+    ...(order.credit
+      ? [money(x.status === "已取消" || x.status === "已作废" ? x.status : "退货冲减", order.credit)]
+      : []),
+    money(sale ? "已收金额" : "已付金额", order.paid),
+    order.balance < 0
+      ? money(sale ? "应退客户" : "供货商应退", -order.balance, "is-debt")
+      : money(sale ? "未收金额" : "未付金额", order.balance, order.balance ? "is-debt" : ""),
+  ];
+}
+
 function showRecordOverview(kind, id) {
   if (mode === "warehouse" || mode === "gate" || saving) return;
   const x = recordRows().find((r) => r.kind === kind && r.id === id);
   if (!x) return;
+  const row = (label, value, color = "") =>
+      "<div><dt>" + label + '</dt><dd translate="no" class="' + color + '">' + e(value) + "</dd></div>",
+    waiting = /^待/.test(x.status),
+    sale = kind === "sale" ? get(d, "sales", id) : null,
+    notify = sale && !sale.opening && x.status === "待通知库房" ? btn("通知库房", "notify:" + id) : "",
+    canEdit = sale && !sale.opening && canEditPendingSale(d, sale),
+    canCancel = sale && !sale.opening && sale.status === "待发货" && !d.shipments.some((r) => r.sale_id === id);
   dlg.innerHTML =
-    '<section data-record-overview="' +
+    '<section class="record-overview" data-record-overview="' +
     e(kind + ":" + id) +
-    '"><div class="row" data-view-only><h2>业务详情</h2>' +
-    btn("关闭", "close") +
-    "</div><p>" +
-    e([x.title, x.status, x.docNo || short(id), x.sourceNo, ...x.products].filter(Boolean).join(" · ")) +
-    '</p><div class="actions">' +
-    btn(kind === "sale" ? "查看原单" : "详情", "detail:" + kind + ":" + id) +
+    '"><div class="row" data-view-only><h2>业务详情</h2><button type="button" class="secondary record-close" data-action="close" aria-label="关闭">×</button></div>' +
+    '<div class="row record-party"><h3 translate="no">' +
+    e(x.title) +
+    '</h3><b class="' +
+    (waiting ? "is-return" : "") +
+    '">' +
+    e(x.status) +
+    "</b></div><dl>" +
+    row(
+      { purchase: "进货单号", sale: "销售单号", shipment: "发货单号", return: "退货单号" }[kind],
+      x.docNo || short(id),
+    ) +
+    (kind === "shipment" || kind === "return"
+      ? row("原销售单号", orderNumber(get(d, "sales", get(d, kind + "s", id).sale_id)))
+      : "") +
+    row("日期", beijingClock(x.date).toISOString().slice(0, 16).replace("T", " ")) +
+    "</dl>" +
+    recordGoods(kind, id)
+      .map(
+        (g) =>
+          '<div class="record-goods"><b translate="no">' +
+          e([g.sku, g.name].filter(Boolean).join(" · ")) +
+          '</b><p>颜色：<span translate="no">' +
+          e(g.color || "—") +
+          '</span></p><div class="record-sizes" translate="no">' +
+          g.sizes.map(([size, qty]) => "<span><b>" + e(size) + "</b><i>×" + qty + "</i></span>").join("") +
+          "</div></div>",
+      )
+      .join("") +
+    "<dl data-record-amounts>" +
+    (x.qty ? "<div><dt>合计数量</dt><dd><b>" + x.qty + " 双</b></dd></div>" : "") +
+    recordAmounts(kind, id, x)
+      .map((line) => row(...line))
+      .join("") +
+    '</dl><div class="record-actions">' +
+    btn(kind === "sale" ? "查看原单" : "查看详情", "detail:" + kind + ":" + id) +
     relatedDocumentAction(kind, id) +
-    (kind === "sale" ? sellerSaleRowActions(get(d, "sales", id), { showOriginal: false }) : "") +
+    (canEdit ? btn("编辑订单", "edit-sale:" + id) : "") +
+    notify +
+    (canCancel ? btn("取消订单", "cancel-sale:" + id, "danger") : "") +
     "</div></section>";
   if (!dlg.open) {
     rememberScreen();
