@@ -324,9 +324,26 @@ function resolveSaleCustomer(data, customer, customerId) {
   return active[0] || null;
 }
 
+// 配货备注单独存，库房能看到；普通备注只有店主看得到
+function pickingNoteField(value) {
+  const note = String(value ?? "").trim();
+  check(note.length <= 200, "配货备注最多 200 字");
+  return note ? { picking_note: note } : {};
+}
+
 function sale(
   d2,
-  { customer, customerId, customerNew = false, lines, memo = "", paid = 0, delivery, collection = "" },
+  {
+    customer,
+    customerId,
+    customerNew = false,
+    lines,
+    memo = "",
+    pickingNote = "",
+    paid = 0,
+    delivery,
+    collection = "",
+  },
 ) {
   return atomic(d2, (x) => {
     check(lines.length > 0, "请添加销售明细");
@@ -337,6 +354,7 @@ function sale(
       customer_id: c.id,
       status: "待发货",
       notes: String(memo).slice(0, 300),
+      ...pickingNoteField(pickingNote),
       ...deliveryInfo(delivery || c, c.phone),
     });
     delivery != null && delivery.save_default && Object.assign(c, deliveryInfo(delivery, c.phone));
@@ -607,7 +625,7 @@ function shipmentSupplierMatcher(data) {
 }
 
 // domain/warehouse-view
-// 给库房看的资料：只有要发的单和各尺码双数，不含价格、客户名和供货商。
+// 给库房看的资料：只有要发的单和各尺码双数，不含价格、客户名、供货商和普通备注。
 // 已发货的只带最近 500 单，加上还没入账的 waiting；更早的服务器上已经有了，不用重复传。
 function buildWarehouseView(data, now = Date.now(), waiting = []) {
   const products = new Map(data.products.map((p) => [p.id, p])),
@@ -646,6 +664,7 @@ function buildWarehouseView(data, now = Date.now(), waiting = []) {
         recipient: s.recipient || "",
         phone: s.phone || "",
         address: s.delivery_address || "",
+        ...(s.picking_note ? { picking_note: s.picking_note } : {}),
         items: [...items.values()],
         ...(s.status === "已发货" ? { shipment: orderNumber(shipment), shipped_at: shipment.shipped_at } : {}),
       };

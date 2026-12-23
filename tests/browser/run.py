@@ -779,6 +779,109 @@ def test_big_photo_backup(b, s):
     equal(len(s.photos), len(kept), "照片全部恢复")
 
 
+def test_direct_intake(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("route('purchase')")
+    equal(page.locator("[data-purchase-mode]").count(), 0, "默认关闭，只能先订货")
+    page.click("#testOwnerManage")
+    page.click("#directIntakeLine")
+    until(page, "document.getElementById('directIntakeLine')?.getAttribute('aria-checked')==='true'&&!saving", "打开开关")
+    other = enter(b, s)
+    equal(other.evaluate("directIntakeAllowed(d)"), True, "另一台设备同样打开")
+    act(page, "(()=>{for(let i=purchaseDrafts(d).length;i<25;i++){d.shops[0].purchase_drafts=[...purchaseDrafts(d),{id:'full'+i,doc_no:'CG-'+i,created_at:stamp(),updated_at:'x',supplier:'占位',supplier_id:null,groups:[],paid:0}]}})()")
+    page.evaluate("dlg.close();route('purchase')")
+    stock, bought = page.evaluate(STOCK), page.evaluate("d.purchases.length")
+    page.click('#entry [data-action="add"]')
+    page.evaluate("document.querySelector('#entry [data-box-row]')?.remove()")
+    page.fill("#entry [name=party]", "直接供货商")
+    row = "#lines .formline "
+    for name, value in (("sku", "直入1"), ("name", "单鞋"), ("color", "红"), ("size", "38"), ("qty", "5"), ("cost", "100")):
+        page.fill(row + "[name=" + name + "]", value)
+    page.select_option(row + "[name=category]", "女鞋")
+    equal(page.is_visible("[data-purchase-payment=partial]"), False, "订货时不填付款")
+    page.click('[data-purchase-mode-choice="direct"]')
+    equal([page.input_value(row + "[name=qty]"), page.is_visible("[data-entry-work-save]"), page.is_visible("[data-supplier-order-fields]")], ["5", False, False], "切换不清空，订货专用的收起来")
+    page.click("[data-purchase-payment=partial]")
+    page.fill("#entry [name=paid]", "30")
+    page.click("#entry [data-entry-preview]")
+    page.wait_for_selector("[data-purchase-confirm-submit]")
+    equal(page.locator("[data-purchase-draft-submit]").count(), 0, "没有待入库按钮")
+    s.lose_reply = True
+    page.evaluate("(()=>{const x=document.querySelector('[data-purchase-confirm-submit]');x.click();x.click()})()")
+    until(page, "!saving&&!dlg.open&&d.purchases.length>" + str(bought), "直接入库")
+    page.wait_for_timeout(1000)
+    equal(page.evaluate("[d.purchases.length,purchaseDrafts(d).length,d.payments.filter(p=>p.purchase_id===d.purchases.at(-1).id).map(p=>p.amount).join()]"), [bought + 1, 25, "30"], "只入一次、只付一次，不占待入库名额")
+    equal(page.evaluate(STOCK), stock + 5, "库存加 5 双")
+    equal(page.evaluate("financeBook(d).orders.find(o=>o.id===d.purchases.at(-1).id).balance"), 47000, "还欠 470")
+    page.evaluate("showDetail('purchase',d.purchases.at(-1).id)")
+    equal("直接入库，没有订货单" in page.inner_text("dialog[open]"), True, "详情写明来源")
+    page.evaluate("dlg.close()")
+    until(other, "!syncing&&d.purchases.length===" + str(bought + 1), "另一台先看到这张单", 30)
+    equal(act(other, "setDirectIntake(d,false)"), True, "另一台关掉开关")
+    until(page, "!directIntakeAllowed(d)", "另一台关掉后同步")
+    equal(bool(act(page, "savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'直接供货商',lines:[],paid:0},[], '',true)")), False, "关掉后不能再直接入库")
+    equal(page.evaluate("d.purchases.length"), bought + 1, "以前直接入库的单还在")
+    act(page, "d.shops[0].purchase_drafts=[]")
+
+
+def test_purchase_keeps_order_contact(b, s):
+    page = enter(b, s)
+    act(page, """(()=>{const id=crypto.randomUUID(),g=[{sku:'订货1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}],x={supplier:'订货商',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'李收货',phone:'13900001111',address:'沈阳某街 1 号'}};
+        savePendingPurchase(d,null,id,x,g,'',false);savePendingPurchase(d,purchaseDrafts(d).find(p=>p.id===id),id,x,g,'',true)})()""")
+    page.evaluate("showDetail('purchase',d.purchases.at(-1).id)")
+    text = page.inner_text("dialog[open]")
+    for want in ("李收货", "13900001111", "沈阳某街 1 号", "CG-"):
+        equal(want in text, True, "进货详情有原订货资料 " + want)
+    act(page, BUY % 1)
+    page.evaluate("dlg.close();showDetail('purchase',d.purchases.at(-1).id)")
+    equal("未记录" in page.inner_text("dialog[open]"), True, "没有的不乱补")
+
+
+def test_picking_note(b, s):
+    page = enter(b, s)
+    act(page, BUY % 5)
+    page.evaluate("route('sale')")
+    page.evaluate("document.querySelector('.sale-entry-extras').open=true")
+    equal(page.input_value("#entry [name=pickingNote]"), "", "默认空")
+    page.fill("#entry [name=pickingNote]", "先发红盒")
+    equal(page.input_value("#entry [name=memo]"), "", "不混进普通备注")
+    sell = "saleWithExtras(d,{customer:'备注客',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,memo:'内部备注',pickingNote:%s,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}},'')"
+    page.evaluate("draftTouched=false")
+    page.evaluate("openSaleConfirm(document.getElementById('entry'),{customer:'备注客',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,memo:'内部备注',pickingNote:document.querySelector('#entry [name=pickingNote]').value,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}},null)")
+    equal("先发红盒" in page.inner_text("dialog[open]"), True, "开单预览里有")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.at(-1).picking_note==='先发红盒'", "保存")
+    page.evaluate("dlg.open&&dlg.close();route('ship')")
+    until(page, "document.getElementById('shipList').innerText.includes('配货备注：先发红盒')", "发货页显示")
+    page.evaluate("pendingSaleEditor(d.sales.at(-1).id)")
+    page.fill("#pendingSaleEdit [name=pickingNote]", "改发蓝盒")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#pendingSaleEdit [type=submit]")
+    until(page, "!saving&&d.sales.at(-1).picking_note==='改发蓝盒'", "改单能改")
+    ok = page.evaluate("(()=>{const id=d.sales.at(-1).id,t=warehousePickingPaperText(warehousePickingPaperData(d,id));notifyWarehouse(d,id);const v=JSON.stringify(buildWarehouseView(d).orders.find(o=>o.id===id));return [t.includes('配货备注：改发蓝盒'),v.includes('改发蓝盒'),v.includes('内部备注')]})()")
+    equal(ok, [True, True, False], "配货单和库房都有，普通备注不给库房")
+    act(page, sell % "''")
+    equal(page.evaluate("'picking_note' in d.sales.at(-1)"), False, "没填就不存")
+    equal(bool(act(page, sell % "'长'.repeat(201)")), False, "太长不能保存")
+
+
+def test_price_history(b, s):
+    page = enter(b, s)
+    act(page, BUY % 9)
+    page.evaluate("window.__sell=(id,p)=>sale(d,{customer:'同名客',customerId:id,lines:[{variant_id:d.variants[0].id,qty:1,price:p}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}});0")
+    act(page, "(()=>{for(let i=0;i<2;i++)add(d,'customers',{name:'同名客',contact:'',phone:'',address:'',delivery_address:'',notes:''});const [a,c]=d.customers.slice(-2).map(x=>x.id);__sell(a,81);__sell(a,82);__sell(c,55);__sell(a,99);cancelSale(d,d.sales.at(-1).id,'x',false,'微信',0)})()")
+    page.evaluate("route('sale')")
+    page.fill("#entry [name=party]", "同名客")
+    page.evaluate("(()=>{const o=document.querySelector('[name=sale_model]');o.value=d.variants[0].product_id;o.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    until(page, "!document.querySelector('[data-matrix-history-customer-hint]').hidden", "同名没选定时不显示价格")
+    equal(page.evaluate("document.querySelector('[data-matrix-price-history]').textContent"), "", "不会看成别人的")
+    page.evaluate("(()=>{const f=document.getElementById('entry');f.saleCustomerSelection={name:'同名客',id:d.customers.at(-2).id};f.refreshDraftStock()})()")
+    text = page.evaluate("document.querySelector('[data-matrix-price-history] ul').textContent")
+    equal([text.index("82.00") < text.index("81.00"), "55.00" in text, "99.00" in text], [True, False, False], "只列这个客户的历次价格，新的在前，取消的不算")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

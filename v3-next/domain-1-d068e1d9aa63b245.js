@@ -778,6 +778,7 @@ function shipmentText(d2, id) {
     "地址：" + (s.delivery_address || "未填写"),
     ...items2,
     "合计：" + total + " 双",
+    s.picking_note ? "配货备注：" + s.picking_note : "",
     s.notes ? "备注：" + s.notes : "",
   ].filter(Boolean).join(`
 `);

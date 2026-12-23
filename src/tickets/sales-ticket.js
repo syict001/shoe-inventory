@@ -229,6 +229,7 @@ function salesThermalDraftMarkup(data, id) {
   const fields = [
     ["收货地址", order.delivery_address],
     ["备注", order.notes],
+    ["配货备注（给库房看）", order.picking_note],
     ["收款方式", payment?.method],
   ]
     .filter(([, value]) => value)

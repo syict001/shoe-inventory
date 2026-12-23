@@ -1927,3 +1927,6 @@ html[data-ui-shell="1"] #app>#entry .supplier-picker-shared :is(button,.supplier
  html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden]):is([data-pair-price-step="100"],[data-pair-price-step="1000"]) {background:linear-gradient(#32976b,#197653);color:white;border-color:#126344;box-shadow:0 3px 0 #104e36}
  html #app>#entry #lines .purchase-pair-inline>button.secondary:not([hidden])[data-pair-price-step]:active {transform:translateY(3px);box-shadow:none}
 }
+#entry .purchase-order-only{display:none!important}
+#entry [data-purchase-mode]{margin-bottom:10px}
+#entry[data-purchase-stage=direct] [data-entry-preview]{grid-column:1/-1;width:100%!important}

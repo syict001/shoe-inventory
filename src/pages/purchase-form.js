@@ -185,7 +185,11 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
       id,
     );
   const ordering = form.dataset.purchaseStage === "order"; // 预览必须符合当前环节，不能借用入库收据样式。
-  check(ordering || base, "请从待入库列表选择已到货的订货单。"); // 禁止直接从新订货进入入库确认。
+  const direct = form.dataset.purchaseStage === "direct";
+  check(
+    ordering || base || (direct && directIntakeAllowed(d)),
+    direct ? "店主已关闭直接入库，请先订货，再从待入库列表办理。" : "请从待入库列表选择已到货的订货单。",
+  );
   const paper =
     ordering && (mode === "demo" || (ownerMode() && d.shops[0]?.test_paper_settings)) && !base
       ? await import("./fixed-paper-settings.js?v=order3")
@@ -222,7 +226,7 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
   if (!form.isConnected || dlg.open || saving) return; // 异步生成预览后仍是原来这张表单才显示。
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>' +
-    e(ordering ? "订货预览" : "到货入库预览") +
+    e(ordering ? "订货预览" : direct ? "直接入库预览" : "到货入库预览") +
     "</h2>" +
     btn("返回修改", "close") +
     '</div><p class="meta">' +
@@ -235,9 +239,12 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     (!ordering && draft.occurredOn ? '<p class="meta">实际付款日期：' + e(draft.occurredOn) + "</p>" : "") +
     preview +
     (!ordering && photo ? '<img class="sale-review-photo" alt="附件照片" src="' + e(photo) + '">' : "") +
-    '<div class="sale-review-foot"><p class="meta" data-purchase-confirm-status role="status" aria-live="polite" hidden></p><div class="actions"><button type="button" class="secondary" data-purchase-draft-submit>' +
-    e(ordering ? "保存并生成订货单" : base ? "保存修改" : "保存待入库单") +
-    "</button>" +
+    '<div class="sale-review-foot"><p class="meta" data-purchase-confirm-status role="status" aria-live="polite" hidden></p><div class="actions">' +
+    (direct
+      ? ""
+      : '<button type="button" class="secondary" data-purchase-draft-submit>' +
+        e(ordering ? "保存并生成订货单" : base ? "保存修改" : "保存待入库单") +
+        "</button>") +
     (ordering ? "" : '<button type="button" data-purchase-confirm-submit>确认入库</button>') +
     "</div></div></section>";
   const buttons = [

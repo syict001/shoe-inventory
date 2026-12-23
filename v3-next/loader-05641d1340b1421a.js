@@ -1,0 +1,58 @@
+"use strict";
+ (function(){
+ const assets=[{"name":"app-358e8114e68fb129.css","hash":"358e8114e68fb12970e4cea70a4fc56469c2a06791d597cdafa0632e63b3488d"},{"name":"app-bdfc7c0814bf9d18.js","hash":"bdfc7c0814bf9d18e392b3138c71d1190f3b565e4e0fe83b56e1469266d9218e"},{"name":"auth-430626bdc56da2d4.js","hash":"430626bdc56da2d40d25bbeb44d71fe3018ed4478b4d833f2eceec383b39d018"},{"name":"data-dd7e0fe4f612e924.js","hash":"dd7e0fe4f612e924c52265c11112b8fa52b6078838ae3e81c6f962d0ecc8a1ee"},{"name":"domain-1-d068e1d9aa63b245.js","hash":"d068e1d9aa63b245874dd3788ca889c4e7a16831adafce25205b17cf3424add9"},{"name":"domain-2-c48bcac4890bec1c.js","hash":"c48bcac4890bec1c3c99ebc9006535a93d58a2d9483a1192e5c073f0c2ddb0b7"},{"name":"pages-1-b1727089d6e9c672.js","hash":"b1727089d6e9c672f0e05e67a12dc647140a7ebfe551bcc42e475e9e926f8a47"},{"name":"pages-2-4c8c35f3e83d79dd.js","hash":"4c8c35f3e83d79dd426bef6dd17af38edbc11d8398d79457f9febfedfe5ec889"},{"name":"pages-3-60f794031b8d1a91.js","hash":"60f794031b8d1a91938158ed11cd8867627a69ab71340b36e6e07d2e9caf0526"},{"name":"pages-4-dcda5c5900c477c3.js","hash":"dcda5c5900c477c36f344b48841672cdb18efc94579eba402cf3a00eb411b61a"},{"name":"pages-5-59d58c931a88c221.js","hash":"59d58c931a88c221aca2ab43dff4506c9a8e84eb2df2e35de4130ec2646d0dee"},{"name":"pages-6-edc3861b9d6b4e6f.js","hash":"edc3861b9d6b4e6f549695b42d5789ebfe259c5aafa88530e4c90aa8b5c8dc5e"},{"name":"settings-3660a9046c4abda5.js","hash":"3660a9046c4abda53d293181630d874be4f0575dc54dec251fd7d0d4ddbf107d"},{"name":"shared-da6c461385a0bd47.js","hash":"da6c461385a0bd47f40c23ab821ac73a47b424d5416b3f28828a11545cf5c71a"},{"name":"tickets-8c0e74c85618e329.js","hash":"8c0e74c85618e329e7a2eca7ea54ff73517e83fb0354844cc621914d807556e6"},{"name":"startup-1-31699d8957ce1304.js","hash":"31699d8957ce1304db3c8428013e5ab881a836fac9afea32b8e85fd50c920ca4"},{"name":"startup-2-76775cdf21f831cf.js","hash":"76775cdf21f831cf59726f0913ef9222eb0df2f4f5425f5f1451da29bfe3d4e8"},{"name":"startup-3-1e0658ae21369574.js","hash":"1e0658ae21369574814512f5b338334a8a6c242a3cf2735f9940040d303b6879"}], program=[{"name":"app-bdfc7c0814bf9d18.js","integrity":"sha256-vfx8CBS/nRjjkrMTjHHRGQ87Vl5OD+g7VuFGkmbZIY4="},{"name":"auth-430626bdc56da2d4.js","integrity":"sha256-QwYmvcVtotQNJbvrRNcf4wGO1EeLTYM/Ls7sODs50Bg="},{"name":"data-dd7e0fe4f612e924.js","integrity":"sha256-3X4P5PYS6STFImXBERK4+lK2B4g4rj6Bxvli0OzIoe4="},{"name":"domain-1-d068e1d9aa63b245.js","integrity":"sha256-0Gjh2apjskWHTdN4jKiJxOehaDGtr84lIFsXzzQkrdk="},{"name":"domain-2-c48bcac4890bec1c.js","integrity":"sha256-xIvKxIkL7Bw8mevJAGU1qT1YotlIOhGS5cBz8MLdsLc="},{"name":"pages-1-b1727089d6e9c672.js","integrity":"sha256-sXJwidbpxnLw4F5noS3GRxQKfr/lUbzELkdenpJvikc="},{"name":"pages-2-4c8c35f3e83d79dd.js","integrity":"sha256-TIw18+g9ed1Ca+9t0XrzjtvBHYOY15RX+f6/7f5eyIk="},{"name":"pages-3-60f794031b8d1a91.js","integrity":"sha256-YPeUAxuNGpGTgVjtEc2IZ2J6aatxNAs25uB9LpyvBSY="},{"name":"pages-4-dcda5c5900c477c3.js","integrity":"sha256-3NpcWQDEd8NvNEtIhBZyzbGO/JRXnrpALPOgDrQRtho="},{"name":"pages-5-59d58c931a88c221.js","integrity":"sha256-WdWMkxqIwiGsoqtD3/RQbJqOhOst8uNd5BMOwmRtDe4="},{"name":"pages-6-edc3861b9d6b4e6f.js","integrity":"sha256-7cOGG51rTm9UlpW0LVeJ6/4lnFqvqIUw5MkKqLXI3F4="},{"name":"settings-3660a9046c4abda5.js","integrity":"sha256-NmCpBGxKvaU9KTGBYw2HS+TwV13FTewlH9fQ1N2/EH0="},{"name":"shared-da6c461385a0bd47.js","integrity":"sha256-2mxGE4WgvUf0DCOrghrHOke0JNVBaz8ogooRVFz1xxo="},{"name":"tickets-8c0e74c85618e329.js","integrity":"sha256-jA50yFYY4ynnouyn6lT/c1F+g/sDVIRMxiGRTYB1VuY="},{"name":"startup-1-31699d8957ce1304.js","integrity":"sha256-MWmdiVfOEwTbPIQoAT5auIGoNvrJr+oyuOhf1QySDKQ="},{"name":"startup-2-76775cdf21f831cf.js","integrity":"sha256-dndc3yH4Mc9Zcm8JE++SIusN8vT1Ql9fFFHaKb/j1Og="},{"name":"startup-3-1e0658ae21369574.js","integrity":"sha256-HgZYriE2lXSBRRL1szgzSopsJCo88nNfmUAEDTA7aHk="}];
+ if(window.__bailingSplitState==="failed")return;
+ window.__bailingSplitState="starting";
+ let failed=false, done=false;
+ const body=document.body, text=()=>document.getElementById("appBootMessage");
+ const savedInert=body.inert;
+ body.inert=true;
+ function lock(e){if(!done){e.preventDefault();e.stopImmediatePropagation();}}
+ for(const event of ["click","submit","keydown","touchstart","pointerdown"])document.addEventListener(event,lock,true);
+ function fail(message){failed=true;done=false;window.__bailingSplitState="failed";body.inert=true;
+ delete window.__bailingStartTestApp;
+ const app=document.getElementById("app");if(app&&!text())app.textContent="";
+ for(const id of ["nav","account"]){const node=document.getElementById(id);if(node)node.hidden=true;}
+ let banner=document.getElementById("releaseLoadingError");
+ if(!banner){banner=document.createElement("p");banner.id="releaseLoadingError";banner.setAttribute("role","alert");banner.style.cssText="padding:20px;background:white;color:#9a3412;font-weight:600";body.prepend(banner);}
+ banner.textContent="系统文件没有完整加载，请刷新网页后重试。";if(text())text().textContent=banner.textContent;
+ console.error("release preflight failed:",message);
+ }
+ async function check(a){
+  const controller=typeof AbortController==="function"?new AbortController():null;
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(Error("asset timeout "+a.name));},15000);});
+  try{
+   const options={cache:"force-cache",credentials:"same-origin"};if(controller)options.signal=controller.signal;
+   const verify=fetch("./"+a.name,options).then(async response=>{
+    if(!response.ok)throw Error(a.name+" HTTP "+response.status);
+    const buffer=await response.arrayBuffer();
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buffer)),b=>("0"+b.toString(16)).slice(-2)).join("");
+    if(hash!==a.hash)throw Error("checksum "+a.name);
+   });
+   await Promise.race([verify,deadline]);
+  }finally{clearTimeout(timer);}
+ }
+ function install(a){return new Promise((resolve,reject)=>{
+  const element=document.createElement("script"),timer=setTimeout(()=>{element.remove();reject(Error("script timeout "+a.name));},15000);
+  element.async=false;element.src="./"+a.name;element.integrity=a.integrity;
+  element.onload=()=>{clearTimeout(timer);failed?reject(Error("script error "+a.name)):resolve();};
+  element.onerror=()=>{clearTimeout(timer);reject(Error("script load "+a.name));};
+  document.head.appendChild(element);
+ });}
+ window.addEventListener("error",e=>{if(!done&&e.message)fail(e.message);});
+ (async()=>{
+  try{
+   if(typeof crypto==="undefined"||!crypto.subtle)throw Error("integrity check unavailable");
+   await Promise.all(assets.map(check));
+   for(const link of document.querySelectorAll("link[data-bailing-bundle]"))if(!link.sheet)throw Error("stylesheet not loaded "+link.href);
+   for(const a of program){if(failed)throw Error("startup aborted");await install(a);}
+   if(failed)throw Error("startup aborted");
+   const start=window.__bailingStartTestApp;delete window.__bailingStartTestApp;
+   if(typeof start!=="function")throw Error("startup callback missing");
+   start();if(failed)throw Error("startup aborted");
+   done=true;window.__bailingSplitState="ready";body.inert=savedInert;
+   for(const event of ["click","submit","keydown","touchstart","pointerdown"])document.removeEventListener(event,lock,true);
+  } catch(err){fail(err.message);}
+ })();
+ }());

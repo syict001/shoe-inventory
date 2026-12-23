@@ -127,7 +127,11 @@ function entry(buy, pending = null, workDraft = null) {
           'value="" min="0" step=".01" inputmode="decimal" readonly aria-describedby="paidHint"',
         ) +
         '<small class="meta" id="paidHint">先选择收款情况。</small></div>') +
-    '<label>收付方式<select name="payMethod"><option>微信</option><option>支付宝</option><option>现金</option><option>银行转账</option><option>其他</option></select></label><label>备注<input name="memo" maxlength="300"></label></div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
+    '<label>收付方式<select name="payMethod"><option>微信</option><option>支付宝</option><option>现金</option><option>银行转账</option><option>其他</option></select></label><label>备注<input name="memo" maxlength="300"></label>' +
+    (buy
+      ? ""
+      : '<label>配货备注（给库房看，别写价格）<input name="pickingNote" maxlength="200" autocomplete="off"></label>') +
+    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
   if (!buy && mode === "demo" && typeof testSaleLook === "function") root.dataset.saleDemoTheme = testSaleLook(root);
@@ -599,6 +603,7 @@ function entry(buy, pending = null, workDraft = null) {
             customerNew: !chosenCustomer,
             paid,
             memo,
+            pickingNote: f.elements.pickingNote.value,
             lines: linesData,
             collection: collectionInput.value,
             ...cashDetails,
@@ -679,7 +684,7 @@ function entry(buy, pending = null, workDraft = null) {
   }
   if (requireCash && buy && !pending) calc(); // 新进货先保持未选择，不自动填成已付款。
   if (stagedPurchase) {
-    preparePurchaseStages(f, pending);
+    preparePurchaseStages(f, pending, calc);
     if (!pending && typeof saveSupplierWorkForm === "function") {
       if (workDraft) restoreSupplierWorkDraft(f, lines, workDraft, calc);
       const footer = f.querySelector("[data-entry-preview]");

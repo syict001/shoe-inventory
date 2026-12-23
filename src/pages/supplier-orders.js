@@ -246,7 +246,58 @@ function configurePurchaseOrderForm(form) {
   status.textContent = interfaceLanguage.translate("选好鞋码和双数，保存后生成订货单，可转发微信。"); // No operation has posted yet.
 }
 
-function preparePurchaseStages(form, pending) {
+// 店主在「管理」里打开后，进货页才能不订货直接入库。整个账套共用，默认关。
+function directIntakeAllowed(data) {
+  return data.shops[0]?.allow_direct_intake === true;
+}
+
+function setDirectIntake(data, on) {
+  return atomic(data, (x) => {
+    if (on) x.shops[0].allow_direct_intake = true;
+    else delete x.shops[0].allow_direct_intake;
+  });
+}
+
+// 在同一张表里切换订货和直接入库，已填的鞋款不清空
+function mountPurchaseModeSwitch(form, payment, calc) {
+  form.insertAdjacentHTML(
+    "afterbegin",
+    '<div class="sale-collection-buttons" role="group" aria-label="进货方式" data-purchase-mode><button type="button" data-purchase-mode-choice="order">先订货</button><button type="button" data-purchase-mode-choice="direct">货已到，直接入库</button></div>',
+  );
+  const orderOnly = () => [
+    form.querySelector("[data-supplier-order-fields]"),
+    form.querySelector("[data-supplier-receiving-panel]"),
+    form.querySelector("[data-entry-work-save]"),
+  ];
+  const choose = (stage) => {
+    const direct = stage === "direct";
+    form.dataset.purchaseStage = stage;
+    for (const b of form.querySelectorAll("[data-purchase-mode-choice]"))
+      b.setAttribute("aria-pressed", String(b.dataset.purchaseModeChoice === stage));
+    for (const box of payment) {
+      box.hidden = !direct;
+      box.style.display = direct ? "" : "none";
+      for (const input of box.querySelectorAll("input,select,button")) input.disabled = !direct;
+    }
+    for (const box of orderOnly().filter(Boolean)) box.classList.toggle("purchase-order-only", direct);
+    form.querySelector("[data-entry-preview]").textContent = interfaceLanguage.translate(
+      direct ? "预览直接入库" : "预览订货",
+    );
+    const status = form.querySelector("#entryStatus");
+    status.hidden = false;
+    status.textContent = interfaceLanguage.translate(
+      direct ? "确认后马上增加库存，不生成订货单。" : "选好鞋码和双数，保存后生成订货单，可转发微信。",
+    );
+    calc();
+  };
+  form.querySelector("[data-purchase-mode]").onclick = (ev) => {
+    const button = ev.target.closest("[data-purchase-mode-choice]");
+    if (button && !saving) choose(button.dataset.purchaseModeChoice);
+  };
+  choose("order");
+}
+
+function preparePurchaseStages(form, pending, calc) {
   form.noValidate = true; // 由统一校验器显示全部缺项、定位，避免手机只挡住按钮。
   form.dataset.purchaseStage = pending ? "received" : "order"; // 用阶段决定付款校验，而不是靠标题判断。
   if (pending) {
@@ -265,6 +316,7 @@ function preparePurchaseStages(form, pending) {
     group.style.display = "none"; // 避免布局样式盖过 hidden。
     for (const input of group.querySelectorAll("input,select,button")) input.disabled = true;
   }
+  if (directIntakeAllowed(d)) mountPurchaseModeSwitch(form, hiddenControls.filter(Boolean), calc);
 }
 
 async function openSavedSupplierOrder(id) {
@@ -671,6 +723,8 @@ function savePendingPurchase(data, base, id, draft, groups, photo, intake, layou
     else check(!current, "这张待入库单已保存，请返回重新打开。");
     draft = pendingPurchaseSupplier(x, current, draft, intake);
     if (intake) {
+      check(current || directIntakeAllowed(x), "店主已关闭直接入库，请先订货，再从待入库列表办理。");
+      check(!x.purchases.some((p) => p.pending_purchase_id === id), "这批货已经入库，请到业务记录核对。");
       const newId = purchaseWithExtras(x, draft, photo, id),
         p = get(x, "purchases", newId);
       if (current) {
@@ -678,6 +732,10 @@ function savePendingPurchase(data, base, id, draft, groups, photo, intake, layou
         p.ordered_at = current.created_at;
         if (current.delivery) p.supplier_delivery = appCloneData(current.delivery);
       } // 保存到货单上的原订货收货资料，不改客户档案。
+      if (!current) {
+        p.direct_intake = true;
+        consumeSupplierWorkDraft(x, draft.workDraft);
+      }
       p.pending_purchase_id = id;
       if (current?.supplier_changes) p.supplier_changes = appCloneData(current.supplier_changes);
       if (current?.paper_snapshot?.paperLayout === 2)

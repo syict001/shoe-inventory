@@ -596,6 +596,7 @@ function salesThermalDraftMarkup(data, id) {
   const fields = [
     ["收货地址", order.delivery_address],
     ["备注", order.notes],
+    ["配货备注（给库房看）", order.picking_note],
     ["收款方式", payment?.method],
   ]
     .filter(([, value]) => value)
@@ -1727,6 +1728,7 @@ function warehousePickingPaperData(data, id) {
     ["收货人", sale.recipient || customer.name],
     ["电话", sale.phone || "未填写"],
     ["地址", sale.delivery_address || "未填写"],
+    ...(sale.picking_note ? [["配货备注", sale.picking_note]] : []),
   ]; // 收货电话保留卖家分享所需的既有信息。
   const amountsVisible = warehousePickingAmountEnabled(data); // 复制和图片共享同一份受控数据。
   const moneyRows = warehousePickingMoneyRows(data, id, amountsVisible); // 未获准时只生成星号。
@@ -1787,6 +1789,7 @@ async function renderWarehousePickingPaper(paper) {
     ["电话", "开单时间"],
   ]; // 参考纸质票据并排显示客户和日期、电话和时间。
   if (fieldMap.get("收货人") !== fieldMap.get("客户")) fieldRows.push(["收货人"]); // 与客户同名时不重复印。
+  if (fieldMap.has("配货备注")) fieldRows.push(["配货备注"]);
   fieldRows.push(["地址"]); // 长地址单独成组并完整显示。
   const fieldHeight = 31; // 头部信息比商品明细略紧凑。
   const fields = fieldRows.map((keys) =>

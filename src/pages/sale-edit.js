@@ -34,7 +34,7 @@ function pendingSaleReopenChoices(data, id, source = lotSupplierLookup(data)) {
   return groups;
 }
 
-function reopenPendingSale(data, id, { customer_id, delivery, memo, lines, expected }) {
+function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote, lines, expected }) {
   return atomic(data, (x) => {
     const order = get(x, "sales", id),
       oldLines = x.sale_lines.filter((l) => l.sale_id === id);
@@ -136,6 +136,7 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, lines, expec
         delivery_address: order.delivery_address || "",
       },
       notes: order.notes || "",
+      picking_note: order.picking_note || "",
       lines: oldLines.map(({ id, qty, unit_price, unit_cost, variant_id, lot_id, condition }) => ({
         id,
         qty,
@@ -148,6 +149,10 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, lines, expec
     });
     order.edit_history = edits;
     Object.assign(order, { customer_id, ...deliveryFields, notes: String(memo ?? order.notes ?? "").slice(0, 300) });
+    if (pickingNote !== undefined) {
+      delete order.picking_note;
+      Object.assign(order, pickingNoteField(pickingNote));
+    }
     x.sale_lines = x.sale_lines.filter((l) => l.sale_id !== id);
     for (const row of prepared) {
       if (row.previous) x.sale_lines.push({ ...row.previous, ...row.fields });
@@ -237,6 +242,12 @@ function pendingSaleEditor(id) {
     phoneField("电话", order.phone) +
     field("delivery_address", "收货地址", "text", 'maxlength="500" value="' + e(order.delivery_address || "") + '"') +
     field("memo", "备注", "text", 'maxlength="300" value="' + e(order.notes || "") + '"') +
+    field(
+      "pickingNote",
+      "配货备注（给库房看，别写价格）",
+      "text",
+      'maxlength="200" value="' + e(order.picking_note || "") + '"',
+    ) +
     (attachmentCount ? '<p class="meta">原附件 ' + attachmentCount + " 张继续保留。</p>" : "") +
     '<p class="meta">整单重新录入，可增删商品并重新选供货商。原单在保存成功前保持不变，已收退款不重复登记。</p><div data-reopen-lines>' +
     original.map(lineMarkup).join("") +
@@ -295,6 +306,7 @@ function pendingSaleEditor(id) {
         delivery_address: f.elements.delivery_address.value,
       },
       memo: f.elements.memo.value,
+      pickingNote: f.elements.pickingNote.value,
       lines: getLines(),
     };
     const controls = [...f.querySelectorAll("input,select,textarea,button"), back].map((control) => [

@@ -929,7 +929,8 @@ function mountSaleCompactExtras(form) {
   extra.className = "sale-entry-extras";
   const summary = document.createElement("summary");
   summary.textContent = "更多信息";
-  extra.append(summary, memo, photo);
+  const pickingNote = form.elements.pickingNote?.closest("label");
+  extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo, photo);
   payment.after(extra);
   const add = form.querySelector(':scope > button[data-action="add"]');
   if (add) {

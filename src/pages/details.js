@@ -1,5 +1,19 @@
 "use strict";
 
+// 进货单带的原订货资料。只显示当时存下的，没有就写未记录，不拿现在的地址补。
+function purchaseOrderFields(p, preview) {
+  if (preview || p.opening) return "";
+  const row = (name, value) => "<div><dt>" + name + "</dt><dd>" + value + "</dd></div>";
+  if (p.direct_intake) return row("来源", "直接入库，没有订货单");
+  const from = p.supplier_delivery || {};
+  return (
+    row("订货单号", e(p.pending_doc_no || "未记录")) +
+    row("收货人", e(from.recipient || "未记录")) +
+    row("电话", phoneDialDisplay(from.phone) || "未记录") +
+    row("收货地址", e(from.address || "未记录"))
+  );
+}
+
 function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "", readOnly = false) {
   const p = get(data, "purchases", id),
     supplier = get(data, "suppliers", p.supplier_id),
@@ -80,6 +94,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
         e(p.void_reason) +
         "</dd></div>"
       : "") +
+    purchaseOrderFields(p, preview) +
     (p.notes ? "<div><dt>备注</dt><dd>" + e(p.notes) + "</dd></div>" : "") +
     '</dl><div class="purchase-detail-scroll" tabindex="0" role="region" aria-label="入库商品表，较长内容可横向滑动"><table class="purchase-detail-table" aria-label="入库商品"><thead><tr><th scope="col">型号</th><th scope="col">数量</th><th scope="col">单价</th><th scope="col">金额</th></tr></thead><tbody>' +
     rows +
@@ -201,6 +216,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       "</dd></div>" +
       fieldRow("收货地址", sale2.delivery_address) +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "") +
       "</dl></section>"
     );
   }
@@ -216,7 +232,8 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       (phoneDialDisplay(sale2.phone) || "未填写") +
       "</b></div>" +
       fieldRow("地址", sale2.delivery_address || "未填写") +
-      (sale2.notes ? fieldRow("备注", sale2.notes) : ""),
+      (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : ""),
     shipping2 = shipments.length
       ? shipments
           .map(

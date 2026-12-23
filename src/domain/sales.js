@@ -15,9 +15,26 @@ function resolveSaleCustomer(data, customer, customerId) {
   return active[0] || null;
 }
 
+// 配货备注单独存，库房能看到；普通备注只有店主看得到
+function pickingNoteField(value) {
+  const note = String(value ?? "").trim();
+  check(note.length <= 200, "配货备注最多 200 字");
+  return note ? { picking_note: note } : {};
+}
+
 function sale(
   d2,
-  { customer, customerId, customerNew = false, lines, memo = "", paid = 0, delivery, collection = "" },
+  {
+    customer,
+    customerId,
+    customerNew = false,
+    lines,
+    memo = "",
+    pickingNote = "",
+    paid = 0,
+    delivery,
+    collection = "",
+  },
 ) {
   return atomic(d2, (x) => {
     check(lines.length > 0, "请添加销售明细");
@@ -28,6 +45,7 @@ function sale(
       customer_id: c.id,
       status: "待发货",
       notes: String(memo).slice(0, 300),
+      ...pickingNoteField(pickingNote),
       ...deliveryInfo(delivery || c, c.phone),
     });
     delivery != null && delivery.save_default && Object.assign(c, deliveryInfo(delivery, c.phone));

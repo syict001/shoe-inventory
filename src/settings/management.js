@@ -304,6 +304,12 @@ function showTestOwnerManagement(view = "main") {
           "偏好设置",
           managementLine("滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
             businessPreferenceRows() +
+            managementLine(
+              "允许直接入库",
+              "receipt",
+              'id="directIntakeLine" role="switch" aria-checked="' + directIntakeAllowed(d) + '"',
+              "switch",
+            ) +
             saleAppearanceSettings(),
         ) +
         group(
@@ -324,6 +330,23 @@ function showTestOwnerManagement(view = "main") {
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
+    const directLine = dlg.querySelector("#directIntakeLine");
+    directLine.onclick = async () => {
+      if (saving || directLine.disabled) return;
+      directLine.disabled = true;
+      const on = !directIntakeAllowed(d);
+      if (
+        !(await act(
+          () => setDirectIntake(d, on),
+          null,
+          () => {},
+        ))
+      )
+        appAlert("没有保存，请稍后再试。");
+      if (!directLine.isConnected) return;
+      directLine.setAttribute("aria-checked", String(directIntakeAllowed(d)));
+      directLine.disabled = false;
+    };
     dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {

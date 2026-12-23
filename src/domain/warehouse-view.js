@@ -1,6 +1,6 @@
 "use strict";
 
-// 给库房看的资料：只有要发的单和各尺码双数，不含价格、客户名和供货商。
+// 给库房看的资料：只有要发的单和各尺码双数，不含价格、客户名、供货商和普通备注。
 // 已发货的只带最近 500 单，加上还没入账的 waiting；更早的服务器上已经有了，不用重复传。
 function buildWarehouseView(data, now = Date.now(), waiting = []) {
   const products = new Map(data.products.map((p) => [p.id, p])),
@@ -39,6 +39,7 @@ function buildWarehouseView(data, now = Date.now(), waiting = []) {
         recipient: s.recipient || "",
         phone: s.phone || "",
         address: s.delivery_address || "",
+        ...(s.picking_note ? { picking_note: s.picking_note } : {}),
         items: [...items.values()],
         ...(s.status === "已发货" ? { shipment: orderNumber(shipment), shipped_at: shipment.shipped_at } : {}),
       };
