@@ -127,7 +127,7 @@ const V3Cloud = (() => {
   }
   let relational = null,
     relOwner = null;
-  const prefix = "/rest/v1/rpc/inventory_v3_secure_prod_";
+  const prefix = "/rest/v1/rpc/inventory_v3_inc_prod_";
   let precheckOwner = null,
     precheckEpoch = 0;
   function sessionIdentity() {
@@ -166,6 +166,7 @@ const V3Cloud = (() => {
           load: (revision) => currentCall("load", { p_revision: revision }, context),
           save: (revision, id, payload) =>
             currentCall("save", { p_expected: revision, p_write_id: id, p_payload: payload }, context),
+          loadAt: (revision) => currentCall("load_at", { p_revision: revision }, context),
         },
         "prod",
       );
@@ -305,6 +306,16 @@ const V3Cloud = (() => {
     }
   }
 
+  // 服务器保留最近 100 次保存前的版本
+  async function ledgerHistory() {
+    return currentCall("history", {});
+  }
+  async function readVersion(version) {
+    const context = sessionIdentity(),
+      data = await activeRelational().readVersion(version);
+    requireSession(context);
+    return { report: backupValidation.inspectBackupRecords(data, [], "production"), data };
+  }
   async function encryptedBackup() {
     const row = await currentCall("load", { p_revision: null });
     if (!row) throw Error("云端资料不存在");
@@ -463,6 +474,8 @@ const V3Cloud = (() => {
     changeLoginPassword,
     hasBackupPrecheck,
     readBackup,
+    ledgerHistory,
+    readVersion,
     precheckBackup: async (...input) => (await readBackup(...input)).report,
   };
 })();

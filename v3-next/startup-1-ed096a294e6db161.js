@@ -1377,77 +1377,116 @@ const RelationalClient = (() => {
     data.shops = [{ id: "demo-shop", name: "我的档口", environment: "production" }];
     return data;
   }
-  async function encryptRecords(owner, revision, data, key, salt) {
-    insist(id(owner) && Number.isSafeInteger(revision) && revision >= 1, "账套版本无效");
+  function readManifest(data) {
     insist(
       tables.every((t) => Array.isArray(data?.[t])) &&
         data.shops.length === 1 &&
         data.shops[0].environment === "production",
       "只允许正式单档口数据",
     );
-    const manifest = {
-        order: {},
-        extras: Object.fromEntries(Object.entries(data).filter(([n]) => !tables.includes(n))),
-      },
-      rows = {};
+    const order = {};
     for (const t of tables) {
-      manifest.order[t] = data[t].map((r) => r.id);
-      insist(
-        manifest.order[t].every(id) && new Set(manifest.order[t]).size === manifest.order[t].length,
-        t + " 有无效或重复编号",
-      );
+      order[t] = data[t].map((r) => r.id);
+      insist(order[t].every(id) && new Set(order[t]).size === order[t].length, t + " 有无效或重复编号");
     }
+    return { order, extras: Object.fromEntries(Object.entries(data).filter(([n]) => !tables.includes(n))) };
+  }
+  // base 记住云端每条记录的内容和写入版本；只加密并上传和 base 不同的记录。
+  async function encryptChanges(owner, revision, data, base, key, salt) {
+    insist(id(owner) && Number.isSafeInteger(revision) && revision >= 1, "账套版本无效");
+    const manifest = readManifest(data),
+      known = Object.fromEntries(tables.map((t) => [t, new Set(manifest.order[t])])),
+      next = {},
+      upserts = {},
+      deletes = {},
+      counts = {};
+    manifest.revs = {};
     for (const t of tables) {
-      rows[t] = [];
+      next[t] = new Map();
+      const changed = [];
       for (const r of data[t]) {
-        const links = ref(t, r);
-        for (const k of keys(t)) {
-          const target = links[k];
-          insist(target === null || manifest.order[edges[t][k]].includes(target), t + " 缺少关联记录");
+        const plain = JSON.stringify(r),
+          old = base[t]?.get(r.id);
+        if (old && old.plain === plain) {
+          next[t].set(r.id, old);
+          continue;
         }
-        rows[t].push({ id: r.id, links, body: await seal(r, key, aad(owner, revision, t, r.id, refList(t, links))) });
+        const links = ref(t, r);
+        for (const k of keys(t)) insist(links[k] === null || known[edges[t][k]].has(links[k]), t + " 缺少关联记录");
+        changed.push({ id: r.id, links, body: await seal(r, key, aad(owner, revision, t, r.id, refList(t, links))) });
+        next[t].set(r.id, { plain, rev: revision });
       }
+      const gone = [...(base[t]?.keys() ?? [])].filter((x) => !known[t].has(x));
+      // 未改动的记录也可能指向刚删除的记录
+      if (gone.length)
+        for (const [child, links] of Object.entries(edges))
+          for (const k of Object.keys(links))
+            if (links[k] === t)
+              insist(
+                data[child].every((r) => r[k] == null || known[t].has(r[k])),
+                child + " 缺少关联记录",
+              );
+      if (changed.length) upserts[t] = changed;
+      if (gone.length) deletes[t] = gone;
+      counts[t] = manifest.order[t].length;
+      manifest.revs[t] = manifest.order[t].map((x) => next[t].get(x).rev);
     }
-    return {
-      version: 1,
+    const payload = {
+      version: 2,
       salt,
       manifest: await seal(manifest, key, aad(owner, revision, "manifest", "manifest")),
-      rows,
+      upserts,
+      deletes,
+      counts,
     };
+    return { payload, base: next };
   }
-  async function decryptRecords(owner, revision, payload, key) {
+  // 兼容旧的整包格式（version 1）。新格式里没有返回的记录，用本机已核对过的同一版本补上。
+  async function decryptRecords(owner, revision, payload, key, base = {}) {
     insist(
-      payload?.version === 1 && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
+      [1, 2].includes(payload?.version) && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
       "无效的分表资料",
     );
     const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest"));
     insist(object(manifest?.order) && object(manifest.extras), "账套清单不完整");
-    const data = { ...manifest.extras };
+    const data = { ...manifest.extras },
+      next = {};
     for (const t of tables) {
+      const order = manifest.order[t],
+        revs = manifest.revs ? manifest.revs[t] : order?.map(() => revision);
       insist(
-        Array.isArray(payload.rows[t]) &&
-          Array.isArray(manifest.order[t]) &&
-          payload.rows[t].length === manifest.order[t].length,
+        Array.isArray(payload.rows[t]) && Array.isArray(order) && Array.isArray(revs) && revs.length === order.length,
         "账套记录缺少或重复",
       );
       const rows = new Map(payload.rows[t].map((r) => [r.id, r]));
-      const originals = [];
-      for (const id2 of manifest.order[t]) {
-        const record = rows.get(id2);
-        insist(record && object(record.links), "账套记录缺少");
+      insist(rows.size === payload.rows[t].length, "账套记录缺少或重复");
+      data[t] = [];
+      next[t] = new Map();
+      for (const [i, id2] of order.entries()) {
+        const record = rows.get(id2),
+          rev = revs[i];
         rows.delete(id2);
-        const decoded = await open(record.body, key, aad(owner, revision, t, id2, refList(t, record.links)));
+        if (!record) {
+          const old = base[t]?.get(id2);
+          insist(payload.since > 0 && old && old.rev === rev && rev <= payload.since, "账套记录缺少");
+          data[t].push(JSON.parse(old.plain));
+          next[t].set(id2, old);
+          continue;
+        }
+        insist(object(record.links) && (record.rev ?? revision) === rev, "账套记录版本不符");
+        const decoded = await open(record.body, key, aad(owner, rev, t, id2, refList(t, record.links)));
         insist(
           decoded.id === id2 &&
             JSON.stringify(refList(t, ref(t, decoded))) === JSON.stringify(refList(t, record.links)),
           "账套关联校验失败",
         );
-        originals.push(decoded);
+        data[t].push(decoded);
+        next[t].set(id2, { plain: JSON.stringify(decoded), rev });
       }
-      data[t] = originals;
+      insist(!rows.size, "账套记录缺少或重复");
     }
     insist(data.shops?.length === 1 && data.shops[0].environment === "production", "账套类型无效");
-    return data;
+    return { data, base: next };
   }
 
   // Transport takes only auth-bound functions; it is never given the passphrase
@@ -1458,6 +1497,7 @@ const RelationalClient = (() => {
     let key = null,
       salt = null,
       revision = 0,
+      base = {},
       pending = false,
       generation = 0;
     const checkGeneration = (g) => {
@@ -1488,8 +1528,9 @@ const RelationalClient = (() => {
         }
         const candidate = await accountKey(password, current.payload.salt);
         checkGeneration(g);
-        const data = await decryptRecords(domain, current.revision, current.payload, candidate);
+        const { data, base: loaded } = await decryptRecords(domain, current.revision, current.payload, candidate);
         checkGeneration(g);
+        base = loaded;
         key = candidate;
         salt = current.payload.salt;
         revision = current.revision;
@@ -1504,12 +1545,12 @@ const RelationalClient = (() => {
             writeId = crypto.randomUUID(),
             activeKey = key,
             g = generation;
-          const ciphertext = await encryptRecords(domain, next, data, key, salt);
+          const { payload, base: saved } = await encryptChanges(domain, next, data, base, key, salt);
           checkGeneration(g);
           if (key !== activeKey) throw Error("账号已锁定");
           let result;
           try {
-            result = await transport.save(prev, writeId, ciphertext);
+            result = await transport.save(prev, writeId, payload);
           } catch (err) {
             checkGeneration(g);
             const r = await transport.load(null);
@@ -1520,6 +1561,7 @@ const RelationalClient = (() => {
           if (result?.status !== "saved" || result.revision !== next) throw Error("其他设备已更新，请重新读取后再保存");
           if (key !== activeKey) throw Error("账号已锁定");
           revision = next;
+          base = saved;
         } finally {
           pending = false;
         }
@@ -1532,13 +1574,26 @@ const RelationalClient = (() => {
         checkGeneration(g);
         if (current?.same) return null;
         if (!current) throw Error("云端账套不存在");
-        const data = await decryptRecords(domain, current.revision, current.payload, activeKey);
+        const { data, base: loaded } = await decryptRecords(domain, current.revision, current.payload, activeKey, base);
         checkGeneration(g);
+        base = loaded;
         revision = current.revision;
+        return data;
+      },
+      // 解密服务器保留的历史版本；只读，不改变当前账套。
+      async readVersion(version) {
+        if (!key) throw Error("请先解锁账套");
+        const g = generation,
+          old = await transport.loadAt(version);
+        checkGeneration(g);
+        if (!old) throw Error("这个历史版本已不存在");
+        const { data } = await decryptRecords(domain, old.revision, old.payload, key);
+        checkGeneration(g);
         return data;
       },
       clear() {
         generation++;
+        base = {};
         key = null;
         salt = null;
         revision = 0;
@@ -1547,197 +1602,4 @@ const RelationalClient = (() => {
   }
 
   return secureClient;
-})();
-
-// data/backup-validation
-const backupValidation = (() => {
-  const tables = Object.freeze([
-    "shops",
-    "shop_members",
-    "products",
-    "variants",
-    "suppliers",
-    "customers",
-    "purchases",
-    "purchase_lines",
-    "sales",
-    "sale_lines",
-    "shipments",
-    "shipment_lines",
-    "returns",
-    "return_lines",
-    "inventory_movements",
-    "payments",
-    "attachments",
-    "notification_settings",
-    "notification_outbox",
-  ]);
-  const validId = (x) => typeof x === "string" && x.length > 0 && x.length <= 256;
-  const object = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-  const require = (condition, label) => {
-    if (!condition) throw new Error(label);
-  };
-  const nonempty = (x) => x !== null && x !== undefined && x !== "";
-  const safeSum = (a, b) => {
-    const result = a + b;
-    require(Number.isSafeInteger(result), "数量或金额超过可核对范围");
-    return result;
-  };
-  const positive = (n) => Number.isSafeInteger(n) && n > 0;
-  const jpegPrefix = "data:image/jpeg;base64,";
-
-  function bytesTo64(bytes) {
-    let text = "";
-    for (let i = 0; i < bytes.length; i += 16384) text += String.fromCharCode(...bytes.subarray(i, i + 16384));
-    return btoa(text);
-  }
-  function bytesFrom64(text, limit) {
-    require(typeof text === "string" &&
-      text.length <= Math.ceil(limit / 3) * 4 &&
-      text.length % 4 === 0 &&
-      /^[A-Za-z0-9+/]*={0,2}$/.test(text), "备份编码不正确");
-    const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-    require(bytes.length <= limit, "备份文件过大");
-    return bytes;
-  }
-  function jpegBytes(encoded) {
-    const b = bytesFrom64(encoded, 5 * 1024 * 1024);
-    require(b.length >= 4 &&
-      b[0] === 255 &&
-      b[1] === 216 &&
-      b[2] === 255 &&
-      b.at(-2) === 255 &&
-      b.at(-1) === 217, "缺少完整 JPEG 附件");
-    return b.length;
-  }
-  function amountInCents(value) {
-    require(/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/.test(String(value)), "收付款金额格式有误");
-    const [whole, part = ""] = String(value).split(".");
-    const cents = Number(whole) * 100 + Number(part.padEnd(2, "0"));
-    require(positive(cents), "收付款金额必须大于零");
-    return cents;
-  }
-  const baseLinks = {
-    variants: { product_id: "products" },
-    purchases: { supplier_id: "suppliers" },
-    purchase_lines: { purchase_id: "purchases", variant_id: "variants" },
-    sales: { customer_id: "customers" },
-    sale_lines: { sale_id: "sales", variant_id: "variants" },
-    shipments: { sale_id: "sales" },
-    shipment_lines: { shipment_id: "shipments", sale_line_id: "sale_lines" },
-    returns: { sale_id: "sales" },
-    return_lines: { return_id: "returns", shipment_line_id: "shipment_lines" },
-    inventory_movements: { variant_id: "variants" },
-    notification_outbox: { sale_id: "sales" },
-  };
-  const optionalMovementLinks = {
-    purchase_line_id: "purchase_lines",
-    shipment_line_id: "shipment_lines",
-    return_line_id: "return_lines",
-  };
-  const paymentLinks = { purchase_id: "purchases", sale_id: "sales", return_id: "returns" };
-  const attachmentLinks = { purchase: "purchases", sale: "sales", return: "returns", shipment: "shipments" };
-
-  function inspectBackupRecords(data, evidence = [], environment) {
-    require(object(data) && tables.every((t) => Array.isArray(data[t])), "账套表不完整");
-    require(data.shops.length === 1 &&
-      ["demo", "production"].includes(environment) &&
-      data.shops[0]?.environment === environment &&
-      data.shop_members.length === 0, "账套环境或成员不匹配，不能读取正式或角色账户数据");
-    const all = Object.fromEntries(tables.map((t) => [t, new Map()]));
-    const shopId = data.shops[0].id;
-    for (const t of tables)
-      for (const row of data[t]) {
-        require(object(row) && validId(row.id) && !all[t].has(row.id), t + " 存在缺失或重复编号");
-        if (t !== "shops") require(row.shop_id === shopId, t + " 账套归属不一致");
-        all[t].set(row.id, row);
-      }
-    const linked = (t, id) => {
-      require(validId(id) && all[t]?.has(id), "关联记录缺失：" + t);
-      return all[t].get(id);
-    };
-    for (const [t, refs] of Object.entries(baseLinks))
-      for (const row of data[t]) for (const [f, target] of Object.entries(refs)) linked(target, row[f]);
-    const { stock, reserved } = backupStockIntegrity(data, {
-      require,
-      positive,
-      safeSum,
-      linked,
-      nonempty,
-      validId,
-      optionalMovementLinks,
-    });
-    let receipts = 0,
-      purchasePayments = 0,
-      refunds = 0,
-      voided = 0;
-    const collectedBySale = new Map(),
-      cancellationBySale = new Map();
-    for (const row of data.payments) {
-      const refs = Object.keys(paymentLinks).filter((f) => nonempty(row[f]));
-      require(refs.length === 1, "收付款缺少唯一来源单");
-      const f = refs[0],
-        order = linked(paymentLinks[f], row[f]);
-      const amount = amountInCents(row.amount);
-      // Cancellation is the one supported outgoing cash event linked directly to a sale,
-      // not a return record. Keep the original receipt and classify the refund separately.
-      if (row.cancel_refund === true) {
-        require(f === "sale_id" &&
-          row.direction === "支出" &&
-          order.status === "已取消" &&
-          !row.voided_at &&
-          !cancellationBySale.has(row.sale_id), "取消退款流水来源、状态或次数不正确");
-        cancellationBySale.set(row.sale_id, amount);
-        refunds = safeSum(refunds, amount);
-        continue;
-      }
-      require(row.direction === (f === "sale_id" ? "收入" : "支出"), "收付款方向不正确");
-      if (row.voided_at) voided++;
-      else if (f === "sale_id") {
-        receipts = safeSum(receipts, amount);
-        collectedBySale.set(row.sale_id, safeSum(collectedBySale.get(row.sale_id) ?? 0, amount));
-      } else if (f === "purchase_id") purchasePayments = safeSum(purchasePayments, amount);
-      else refunds = safeSum(refunds, amount);
-    }
-    for (const [saleId, amount] of cancellationBySale)
-      require(collectedBySale.get(saleId) === amount, "取消退款与原单实际收款不一致");
-    let photoBytes = 0;
-    for (const row of data.attachments) {
-      const typed = Object.hasOwn(attachmentLinks, row.business_type) && nonempty(row.business_id);
-      if (typed) linked(attachmentLinks[row.business_type], row.business_id);
-      else {
-        const refs = Object.keys(paymentLinks).filter((f) => nonempty(row[f]));
-        require(refs.length === 1, "附件缺少唯一关联单据");
-        linked(paymentLinks[refs[0]], row[refs[0]]);
-      }
-      require(typeof row.photo === "string" && row.photo.startsWith(jpegPrefix), "仅有附件链接，尚不能完整恢复");
-      photoBytes = safeSum(photoBytes, jpegBytes(row.photo.slice(jpegPrefix.length)));
-    }
-    require(Array.isArray(evidence), "物流附件格式不正确");
-    const evidenceIds = new Set();
-    for (const row of evidence) {
-      require(object(row) && validId(row.id) && !evidenceIds.has(row.id), "物流附件编号无效或重复");
-      evidenceIds.add(row.id);
-      linked("shipments", row.shipment_id);
-      photoBytes = safeSum(photoBytes, jpegBytes(row.jpeg_base64));
-    }
-    const originalTickets = ["purchases", "sales", "shipments", "returns"].reduce(
-      (n, t) => n + data[t].filter((row) => object(row.receipt_snapshot)).length,
-      0,
-    );
-    return {
-      records: Object.fromEntries(tables.map((t) => [t, data[t].length])),
-      originalTickets,
-      stock,
-      reserved,
-      receipts,
-      purchasePayments,
-      refunds,
-      voided,
-      attachmentCount: data.attachments.length + evidence.length,
-      photoBytes,
-    };
-  }
-
-  return { tables, inspectBackupRecords, bytesTo64, bytesFrom64 };
 })();
