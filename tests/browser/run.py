@@ -590,20 +590,31 @@ mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen=
     s.warehouse = None
 
 
-def test_purchase_supplier_address(b, s):
+def test_purchase_supplier_contact(b, s):
     page = enter(b, s)
-    act(page, """(()=>{for(const [name,address] of [['地址甲厂','广州市甲路1号'],['地址乙厂','温州市乙路2号'],['没地址厂','']])saveParty(d,'suppliers',null,{name,address})})()""")
+    act(page, """(()=>{for(const x of [{name:'资料甲厂',contact:'张姐',phone:'13800138000',address:'广州市甲路1号'},{name:'资料乙厂',contact:'李哥',phone:'',address:'温州市乙路2号'}])saveParty(d,'suppliers',null,x)})()""")
     page.evaluate("route('purchase')")
-    line = page.locator("[data-purchase-supplier-address]")
+    box = page.locator("[data-purchase-supplier-contact]")
     pick = lambda name: page.evaluate("n=>{const i=document.getElementById('partyInput');i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}))}", name)
-    equal(line.is_visible(), False, "没选供货商时不显示")
-    for name, shown in [("地址甲厂", "供货商地址：广州市甲路1号"), ("地址乙厂", "供货商地址：温州市乙路2号")]:
-        pick(name)
-        equal(line.inner_text(), shown, "换供货商，地址跟着换")
-    pick("没地址厂")
-    equal(["还没填地址" in line.inner_text(), "乙路" in line.inner_text()], [True, False], "没填就直说，不留上一家的")
+    equal(box.is_visible(), False, "没选供货商时不显示")
+    pick("资料甲厂")
+    equal(box.inner_text().split("\n"), ["联系人：张姐", "电话：13800138000", "地址：广州市甲路1号"], "显示联系人、电话、地址")
+    pick("资料乙厂")
+    equal(box.inner_text().split("\n"), ["联系人：李哥", "电话：未填写", "地址：温州市乙路2号"], "换一家就跟着换，没填就直说")
     pick("新名字")
-    equal(line.is_visible(), False, "新名称不显示地址")
+    equal(box.is_visible(), False, "新名称不显示")
+    page.close()
+
+
+def test_other_languages(b, s):
+    page = open_app(b, s)
+    loaded = "performance.getEntriesByType('resource').filter(x=>x.name.includes('translations-')).length"
+    equal(page.evaluate(loaded), 0, "中文界面不下载补充译文")
+    for lang, words in [("en", ["The email link is invalid.", "line 3 exceeds the pairs", "Right"]), ("ja", ["メールのリンクが無効です。", "3行目が販売できる足数", "右"])]:
+        page.evaluate("l=>{const p=document.getElementById('interfaceLanguage');p.value=l;p.dispatchEvent(new Event('change',{bubbles:true}))}", lang)
+        until(page, "!/[通免]行|免登录/.test(document.getElementById('app').innerText)", "登录页没有漏译")
+        said = page.evaluate("['邮件链接无效。','第 3 行超过本单可开的数量（最多 5 双）','右'].map(x=>interfaceLanguage.translate(x))")
+        equal([w in t for w, t in zip(words, said)], [True] * 3, "报错也有译文 " + str(said))
     page.close()
 
 

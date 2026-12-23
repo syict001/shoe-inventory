@@ -28,7 +28,8 @@ const listed = [...functions, ...startup];
 for (const m of onDisk) if (!listed.includes(m)) throw Error(`src/${m}.js 没有登记在 src/modules.json 里`);
 if (new Set(listed).size !== listed.length) throw Error("modules.json 里有重复的模块");
 
-const bundle = (modules) => '"use strict";\n' + modules.map((m) => `// ${m}\n` + read(`${m}.js`).replace(/^"use strict";\n+/, "")).join("\n");
+const more = add("translations", "txt", read("i18n/more.txt")); // 只有英文、日文界面才下载
+const bundle = (modules) => '"use strict";\n' + modules.map((m) => `// ${m}\n` + read(`${m}.js`).replace(/^"use strict";\n+/, "")).join("\n").replace("__MORE_TRANSLATIONS__", more.name);
 const LIMIT = 100_000; // 单个文件过大时在慢网络上容易超时，按模块切开
 const chunks = (name, modules) => {
   const parts = [[]];

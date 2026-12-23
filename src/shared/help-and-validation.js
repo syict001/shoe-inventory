@@ -477,8 +477,8 @@
     ],
     warehouse: [
       "",
-      "Create a login for the warehouse. They see orders to ship, recipient details and stock counts, but not prices, customer names or suppliers. Recipient details are stored unencrypted on the server.",
-      "倉庫用のアカウントを作成します。出荷する注文、受取人情報、在庫数は見えますが、価格・顧客名・仕入先は見えません。受取人情報は暗号化されずサーバーに保存されます。",
+      "Create a login for the warehouse. They see orders to ship, recipient details and stock counts, but not prices or customer names. Suppliers are hidden unless you turn on “Warehouse can see suppliers”. Recipient details are stored unencrypted on the server.",
+      "倉庫用のアカウントを作成します。出荷する注文、受取人情報、在庫数は見えますが、価格と顧客名は見えません。仕入先は「倉庫に仕入先を表示」をオンにしたときだけ見えます。受取人情報は暗号化されずサーバーに保存されます。",
     ],
     forgot: [
       "",
@@ -543,7 +543,7 @@
     history:
       "想把账本退回以前的样子，用这里。\n1. 选一个时间，点「查看这一版」，核对单数和库存。\n2. 输入“恢复”，再点「覆盖并恢复」。会先下载一份现在的账本，请存好。\n最近 100 次保存都在；更早的每天留最后一次，保留 60 天。\n恢复后，那之后录的单都会消失。只错了一两张单，用作废或撤销，不要恢复。",
     warehouse:
-      "给库房开账号，让他自己看单、自己点发货。\n1. 填用户名和至少 12 位的密码，点「新建账号」。\n2. 告诉库房网址、用户名和密码，从登录页的「库房登录」进去。\n3. 人走了就点「停用」。忘了密码，点「重置密码」。\n库房看不到价格、客户名和供货商。收货人、电话、地址和库存双数会不加密存在服务器上。",
+      "给库房开账号，让他自己看单、自己点发货。\n1. 填用户名和至少 12 位的密码，点「新建账号」。\n2. 告诉库房网址、用户名和密码，从登录页的「库房登录」进去。\n3. 人走了就点「停用」。忘了密码，点「重置密码」。\n库房看不到价格和客户名。供货商平时也看不到，要给库房看，打开「库房能看到供货商」。收货人、电话、地址和库存会不加密存在服务器上。",
     forgot:
       "这里只能重设登录密码。\n1. 填注册用的邮箱，点「发送重置邮件」。\n2. 打开邮件里的链接，设一个新密码，至少 12 位。\n没收到，先看垃圾邮件，再找给你开账号的人。\n用来打开账本的数据加密密码没有办法找回。",
     box: "左右两列分别选箱型和箱数。手指上下轻轻滑，中间那项就是当前选中的。\n先核对每个尺码一箱几双，再核对总双数。每箱20双、3箱就是60双。确认后回进货页继续填。",

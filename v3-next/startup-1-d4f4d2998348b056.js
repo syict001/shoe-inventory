@@ -1009,8 +1009,6 @@ Windows 风格|Windows Style|Windows 風
 点一下马上换，只改这台手机。单据和打印的样子不变。|Tap to change, on this phone only. Tickets and printing stay the same.|タップですぐ変わります（この端末のみ）。伝票と印刷は変わりません。
 库房能看到供货商|Warehouse can see suppliers|倉庫に仕入先を表示
 入库批次|Received batches|入庫ロット
-供货商地址：|Supplier address: |仕入先住所：
-这家供货商还没填地址，可到「管理 → 供货商管理」补上。|This supplier has no address yet. Add it in Manage → Suppliers.|この仕入先は住所が未登録です。「管理 → 仕入先管理」で追加できます。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;
@@ -1020,16 +1018,38 @@ const interfaceLanguage = (() => {
   var _a, _b;
   const key = "bailing-interface-language",
     locales = { zh: "zh-CN", en: "en", ja: "ja" },
-    dictionary = Object.create(null);
-  for (const line of interfaceTranslations.trim().split(`
-`)) {
-    const row = line.split("|");
-    if (row.length !== 3 || !row[0] || dictionary[row[0]]) throw Error("Invalid interface translation: " + line);
-    dictionary[row[0]] = { en: row[1], ja: row[2] };
+    dictionary = Object.create(null),
+    whole = Object.create(null);
+  let re, more;
+  // 每行：中文|英文|日文。等号开头的，只在整段文字完全相同时才翻译，免得一个字误伤别的句子。
+  function learn(lines) {
+    for (const line of lines.trim().split("\n")) {
+      const row = line.split("|"),
+        exact = row[0].startsWith("="),
+        name = exact ? row[0].slice(1) : row[0],
+        book = exact ? whole : dictionary;
+      if (row.length !== 3 || !name || book[name]) throw Error("Invalid interface translation: " + line);
+      book[name] = { en: row[1], ja: row[2] };
+    }
+    const patterns = Object.keys(dictionary).sort((a, b) => b.length - a.length);
+    re = new RegExp(patterns.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
   }
-  const patterns = Object.keys(dictionary).sort((a, b) => b.length - a.length),
-    re = new RegExp(patterns.map((x) => x.replace(/[.*+?^$${}()|[\]\\]/g, "\\$&")).join("|"), "g"),
-    textStates = new WeakMap(),
+  learn(interfaceTranslations);
+  // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
+  function loadMore() {
+    const file = "translations-8be6b86289cbf718.txt";
+    more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
+      .then((response) => {
+        if (!response.ok) throw Error("HTTP " + response.status);
+        return response.text();
+      })
+      .then(learn)
+      .catch(() => {
+        more = null; // 没下载到就先显示已有的译文，下次切换语言再试
+      });
+    return more;
+  }
+  const textStates = new WeakMap(),
     attrStates = new WeakMap(),
     nativeLocale =
       typeof document > "u"
@@ -1089,6 +1109,9 @@ const interfaceLanguage = (() => {
   }
   function translate(text, userVisible = !1) {
     if (language === "zh" || typeof text != "string" || !/[\u3400-\u9fff]/.test(text)) return text;
+    const only = whole[text.trim()];
+    if (only) return text.replace(text.trim(), only[language]);
+    const en = language === "en";
     const substitute = (s) =>
       s
         .replace(/(共\s*)?(\d+)\s*单(?![号价])/g, (_m, total, n) =>
@@ -1097,7 +1120,19 @@ const interfaceLanguage = (() => {
             : (total ? "合計 " : "") + n + " 件",
         )
         .replace(/等(\d+)款规格/g, (_m, n) => (language === "en" ? " and " + n + " variants" : " ほか" + n + "規格"))
-        .replace(re, (m) => dictionary[m][language]);
+        .replace(/第\s*(\d+)\s*(行|项|版|页)\s*/g, (_m, n, unit) =>
+          en
+            ? { 行: "line ", 项: "Item ", 版: "version ", 页: "page " }[unit] + n
+            : n + { 行: "行目", 项: "件目", 版: "版", 页: "ページ" }[unit],
+        )
+        .replace(/(^|[^\u3400-\u9fff])有\s*(?=\d)/g, "$1")
+        .replace(re, (m) => dictionary[m][language])
+        // 数字后面剩下的量词
+        .replace(/(\d)\s*(笔|页|条|张|倍|位|家|版)(?![\u3400-\u9fff])/g, (_m, n, unit) =>
+          en
+            ? n + { 笔: " records", 页: " pages", 条: " records", 张: "", 倍: " × cost", 位: "", 家: "", 版: "" }[unit]
+            : n + { 笔: "件", 页: "ページ", 条: "件", 张: "枚", 倍: "倍", 位: "名", 家: "社", 版: "版" }[unit],
+        );
     if (!userVisible) return substitute(text);
     let last = 0,
       result = "";
@@ -1141,6 +1176,7 @@ const interfaceLanguage = (() => {
     }
     for (let sub = node.firstChild; sub; sub = sub.nextSibling) paint(sub);
   }
+  let watch = () => {}; // 写在固定区域外面的弹窗，建好后用它登记一次
   function init(source) {
     if (typeof MutationObserver != "function" || typeof document > "u") return;
     const picker = document.getElementById("interfaceLanguage");
@@ -1151,6 +1187,7 @@ const interfaceLanguage = (() => {
         document.getElementById("app"),
         document.getElementById("nav"),
         document.getElementById("detail"),
+        ...document.querySelectorAll("#textZoom .text-zoom-head"),
       ].filter(Boolean),
       title = document.title,
       aria = { zh: "界面语言", en: "Interface language", ja: "表示言語" };
@@ -1161,6 +1198,7 @@ const interfaceLanguage = (() => {
         picker.setAttribute("aria-label", aria[language]),
         syncProtection(),
         roots.forEach(paint));
+      if (language !== "zh" && !more) void loadMore().then(() => more && syncAll());
     }
     const observer = new MutationObserver((changes) => {
       if (language === "zh") return;
@@ -1173,14 +1211,21 @@ const interfaceLanguage = (() => {
         node.isConnected && paint(node);
       });
     });
-    for (const root2 of roots)
-      observer.observe(root2, {
+    const follow = (node) =>
+      observer.observe(node, {
         subtree: !0,
         childList: !0,
         characterData: !0,
         attributes: !0,
         attributeFilter: attributes,
       });
+    roots.forEach(follow);
+    watch = (node) => {
+      if (roots.includes(node)) return;
+      roots.push(node);
+      follow(node);
+      if (language !== "zh") paint(node);
+    };
     (picker.addEventListener("change", () => {
       if (["zh", "en", "ja"].includes(picker.value)) {
         language = picker.value;
@@ -1192,7 +1237,7 @@ const interfaceLanguage = (() => {
     }),
       syncAll());
   }
-  return { init, translate };
+  return { init, translate, watch: (node) => watch(node) };
 })();
 
 // data/visits

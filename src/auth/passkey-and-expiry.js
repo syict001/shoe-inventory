@@ -141,6 +141,7 @@ function lockLogin() {
   };
   lock.addEventListener("cancel", (ev) => ev.preventDefault());
   document.body.append(lock);
+  interfaceLanguage.watch(lock);
   lock.showModal();
 }
 

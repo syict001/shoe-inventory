@@ -154,6 +154,7 @@ function offerSupplierWorkDraftBeforeLeave(proceed) {
     dialog.id = "supplierWorkLeave";
     dialog.setAttribute("aria-labelledby", "supplierWorkLeaveTitle");
     document.body.append(dialog);
+    interfaceLanguage.watch(dialog);
   }
   dialog.innerHTML =
     '<div class="row"><h2 id="supplierWorkLeaveTitle">订货单尚未保存</h2></div><p>还没填完也可以保存草稿，下次继续填写。</p><p data-work-leave-status class="meta" role="status" hidden></p><div class="actions"><button type="button" data-work-save>保存草稿</button><button type="button" class="secondary" data-work-continue>继续填写</button><button type="button" class="danger" data-work-discard>不保存离开</button></div>';
