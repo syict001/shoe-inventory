@@ -759,6 +759,7 @@ function stockBoxes() {
         .filter((b) => {
           var _a;
           if (
+            orders.get(b.doc)?.voided_at ||
             !stockBoxVisible(b) ||
             !stockCategoryMatches(b.variant) ||
             (stockQuery.supplier &&

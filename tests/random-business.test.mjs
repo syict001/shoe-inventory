@@ -8,7 +8,7 @@ const sum = (rows, fn) => rows.reduce((n, r) => n + fn(r), 0);
 
 function verify(d, label) {
   const by = (t, id) => d[t].find((r) => r.id === id), c = app.cents;
-  const bought = sum(d.purchase_lines, (l) => l.qty), out = sum(d.shipment_lines, (l) => l.qty);
+  const bought = sum(d.purchase_lines.filter((l) => !by("purchases", l.purchase_id).voided_at), (l) => l.qty), out = sum(d.shipment_lines, (l) => l.qty);
   const back = d.return_lines.filter((l) => by("returns", l.return_id).status === "已收货");
   const held = sum(d.sale_lines.filter((l) => by("sales", l.sale_id).status === "待发货"), (l) => l.qty), physical = bought - out + sum(back, (l) => l.qty);
   assert.deepEqual(stock(d), { physical, reserved: held, available: physical - held }, "库存 " + label);
@@ -18,7 +18,7 @@ function verify(d, label) {
   const book = app.financeBook(d);
   for (const o of book.orders) {
     if (o.kind === "purchase") {
-      assert.equal(o.balance, sum(d.purchase_lines.filter((l) => l.purchase_id === o.id), (l) => l.qty * c(l.unit_cost)) - paid((p) => p.purchase_id === o.id), "应付 " + label);
+      assert.equal(o.balance, sum(d.purchase_lines.filter((l) => l.purchase_id === o.id && !by("purchases", o.id).voided_at), (l) => l.qty * c(l.unit_cost)) - paid((p) => p.purchase_id === o.id), "应付 " + label);
       continue;
     }
     const cancelled = by("sales", o.id).status === "已取消";
@@ -48,14 +48,15 @@ test("随机业务：库存、应收、应付、毛利始终一致", (t) => {
     void: (d) => app.voidCustomerReceipt(d, pick(d.payments.filter((p) => p.receipt_token)).id, "记错"),
     pay: (d) => { const p = pick(d.purchases); app.recordFinancePayment(d, "purchase", p.id, String(upTo(200)), "现金", "", today, token(++serial)); },
     unpay: (d) => app.voidSupplierPayment(d, pick(d.payments.filter((p) => p.purchase_id && !p.voided_at)).id, "记错"),
+    voidBuy: (d) => app.voidPurchase(d, pick(d.purchases).id, "录错"),
     askReturn: (d) => app.requestReturn(d, { shipment_line_id: pick(d.shipment_lines).id, quantity: upTo(2), reason: "退", refund: R() % 2 ? 0 : 40, resale_price: 60 }),
     accept: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, true),
     reject: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, false),
     withdraw: (d) => app.withdrawPendingReturn(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id),
     refund: (d) => app.recordConfirmedReturnRefund(d, pick(d.returns.filter((r) => r.status === "已收货")).id, cash(upTo(15))),
   };
-  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay"];
-  for (let round = 0; round < 200; round++) {
+  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay", "voidBuy"];
+  for (let round = 0; round < 350; round++) {
     const d = app.empty();
     d.shops.push({ id: app.SHOP, name: "测试", environment: "production" });
     steps.buy(d, 1); steps.buy(d, 2);

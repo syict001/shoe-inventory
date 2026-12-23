@@ -47,3 +47,10 @@ test("本月不能锁；重复锁会被拒；解锁要写原因并留记录", ()
   assert.deepEqual(Array.from(open.shops[0].month_lock_log, (x) => x.action), ["lock", "unlock"]);
   attempt(open, (x) => app.recordCustomerReceipt(x, id, receipt("2026-11-20", 2)));
 });
+test("锁定后仍可作废上月的进货单，记在作废当天，不改上月的账", () => {
+  const d = shop();
+  for (const t of ["purchases", "inventory_movements"]) for (const r of d[t]) r.created_at = at("2026-11-10");
+  app.closeMonth(d, "2026-11", now);
+  const next = attempt(d, (x) => app.voidPurchase(x, x.purchases[0].id, "录错"));
+  assert.equal(app.financeBook(next).orders[0].balance, 0);
+});

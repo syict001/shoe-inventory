@@ -426,6 +426,7 @@ function showPurchaseSupplierHistory(supplier) {
               ({ p, qty, cost }) =>
                 '<div class="record"><b>' +
                 e(orderNumber(p)) +
+                (p.voided_at ? " · 已作废" : "") +
                 '</b><p class="meta">' +
                 e(recordDateKey(p.created_at)) +
                 " · " +

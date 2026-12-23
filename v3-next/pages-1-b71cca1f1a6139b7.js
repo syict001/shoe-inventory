@@ -73,6 +73,13 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     "</dd></div><div><dt>入库时间（北京时间）</dt><dd>" +
     e(preview ? "确认后入库" : entered) +
     "</dd></div>" +
+    (p.voided_at
+      ? "<div><dt>状态</dt><dd>已作废 · " +
+        e(dt(p.voided_at)) +
+        "</dd></div><div><dt>作废原因</dt><dd>" +
+        e(p.void_reason) +
+        "</dd></div>"
+      : "") +
     (p.notes ? "<div><dt>备注</dt><dd>" + e(p.notes) + "</dd></div>" : "") +
     '</dl><div class="purchase-detail-scroll" tabindex="0" role="region" aria-label="入库商品表，较长内容可横向滑动"><table class="purchase-detail-table" aria-label="入库商品"><thead><tr><th scope="col">型号</th><th scope="col">数量</th><th scope="col">单价</th><th scope="col">金额</th></tr></thead><tbody>' +
     rows +
@@ -81,7 +88,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     " 双</b></span><strong>" +
     e(fmt(yuan(total))) +
     "</strong></div>" +
-    (preview ? "" : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
+    (preview || p.voided_at ? "" : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     (boxed.length
       ? '<details class="purchase-detail-more"><summary>整箱明细 · ' +
@@ -118,6 +125,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
           : '<div class="actions">' +
             btn("付款记录", "supplier-payments:" + id) +
             btn("更正采购备注", "edit-purchase-note:" + id) +
+            (p.voided_at ? "" : btn("作废进货单", "void-purchase:" + id, "danger")) +
             "</div>")) +
     "</section>"
   );
@@ -609,7 +617,17 @@ function showDetail(kind, id) {
     link = (t, k, i) => btn(t, "detail:" + k + ":" + i),
     flow = (l) =>
       '<div class="record"><p>' +
-      e(l.adjustment_reason ? (l.qty_delta > 0 ? "盘盈" : "盘亏") : l.qty_delta > 0 ? "入库" : "出库") +
+      e(
+        l.purchase_void
+          ? "进货作废"
+          : l.adjustment_reason
+            ? l.qty_delta > 0
+              ? "盘盈"
+              : "盘亏"
+            : l.qty_delta > 0
+              ? "入库"
+              : "出库",
+      ) +
       " · " +
       Math.abs(l.qty_delta) +
       " 双 · " +
@@ -617,7 +635,9 @@ function showDetail(kind, id) {
       '</p><div class="meta">' +
       dt(l.created_at) +
       "</div>" +
-      (l.adjustment_reason ? '<p class="meta">盘点原因：' + e(l.adjustment_reason) + "</p>" : "") +
+      (l.adjustment_reason
+        ? '<p class="meta">' + (l.purchase_void ? "" : "盘点原因：") + e(l.adjustment_reason) + "</p>"
+        : "") +
       '<div class="actions">' +
       (l.purchase_line_id && kind !== "purchase"
         ? link("查看采购", "purchase", get(d, "purchase_lines", l.purchase_line_id).purchase_id)
@@ -769,7 +789,9 @@ function showDetail(kind, id) {
       '"><strong>' +
       e(titles2[kind] || "业务详情") +
       "</strong>" +
-      (SLIP_TYPES[kind] && !(kind === "sale" && get(d, "sales", id).status === "已取消")
+      (SLIP_TYPES[kind] &&
+      !(kind === "sale" && get(d, "sales", id).status === "已取消") &&
+      !(kind === "purchase" && get(d, "purchases", id).voided_at)
         ? '<div class="actions" style="margin:0">' +
           btn(
             kind === "sale"

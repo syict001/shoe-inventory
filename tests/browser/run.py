@@ -310,6 +310,27 @@ def test_supplier_payment_void(b, s):
     equal(enter(b, s).evaluate(due), before, "重新登录后待付已加回")
 
 
+def test_void_purchase(b, s):
+    page = enter(b, s)
+    stock, count = page.evaluate(STOCK), page.evaluate("d.purchases.length")
+    act(page, BUY.replace("A1", "Z9") % 6)
+    equal(page.evaluate(STOCK), stock + 6, "录错的进货")
+    wrong = page.evaluate("d.purchases.at(-1).id")
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("route('records')")
+    page.evaluate("id=>showDetail('purchase',id)", wrong)
+    page.click('[data-action="void-purchase:' + wrong + '"]')
+    page.fill("dialog [name=reason]", "录错了")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("dialog form [type=submit]")
+    until(page, "!saving&&dlg.innerText.includes('已作废')&&dlg.innerText.includes('录错了')", "详情显示已作废")
+    equal(page.locator('[data-action^="void-purchase"]').count(), 0, "作废后没有按钮")
+    again = enter(b, s)
+    equal([again.evaluate(STOCK), again.evaluate("d.purchases.length")], [stock, count + 1], "重新登录后库存还原、原单还在")
+    equal(again.evaluate("financeBook(d).orders.find(o=>o.id==='" + wrong + "').balance"), 0, "没有应付")
+    again.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")  # 备份核对规则认可作废流水
+
+
 def test_password_reset(b, s):
     page = open_app(b, s)
     page.click("#forgotPassword")

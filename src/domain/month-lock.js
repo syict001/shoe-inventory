@@ -19,6 +19,7 @@ function businessMonths(data) {
     for (const row of data[table]) {
       addDay(fdate(row.created_at));
       if (row.cancelled_at) addDay(fdate(row.cancelled_at));
+      if (row.voided_at) addDay(fdate(row.voided_at));
     }
   for (const row of data.payments) addDay(row.occurred_on);
   return months;
