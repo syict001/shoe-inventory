@@ -15,7 +15,58 @@ function returned(data, shipmentLineId, excludeId) {
     .reduce((n, l) => n + l.qty, 0);
 }
 
-function checkedReturnDraft(data, { shipment_line_id, quantity, reason, refund, resale_price }, excludeId) {
+// 退货差额：鞋退回来了，但商量好有一部分钱不退（或客户仍要付）。记在退货单的 differences 里。
+// planned：登记退货时就谈好的，计划退款已经扣掉；否则是收到鞋以后才谈的，从还没退的钱里扣。
+function returnDifferences(r) {
+  return (r.differences || []).filter((x) => !x.voided_at);
+}
+
+function returnDifferenceCents(r, laterOnly = false) {
+  return sumFinanceCents(
+    returnDifferences(r).filter((x) => !laterOnly || !x.planned),
+    (x) => cents(x.amount),
+  );
+}
+
+function returnValueCents(data, l) {
+  const sl = get(data, "shipment_lines", l.shipment_line_id);
+  return l.qty * cents(get(data, "sale_lines", sl.sale_line_id).unit_price);
+}
+
+function returnMoneyCents(value, name) {
+  const text = String(value ?? "").trim();
+  check(/^\d{1,10}(?:\.\d{1,2})?$/.test(text), name + "请填有效金额，最多两位小数");
+  return cents(Number(text));
+}
+
+// 按原单已收的钱算这次应退多少（分）。客户没付过钱就是 0。
+function expectedReturnRefund(data, shipmentLineId, quantity, keptFen = 0, excludeId) {
+  const sl = get(data, "shipment_lines", shipmentLineId),
+    s = get(data, "sale_lines", sl.sale_line_id),
+    order = sumFinanceCents(
+      data.sale_lines.filter((l) => l.sale_id === s.sale_id),
+      (l) => l.qty * cents(l.unit_price),
+    ),
+    collected = sumFinanceCents(
+      data.payments.filter((p) => p.sale_id === s.sale_id && p.direction === "收入" && !p.voided_at),
+      (p) => cents(p.amount),
+    );
+  let owed = financeAddCents(order, keptFen - quantity * cents(s.unit_price)),
+    promised = 0;
+  for (const r of data.returns) {
+    if (r.sale_id !== s.sale_id || r.id === excludeId || r.status === "已拒绝") continue;
+    const lines = data.return_lines.filter((l) => l.return_id === r.id);
+    owed = financeAddCents(owed, returnDifferenceCents(r) - sumFinanceCents(lines, (l) => returnValueCents(data, l)));
+    promised = financeAddCents(
+      promised,
+      Math.max(0, sumFinanceCents(lines, (l) => cents(l.refund_amount)) - returnDifferenceCents(r, true)),
+    );
+  }
+  return Math.max(0, financeAddCents(financeAddCents(collected, -promised), -owed));
+}
+
+function checkedReturnDraft(data, values, excludeId) {
+  const { shipment_line_id, quantity, reason, refund, resale_price } = values;
   const sl = get(data, "shipment_lines", shipment_line_id),
     s = get(data, "sale_lines", sl.sale_line_id),
     q = qty(quantity),
@@ -39,13 +90,31 @@ function checkedReturnDraft(data, { shipment_line_id, quantity, reason, refund, 
     cents(r) <= Math.max(0, financeAddCents(collected, -pendingRefund)),
     "退款不能超过原单实际已收减已申请退款金额",
   );
-  return { sl, s, fields: { qty: q, refund_amount: r, resale_price: price }, note };
+  const kept = returnMoneyCents(values.kept || 0, "退货差额"),
+    keptReason = String(values.kept_reason ?? "").trim(),
+    due = expectedReturnRefund(data, sl.id, q, kept, excludeId);
+  check(kept <= q * cents(s.unit_price), "退货差额不能超过这次退货的原售价");
+  check(!kept || (keptReason && keptReason.length <= 120), "请填写差额原因");
+  check(cents(r) >= due, "按原单应退 " + formatFinanceCents(due) + "，计划退款少了。商量好少退的部分，请填到“退货差额”并写原因");
+  check(!kept || cents(r) === due, "扣掉退货差额后应退 " + formatFinanceCents(due) + "，请核对计划退款");
+  return {
+    sl,
+    s,
+    fields: { qty: q, refund_amount: r, resale_price: price },
+    note,
+    differences: kept ? [{ amount: yuan(kept), reason: keptReason, planned: true }] : [],
+  };
 }
 
 function requestReturn(data, values) {
   return atomic(data, (x) => {
-    const { sl, s, fields, note } = checkedReturnDraft(x, values),
-      head = add(x, "returns", { sale_id: s.sale_id, status: "待收货审核", reason: note });
+    const { sl, s, fields, note, differences } = checkedReturnDraft(x, values),
+      head = add(x, "returns", {
+        sale_id: s.sale_id,
+        status: "待收货审核",
+        reason: note,
+        ...(differences.length ? { differences } : {}),
+      });
     add(x, "return_lines", { return_id: head.id, shipment_line_id: sl.id, ...fields });
     return head.id;
   });
@@ -67,7 +136,15 @@ function pendingReturnDraft(data, id) {
 }
 
 function returnDraftToken(r, l) {
-  return JSON.stringify([r.reason, l.id, l.shipment_line_id, l.qty, l.refund_amount, l.resale_price]);
+  return JSON.stringify([
+    r.reason,
+    l.id,
+    l.shipment_line_id,
+    l.qty,
+    l.refund_amount,
+    l.resale_price,
+    returnDifferences(r),
+  ]);
 }
 
 function editPendingReturn(data, id, values, expected) {
@@ -77,10 +154,12 @@ function editPendingReturn(data, id, values, expected) {
     const l = lines[0];
     check(expected === returnDraftToken(r, l), "退货单已变更，请关闭后重新打开");
     check(values.shipment_line_id === l.shipment_line_id, "修改退货不能更换原发货明细");
-    const { s, fields, note } = checkedReturnDraft(x, values, id);
+    const { s, fields, note, differences } = checkedReturnDraft(x, values, id);
     check(s.sale_id === r.sale_id, "原发货与销售单不一致");
     Object.assign(l, fields);
     r.reason = note;
+    if (differences.length) r.differences = differences;
+    else delete r.differences;
     return id;
   });
 }
@@ -112,6 +191,7 @@ function decide(d2, id, approve) {
         resale_price: l.resale_price,
       });
     }
+    for (const x of returnDifferences(r)) x.at = stamp(); // 收到鞋那天起才算数
     return ((r.status = "已收货"), (r.approved_at = stamp()), captureOriginalReceipt(x, "return", id), id);
   });
 }
@@ -125,7 +205,8 @@ function returnRefundCents(data, id) {
     data.payments.filter((p) => p.return_id === id && p.direction === "支出" && !p.voided_at),
     (p) => cents(p.amount || 0),
   );
-  return { request, paid, due: Math.max(0, financeAddCents(request, -paid)) };
+  const later = returnDifferenceCents(get(data, "returns", id), true); // 收货后才谈好不退的
+  return { request, paid, due: Math.max(0, financeAddCents(financeAddCents(request, -paid), -later)) };
 }
 
 function returnRefundInfo(data, id) {
@@ -139,7 +220,9 @@ function returnRefundInfo(data, id) {
           : r.status !== "已收货"
             ? "收货后再退款"
             : due === 0
-              ? "已登记退款"
+              ? paid > 0
+                ? "已登记退款"
+                : "无需退款"
               : paid > 0
                 ? "已退一部分"
                 : "待退款";
@@ -147,9 +230,51 @@ function returnRefundInfo(data, id) {
     request: yuan(request),
     paid: yuan(paid),
     due: yuan(due),
+    kept: yuan(returnDifferenceCents(r)),
     status,
     canRecord: r.status === "已收货" && due > 0,
   };
+}
+
+function unconfirmedRefund(data, saleId) {
+  return readFinanceBalances(data, financeBook(data), returnRefundInfo).unconfirmed.some((x) => x.saleId === saleId);
+}
+
+// 已经收到鞋，才商量好有一部分不退。客户没付钱的，就是他还要付这么多。
+function addReturnDifference(data, id, value, reason) {
+  return atomic(data, (x) => {
+    const r = get(x, "returns", id),
+      fen = returnMoneyCents(value, "退货差额"),
+      note = String(reason ?? "").trim(),
+      { due } = returnRefundCents(x, id),
+      full = sumFinanceCents(
+        x.return_lines.filter((l) => l.return_id === id),
+        (l) => returnValueCents(x, l),
+      );
+    check(r.status === "已收货", "请先确认收到鞋，再登记退货差额");
+    check(fen > 0, "退货差额必须大于零");
+    check(note && note.length <= 120, "请填写差额原因");
+    check(!due || fen <= due, "退货差额不能超过尚未退的 " + formatFinanceCents(due));
+    check(fen <= full - returnDifferenceCents(r), "退货差额不能超过这次退货的原售价");
+    const doubtful = unconfirmedRefund(x, r.sale_id);
+    r.differences = [...(r.differences || []), { amount: yuan(fen), reason: note, at: stamp() }];
+    check(doubtful || !unconfirmedRefund(x, r.sale_id), "同一张销售单还有退款没处理完，请先处理那笔退款");
+    return id;
+  });
+}
+
+function voidReturnDifference(data, id, reason) {
+  return atomic(data, (x) => {
+    const last = returnDifferences(get(x, "returns", id))
+        .filter((v) => !v.planned)
+        .at(-1),
+      note = String(reason ?? "").trim();
+    check(last, "没有可以撤销的退货差额");
+    check(note && note.length <= 120, "请填写撤销原因");
+    last.voided_at = stamp();
+    last.void_reason = note;
+    return id;
+  });
 }
 
 function recordReturnRefund(data, id, value, method, notes = "") {

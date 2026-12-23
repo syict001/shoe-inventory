@@ -28,7 +28,8 @@ function verify(d, label) {
     const credit = sum(back.filter((l) => by("returns", l.return_id).sale_id === o.id), (l) => l.qty * c(saleLine(l).unit_price));
     const income = paid((p) => p.sale_id === o.id && p.direction === "收入");
     const refund = paid((p) => p.direction === "支出" && (p.sale_id === o.id || (p.return_id && by("returns", p.return_id).sale_id === o.id)));
-    assert.equal(o.balance, gross - credit - income + refund, "应收 " + label);
+    const kept = sum(d.returns.filter((r) => r.sale_id === o.id && r.status === "已收货").flatMap((r) => (r.differences || []).filter((x) => !x.voided_at)), (x) => c(x.amount));
+    assert.equal(o.balance, gross - credit + kept - income + refund, "应收 " + label);
   }
   const margin = (l, qty) => qty * (c(l.unit_price) - c(l.unit_cost));
   const profit = sum(d.shipment_lines, (l) => margin(by("sale_lines", l.sale_line_id), l.qty)) - sum(back, (l) => margin(saleLine(l), l.qty));
@@ -54,14 +55,19 @@ test("随机业务：库存、应收、应付、毛利始终一致", (t) => {
     openStock: (d) => app.addOpeningStock(d, { supplier: "供货商" + upTo(2), sku: "Q" + upTo(3), name: "", color: "黑", category: "女鞋", cost: "35.5", sizes: [{ size: "37", qty: upTo(4) }] }),
     openDebt: (d) => app.addOpeningDebt(d, R() % 2 ? "customer" : "supplier", { party: (R() % 2 ? "客户" : "供货商") + upTo(3), amount: String(upTo(300)) }),
     voidOpen: (d) => { const kind = R() % 2 ? "sale" : "purchase"; app.voidOpening(d, kind, pick(d[kind + "s"].filter((x) => x.opening)).id, "录错"); },
-    askReturn: (d) => app.requestReturn(d, { shipment_line_id: pick(d.shipment_lines).id, quantity: upTo(2), reason: "退", refund: R() % 2 ? 0 : 40, resale_price: 60 }),
+    askReturn: (d) => {
+      const line = pick(d.shipment_lines).id, quantity = upTo(2), kept = R() % 2 ? 0 : upTo(30);
+      app.requestReturn(d, { shipment_line_id: line, quantity, reason: "退", refund: app.expectedReturnRefund(d, line, quantity, kept * 100) / 100, kept, kept_reason: "脏", resale_price: 60 });
+    },
+    keep: (d) => app.addReturnDifference(d, pick(d.returns.filter((r) => r.status === "已收货")).id, String(upTo(20)), "脏"),
+    unkeep: (d) => app.voidReturnDifference(d, pick(d.returns.filter((r) => (r.differences || []).some((x) => !x.planned && !x.voided_at))).id, "错"),
     accept: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, true),
     reject: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, false),
     withdraw: (d) => app.withdrawPendingReturn(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id),
     refund: (d) => app.recordConfirmedReturnRefund(d, pick(d.returns.filter((r) => r.status === "已收货")).id, cash(upTo(15))),
   };
-  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay", "voidBuy", "openStock", "openDebt", "openDebt", "voidOpen"];
-  for (let round = 0; round < 520; round++) {
+  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "refund", "keep", "unkeep", "unkeep", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay", "voidBuy", "openStock", "openDebt", "openDebt", "voidOpen"];
+  for (let round = 0; round < 700; round++) {
     const d = app.empty();
     d.shops.push({ id: app.SHOP, name: "测试", environment: "production" });
     steps.buy(d, 1); steps.buy(d, 2);

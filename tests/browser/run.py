@@ -593,6 +593,52 @@ def test_opening_books(b, s):
     again.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
 
 
+def test_return_difference(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    act(page, """(()=>{const v=d.variants[0].id;sale(d,{customer:'退货客',lines:[{variant_id:v,qty:1,price:100}],paid:100,delivery:{recipient:'收',phone:'13800138000',delivery_address:'址'}});
+        const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);window.returnSale=id})()""")
+    left = "financeBook(d).orders.find(o=>o.id===returnSale).balance"
+    page.evaluate("route('return')")
+    page.evaluate("newReturnDialog()")
+    form = "#returnForm "
+    line = page.evaluate("d.shipment_lines.at(-1).id")
+    page.select_option(form + "[name=shipment_line_id]", line)
+    page.fill(form + "[name=quantity]", "1")
+    equal(page.input_value(form + "[name=refund]"), "100", "计划退款自动算好")
+    page.fill(form + "[name=refund]", "90")
+    equal(page.input_value(form + "[name=kept]"), "10", "少退的自动算成差额")
+    page.fill(form + "[name=kept]", "20")
+    equal(page.input_value(form + "[name=refund]"), "80", "改差额，退款跟着变")
+    page.fill(form + "[name=kept_reason]", "鞋底脏")
+    page.fill(form + "[name=resale_price]", "60")
+    page.fill(form + "[name=reason]", "不合脚")
+    page.click(form + "[type=submit]")
+    until(page, "!saving&&!dlg.open", "退货保存")
+    act(page, "decide(d,d.returns.at(-1).id,true)")
+    page.evaluate("showDetail('return',d.returns.at(-1).id)")
+    page.click('#dialog [data-action^="return-keep:"], dialog [data-action^="return-keep:"]')
+    page.fill("#returnDifference [name=value]", "5")
+    page.fill("#returnDifference [name=reason]", "还缺鞋盒")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#returnDifference [type=submit]")
+    until(page, "dlg.innerText.includes('还缺鞋盒')", "收货后的差额")
+    equal(page.evaluate(left), -7500, "还要退75")
+    page.click('dialog [data-action^="refund:"]')
+    equal(page.input_value("#refundPayment [name=value]"), "75", "待退只剩75")
+    page.fill("#refundPayment [name=refund_date]", page.evaluate("fdate(new Date())"))
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#refundPayment [type=submit]")
+    until(page, "dlg.innerText.includes('已登记退款')", "登记退款")
+    equal(page.evaluate(left), 0, "结清")
+    page.evaluate("dlg.close();route('finance')")
+    page.click('[data-ro-tab="profit"]')
+    until(page, r"document.getElementById('app').innerText.replace(/\s+/g,'').includes('退货差额25.00')", "毛利页单列退货差额")
+    again = enter(b, s)
+    equal(again.evaluate("financeBook(d).kept.length"), 2, "重新登录后一致")
+    again.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:
