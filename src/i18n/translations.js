@@ -951,6 +951,15 @@ Windows 风格|Windows Style|Windows 風
 下载下一份照片|Download next photo file|次の写真ファイルをダウンロード
 照片已经全部下载，备份完整。|All photos downloaded. Backup is complete.|写真をすべてダウンロードしました。バックアップは完全です。
 备份文件（照片分成几份的，请一起选上）|Backup files (select photo files together)|バックアップファイル（写真ファイルも一緒に選択）
+允许直接入库|Allow direct stock-in|直接入庫を許可
+先订货|Order first|先に発注
+货已到，直接入库|Goods arrived, stock in now|入荷済み・直接入庫
+预览直接入库|Preview direct stock-in|直接入庫を確認
+直接入库预览|Direct stock-in preview|直接入庫の確認
+确认后马上增加库存，不生成订货单。|Stock increases on confirmation. No order is created.|確定すると在庫に反映され、発注書は作成されません。
+配货备注|Picking note|出荷メモ
+配货备注（给库房看，别写价格）|Picking note (visible to warehouse, no prices)|出荷メモ（倉庫に表示・価格は書かない）
+配货备注（给库房看）|Picking note (for warehouse)|出荷メモ（倉庫用）
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

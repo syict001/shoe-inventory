@@ -1,5 +1,19 @@
 "use strict";
 // pages/details
+// 进货单带的原订货资料。只显示当时存下的，没有就写未记录，不拿现在的地址补。
+function purchaseOrderFields(p, preview) {
+  if (preview || p.opening) return "";
+  const row = (name, value) => "<div><dt>" + name + "</dt><dd>" + value + "</dd></div>";
+  if (p.direct_intake) return row("来源", "直接入库，没有订货单");
+  const from = p.supplier_delivery || {};
+  return (
+    row("订货单号", e(p.pending_doc_no || "未记录")) +
+    row("收货人", e(from.recipient || "未记录")) +
+    row("电话", phoneDialDisplay(from.phone) || "未记录") +
+    row("收货地址", e(from.address || "未记录"))
+  );
+}
+
 function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "", readOnly = false) {
   const p = get(data, "purchases", id),
     supplier = get(data, "suppliers", p.supplier_id),
@@ -80,6 +94,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
         e(p.void_reason) +
         "</dd></div>"
       : "") +
+    purchaseOrderFields(p, preview) +
     (p.notes ? "<div><dt>备注</dt><dd>" + e(p.notes) + "</dd></div>" : "") +
     '</dl><div class="purchase-detail-scroll" tabindex="0" role="region" aria-label="入库商品表，较长内容可横向滑动"><table class="purchase-detail-table" aria-label="入库商品"><thead><tr><th scope="col">型号</th><th scope="col">数量</th><th scope="col">单价</th><th scope="col">金额</th></tr></thead><tbody>' +
     rows +
@@ -201,6 +216,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       "</dd></div>" +
       fieldRow("收货地址", sale2.delivery_address) +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "") +
       "</dl></section>"
     );
   }
@@ -216,7 +232,8 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       (phoneDialDisplay(sale2.phone) || "未填写") +
       "</b></div>" +
       fieldRow("地址", sale2.delivery_address || "未填写") +
-      (sale2.notes ? fieldRow("备注", sale2.notes) : ""),
+      (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : ""),
     shipping2 = shipments.length
       ? shipments
           .map(
@@ -943,7 +960,11 @@ function entry(buy, pending = null, workDraft = null) {
           'value="" min="0" step=".01" inputmode="decimal" readonly aria-describedby="paidHint"',
         ) +
         '<small class="meta" id="paidHint">先选择收款情况。</small></div>') +
-    '<label>收付方式<select name="payMethod"><option>微信</option><option>支付宝</option><option>现金</option><option>银行转账</option><option>其他</option></select></label><label>备注<input name="memo" maxlength="300"></label></div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
+    '<label>收付方式<select name="payMethod"><option>微信</option><option>支付宝</option><option>现金</option><option>银行转账</option><option>其他</option></select></label><label>备注<input name="memo" maxlength="300"></label>' +
+    (buy
+      ? ""
+      : '<label>配货备注（给库房看，别写价格）<input name="pickingNote" maxlength="200" autocomplete="off"></label>') +
+    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
   if (!buy && mode === "demo" && typeof testSaleLook === "function") root.dataset.saleDemoTheme = testSaleLook(root);
@@ -1415,6 +1436,7 @@ function entry(buy, pending = null, workDraft = null) {
             customerNew: !chosenCustomer,
             paid,
             memo,
+            pickingNote: f.elements.pickingNote.value,
             lines: linesData,
             collection: collectionInput.value,
             ...cashDetails,
@@ -1495,7 +1517,7 @@ function entry(buy, pending = null, workDraft = null) {
   }
   if (requireCash && buy && !pending) calc(); // 新进货先保持未选择，不自动填成已付款。
   if (stagedPurchase) {
-    preparePurchaseStages(f, pending);
+    preparePurchaseStages(f, pending, calc);
     if (!pending && typeof saveSupplierWorkForm === "function") {
       if (workDraft) restoreSupplierWorkDraft(f, lines, workDraft, calc);
       const footer = f.querySelector("[data-entry-preview]");

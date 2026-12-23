@@ -379,6 +379,7 @@ function warehousePickDetail(id) {
     btn("关闭", "close") +
     "</div>";
   const logistics =
+    (order.picking_note ? warehouseDetailField("配货备注", order.picking_note) : "") +
     (order.shipment ? warehouseDetailField("发货单号", order.shipment) : "") +
     (order.shipped_at ? warehouseDetailField("发货时间", dt(order.shipped_at)) : "");
   dlg.innerHTML =
