@@ -250,6 +250,19 @@
         );
       return;
     }
+    if (t === "return-keep") {
+      returnDifferenceDialog(x);
+      return;
+    }
+    if (t === "return-unkeep") {
+      openOpeningReason(
+        "撤销退货差额",
+        "撤销原因",
+        (reason) => voidReturnDifference(d, x, reason),
+        () => showDetail("return", x),
+      );
+      return;
+    }
     if (t === "refund") {
       refundDialog(x);
       return;

@@ -938,6 +938,15 @@ Windows 风格|Windows Style|Windows 風
 期初作废冲减|Voided opening balance|期首残高の無効
 已保存，可以接着录下一笔。|Saved. You can enter the next one.|保存しました。続けて入力できます。
 期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。|Opening balances are locked. Unlock them in Manage first.|期首残高はロックされています。「管理」で解除してください。
+退货差额|Return difference|返品差額
+退货差额（商量好不退的钱，可不填）|Return difference (agreed not to refund, optional)|返品差額（返金しない金額・任意）
+退货差额（不退的钱）|Return difference (not refunded)|返品差額（返金しない金額）
+差额原因|Reason for difference|差額の理由
+剩下的不退了|Keep the rest|残りは返金しない
+登记退货差额|Record return difference|返品差額を記録
+撤销退货差额|Undo return difference|返品差額を取り消す
+不退多少（元）|Amount not refunded (CNY)|返金しない金額（元）
+客户仍要付多少（元）|Amount customer still owes (CNY)|顧客の支払残額（元）
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

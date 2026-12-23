@@ -424,7 +424,15 @@ function readOnlyProfitRows(data, period) {
       rows +
       "</tbody></table></div>"
     : '<p class="finance-preview-empty">这段时间没有已发货或已收货退货的记录。</p>'; // 一个表格、一个滚动区，标题和数据一起移动。
-  return "<h2>毛利明细</h2>" + list + readOnlyFinanceTile("毛利合计", period.grossProfit, period.grossProfit < 0); // 排序不参与合计。
+  return (
+    "<h2>毛利明细</h2>" +
+    list +
+    readOnlyFinanceTile("毛利合计", period.grossProfit, period.grossProfit < 0) +
+    (period.returnKept
+      ? readOnlyFinanceTile("退货差额", period.returnKept) +
+        '<p class="meta">客户退了鞋、但商量好没退的钱。算店里收入，不算进毛利。</p>'
+      : "")
+  ); // 排序不参与合计。
 }
 
 function renderTestFinanceReadOnly() {

@@ -18,6 +18,62 @@ function returnActionLabel(zh, en, ja) {
   return document.documentElement.lang.startsWith("en") ? en : document.documentElement.lang.startsWith("ja") ? ja : zh;
 }
 
+function returnDifferenceRows(r, fieldRow) {
+  return returnDifferences(r)
+    .map((x) => fieldRow("退货差额（不退的钱）", fmt(x.amount) + " · " + x.reason))
+    .join("");
+}
+
+function returnDifferenceActions(r, f) {
+  if (r.status !== "已收货") return "";
+  return (
+    btn(f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
+    (returnDifferences(r).some((x) => !x.planned) ? btn("撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
+  );
+}
+
+function returnDifferenceDialog(id) {
+  const f = returnRefundInfo(d, id);
+  dlg.innerHTML =
+    '<div class="row"><h2>退货差额</h2>' +
+    btn("关闭", "close") +
+    "</div><p>" +
+    (f.canRecord
+      ? "还有 " + fmt(f.due) + " 没退。商量好不退的部分记在这里，就不再显示待退。"
+      : "鞋已经退回，但商量好客户仍要付一部分钱，记在这里，会算进客户欠款。") +
+    '</p><p class="meta">这笔钱算店里收入，不算进毛利。</p><form id="returnDifference">' +
+    field(
+      "value",
+      f.canRecord ? "不退多少（元）" : "客户仍要付多少（元）",
+      "number",
+      'inputmode="decimal" required step=".01" min=".01"' + (f.canRecord ? ' value="' + f.due + '"' : ""),
+    ) +
+    field("reason", "差额原因", "text", 'required maxlength="120"') +
+    '<button type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
+  const form = dlg.querySelector("form"),
+    send = form.querySelector("button"),
+    status = form.querySelector("[role=status]");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (send.disabled || saving) return;
+    send.disabled = true;
+    try {
+      const ok = await act(
+        () => addReturnDifference(d, id, form.elements.value.value, form.elements.reason.value),
+        (m) => {
+          status.hidden = false;
+          status.textContent = m;
+        },
+        () => {},
+      );
+      if (ok) showDetail("return", id);
+    } finally {
+      if (send.isConnected) send.disabled = false;
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
 function returnPage() {
   if (mode === "warehouse" || mode === "gate") return;
   const records2 = d.returns
@@ -58,7 +114,7 @@ function returnPage() {
             btn("拒绝", "reject:" + r.id, "danger") +
             pendingReturnActions(d, r)
           : f.canRecord
-            ? btn("登记已退款", "refund:" + r.id, "")
+            ? btn("登记已退款", "refund:" + r.id, "") + btn("剩下的不退了", "return-keep:" + r.id)
             : "",
         desc =
           "退货单号 " +
@@ -197,6 +253,10 @@ function newReturnDialog(editId) {
     '</select></label><div class="fields">' +
     field("quantity", "退货双数", "number", 'inputmode="numeric" min="1" step="1" required') +
     field("refund", "计划退款（元）", "number", 'inputmode="decimal" min="0" step=".01" value="0" required') +
+    field("kept", "退货差额（商量好不退的钱，可不填）", "number", 'inputmode="decimal" min="0" step=".01"') +
+    "<div data-kept-reason hidden>" +
+    field("kept_reason", "差额原因", "text", 'maxlength="120"') +
+    "</div>" +
     field("resale_price", "折价再售单价", "number", 'inputmode="decimal" min="0" step=".01" required') +
     field("reason", "退货原因", "text", 'required maxlength="120"') +
     '</div><div class="actions"><button type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
@@ -213,17 +273,45 @@ function newReturnDialog(editId) {
     f.elements.refund.value = line.refund_amount;
     f.elements.resale_price.value = line.resale_price;
     f.elements.reason.value = draft.r.reason;
+    const kept = returnDifferences(draft.r)[0];
+    if (kept) {
+      f.elements.kept.value = kept.amount;
+      f.elements.kept_reason.value = kept.reason;
+    }
   }
+  // 应退多少按原单已收的钱自动算；改差额或改退款，另一个跟着变
+  const expected0 = (fen) => {
+      const n = Number(amount2.value);
+      return item.value && Number.isInteger(n) && n > 0 ? expectedReturnRefund(d, item.value, n, fen, editId) : 0;
+    },
+    fenOf = (el) => (Number(el.value) > 0 ? Math.round(Number(el.value) * 100) : 0),
+    showKeptReason = () => {
+      f.querySelector("[data-kept-reason]").hidden = !fenOf(f.elements.kept);
+      f.elements.kept_reason.required = fenOf(f.elements.kept) > 0;
+    },
+    fillRefund = () => {
+      f.elements.refund.value = yuan(expected0(fenOf(f.elements.kept)));
+      showKeptReason();
+    };
+  amount2.addEventListener("input", fillRefund);
+  f.elements.kept.addEventListener("input", fillRefund);
+  f.elements.refund.addEventListener("input", () => {
+    const due = expected0(0);
+    if (due > 0) f.elements.kept.value = due > fenOf(f.elements.refund) ? yuan(due - fenOf(f.elements.refund)) : "";
+    showKeptReason();
+  });
+  showKeptReason();
   item.onchange = () => {
     var _a;
     const max = (_a = item.options[item.selectedIndex]) == null ? void 0 : _a.dataset.returnMax;
     max ? (amount2.max = max) : amount2.removeAttribute("max");
   };
   item.onchange();
+  item.addEventListener("change", fillRefund);
   ((f.onsubmit = async (ev) => {
     if ((ev.preventDefault(), save.disabled)) return;
     const values = {};
-    for (const k of ["shipment_line_id", "quantity", "refund", "resale_price", "reason"])
+    for (const k of ["shipment_line_id", "quantity", "refund", "kept", "kept_reason", "resale_price", "reason"])
       values[k] = f.elements[k].value;
     const report = (message) => {
       ((notice.hidden = !1), (notice.textContent = message));

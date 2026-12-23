@@ -59,6 +59,18 @@ function financeBook(data) {
         };
       }),
     );
+  // 退货差额：鞋退了但没退的那部分钱，算店里收入，单独列，不算进毛利
+  const kept = data.returns
+    .filter((r) => r.status === "已收货")
+    .flatMap((r) =>
+      returnDifferences(r).map((x) => ({
+        sale_id: r.sale_id,
+        return_id: r.id,
+        date: x.at || r.approved_at || r.created_at,
+        amount: cents(x.amount),
+        reason: x.reason,
+      })),
+    );
   const flows = data.payments
     .filter((p) => !p.voided_at)
     .map((p) => {
@@ -76,6 +88,7 @@ function financeBook(data) {
       };
     });
   const returnsBySale = group(returns, (r) => r.sale_id),
+    keptBySale = group(kept, (r) => r.sale_id),
     flowsBySale = group(flows, (r) => r.saleId),
     flowsByPurchase = group(flows, (r) => r.purchase_id);
   const orders = [
@@ -83,7 +96,13 @@ function financeBook(data) {
       const gross = s.opening
           ? cents(s.opening_amount)
           : sumFinanceCents(arr(saleLines, s.id), (l) => l.qty * cents(l.unit_price)),
-        credit = s.status === "已取消" ? gross : sumFinanceCents(arr(returnsBySale, s.id), (r) => r.credit),
+        credit =
+          s.status === "已取消"
+            ? gross
+            : financeAddCents(
+                sumFinanceCents(arr(returnsBySale, s.id), (r) => r.credit),
+                -sumFinanceCents(arr(keptBySale, s.id), (r) => r.amount),
+              ),
         paid = sumFinanceCents(arr(flowsBySale, s.id), (p) => (p.kind === "退款" ? -p.value : p.value));
       return {
         id: s.id,
@@ -136,7 +155,7 @@ function financeBook(data) {
       };
     }),
   );
-  return { orders, flows, returns, shipped };
+  return { orders, flows, returns, kept, shipped };
 }
 
 function financeAddCents(left, right) {
@@ -189,6 +208,7 @@ function financePeriod(book, from, to, confirmedFlows) {
       (o) => o.gross,
     ),
     returnCredit: sumFinanceCents(ret, (r) => r.credit),
+    returnKept: sumFinanceCents(book.kept.filter(inside), (r) => r.amount),
     grossProfit: financeAddCents(
       sumFinanceCents(shipped, (x) => financeAddCents(x.revenue, -x.cost)),
       -sumFinanceCents(ret, (x) => financeAddCents(x.credit, -x.cost)),
@@ -406,10 +426,11 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       movement = event.type === "credit" || event.type === "paid" ? -event.amount : event.amount; // 退货冲减与收付抵扣分列。
     if (event.date < range.from) row.opening = add(row.opening, movement);
     else {
+      if (event.type === "kept") row.credits = add(row.credits, -event.amount); // 差额抵减退货冲减
       const key = { opening: "opening", new: "newOrders", credit: "credits", paid: "paid", refund: "refunds" }[
         event.type
       ];
-      row[key] = add(row[key], event.amount);
+      if (key) row[key] = add(row[key], event.amount);
       row.events.push({ ...event, movement }); // 明细可追原单。
     }
   }
@@ -463,6 +484,15 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
         id: r.return_id || order.id,
       });
     }
+    for (const r of (book.kept || []).filter((x) => x.sale_id === order.id))
+      addEvent(owner, {
+        type: "kept",
+        label: "退货差额（不退的钱）",
+        date: eventDay(r.date),
+        amount: r.amount,
+        kind: "return",
+        id: r.return_id,
+      });
     if (cancelled || oldCancelled)
       addEvent(owner, {
         type: "credit",

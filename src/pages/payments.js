@@ -189,7 +189,7 @@ function refundDialog(id) {
       btn("关闭", "close") +
       "</div><p>尚未退 " +
       fmt(f.due) +
-      '。实际把钱退给客户后，再记录这笔退款。</p><form id="refundPayment">' +
+      '。实际把钱退给客户后，再记录这笔退款。少退的，先按实际退的填，剩下的再点“剩下的不退了”。</p><form id="refundPayment">' +
       field(
         "value",
         "本次实际退款（元）",

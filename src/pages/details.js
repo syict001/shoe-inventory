@@ -725,7 +725,9 @@ function showDetail(kind, id) {
       fieldRow("计划退款", fmt(f.request)) +
       fieldRow("实际已退", fmt(f.paid)) +
       fieldRow("退款状态", f.status) +
+      returnDifferenceRows(r, fieldRow) +
       (f.canRecord ? btn("登记已退款", "refund:" + id, "") : "") +
+      returnDifferenceActions(r, f) +
       fieldRow("折价单价", fmt(l.resale_price)) +
       (linkedRows ? "" : link("查看原销售", "sale", r.sale_id)) +
       pendingReturnActions(d, r) +
