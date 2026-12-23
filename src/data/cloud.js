@@ -306,6 +306,22 @@ const V3Cloud = (() => {
     }
   }
 
+  const ledgerVersion = () => relational?.version() || 0;
+  async function warehouse(name, args) {
+    const context = sessionIdentity();
+    await refresh(context);
+    const result = await req("/rest/v1/rpc/inventory_v3_wh_prod_" + name, "POST", args, session.access_token);
+    requireSession(context);
+    return result;
+  }
+  const warehouseAccounts = makeWarehouseOwnerApi({
+    url: API,
+    key: PUBLIC,
+    getAccessToken: async () => {
+      await refresh();
+      return session.access_token;
+    },
+  });
   // 服务器保留最近 100 次保存前的版本
   async function ledgerHistory() {
     return currentCall("history", {});
@@ -475,6 +491,9 @@ const V3Cloud = (() => {
     hasBackupPrecheck,
     readBackup,
     ledgerHistory,
+    ledgerVersion,
+    warehouse,
+    warehouseAccounts,
     readVersion,
     precheckBackup: async (...input) => (await readBackup(...input)).report,
   };

@@ -2,6 +2,10 @@
 
 function authGate() {
   leavePersonalAppearance();
+  delete document.body.dataset.warehouse;
+  warehouseSnapshot = null;
+  void warehouseAuth.logout();
+  Object.assign(warehouseDesk, { enabled: false, version: 0, checkedAt: 0, problems: [] });
   document.getElementById("testOwnerManage")?.remove();
   V3Cloud.clear();
   cancelLoginDeadlineTimer();
@@ -66,7 +70,13 @@ function mountGuestEntry(form, busy) {
       startWork("demo", await V3Demo.sync());
       startPersonalAppearance(null);
     });
-  form.querySelector(".actions").append(b);
+  const w = document.createElement("button");
+  w.type = "button";
+  w.className = "secondary";
+  w.id = "warehouseEntry";
+  w.textContent = "库房登录";
+  w.onclick = warehouseLogin;
+  form.querySelector(".actions").append(w, b);
   form.after(p);
 }
 

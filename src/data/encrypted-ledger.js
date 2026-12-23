@@ -311,6 +311,7 @@ const RelationalClient = (() => {
         checkGeneration(g);
         return data;
       },
+      version: () => revision,
       clear() {
         generation++;
         base = {};

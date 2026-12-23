@@ -1,7 +1,7 @@
 "use strict";
 // pages/warehouse
 async function warehouseRpc(name, args) {
-  return warehouseAuth.rpc(name, args, warehouseGuest);
+  return warehouseAuth.rpc(name, args);
 }
 
 function acceptWarehouse(x) {
@@ -33,83 +33,12 @@ function acceptWarehouse(x) {
   d = safe;
 }
 
-function warehouseAllocationMatches(original, enriched) {
-  const matchCondition =
-    Array.isArray(original) && original.every((r) => typeof r?.condition === "string" && r.condition);
-  const totals = (rows) => {
-    if (!Array.isArray(rows) || !rows.length) return null;
-    const map = new Map();
-    for (const r of rows) {
-      if (!r?.model || !r.color || r.size == null || String(r.size) === "" || !Number.isSafeInteger(r.qty) || r.qty < 1)
-        return null;
-      const key = JSON.stringify([
-          String(r.model),
-          String(r.color),
-          String(r.size),
-          matchCondition ? String(r.condition || "") : "",
-        ]),
-        n = (map.get(key) || 0) + r.qty;
-      if (!Number.isSafeInteger(n)) return null;
-      map.set(key, n);
-    }
-    return map;
-  };
-  const a = totals(original),
-    b = totals(enriched);
-  return !!a && !!b && a.size === b.size && [...a].every(([key, n]) => b.get(key) === n);
-}
-
-function warehouseIncompleteAllocation(snapshot) {
-  return (snapshot?.orders || [])
-    .filter((o) => o.supplierAllocationIncomplete)
-    .map((o) => o.id)
-    .sort()
-    .join("|");
-}
-
-async function readWarehouseWithSuppliers() {
-  const [base, response] = await Promise.all([
-    warehouseRpc("read", {}),
-    fetch(testOwnerApiUrl + "/rest/v1/rpc/inventory_v3_guest_warehouse_supplier_labels", {
-      method: "POST",
-      cache: "no-store",
-      headers: { apikey: testOwnerApiKey, "Content-Type": "application/json" },
-      body: "{}",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null),
-  ]);
-  if (!base) return base;
-  if (response?.revision !== base.revision || !Array.isArray(response?.stock) || !Array.isArray(response?.suppliers))
-    return {
-      ...base,
-      orders: base.orders.map((row) => ({ ...row, supplierAllocationIncomplete: true })),
-      supplierDataReady: false,
-    };
-  const productKey = (x) => JSON.stringify([x.model || "", x.color || "", String(x.size ?? ""), x.category || ""]);
-  const byKey = new Map(response.stock.map((row) => [productKey(row), row]));
-  const stock = base.stock.map((row) => {
-    const safe = byKey.get(productKey(row));
-    return safe ? { ...row, product_name: safe.product_name, by_supplier: safe.by_supplier, lots: safe.lots } : row;
-  });
-  const orders = base.orders.map((row) => {
-    const items = Object.hasOwn(response.orders || {}, row.id) ? response.orders[row.id] : null;
-    if (!warehouseAllocationMatches(row.items, items)) return { ...row, supplierAllocationIncomplete: true };
-    return {
-      ...row,
-      items,
-      supplierAllocationIncomplete: items.some((item) => !item.supplier_id || !item.supplier_name),
-    };
-  });
-  return { ...base, stock, orders, suppliers: response.suppliers, supplierDataReady: true };
-}
-
 async function startWarehouse(status) {
   if (warehouseLoading) return;
   warehouseLoading = true;
   status.textContent = "正在打开库房…";
   try {
-    acceptWarehouse(await readWarehouseWithSuppliers());
+    acceptWarehouse(await warehouseRpc("read", {}));
     V3Cloud.clear();
     V3Demo.clear();
     mode = "warehouse";
@@ -121,7 +50,7 @@ async function startWarehouse(status) {
     nav.hidden = false;
     document.getElementById("account").hidden = false;
     document.getElementById("account").textContent = "退出";
-    document.getElementById("cloudStatus").textContent = "测试版 · 库房";
+    document.getElementById("cloudStatus").textContent = "库房";
     startPersonalAppearance(warehouseAuth.appearanceUid?.() || null, "warehouse");
     render();
     window.scrollTo(0, 0);
@@ -134,19 +63,17 @@ async function startWarehouse(status) {
 
 function warehouseLogin() {
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseGuestLogin">免用户名密码登录</button></div><p class="meta" role="status"></p></form></section>';
-  mountLoginIssueLink();
+    '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseBack">返回店主登录</button></div><p class="meta" role="status"></p></form></section>';
   const f = root.querySelector("form"),
     note = f.querySelector("[role=status]"),
     buttons = [...f.querySelectorAll("button")];
-  async function open(guest) {
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
     if (buttons.some((x) => x.disabled)) return;
     buttons.forEach((x) => (x.disabled = true));
     note.textContent = "正在登录…";
     try {
-      if (guest) await warehouseAuth.logout();
-      else await warehouseAuth.login(f.elements.username.value, f.elements.password.value);
-      warehouseGuest = guest;
+      await warehouseAuth.login(f.elements.username.value, f.elements.password.value);
       f.reset();
       await startWarehouse(note);
     } catch (err) {
@@ -154,31 +81,25 @@ function warehouseLogin() {
     } finally {
       buttons.forEach((x) => (x.disabled = false));
     }
-  }
-  f.onsubmit = (ev) => {
-    ev.preventDefault();
-    void open(false);
   };
-  f.querySelector("#warehouseGuestLogin").onclick = () => void open(true);
+  f.querySelector("#warehouseBack").onclick = authGate;
 }
 
 async function syncWarehouse() {
   if (warehouseLoading || warehouseConfirming || document.hidden || dlg.open) return;
   warehouseLoading = true;
   try {
-    const x = await readWarehouseWithSuppliers();
-    if (
-      mode !== "warehouse" ||
-      !x ||
-      (x.revision === warehouseSnapshot?.revision &&
-        Boolean(x.supplierDataReady) === Boolean(warehouseSnapshot?.supplierDataReady) &&
-        warehouseIncompleteAllocation(x) === warehouseIncompleteAllocation(warehouseSnapshot))
-    )
-      return;
+    const x = await warehouseRpc("read", {});
+    if (mode !== "warehouse" || !x || x.revision === warehouseSnapshot?.revision) return;
     acceptWarehouse(x);
     refreshView();
   } catch (err) {
-    if (mode === "warehouse") document.getElementById("cloudStatus").textContent = err.message;
+    if (mode !== "warehouse") return;
+    if (!warehouseAuth.active()) {
+      authGate();
+      warehouseLogin();
+      root.querySelector("[role=status]").textContent = err.message;
+    } else document.getElementById("cloudStatus").textContent = err.message;
   } finally {
     warehouseLoading = false;
   }
@@ -196,50 +117,17 @@ function warehouseStockDetail(id) {
   const raw = warehouseSnapshot.stock[Number(id.slice(2))];
   if (!raw) return;
   const row = stockBySupplier(d, stockQuery.supplier).find((x) => x.id === id) || raw;
-  const names = (row.by_supplier || []).map((x) => d.suppliers.find((s) => s.id === x.id)?.name).filter(Boolean);
-  const lots = (raw.lots || []).filter((x) => !stockQuery.supplier || x.supplier_id === stockQuery.supplier);
-  const batches = lots.length
-    ? "<h3>库存批次</h3>" +
-      lots
-        .map(
-          (x) =>
-            '<div class="record"><b>' +
-            e(x.supplier_name || "未记录供货商") +
-            "</b><p>" +
-            e(
-              [
-                x.purchase_no,
-                x.box_no ? "第 " + x.box_no + " 箱" : "",
-                x.arrival ? recordDateKey(x.arrival) : "",
-                x.condition,
-              ]
-                .filter(Boolean)
-                .join(" · "),
-            ) +
-            "</p><small>实物 " +
-            e(x.physical) +
-            " · 锁定 " +
-            e(x.reserved) +
-            " · 可用 " +
-            e(x.available) +
-            " 双</small></div>",
-        )
-        .join("")
-    : "";
   dlg.innerHTML =
     '<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row"><h2>库存商品详情</h2>' +
     btn("关闭", "close") +
     "</div><p><b>" +
     e(warehouseDesc(row)) +
     "</b></p>" +
-    warehouseDetailField("供货商", names.join("、") || (warehouseSnapshot.supplierDataReady ? "未记录" : "暂未加载")) +
     warehouseDetailField("鞋类", row.category) +
     warehouseDetailField("实物库存", row.physical + " 双") +
     warehouseDetailField("锁定库存", row.reserved + " 双") +
     warehouseDetailField("可用库存", row.available + " 双") +
-    warehouseDetailField("折价库存", row.discounted + " 双") +
-    warehouseDetailField("库存成本", "***") +
-    batches;
+    warehouseDetailField("折价库存", row.discounted + " 双");
   dlg.showModal();
 }
 
@@ -291,15 +179,13 @@ function warehouseEvidencePreview(host, value) {
   }
 }
 
+// 店主查看库房填的物流信息；免登录体验读公开测试数据
 async function requestOwnerShipmentLogistics(endpoint, body) {
-  const prefix = testOwnerToken ? "inventory_v3_warehouse_test_" : "inventory_v3_guest_warehouse_";
-  const r = await fetch(testOwnerApiUrl + "/rest/v1/rpc/" + prefix + endpoint, {
+  if (mode === "cloud")
+    return V3Cloud.warehouse({ evidence: "shop_evidence", search_logistics: "shop_logistics" }[endpoint], body);
+  const r = await fetch(testOwnerApiUrl + "/rest/v1/rpc/inventory_v3_guest_warehouse_" + endpoint, {
     method: "POST",
-    headers: {
-      apikey: testOwnerApiKey,
-      ...(testOwnerToken ? { Authorization: "Bearer " + testOwnerToken } : {}),
-      "Content-Type": "application/json",
-    },
+    headers: { apikey: testOwnerApiKey, "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
   });
@@ -365,10 +251,6 @@ function shoeConfirmMark(button, label) {
 function warehouseShipEvidence(id, button) {
   const order = warehouseSnapshot.orders.find((x) => x.id === id);
   if (!order) return;
-  if (order.supplierAllocationIncomplete) {
-    appAlert("供货商配货分配未核实，请刷新后再确认发货。");
-    return;
-  }
   const fields = warehouseLogisticsFields
     .map(
       ([key, label, max, keyboard]) =>
@@ -390,7 +272,7 @@ function warehouseShipEvidence(id, button) {
     e(order.number) +
     "</p>" +
     warehouseDeliveryFields(order) +
-    '<p class="meta">以下物流信息全部选填。测试版请勿上传真实面单或客户资料。</p>' +
+    '<p class="meta">以下物流信息全部选填。确认后立即扣减库存，不能撤回。</p>' +
     fields +
     '<label>发货照片<input type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
   const go = dlg.querySelector("#whSave"),
@@ -485,23 +367,11 @@ function warehousePickDetail(id) {
     ? { ...saved, date: fdate(saved.when) || "日期未记录", stamp: SLIP_TYPES.sale.stamp }
     : {
         number: order.number,
-        party: "未存原单快照",
+        party: order.recipient || "未填写",
         date: order.date || "日期未记录",
         legacy: true,
         lines: order.items.map((x) => ({ sku: x.model, color: x.color, size: x.size, qty: x.qty })),
       };
-  // 供货批次是发货辅助信息，不写进销售快照；保留每个型号和尺码对应的供货商。
-  const supplierRows = [
-    ...new Set(
-      order.items.map((row) =>
-        [
-          [row.model, row.color, row.size].filter(Boolean).join(" · "),
-          row.supplier_name || (warehouseSnapshot.supplierDataReady ? "未记录" : "暂未加载"),
-        ].join("："),
-      ),
-    ),
-  ];
-
   const controls =
     '<div class="row receipt-controls"><span>库房查看 · ' +
     e(order.status) +
@@ -510,15 +380,10 @@ function warehousePickDetail(id) {
     "</div>";
   const logistics =
     (order.shipment ? warehouseDetailField("发货单号", order.shipment) : "") +
-    (order.shipped_at ? warehouseDetailField("发货时间", dt(order.shipped_at)) : "") +
-    (supplierRows.length
-      ? "<details><summary>供货商</summary>" +
-        supplierRows.map((row) => "<div>" + e(row) + "</div>").join("") +
-        "</details>"
-      : "");
+    (order.shipped_at ? warehouseDetailField("发货时间", dt(order.shipped_at)) : "");
   dlg.innerHTML =
     controls +
-    salesThermalMarkup(null, { ...order, ticket }, true, { warehouse: true }) +
+    salesThermalMarkup(null, { ...order, ticket }, false, { warehouse: true }) +
     logistics +
     (order.status === "已发货" ? "<div data-wh-evidence>正在读取物流信息…</div>" : "");
   dlg.showModal();
@@ -537,7 +402,7 @@ function makeWarehouseOwnerApi({ url, key, getAccessToken, request = fetch }) {
     const controller = appAbortController(),
       timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const r = await request(url + "/functions/v1/warehouse-test-accounts", {
+      const r = await request(url + "/functions/v1/warehouse-accounts", {
         method: "POST",
         cache: "no-store",
         signal: controller.signal,
@@ -550,6 +415,8 @@ function makeWarehouseOwnerApi({ url, key, getAccessToken, request = fetch }) {
         const reply = await r.json().catch(() => null);
         if (reply?.error === "invalid_username") throw Error("用户名格式不正确，请检查。");
         if (reply?.error === "invalid_password") throw Error("密码至少 12 个字符，首尾不能有空格。");
+        if (reply?.error === "taken") throw Error("这个用户名已被使用，请换一个。");
+        if (reply?.error === "too_many") throw Error("最多 20 个库房账号。");
       }
       if (!r.ok) throw Error("操作未确认，请先刷新账号列表再重试。");
       return await r.json();

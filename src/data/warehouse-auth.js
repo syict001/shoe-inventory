@@ -28,12 +28,12 @@ const warehouseAuth = (() => {
         verifiedUid = "";
       try {
         const session = await post("/auth/v1/token?grant_type=password", {
-          email: "warehouse-test." + name + "@accounts.invalid",
+          email: "warehouse-prod." + name + "@accounts.invalid",
           password,
         });
         bearer = session?.access_token;
         verifiedUid = session?.user?.id || "";
-        if (!bearer || (await post("/rest/v1/rpc/inventory_v3_warehouse_test_session", {}, bearer)) !== true)
+        if (!bearer || (await post("/rest/v1/rpc/inventory_v3_wh_prod_session", {}, bearer)) !== true)
           throw Error("denied");
       } catch (e) {
         if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
@@ -48,20 +48,11 @@ const warehouseAuth = (() => {
       appearanceUid = "";
       if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
     }
-    async function rpc(name, args, guest = false) {
-      if (
-        !["read", "ship", "ship_evidence", "ship_logistics", "evidence", "tracking", "search_logistics"].includes(name)
-      )
-        throw Error("不支持的库房操作。");
-      if (guest) {
-        if (!["read", "ship", "ship_logistics", "evidence", "search_logistics"].includes(name))
-          throw Error("请使用库房账号登录。");
-        const safe = { read: "read_display", evidence: "display_evidence", search_logistics: "display_search" };
-        return post("/rest/v1/rpc/inventory_v3_guest_warehouse_" + (safe[name] || name), args);
-      }
+    async function rpc(name, args) {
+      if (!["read", "ship_logistics", "evidence", "search_logistics"].includes(name)) throw Error("不支持的库房操作。");
       if (!token) throw Error("请重新登录。");
       try {
-        return await post("/rest/v1/rpc/inventory_v3_warehouse_test_" + name, args, token);
+        return await post("/rest/v1/rpc/inventory_v3_wh_prod_" + name, args, token);
       } catch (error) {
         if ([401, 403].includes(error.status)) {
           await logout();
@@ -70,7 +61,7 @@ const warehouseAuth = (() => {
         throw error;
       }
     }
-    return { login, logout, rpc, appearanceUid: () => (token ? appearanceUid : "") };
+    return { login, logout, rpc, active: () => !!token, appearanceUid: () => (token ? appearanceUid : "") };
   }
 
   return makeWarehouseAuth({
@@ -89,13 +80,3 @@ const warehouseLogisticsFields = [
 
 const testOwnerApiUrl = "https://pswtuqtasfkthpahyudq.supabase.co",
   testOwnerApiKey = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
-
-let testOwnerToken = "",
-  testOwnerLoginLock = false;
-
-// 正式账套、临时试用或免登录体验
-const callTestWarehouseOwner = makeWarehouseOwnerApi({
-  url: testOwnerApiUrl,
-  key: testOwnerApiKey,
-  getAccessToken: () => testOwnerToken,
-});

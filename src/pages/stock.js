@@ -546,7 +546,7 @@ function stock() {
         .map(
           ([g, cards]) =>
             '<section class="stock-supplier" data-stock-supplier><div class="stock-supplier-title">' +
-            e(g.supply.join("、") || (wh && !warehouseSnapshot.supplierDataReady ? "暂未加载" : "供货商未记录")) +
+            e(g.supply.join("、") || (wh ? "" : "供货商未记录")) +
             (g.supply.length > 1 ? "<small> · 来源待核</small>" : "") +
             "</div>" +
             cards.join("") +

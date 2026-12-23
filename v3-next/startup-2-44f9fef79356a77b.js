@@ -499,6 +499,22 @@ const V3Cloud = (() => {
     }
   }
 
+  const ledgerVersion = () => relational?.version() || 0;
+  async function warehouse(name, args) {
+    const context = sessionIdentity();
+    await refresh(context);
+    const result = await req("/rest/v1/rpc/inventory_v3_wh_prod_" + name, "POST", args, session.access_token);
+    requireSession(context);
+    return result;
+  }
+  const warehouseAccounts = makeWarehouseOwnerApi({
+    url: API,
+    key: PUBLIC,
+    getAccessToken: async () => {
+      await refresh();
+      return session.access_token;
+    },
+  });
   // 服务器保留最近 100 次保存前的版本
   async function ledgerHistory() {
     return currentCall("history", {});
@@ -668,6 +684,9 @@ const V3Cloud = (() => {
     hasBackupPrecheck,
     readBackup,
     ledgerHistory,
+    ledgerVersion,
+    warehouse,
+    warehouseAccounts,
     readVersion,
     precheckBackup: async (...input) => (await readBackup(...input)).report,
   };
@@ -929,10 +948,11 @@ const e = (s) =>
 
 let loginDeadlineTimer = 0;
 
+const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, problems: [] };
+
 let warehouseSnapshot = null,
   warehouseLoading = false,
-  warehouseConfirming = false,
-  warehouseGuest = true;
+  warehouseConfirming = false;
 
 // data/warehouse-auth
 const warehouseAuth = (() => {
@@ -963,12 +983,12 @@ const warehouseAuth = (() => {
         verifiedUid = "";
       try {
         const session = await post("/auth/v1/token?grant_type=password", {
-          email: "warehouse-test." + name + "@accounts.invalid",
+          email: "warehouse-prod." + name + "@accounts.invalid",
           password,
         });
         bearer = session?.access_token;
         verifiedUid = session?.user?.id || "";
-        if (!bearer || (await post("/rest/v1/rpc/inventory_v3_warehouse_test_session", {}, bearer)) !== true)
+        if (!bearer || (await post("/rest/v1/rpc/inventory_v3_wh_prod_session", {}, bearer)) !== true)
           throw Error("denied");
       } catch (e) {
         if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
@@ -983,20 +1003,11 @@ const warehouseAuth = (() => {
       appearanceUid = "";
       if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
     }
-    async function rpc(name, args, guest = false) {
-      if (
-        !["read", "ship", "ship_evidence", "ship_logistics", "evidence", "tracking", "search_logistics"].includes(name)
-      )
-        throw Error("不支持的库房操作。");
-      if (guest) {
-        if (!["read", "ship", "ship_logistics", "evidence", "search_logistics"].includes(name))
-          throw Error("请使用库房账号登录。");
-        const safe = { read: "read_display", evidence: "display_evidence", search_logistics: "display_search" };
-        return post("/rest/v1/rpc/inventory_v3_guest_warehouse_" + (safe[name] || name), args);
-      }
+    async function rpc(name, args) {
+      if (!["read", "ship_logistics", "evidence", "search_logistics"].includes(name)) throw Error("不支持的库房操作。");
       if (!token) throw Error("请重新登录。");
       try {
-        return await post("/rest/v1/rpc/inventory_v3_warehouse_test_" + name, args, token);
+        return await post("/rest/v1/rpc/inventory_v3_wh_prod_" + name, args, token);
       } catch (error) {
         if ([401, 403].includes(error.status)) {
           await logout();
@@ -1005,7 +1016,7 @@ const warehouseAuth = (() => {
         throw error;
       }
     }
-    return { login, logout, rpc, appearanceUid: () => (token ? appearanceUid : "") };
+    return { login, logout, rpc, active: () => !!token, appearanceUid: () => (token ? appearanceUid : "") };
   }
 
   return makeWarehouseAuth({
@@ -1024,16 +1035,6 @@ const warehouseLogisticsFields = [
 
 const testOwnerApiUrl = "https://pswtuqtasfkthpahyudq.supabase.co",
   testOwnerApiKey = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
-
-let testOwnerToken = "",
-  testOwnerLoginLock = false;
-
-// 正式账套、临时试用或免登录体验
-const callTestWarehouseOwner = makeWarehouseOwnerApi({
-  url: testOwnerApiUrl,
-  key: testOwnerApiKey,
-  getAccessToken: () => testOwnerToken,
-});
 
 // settings/appearance-store
 const appearancePreferences = (() => {
@@ -1542,6 +1543,7 @@ let syncing = !1,
   stockQuery = emptyStockQuery();
 
 (setInterval(() => syncCloud(!0), 5e3),
+  setInterval(() => void warehouseDeskTick(), 2e3),
   document.addEventListener("visibilitychange", () => {
     document.hidden || syncCloud(!0);
   }),
@@ -2266,6 +2268,10 @@ const recordDateKey = beijingDateKey;
     }
     if (a === "enable-cloud") {
       openEnableCloud();
+      return;
+    }
+    if (a.startsWith("wh-resolve:")) {
+      await resolveWarehouseProblem(a.slice(11));
       return;
     }
     if (a === "backup") {

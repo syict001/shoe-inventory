@@ -297,7 +297,8 @@ function showTestOwnerManagement(view = "main") {
         group(
           "账号",
           (mode === "cloud" && V3Cloud.hasBackupPrecheck()
-            ? managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
+            ? managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
+              managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
               managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
         )) +
@@ -414,6 +415,8 @@ function showTestOwnerManagement(view = "main") {
       }
     };
   }
+  const accounts = dlg.querySelector("#warehouseAccountsLine");
+  if (accounts) accounts.onclick = openWarehouseAccounts;
   const versions = dlg.querySelector("#ledgerHistory");
   if (versions) versions.onclick = openLedgerHistory;
   const check = dlg.querySelector("#formalBackupCheck");

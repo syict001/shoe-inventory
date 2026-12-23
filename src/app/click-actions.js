@@ -72,6 +72,10 @@
       openEnableCloud();
       return;
     }
+    if (a.startsWith("wh-resolve:")) {
+      await resolveWarehouseProblem(a.slice(11));
+      return;
+    }
     if (a === "backup") {
       try {
         await downloadEncryptedBackup();

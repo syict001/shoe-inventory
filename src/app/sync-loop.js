@@ -8,6 +8,7 @@ let syncing = !1,
   stockQuery = emptyStockQuery();
 
 (setInterval(() => syncCloud(!0), 5e3),
+  setInterval(() => void warehouseDeskTick(), 2e3),
   document.addEventListener("visibilitychange", () => {
     document.hidden || syncCloud(!0);
   }),
