@@ -708,6 +708,23 @@ def test_customer_statement(b, s):
     page.close()
 
 
+def test_statement_follows_database(b, s):
+    read = "(()=>{const t=fdate(new Date()),c=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客');return [c.bought,c.back,c.paid,c.closing]})()"
+    first = enter(b, s)
+    before = s.head["revision"]
+    act(first, STATEMENT.replace("对账厂", "联动厂").replace("DZ1", "LD1") if first.evaluate("!d.customers.some(x=>x.name==='对账客')") else "null")
+    until(first, "!saving&&!syncing", "存完")
+    shown = first.evaluate(read)
+    equal(s.head["revision"] >= before, True, "写进了数据库")
+    # 另一台设备：全新的浏览器，只能从数据库读
+    second = enter(b, s)
+    equal(second.evaluate(read), shown, "另一台设备看到同样的对账")
+    act(second, "recordCustomerReceipt(d,d.sales.find(x=>x.customer_id===d.customers.find(c=>c.name==='对账客').id).id,{value:'100',date:fdate(new Date()),method:'现金',token:crypto.randomUUID()})")
+    until(first, "(" + read + ")[3]===" + str(shown[3] - 10000), "第二台收 100，第一台自动少欠 100", 40)
+    first.close()
+    second.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:
