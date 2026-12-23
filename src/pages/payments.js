@@ -529,7 +529,7 @@ function canReadReceiptAudit() {
 }
 
 function receiptAuditAmount(fen) {
-  return typeof readOnlyFinanceAmount === "function" ? readOnlyFinanceAmount(fen) : ff(fen);
+  return readOnlyFinanceAmount(fen);
 }
 
 function showCustomerReceiptHistory(id) {

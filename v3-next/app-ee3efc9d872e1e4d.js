@@ -286,7 +286,7 @@ function blankData() {
 }
 
 function purchaseEntryLabel() {
-  return typeof openSavedSupplierOrder === "function" ? "订货入库" : "进货入库";
+  return "订货入库";
 }
 
 function lockUI(on) {

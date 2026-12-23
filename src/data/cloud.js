@@ -4,47 +4,14 @@ const V3Cloud = (() => {
   const API = "https://pswtuqtasfkthpahyudq.supabase.co",
     PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
-    TABLE = "/__old-vault-disabled",
     IDLE_LIMIT = 3e4, // 连续 30 秒没有任何数据才算断开
     PHOTO_BACKUP_LIMIT = 6e7, // 每个备份文件最多放约 60 MB 照片，再多就分成几个文件，不然手机会吃不消
     BACKUP_LIMIT = 256 * 1024 * 1024,
     PHOTO_FORMAT = "bailing-photos-encrypted-v1";
   let session = null,
-    key = null,
-    salt = null,
     revision = 0,
-    ready = !1,
     sessionDeadline = 0;
-  const enc = new TextEncoder(),
-    dec = new TextDecoder(),
-    b64 = (bytes) => {
-      let chunks = [];
-      for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
-      return btoa(chunks.join(""));
-    },
-    unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
-    rand = (n) => crypto.getRandomValues(new Uint8Array(n));
-  async function derive(pass, s) {
-    const raw = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", !1, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: s, iterations: 6e5, hash: "SHA-256" },
-      raw,
-      { name: "AES-GCM", length: 256 },
-      !1,
-      ["encrypt", "decrypt"],
-    );
-  }
-  async function seal(value, k, s) {
-    const iv = rand(12),
-      cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(value)));
-    return { version: 1, salt: b64(s), iv: b64(iv), cipher: b64(new Uint8Array(cipher)) };
-  }
-  async function open(payload, k) {
-    if (payload.version !== 1) throw Error("不支持的加密格式");
-    return JSON.parse(
-      dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, k, unb64(payload.cipher))),
-    );
-  }
+
   function apiError(status2, v) {
     const c = (v == null ? void 0 : v.error_code) || (v == null ? void 0 : v.code) || "";
     return c === "invalid_credentials"
@@ -93,7 +60,6 @@ const V3Cloud = (() => {
             apikey: PUBLIC,
             "Content-Type": "application/json",
             ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
-            ...(path2.startsWith(TABLE) && method !== "GET" ? { Prefer: "return=representation" } : {}),
           },
           signal: ctl.signal,
           cache: "no-store",

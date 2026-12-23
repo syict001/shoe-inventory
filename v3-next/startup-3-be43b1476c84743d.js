@@ -24,24 +24,21 @@ wirePartyPicker = function (form, buy) {
   // 订货可向尚无库存的现有供货商下单；停用的仍不供选择。
   const all = orderedSuppliers(d.suppliers),
     suppliers = all.filter((p) => !p.inactive_at);
-  const showOther = typeof saleSupplierShortcut === "function"; // 测试版才加载供货商分组。
-  const shortcuts = showOther ? suppliers.filter((p) => saleSupplierShortcut(p.id, p.name)) : suppliers;
+  // 测试版才加载供货商分组。
+  const shortcuts = suppliers.filter((p) => saleSupplierShortcut(p.id, p.name));
   // 进货标签使用已登记的完整名称，不改变原有顺序、ID 或回填逻辑。
   const byId = new Map(suppliers.map((s) => [String(s.id), s]));
   host.classList.add("supplier-picker-shared");
   host.innerHTML = supplierPickerMarkup(
     "purchase",
     shortcuts.map((p) => ({ id: p.id, name: p.name })),
-    showOther
-      ? '<button type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>'
-      : "",
+    '<button type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>',
   );
-  if (!showOther && !suppliers.length) host.innerHTML = '<small class="meta">没有可选供货商，可手填名称。</small>';
   // 独立隐藏选项只用于现有滚轮，不改变收集与保存原有供货商名称的控件。
   const picker = document.createElement("select");
   picker.hidden = true;
   picker.setAttribute("aria-hidden", "true");
-  if (showOther) host.append(picker);
+  host.append(picker);
   const active = () => {
     const matches = d.suppliers.filter((s) => s.name === input.value.trim());
     return matches.length === 1 ? matches[0] : null; // 历史同名时不猜交易记录归属。

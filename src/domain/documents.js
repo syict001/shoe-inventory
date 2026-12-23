@@ -12,47 +12,6 @@ function orderLookupText(row) {
   return [row.id, orderNumber(row), short(row.id)].join(" ");
 }
 
-function shipmentText(d2, id) {
-  const s = get(d2, "sales", id),
-    c = get(d2, "customers", s.customer_id),
-    source = lotSupplierLookup(d2),
-    names = new Map(d2.suppliers.map((x) => [x.id, x.name])),
-    groups = new Map();
-  let total = 0;
-  for (const l of d2.sale_lines) {
-    if (l.sale_id !== id) continue;
-    const supplier = source(l.lot_id),
-      key = JSON.stringify([l.variant_id, l.condition, supplier, supplier ? "" : l.lot_id]);
-    (groups.has(key) || groups.set(key, { variant: l.variant_id, condition: l.condition, supplier, qty: 0 }),
-      (groups.get(key).qty += l.qty),
-      (total += l.qty));
-  }
-  const items2 = [...groups.values()].map(
-    (l) =>
-      "型号：" +
-      label(d2, get(d2, "variants", l.variant)) +
-      " × " +
-      l.qty +
-      " 双（" +
-      l.condition +
-      (names.has(l.supplier) ? " · " + names.get(l.supplier) : "") +
-      "）",
-  );
-  return [
-    "【仓库配货单】",
-    "单号：" + orderNumber(s),
-    "客户：" + c.name,
-    "收货人：" + (s.recipient || c.name),
-    "电话：" + (s.phone || "未填写"),
-    "地址：" + (s.delivery_address || "未填写"),
-    ...items2,
-    "合计：" + total + " 双",
-    s.picking_note ? "配货备注：" + s.picking_note : "",
-    s.notes ? "备注：" + s.notes : "",
-  ].filter(Boolean).join(`
-`);
-}
-
 function receiptRecord(data, kind, id) {
   const table = { purchase: "purchases", sale: "sales", shipment: "shipments", return: "returns" }[kind];
   return get(data, table, id);

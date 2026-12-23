@@ -128,11 +128,10 @@ function returnPage() {
       return card(client.name, badge, desc, detail + action);
     })
     .join("");
-  const compact = typeof compactMainTitle === "function";
+
   ((root.innerHTML =
-    (compact
-      ? compactMainTitle("退货管理") + '<div class="return-list-tools">'
-      : head("退货管理", btn("新增退货", "return-new", ""))) +
+    compactMainTitle("退货管理") +
+    '<div class="return-list-tools">' +
     '<div class="actions return-tabs" role="group" aria-label="筛选退货">' +
     filters
       .map(
@@ -151,7 +150,7 @@ function returnPage() {
       )
       .join("") +
     "</div>" +
-    (compact ? btn("新增退货", "return-new", "return-create") + "</div>" : "") +
+    (btn("新增退货", "return-new", "return-create") + "</div>") +
     businessCardSortBar("return-cards", [
       ["date", "日期"],
       ["customer", "客户"],

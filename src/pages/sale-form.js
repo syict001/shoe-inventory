@@ -264,7 +264,7 @@ function refreshSaleChips(row, modelVariants, tally) {
           .join("")
       : '<span class="meta">' + tr(model ? "这个型号没有可选颜色" : "先选择进货型号") + "</span>",
   );
-  if (row._saleMatrix && typeof paintSaleMatrixSizes === "function") {
+  if (row._saleMatrix) {
     const enabled = !!model && !!color.value;
     paintSaleMatrixSizes(
       row,
@@ -316,10 +316,10 @@ function paintSaleSupplierButtons(row, select, counts) {
   if (!host) return;
   const names = new Map(d.suppliers.map((s) => [s.id, s.name]));
   // 测试版统一使用同一份库存筛选选项；正式版保留现有样式。
-  const otherPicker = typeof saleOtherSupplierMarkup === "function";
-  host.classList.toggle("sale-supplier-with-other", otherPicker);
+
+  host.classList.toggle("sale-supplier-with-other", true);
   host.classList.add("supplier-picker-shared");
-  if (otherPicker) {
+  {
     const markup = saleOtherSupplierMarkup(select, names);
     if (host._buttons !== markup) {
       host._buttons = markup;
@@ -826,19 +826,17 @@ function addSameSaleLine(from, calc) {
 
 function saleLine() {
   const available = saleVariants("", "", "正品");
-  const compact = typeof saleEntryContact === "function";
+
   // Keep the neutral state for model lookup, but don't show an “all” category in the test UI.
   const neutral =
     '<button type="button" data-sale-category="" aria-pressed="true"' +
-    (compact ? ' hidden aria-hidden="true" tabindex="-1"' : "") +
+    ' hidden aria-hidden="true" tabindex="-1"' +
     ">全部</button>";
   const category =
     '<div class="sale-chip-line"><span class="sale-sku-label">鞋类</span><div class="sale-chip-row" role="group" aria-label="筛选鞋类">' +
     neutral +
     "" +
-    (compact
-      ? '<button type="button" data-sale-category="男鞋" aria-pressed="false">男鞋</button><button type="button" data-sale-category="女鞋" aria-pressed="false">女鞋</button>'
-      : '<button type="button" data-sale-category="女鞋" aria-pressed="false">女鞋</button><button type="button" data-sale-category="男鞋" aria-pressed="false">男鞋</button>') +
+    '<button type="button" data-sale-category="男鞋" aria-pressed="false">男鞋</button><button type="button" data-sale-category="女鞋" aria-pressed="false">女鞋</button>' +
     "</div></div>";
   const color =
     '<div class="sale-chip-line sale-color-filter"><span class="sale-sku-label">颜色</span><select name="sale_color" data-sale-facet ' +
@@ -850,38 +848,32 @@ function saleLine() {
     '<div class="sale-chip-line sale-grade-filter"><span class="sale-sku-label">商品状态</span><select name="condition" ' +
     'aria-hidden="true" hidden tabindex="-1"' +
     '><option>正品</option><option>折价</option></select><div class="sale-chip-row" role="group" aria-label="商品状态" data-sale-chip-group="condition"></div></div>';
-  const filters = compact
-    ? '<div class="sale-compact-filters">' + category + color + condition + "</div>" + size
-    : category + color + size + condition;
+  const filters = '<div class="sale-compact-filters">' + category + color + condition + "</div>" + size;
   return (
     '<div class="formline"><div class="row"><h3>开单明细' +
-    (compact ? " <span data-sale-line-number></span>" : "") +
+    " <span data-sale-line-number></span>" +
     '</h3><div class="sale-line-actions"><button type="button" class="secondary" data-sale-repeat hidden>' +
-    (compact ? "同款" : "加一行同款") +
+    "同款" +
     "</button>" +
-    (compact
-      ? '<button type="button" class="secondary" data-sale-clear>清除</button>' + btn("移除", "remove")
-      : '<details class="sale-row-more"><summary>更多</summary><div><button type="button" class="secondary" data-sale-clear>清除筛选</button>' +
-        btn("移除", "remove") +
-        "</div></details>") +
+    ('<button type="button" class="secondary" data-sale-clear>清除</button>' + btn("移除", "remove")) +
     '</div></div><div class="sale-supplier"><span class="sale-sku-label">供货商</span><select name="supplier_id" hidden aria-hidden="true" tabindex="-1">' +
     saleSupplierOptions(true) +
     '</select><div class="sale-chip-row sale-supplier-buttons" role="group" aria-label="供货商" data-sale-supplier-buttons></div></div><div class="sale-sku-control"><span class="sale-sku-label">进货型号</span><select name="sale_model" data-sale-facet tabindex="-1" aria-hidden="true" hidden>' +
     saleModelOptions(available) +
     '</select><select name="variant_id" required tabindex="-1" aria-hidden="true" hidden><option value=""></option></select><div class="sale-sku-actions"><button type="button" class="sale-sku-trigger" data-sku-picker aria-haspopup="dialog" aria-expanded="false"><span data-sku-trigger-label>选择进货型号</span><span aria-hidden="true">▾</span></button><button type="button" class="secondary sale-intake-trigger" data-sale-intake aria-haspopup="dialog" disabled>' +
-    (compact ? "入库明细" : "看入库明细") +
+    "入库明细" +
     '</button></div><p class="meta" data-sku-required role="alert" hidden>请先选择型号</p></div>' +
     filters +
     '<div class="fields">' +
     field("qty", "双数", "number", 'inputmode="numeric" required min="1" step="1"') +
     '<div class="purchase-pair-price purchase-pair-inline sale-pair-captioned" data-sale-pair-price><span class="sale-pair-caption" aria-hidden="true">' +
-    (compact ? "销售单价 ¥" : "每双售价") +
+    "销售单价 ¥" +
     "</span>" +
     pairPriceSteps(
       "售价",
       centeredPairPriceField("price", "每双售价", 'inputmode="decimal" required min="0" step=".01"'),
     ) +
-    (compact ? '<div class="sale-line-subtotal"><span>小计</span><strong data-sale-subtotal>0.00</strong></div>' : "") +
+    '<div class="sale-line-subtotal"><span>小计</span><strong data-sale-subtotal>0.00</strong></div>' +
     '</div></div><details class="sale-price-reference" hidden><summary>价格参考</summary><p class="meta" data-sale-cost-hint role="status" hidden></p><p class="meta" data-sale-price-history role="status" hidden></p></details><p class="meta" data-price-warning role="status" hidden></p></div>'
   );
 }

@@ -53,7 +53,7 @@ function saleSupplierSignature(data, saleId) {
 
 function openSaleConfirm(form, draft, photo, trial = null) {
   if (dlg.open || saving || !form.isConnected) return;
-  if (!trial && typeof hasSharedSaleTicketSettings === "function" && hasSharedSaleTicketSettings()) {
+  if (!trial && hasSharedSaleTicketSettings()) {
     void launchSharedSaleTicketReview(form, draft, photo, openSaleConfirm);
     return;
   }
@@ -66,13 +66,10 @@ function openSaleConfirm(form, draft, photo, trial = null) {
     trialPreview = trial.ticket.prepareSharedDemoTicket(trial.state, sample.receipt_snapshot);
     if (trialPreview) sample.receipt_snapshot = trialPreview.preview;
   }
-  const fieldRow = (k, v) => "<div><dt>" + e(k) + "</dt><dd>" + e(v || "未填写") + "</dd></div>";
+
   // 测试版按同一套纸单模板预览；确认、金额校验和附件通用，正式版保留原预览。
-  const review =
-    typeof salesThermalDraftMarkup === "function"
-      ? salesThermalDraftMarkup(copy, sampleId)
-      : saleDetail(sampleId, fieldRow, () => "", copy, true);
-  const paidDateLabel = typeof salesThermalDraftMarkup === "function" ? "填写的收款日期：" : "实际收款日期：";
+  const review = salesThermalDraftMarkup(copy, sampleId);
+  const paidDateLabel = "填写的收款日期：";
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
     btn("返回修改", "close") +
@@ -142,7 +139,7 @@ function openSaleConfirm(form, draft, photo, trial = null) {
         ));
       if (ok && confirm.isConnected && dlg.open) {
         // 测试版可以在同一次保存确认后打开原单；正式版未配置时走原来的发货跳转。
-        if (typeof showTestSaleAfterSave !== "function" || !showTestSaleAfterSave(attemptedId)) closeAfterSave();
+        if (!showTestSaleAfterSave(attemptedId)) closeAfterSave();
       } else if (confirm.isConnected) {
         confirm.disabled = back.disabled = false;
       }

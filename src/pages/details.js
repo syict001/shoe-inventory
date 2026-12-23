@@ -19,8 +19,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     supplier = get(data, "suppliers", p.supplier_id),
     items2 = data.purchase_lines.filter((l) => l.purchase_id === id),
     groups = new Map(),
-    productNames = new Map(),
-    lotsById = new Map(items2.map((l) => [l.id, l]));
+    productNames = new Map();
   let pairs = 0,
     total = 0;
   for (const l of items2) {
@@ -52,29 +51,6 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
       })
       .join(""),
     boxed = boxBalances(data, id),
-    movements = data.inventory_movements
-      .filter((m) => lotsById.has(m.lot_id))
-      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
-    history2 =
-      '<details class="purchase-detail-more"><summary>关联出入库 · ' +
-      movements.length +
-      " 条</summary>" +
-      (movements.length
-        ? movements
-            .map((m) => {
-              const l = lotsById.get(m.lot_id),
-                v = get(data, "variants", l.variant_id);
-              return (
-                '<div class="purchase-flow-item"><small>' +
-                e(label(data, v) + (l.box_no ? " · 第 " + l.box_no + " 箱" : "")) +
-                "</small>" +
-                flow(m) +
-                "</div>"
-              );
-            })
-            .join("")
-        : '<p class="meta">暂无记录</p>') +
-      "</details>",
     date = beijingDateKey(p.created_at),
     clock = beijingClock(p.created_at),
     entered = date ? date + " " + clock.toISOString().slice(11, 16) : "日期未记录",
@@ -124,9 +100,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
       ? '<dl class="purchase-detail-meta"><div><dt>本次付款</dt><dd>' +
         e(fmt(data.payments.filter((x) => x.purchase_id === id).reduce((n, x) => n + Number(x.amount), 0))) +
         "</dd></div></dl>"
-      : typeof relatedDocumentAction === "function"
-        ? ""
-        : history2) +
+      : "") +
     (productNames.size
       ? '<details class="purchase-detail-more"><summary>商品名称</summary>' +
         [...productNames.values()].map(([sku, name]) => "<p><b>" + e(sku) + "</b> " + e(name) + "</p>").join("") +
@@ -221,9 +195,6 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
     );
   }
   const slip = receiptData(data, "sale", id),
-    shipments = data.shipments.filter((sh) => sh.sale_id === id),
-    returns = data.returns.filter((r) => r.sale_id === id),
-    origins = new Map(data.inventory_movements.filter((m) => m.qty_delta > 0).map((m) => [m.lot_id, m])),
     folded = (title, body) =>
       '<details class="purchase-detail-more"><summary>' + e(title) + "</summary>" + body + "</details>",
     delivery =
@@ -233,42 +204,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       "</b></div>" +
       fieldRow("地址", sale2.delivery_address || "未填写") +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
-      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : ""),
-    shipping2 = shipments.length
-      ? shipments
-          .map(
-            (sh) =>
-              "<p>" +
-              e(sh.status + " · " + dt(sh.shipped_at || sh.created_at)) +
-              " " +
-              link("查看发货", "shipment", sh.id) +
-              "</p>",
-          )
-          .join("")
-      : '<p class="meta">暂无发货记录</p>',
-    returning = returns.length
-      ? returns.map((r) => "<p>" + link(r.status + " · " + short(r.id), "return", r.id) + "</p>").join("")
-      : '<p class="meta">暂无退货记录</p>',
-    lotsInfo = items2
-      .map((l) => {
-        const m = origins.get(l.lot_id),
-          origin =
-            m != null && m.purchase_line_id
-              ? link("查看原采购", "purchase", get(data, "purchase_lines", m.purchase_line_id).purchase_id)
-              : m != null && m.return_line_id
-                ? link("查看退货来源", "return", get(data, "return_lines", m.return_line_id).return_id)
-                : "";
-        return (
-          '<div class="record"><p>' +
-          e(label(data, get(data, "variants", l.variant_id)) + " · " + l.qty + " 双 · " + l.condition) +
-          "</p><small>" +
-          e("供货商：" + (supplierNames.get(source(l.lot_id)) || "未记录")) +
-          "</small>" +
-          (origin ? '<div class="actions">' + origin + "</div>" : "") +
-          "</div>"
-        );
-      })
-      .join("");
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "");
   return (
     '<section class="purchase-detail compact-sale-detail"><dl class="purchase-detail-meta"><div><dt>销售单号</dt><dd>' +
     e(orderNumber(sale2)) +
@@ -288,15 +224,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     folded("收货资料及备注", delivery) +
-    (typeof relatedDocumentAction === "function"
-      ? ""
-      : folded("发货记录 · " + shipments.length + " 条", shipping2) +
-        folded("退货记录 · " + returns.length + " 条", returning) +
-        folded(
-          "商品名称及供货来源",
-          [...productNames.values()].map(([sku, name]) => "<p><b>" + e(sku) + "</b> " + e(name) + "</p>").join("") +
-            lotsInfo,
-        )) +
+    "" +
     "</section>"
   );
 }
@@ -604,9 +532,8 @@ function showDetail(kind, id) {
     showOpeningDetail(kind, id);
     return;
   }
-  const linkedRows = typeof relatedDocumentRows === "function",
-    ownerEvidence = typeof loadWarehouseEvidence === "function" && (mode === "demo" || mode === "cloud");
-  if (kind === "sale" && typeof showTapSaleTicket === "function") {
+  const ownerEvidence = mode === "demo" || mode === "cloud";
+  if (kind === "sale") {
     showTapSaleTicket(id);
     return;
   }
@@ -724,11 +651,7 @@ function showDetail(kind, id) {
           },
         ),
       ) +
-      (linkedRows
-        ? ownerEvidence
-          ? "<div data-owner-wh-evidence>正在读取物流信息…</div>"
-          : ""
-        : '<div class="actions">' + link("查看原销售", "sale", s.id) + "</div>");
+      (ownerEvidence ? "<div data-owner-wh-evidence>正在读取物流信息…</div>" : "");
   }
   if (kind === "return") {
     let r = get(d, "returns", id),
@@ -746,17 +669,9 @@ function showDetail(kind, id) {
       (f.canRecord ? btn("登记已退款", "refund:" + id, "") : "") +
       returnDifferenceActions(r, f) +
       fieldRow("折价单价", fmt(l.resale_price)) +
-      (linkedRows ? "" : link("查看原销售", "sale", r.sale_id)) +
+      "" +
       pendingReturnActions(d, r) +
-      stampBeside(
-        linkedRows
-          ? ""
-          : lines(
-              "回补及再次出库",
-              d.inventory_movements.filter((m) => m.lot_id === l.id),
-              flow,
-            ),
-      );
+      stampBeside("");
   }
   if (kind === "variant") {
     let v = get(d, "variants", id);
@@ -803,13 +718,7 @@ function showDetail(kind, id) {
       !(kind === "purchase" && get(d, "purchases", id).voided_at)
         ? '<div class="actions" style="margin:0">' +
           btn(
-            kind === "sale"
-              ? linkedRows
-                ? "查看原单"
-                : "单据预览"
-              : kind === "purchase"
-                ? "单据预览"
-                : SLIP_TYPES[kind].title + "预览",
+            kind === "sale" ? "查看原单" : kind === "purchase" ? "单据预览" : SLIP_TYPES[kind].title + "预览",
             "receipt:" + kind + ":" + id,
           ) +
           btn("关闭", "close") +

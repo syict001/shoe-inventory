@@ -258,25 +258,21 @@ function showBusinessReceipt(kind, id) {
     showDetail(kind, id); // 作废的单不出盖章单据，直接看详情
     return;
   }
-  if (typeof salesThermalOrder === "function" && typeof showSalesThermalTicket === "function") {
-    // Experience uses the latest saved sales ticket; preview retains the existing fall-through.
-    if (kind === "sale" && salesThermalOrder(kind, id)) {
-      showSalesThermalTicket(id);
-      return;
-    }
-    if (
-      kind === "sale" &&
-      ["cloud", "local", "demo", "preview"].includes(mode) &&
-      d.sales.some((order) => order.id === id && order.status === "已取消")
-    ) {
-      appAlert("已取消订单不能生成有效单据");
-      return;
-    }
-    if (kind === "sale" && mode !== "preview") return;
-  } else if (kind === "sale" && get(d, "sales", id).status === "已取消") {
-    // Formal entry remains on its existing renderer until separately approved.
+
+  // Experience uses the latest saved sales ticket; preview retains the existing fall-through.
+  if (kind === "sale" && salesThermalOrder(kind, id)) {
+    showSalesThermalTicket(id);
+    return;
+  }
+  if (
+    kind === "sale" &&
+    ["cloud", "local", "demo", "preview"].includes(mode) &&
+    d.sales.some((order) => order.id === id && order.status === "已取消")
+  ) {
     appAlert("已取消订单不能生成有效单据");
     return;
   }
+  if (kind === "sale" && mode !== "preview") return;
+
   openOriginalReceiptDialog(kind, id, receiptMarkup(d, id, mode === "demo", kind));
 }

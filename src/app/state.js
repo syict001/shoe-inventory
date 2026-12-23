@@ -88,13 +88,7 @@ window.addEventListener("popstate", (ev) => {
   }
   const pending = navClosePending;
   navClosePending = null;
-  if (
-    !saving &&
-    !pending &&
-    target.screen !== screen &&
-    typeof offerSupplierWorkDraftBeforeLeave === "function" &&
-    offerSupplierWorkDraftBeforeLeave(() => history.back())
-  ) {
+  if (!saving && !pending && target.screen !== screen && offerSupplierWorkDraftBeforeLeave(() => history.back())) {
     navWrite(previous || navSnapshot());
     return;
   }
