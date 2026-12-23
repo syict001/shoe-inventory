@@ -470,6 +470,21 @@
       "Check the shipping details. Select the warehouse contact or group in WeChat and send manually.",
       "配送情報を確認し、WeChatで倉庫担当者またはグループを選んで手動で送信します。",
     ],
+    history: [
+      "",
+      "Choose a saved version, review it, then type 恢复 to restore. Restoring replaces the whole ledger; anything entered later is lost. The last 100 saves are kept, plus the last one of each day for 60 days.",
+      "保存済みの版を選んで内容を確認し、「恢复」と入力して復元します。帳簿全体が置き換わり、それ以降の入力は失われます。直近100回分と、それ以前は1日1件を60日間保存します。",
+    ],
+    warehouse: [
+      "",
+      "Create a login for the warehouse. They see orders to ship, recipient details and stock counts, but not prices, customer names or suppliers. Recipient details are stored unencrypted on the server.",
+      "倉庫用のアカウントを作成します。出荷する注文、受取人情報、在庫数は見えますが、価格・顧客名・仕入先は見えません。受取人情報は暗号化されずサーバーに保存されます。",
+    ],
+    forgot: [
+      "",
+      "Enter your registered email and open the link we send to set a new login password. The data encryption password cannot be recovered.",
+      "登録メールアドレスを入力し、届いたリンクから新しいログインパスワードを設定します。データ暗号化パスワードは復元できません。",
+    ],
     backup: [
       "请妥善保管备份文件和账套密码。恢复前先确认这是你要恢复的账套。",
       "Keep the backup and ledger password safe. Confirm the ledger before restoring.",
@@ -482,9 +497,9 @@
       purchaseEntryLabel() +
       "」。要卖鞋，点「销售开单」。\n2. 想知道还剩几双，点「库存查询」。需要通知库房或查发货，点「库房发货」。\n3. 想查之前开过的单，点「业务记录」；想查收付款，点「财务对账」。\n想回到这页，点屏幕最下面的「首页」。",
     purchase:
-      "按和供货商确认的订货资料填这页，货没到也可以先填。\n1. 点「供货商名称」右边的小箭头，再点供货商的名字。\n2. 按双方确认的订货单填「型号」、鞋名和颜色。「每双进价」填你和供货商谈好的一双鞋多少钱。按每双进价填写时，同一箱各尺码使用同一个单价；如果按每箱金额谈价，点「输入每箱金额」，系统按分分摊，最后一双补齐尾差。例如30双500元，前29双每双16.66元，最后一双16.86元，每箱合计精确500元。直接修改每双进价则恢复单价模式。\n3. 整箱先点「女鞋」或「男鞋」，再选每箱 20 双或 30 双。用减号和加号调箱数，下面每个尺码从 0 双开始滚动填写。合计要与所选的每箱双数一致。比如每双40元，20双一箱就是800元，30双一箱就是1200元。两箱的配码不一样就点「添加整箱」分两行录，单价一样就填同一个价。散双点「添加散双」，再填尺码和双数。\n4. 「实付」默认按应付金额填写。还没付就改成 0，只付了部分就改成实际金额。货到后核对实际收到的颜色、尺码和双数，再点「预览进货」，核对后保存待入库单。货未到可保存为待入库单，重新打开后还能改。货已收到，核对单据后可以直接点「确认入库」，库存才会增加。\n想确认入没入进去，点「历史记录」，找刚才那张采购单。",
+      "按和供货商确认的订货资料填这页，货没到也可以先填。\n1. 点「供货商名称」右边的小箭头，再点供货商的名字。\n2. 按双方确认的订货单填「型号」、鞋名和颜色。「每双进价」填你和供货商谈好的一双鞋多少钱。按每双进价填写时，同一箱各尺码使用同一个单价；如果按每箱金额谈价，点「输入每箱金额」，系统按分分摊，最后一双补齐尾差。例如30双500元，前29双每双16.66元，最后一双16.86元，每箱合计精确500元。直接修改每双进价则恢复单价模式。\n3. 整箱先点「女鞋」或「男鞋」，再选每箱 20 双或 30 双。用减号和加号调箱数，下面每个尺码从 0 双开始滚动填写。合计要与所选的每箱双数一致。比如每双40元，20双一箱就是800元，30双一箱就是1200元。两箱的配码不一样就点「添加整箱」分两行录，单价一样就填同一个价。散双点「添加散双」，再填尺码和双数。\n4. 「实付」默认按应付金额填写。还没付就改成 0，只付了部分就改成实际金额。点「预览订货」，核对后点「保存并生成订货单」，这时还没有增加库存。\n5. 货到了，在这页的待入库里找到这张单，点「到货入库」，核对实际双数和付款，再点「预览到货入库」→「确认入库」，库存才会增加。\n想确认入没入进去，点「历史记录」。录错了，在进货单详情点「作废进货单」；已经卖过或付过款的不能作废。",
     sale: "卖出鞋以后，用这页开销售单。\n1. 点「客户名称」右边的小箭头，点客户的名字。\n2. 选择「进货型号」，再点颜色和尺码。客户买过同型号时，单价下方会显示上次售价。有多个颜色或尺码就点「添加一行」分别填。\n3. 填「双数」和「销售单价」。例如3双、每双80元，合计应是240元。\n4. 「收款情况」选「已收齐」「只收一部分」或「还没收」。如果只收到100元，就选「只收一部分」，在「实收」填100。\n5. 核对后点「预览开单」，再核对并点「确认开单」。开单不等于已发货。\n如果点了没有保存，看各个框下的红字，只改标红的地方，不用重新填整张单。",
-    ship: "已开单、要让库房配货时来这里。\n1. 在「查询」里填客户名称或单号；还没通知库房的，可选「待通知库房」。\n2. 找到单子，核对收货人、电话、地址，以及每个尺码要发几双。\n3. 先点「通知库房」，再点「发送配货单」。在微信里选对库房联系人或群，再手动发送。\n4. 库房说鞋已经发出后，再回系统点「确认发货」。只发了微信，别标成已发货。\n想查已经发过的单，点「发货记录」。",
+    ship: "已开单、要让库房配货时来这里。\n1. 在「查询」里填客户名称或单号；还没通知库房的，可选「待通知库房」。\n2. 找到单子，核对收货人、电话、地址，以及每个尺码要发几双。\n3. 先点「通知库房」，再点「发送配货单」。在微信里选对库房联系人或群，再手动发送。\n4. 库房说鞋已经发出后，再回系统点「确认发货」。只发了微信，别标成已发货。\n给库房开了账号的，由库房自己点「确认发货」。首页显示「库房已收到最新的单」，才算通知到了。\n想查已经发过的单，点「发货记录」。",
     stock:
       "客人问还有没有货，来这页查。\n1. 在查询框里填鞋盒上的型号。结果太多，再选女鞋/男鞋、供货商、颜色或尺码。\n2. 看「可用」：这是现在还能卖的双数。「锁定」是已开单、留给客户的双数，别再卖给别人。\n3. 想看每箱的配码，点「按箱看」。\n找不到先清掉筛选，再只填型号查一次。",
     stockboxes:
@@ -494,7 +509,7 @@
     records:
       "想查以前开过的单，用这页。\n1. 在「业务类型」选「采购」「销售」「发货」或「退货」。不确定就选「全部」。\n2. 知道单号，就填在「搜索」框里。也可以按型号、客户或供货商查。\n3. 选日期，找到对应的单，点「详情」核对。\n没找到先把日期改成「全部日期」。页面日期按北京时间显示。",
     finance:
-      "先分清是要查欠款，还是查已经动过的钱。\n1. 客户还欠多少，点「客户欠款」。我们还欠供货商多少，点「待付货款」。\n2. 想看实际收到、付出或退了多少钱，点「收付流水」。选「开始」「结束」日期，只核对你需要的那段时间。\n3. 要核对今天的实际金额，进「每日对账」，先拿微信、支付宝、现金或银行记录逐笔比。\n发现差额先查对应单据，不要为了凑平重复登记。",
+      "先分清是要查欠款，还是查已经动过的钱。\n1. 客户还欠多少，点「客户欠款」。我们还欠供货商多少，点「待付货款」。\n2. 想看实际收到、付出或退了多少钱，点「收付流水」。选「开始」「结束」日期，只核对你需要的那段时间。\n3. 要核对今天的实际金额，进「每日对账」，先拿微信、支付宝、现金或银行记录逐笔比。\n4. 收款记错了，点「收款记录」→「撤销误记」；付款记错了，点「付款记录」→「撤销误记」。只有钱其实没收、没付才撤销。\n5. 一个月对完账，到「按月对账」点锁定，免得以后误改。\n发现差额先查对应单据，不要为了凑平重复登记。",
     customers:
       "客户是买鞋的人或鞋店。\n1. 在「搜索客户」框填店名。找到了，就点那条资料的「编辑」，别重复新增。\n2. 找不到，点「新增客户」，填名称、收货人、地址和电话。电话暂时不知道可以留空。\n3. 点「保存」。下次开销售单，就可从客户名单里选。",
     suppliers:
@@ -506,24 +521,31 @@
       purchaseEntryLabel() +
       "」或「销售开单」开始练习。",
     login:
-      "1. 点「邮箱」下面的空框，输入注册时用的邮箱。\n2. 点「登录密码」空框，输入密码，再点「登录」。\n3. 如果下一页是「解锁云端资料」，请输入店主设置的账套密码，不是登录密码。\n忘记密码不要反复猜，也不要把密码发到群里。",
+      "1. 点「邮箱」下面的空框，输入注册时用的邮箱。\n2. 点「登录密码」空框，输入密码，再点「登录」。\n3. 如果下一页是「解锁云端资料」，请输入店主设置的账套密码，不是登录密码。\n忘了登录密码，点「忘记登录密码」，按邮件里的链接重设。账套密码没有办法找回。",
     signup:
       "1. 输入你能收邮件的邮箱。\n2. 输入登录密码，再在「确认登录密码」框原样输一次。\n3. 点「注册」，然后打开验证邮件，按邮件提示操作。两次密码不一样就改标红的框。",
     password:
       "1. 填现在的登录密码。\n2. 把想换的新密码输两次，核对一样再保存。\n这里不改邮箱，也不改用来打开账本的账套密码。",
     cloud:
-      "正式版账套另有一个密码，用来打开账本。\n1. 第一次启用云端保存，按页面要求设置账套密码，两次输一样。\n2. 下次看到「解锁云端资料」，就用这一个密码。它跟登录密码不是一回事。\n把账套密码记在安全的地方，别发到群里。",
+      "打开账本要用数据加密密码，它跟登录密码不是一回事。\n1. 第一次用，设一个至少 12 位的数据加密密码，两次输一样，抄下来再打勾。\n2. 下次看到「解锁云端资料」，就输这个密码。\n忘了没有办法找回，谁也打不开账本。请抄在纸上收好，别发到群里。",
     detail:
       "先核对单号和客户或供货商，再核对型号、颜色、尺码和双数。\n想回头找这张单，复制单号，到「业务记录」的「搜索」框里粘贴。鞋盒上的型号不是单号。",
     delivery:
       "在三个框里分别填收货人、联系电话和地址。\n核对好再点「保存」。如果电话框下有红字，只改电话，不用重填其他框。",
     attachment:
-      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。测试版别上传真实单据。",
+      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。照片加密后单独存，点开单据时才下载，网慢时要等一下。\n免登录体验里别上传真实单据。",
     payment:
       "填写这次实际收到、付出或退给客户的钱。分几次付的，就只填这一次的金额。\n核对金额和方式后再点保存。没实际收付，就不要先登记。",
     share:
       "先核对收货人、地址、型号和双数；打开微信后，选对负责配货的人或群，再手动点发送。\n发出通知不等于鞋已经发出。",
-    backup: "备份文件和账套密码都要妥善保管。恢复前先核对文件和账套是不是你要的，别在不确定时覆盖账目。",
+    backup:
+      "建议每周在首页点一次「加密备份」，把文件存到电脑上。\n恢复时选备份文件，输入做备份时的数据加密密码，先核对，再输入“恢复”。\n恢复会盖掉现在的整个账本，那之后录的单都会消失。只错了一两张单，不要用恢复。",
+    history:
+      "想把账本退回以前的样子，用这里。\n1. 选一个时间，点「查看这一版」，核对单数和库存。\n2. 输入“恢复”，再点「覆盖并恢复」。会先下载一份现在的账本，请存好。\n最近 100 次保存都在；更早的每天留最后一次，保留 60 天。\n恢复后，那之后录的单都会消失。只错了一两张单，用作废或撤销，不要恢复。",
+    warehouse:
+      "给库房开账号，让他自己看单、自己点发货。\n1. 填用户名和至少 12 位的密码，点「新建账号」。\n2. 告诉库房网址、用户名和密码，从登录页的「库房登录」进去。\n3. 人走了就点「停用」。忘了密码，点「重置密码」。\n库房看不到价格、客户名和供货商。收货人、电话、地址和库存双数会不加密存在服务器上。",
+    forgot:
+      "这里只能重设登录密码。\n1. 填注册用的邮箱，点「发送重置邮件」。\n2. 打开邮件里的链接，设一个新密码，至少 12 位。\n没收到，先看垃圾邮件，再找给你开账号的人。\n用来打开账本的数据加密密码没有办法找回。",
     box: "左右两列分别选箱型和箱数。手指上下轻轻滑，中间那项就是当前选中的。\n先核对每个尺码一箱几双，再核对总双数。每箱20双、3箱就是60双。确认后回进货页继续填。",
   };
   // CSP fingerprints identify the actual shipped scripts; no manual release date to go stale.
@@ -535,8 +557,8 @@
     .join(".");
   const userNotice = [
     "用户须知\n• 正式账套的业务内容在设备上加密；系统管理方仍可见必要的关联编号和密文。请分别保管登录密码和账套密码，不要共享。忘记账套密码后，重置登录密码也不能解锁原账套。\n• 开单、入库和收付款按实际交易核对，保留原始单据。断网或保存结果不明时，先查业务记录，不要重复提交。\n• 数据增长可能达到容量上限，没有固定可用年限。请提前留存重要资料并规划历史归档；未经本人确认，不会因为达到上限而自动删除历史。可以用本账号的加密备份恢复账套；Excel 导出仍在完善。\n• 系统辅助经营，不替代专业会计、税务或法律意见。各方依法承担责任。",
-    "User notice\n• Use fictional information only in the shared demo. Do not enter real customer details, phone numbers, addresses or orders, or upload real documents.\n• Production ledger contents are encrypted on your device. System administrators can still see necessary record identifiers and ciphertext. Keep your login and ledger passwords separate and private. Resetting your login password will not unlock a ledger if you forget its password.\n• Check orders, receipts and payments against actual transactions. Keep original documents. If the network fails or saving is uncertain, check Business Records before submitting again.\n• Growing data can reach storage or save limits; no fixed usage period is guaranteed. Keep copies of important documents and plan to archive older records. Reaching a limit does not erase history without your confirmation. Backup recovery and Excel export are still in development.\n• This system supports operations and does not replace professional accounting, tax or legal advice. Each party retains its responsibilities under law.",
-    "ご利用上の注意\n• 共有テストでは架空の情報のみ使用してください。実在の顧客・電話番号・住所・注文を入力したり、実際の伝票をアップロードしたりしないでください。\n• 本番の帳簿の取引内容は端末上で暗号化されます。管理者には必要な関連番号と暗号文が見えます。ログイン用と帳簿用のパスワードは別々に保管し、共有しないでください。帳簿用パスワードを忘れると、ログイン用パスワードを変更しても元の帳簿は開けません。\n• 注文・入庫・入出金は実際の取引と照合し、元の伝票を保管してください。通信が切れたり、保存結果が不明な場合は、再送せず先に取引履歴を確認してください。\n• データが増えると容量の上限に達する場合があり、利用可能な年数は保証されません。重要な資料の控えを保管し、過去の記録の保管方法も計画してください。上限に達したことを理由に、ご本人の確認なく履歴を自動削除することはありません。バックアップからの復元と Excel 出力は開発中です。\n• 本システムは業務管理を補助するもので、会計・税務・法律の専門的助言に代わるものではありません。各当事者は法令に従って責任を負います。",
+    "User notice\n• Use fictional information only in the shared demo. Do not enter real customer details, phone numbers, addresses or orders, or upload real documents.\n• Production ledger contents are encrypted on your device. System administrators can still see necessary record identifiers and ciphertext. Keep your login and ledger passwords separate and private. Resetting your login password will not unlock a ledger if you forget its password.\n• Check orders, receipts and payments against actual transactions. Keep original documents. If the network fails or saving is uncertain, check Business Records before submitting again.\n• Growing data can reach storage or save limits; no fixed usage period is guaranteed. Keep copies of important documents and plan to archive older records. Reaching a limit does not erase history without your confirmation. You can restore from your own encrypted backup; Excel export is still in development.\n• This system supports operations and does not replace professional accounting, tax or legal advice. Each party retains its responsibilities under law.",
+    "ご利用上の注意\n• 共有テストでは架空の情報のみ使用してください。実在の顧客・電話番号・住所・注文を入力したり、実際の伝票をアップロードしたりしないでください。\n• 本番の帳簿の取引内容は端末上で暗号化されます。管理者には必要な関連番号と暗号文が見えます。ログイン用と帳簿用のパスワードは別々に保管し、共有しないでください。帳簿用パスワードを忘れると、ログイン用パスワードを変更しても元の帳簿は開けません。\n• 注文・入庫・入出金は実際の取引と照合し、元の伝票を保管してください。通信が切れたり、保存結果が不明な場合は、再送せず先に取引履歴を確認してください。\n• データが増えると容量の上限に達する場合があり、利用可能な年数は保証されません。重要な資料の控えを保管し、過去の記録の保管方法も計画してください。上限に達したことを理由に、ご本人の確認なく履歴を自動削除することはありません。暗号化バックアップから復元できます。Excel 出力は開発中です。\n• 本システムは業務管理を補助するもので、会計・税務・法律の専門的助言に代わるものではありません。各当事者は法令に従って責任を負います。",
   ];
   function refreshHelp(widget, key) {
     const label = T("帮助", "Help", "ヘルプ");
@@ -551,8 +573,8 @@
           ? helpChinese[key]
           : T(...(help[key] || [helpChinese[key]]));
     if (widget.firstElementChild.textContent !== label) widget.firstElementChild.textContent = label;
-    const releaseVersion = "V3.20261222.21-next.8",
-      buildDate = "2026-12-22";
+    const releaseVersion = "V3.20261223-next",
+      buildDate = "2026-12-23";
     const version =
       T("关于本系统", "About this system", "このシステムについて") +
       " · " +
@@ -610,21 +632,25 @@
       const headingText = heading?.textContent || "";
       const key = app.querySelector("#unlockForm")
         ? "cloud"
-        : app.querySelector("#signupForm")
-          ? "signup"
-          : app.querySelector(".change-login-form,#recoveryForm")
-            ? "password"
-            : app.querySelector("#loginForm")
-              ? "login"
-              : app.querySelector(".auth-panel")
-                ? /测试版|Test|テスト/.test(headingText)
-                  ? "guest"
-                  : "login"
-                : app.querySelector(".page-title,.main-title-accessible")
-                  ? typeof screen === "string"
-                    ? screen
-                    : "home"
-                  : "";
+        : app.querySelector("#forgotForm")
+          ? "forgot"
+          : app.querySelector("#enableCloudForm")
+            ? "cloud"
+            : app.querySelector("#signupForm")
+              ? "signup"
+              : app.querySelector(".change-login-form,#recoveryForm")
+                ? "password"
+                : app.querySelector("#loginForm")
+                  ? "login"
+                  : app.querySelector(".auth-panel")
+                    ? /测试版|Test|テスト/.test(headingText)
+                      ? "guest"
+                      : "login"
+                    : app.querySelector(".page-title,.main-title-accessible")
+                      ? typeof screen === "string"
+                        ? screen
+                        : "home"
+                      : "";
       addHelp(heading, key);
     }
     if (m) {
@@ -648,13 +674,17 @@
                       ? "payment"
                       : /照片|photo|写真/i.test(title)
                         ? "attachment"
-                        : /微信|WeChat/i.test(title)
-                          ? "share"
-                          : /备份|backup|バックアップ/i.test(title)
-                            ? "backup"
-                            : /详情|details|詳細/i.test(title)
-                              ? "detail"
-                              : "";
+                        : m.querySelector("#ledgerVersions")
+                          ? "history"
+                          : m.querySelector("#warehouseAccounts")
+                            ? "warehouse"
+                            : /微信|WeChat/i.test(title)
+                              ? "share"
+                              : /备份|backup|バックアップ/i.test(title)
+                                ? "backup"
+                                : /详情|details|詳細/i.test(title)
+                                  ? "detail"
+                                  : "";
       addHelp(head, key);
     }
   }

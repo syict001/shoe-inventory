@@ -523,6 +523,23 @@ const v=buildWarehouseView(x,Date.now(),['S2900']).orders;return [v.length,v.som
     s.warehouse = None
 
 
+def test_help_page(b, s):
+    page = open_app(b, s)
+    with page.context.expect_page() as got:
+        page.click("#userGuide")
+    guide = got.value
+    guide.wait_for_selector("h1")
+    equal(guide.inner_text("h1"), "使用说明", "登录页能打开使用说明")
+    equal(guide.evaluate("[...document.querySelectorAll('nav a')].every(a=>document.querySelector(a.getAttribute('href')))"), True, "目录都能跳到")
+    equal(guide.evaluate("document.documentElement.scrollWidth<=innerWidth"), True, "手机上不横向滚动")
+    page.click("#forgotPassword")
+    until(page, "document.querySelector('.shoe-page-help p')?.textContent.includes('重置邮件')", "忘记密码页的帮助")
+    owner = enter(b, s)
+    owner.click("#testOwnerManage")
+    owner.click("#ledgerHistory")
+    until(owner, "dlg.querySelector('.shoe-page-help p')?.textContent.includes('60 天')", "历史版本的帮助")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

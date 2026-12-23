@@ -63,6 +63,7 @@ fill("<!--LOADER-->", `<script data-bailing-loader src="./${loader.name}" integr
 fill("__INLINE_HASH__", `'${integrity(inline)}'`);
 fill("__LOADER_HASH__", `'${loader.integrity}'`);
 files.set("index.html", html);
+files.set("help.html", read("help.html"));
 
 for (const f of ["ticket-settings.js", "fixed-paper-settings.js"]) files.set(f, read(`runtime/${f}`));
 for (const f of fs.readdirSync(path.join(src, "assets"))) files.set(f, fs.readFileSync(path.join(src, "assets", f)));

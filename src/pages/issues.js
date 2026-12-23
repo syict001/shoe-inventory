@@ -166,9 +166,22 @@ function showTestIssueList() {
   });
 }
 
+function openUserGuide() {
+  window.open("./help.html", "_blank", "noopener");
+}
+
 function mountLoginIssueLink() {
   const panel = root.querySelector(".auth-panel");
   if (!panel || panel.querySelector("#testLoginIssues")) return;
+  const guideRow = document.createElement("p"),
+    guide = document.createElement("a");
+  guide.id = "userGuide";
+  guide.href = "./help.html";
+  guide.target = "_blank";
+  guide.rel = "noopener";
+  guide.textContent = "使用说明";
+  guideRow.append(guide);
+  panel.append(guideRow);
   const p = document.createElement("p"),
     link = document.createElement("a");
   link.id = "testLoginIssues";

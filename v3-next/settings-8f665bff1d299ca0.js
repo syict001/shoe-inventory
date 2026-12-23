@@ -417,6 +417,7 @@ function businessPreferenceRows() {
     '<button type="button" class="ios-settings-row ios-language-picker" data-language-settings>' +
     managementIcon("language") +
     '<span class="ios-settings-label">语言</span><span class="ios-language-status"><span class="ios-settings-tail" data-settings-current-language translate="no"></span><span class="ios-settings-arrow" aria-hidden="true">›</span></span></button>' +
+    managementLine("使用说明", "help", 'id="openUserGuide"') +
     managementLine("显示帮助", "help", 'data-settings-help role="switch" aria-checked="true"', "switch")
   );
 }
@@ -679,6 +680,7 @@ function showTestOwnerManagement(view = "main") {
     wireSaleAppearance(dlg.querySelector(".ios-appearance-picker"), root);
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
+    dlg.querySelector("#openUserGuide").onclick = openUserGuide;
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {
     dlg.querySelector("#ticketSettingsBack").onclick = () => {

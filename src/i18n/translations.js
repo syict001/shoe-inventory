@@ -917,6 +917,7 @@ Windows 风格|Windows Style|Windows 風
 库房还没收到最新的单，正在自动重试。|The warehouse has not received the latest orders. Retrying.|倉庫に最新の注文が届いていません。自動で再試行中です。
 库房已收到最新的单|Warehouse is up to date|倉庫は最新です
 正在同步给库房…|Syncing to warehouse…|倉庫へ同期中…
+使用说明|User guide (Chinese)|使い方（中国語）
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;
