@@ -67,7 +67,7 @@ test("随机业务：库存、应收、应付、毛利始终一致", (t) => {
     refund: (d) => app.recordConfirmedReturnRefund(d, pick(d.returns.filter((r) => r.status === "已收货")).id, cash(upTo(15))),
   };
   const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "refund", "keep", "unkeep", "unkeep", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay", "voidBuy", "openStock", "openDebt", "openDebt", "voidOpen"];
-  for (let round = 0; round < 700; round++) {
+  for (let round = 0; round < 1000; round++) {
     const d = app.empty();
     d.shops.push({ id: app.SHOP, name: "测试", environment: "production" });
     steps.buy(d, 1); steps.buy(d, 2);
