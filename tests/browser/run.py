@@ -859,7 +859,8 @@ def test_logistics(b, s):
     # 一张满是细节的大照片：压缩后要存得进数据库（每张加密后不超过 40 万字符）
     big = page.evaluate("(()=>{const c=document.createElement('canvas');c.width=3000;c.height=4000;const x=c.getContext('2d');for(let i=0;i<60000;i++){x.fillStyle='hsl('+i*7%360+' 80% 50%)';x.fillRect(Math.random()*3000,Math.random()*4000,60,40)}return c.toDataURL('image/jpeg',.9).split(',')[1]})()")
     page.set_input_files("[data-logistics-photo] >> nth=1", {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": __import__("base64").b64decode(big)})
-    until(page, "document.querySelectorAll('[data-logistics-photos] figure').length===1", "照片加上了")
+    until(page, "document.querySelectorAll('[data-logistics-photos] figure').length||!document.querySelector('.logistics-form [role=status]').hidden", "照片处理完", 40)
+    equal([page.locator("[data-logistics-photos] figure").count(), page.evaluate("(x=>x.hidden?'':x.textContent)(document.querySelector('.logistics-form [role=status]'))")], [1, ""], "照片加上了")
     page.mouse.click(195, 2)
     page.wait_for_timeout(300)
     equal(page.evaluate("dlg.open"), True, "填写时点外面不关")
@@ -878,7 +879,7 @@ def test_logistics(b, s):
     equal(page.evaluate("financeBook(d).orders.at(-1).balance"), owed, "欠款不变")
     page.evaluate("route('records');showRecordOverview('sale',d.sales.at(-1).id)")
     equal([x in page.inner_text("[data-record-logistics]") for x in ["四海物流", "2 件", "— / ¥17"]], [True] * 3, "业务详情里看得到")
-    until(page, "(i=>i&&i.complete&&i.naturalWidth>700)(document.querySelector('.record-overview img'))", "照片能打开，够清楚")
+    until(page, "(i=>i&&i.complete&&i.naturalWidth>400)(document.querySelector('.record-overview img'))", "照片能打开，够清楚")
     page.click("#detail .record-actions button:has-text('修改物流')")
     page.fill(".logistics-form [name=tracking_no]", "SH123")
     page.click("[data-drop-old]")

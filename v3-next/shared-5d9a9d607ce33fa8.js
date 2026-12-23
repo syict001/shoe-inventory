@@ -195,13 +195,25 @@ async function photoData(f, side = 600, quality = 0.55, limit = 18e4) {
     await new Promise((ok, no) => {
       ((im.onload = ok), (im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"))), (im.src = url));
     });
-    let c = document.createElement("canvas"),
-      scale = Math.min(1, side / Math.max(im.width, im.height));
-    ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
-    let ctx = c.getContext("2d");
-    ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
-    let result = c.toDataURL("image/jpeg", quality);
-    if (result.length >= limit) result = c.toDataURL("image/jpeg", quality * 0.6); // 太大就再压一档
+    const draw = (longest, q) => {
+      const c = document.createElement("canvas"),
+        scale = Math.min(1, longest / Math.max(im.width, im.height));
+      ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
+      const ctx = c.getContext("2d");
+      ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
+      return c.toDataURL("image/jpeg", q);
+    };
+    let result = draw(side, quality);
+    // 苹果和安卓压出来的大小不一样；太大就先降质量、再缩尺寸，直到存得下
+    for (const [size, q] of [
+      [1, 0.6],
+      [0.8, 0.6],
+      [0.65, 0.5],
+      [0.5, 0.5],
+    ]) {
+      if (result.length < limit) break;
+      result = draw(side * size, quality * q);
+    }
     return (check(result.length < limit, "照片太大，请另选照片"), result);
   } finally {
     URL.revokeObjectURL(url);
