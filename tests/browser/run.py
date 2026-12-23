@@ -618,6 +618,7 @@ def test_other_languages(b, s):
     equal(page.evaluate(loaded), 0, "中文界面不下载补充译文")
     for lang, words in [("en", ["The email link is invalid.", "line 3 exceeds the pairs", "Right"]), ("ja", ["メールのリンクが無効です。", "3行目が販売できる足数", "右"])]:
         page.evaluate("l=>{const p=document.getElementById('interfaceLanguage');p.value=l;p.dispatchEvent(new Event('change',{bubbles:true}))}", lang)
+        until(page, "interfaceLanguage.translate('邮件链接无效。')!=='邮件链接无效。'", "补充译文下载完")
         until(page, "!/[通免]行|免登录/.test(document.getElementById('app').innerText)", "登录页没有漏译")
         said = page.evaluate("['邮件链接无效。','第 3 行超过本单可开的数量（最多 5 双）','右'].map(x=>interfaceLanguage.translate(x))")
         equal([w in t for w, t in zip(words, said)], [True] * 3, "报错也有译文 " + str(said))
