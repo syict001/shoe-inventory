@@ -555,6 +555,7 @@ sale(d,{customer:'秘密客户',lines:[...v('WM1'),...v('WM2')].map(x=>({variant
     until(page, "warehouseSeesSupplier(d)&&!document.getElementById('warehouseSupplierSwitch').disabled", "开关已保存")
     equal(["甲厂" in view(), "秘密客户" in view(), "cost" in view()], [True, False, False], "打开后只多出供货商")
     page.evaluate("dlg.close()")
+    until(page, "!dlg.open&&!navClosePending&&!navState?.layer", "窗口关好")
     snapshot = """()=>{const v=buildWarehouseView(d);acceptWarehouse({revision:5,stock:v.stock.map(x=>({by_supplier:[],...x,available:x.physical-x.reserved})),orders:v.orders.map(o=>({id:o.id,number:o.number,status:o.status==='shipped'?'已发货':'待发货',date:'2026-12-23',created_at:o.ordered_at,recipient:o.recipient,phone:o.phone,delivery_address:o.address,picking_note:'',items:o.items,shipment:'',shipped_at:o.shipped_at||null}))});
 mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen='ship';resetNavigation();render()}"""
     page.evaluate(snapshot)
@@ -578,6 +579,7 @@ mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen=
     page.locator("#warehouseSupplierSwitch").click()
     until(page, "!warehouseSeesSupplier(d)&&!document.getElementById('warehouseSupplierSwitch').disabled", "关掉已保存")
     page.evaluate("dlg.close()")
+    until(page, "!dlg.open&&!navClosePending&&!navState?.layer", "窗口关好")
     page.evaluate(snapshot)
     equal(["供货商" in page.evaluate("document.getElementById('app').innerText"), page.locator("#shipSupplier").count()], [False, 0], "关掉后发货页没有供货商")
     page.evaluate("route('stock')")
