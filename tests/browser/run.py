@@ -618,6 +618,25 @@ def test_other_languages(b, s):
     page.close()
 
 
+def test_finance_totals_first(b, s):
+    page = enter(b, s)
+    act(page, "(()=>{purchase(d,{supplier:'毛利厂',lines:[{sku:'ML1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0});for(let i=0;i<6;i++){sale(d,{customer:'毛利客'+i,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:80}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'沈阳'}});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id)}})()")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    for tab, box in [("profit", "[data-profit-totals]"), ("monthly", "[data-monthly-totals]")]:
+        page.click(f'[data-ro-tab="{tab}"]')
+        spot = page.locator(box).bounding_box()
+        equal(spot["y"] + spot["height"] < 844, True, "合计在第一屏")
+        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list'))&4)", box), True, "合计在明细前面")
+        if tab == "profit":
+            profit, revenue, cost = [round(float(x) * 100) for x in page.locator(box + " strong").all_inner_texts()]
+            equal(profit, revenue - cost, "毛利等于销售额减成本")
+            rows = page.evaluate("(()=>{const p=financePeriod(financeBook(d),fdate(new Date()),fdate(new Date()));return financeProfitTrace(d,p).reduce((n,r)=>n+r.margin,0)})()")
+            equal(profit, rows, "合计等于下面每笔相加")
+        page.click(f'[data-ro-tab="{tab}"]')
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

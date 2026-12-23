@@ -53,19 +53,17 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
       ),
     )
     .join(""); // 保留原排序与逐笔明细。
-  const total = financeAdaptiveRow(
-    fields,
-    [
-      ...fields.map(
-        ([key]) =>
-          "<strong>" +
-          (key === "party" ? "合计" : readOnlyFinanceAmount(side[key], key === "closing" && side[key] !== 0)) +
-          "</strong>",
-      ),
-      "",
-    ],
-    (i) => i > 0 && i < fields.length,
-  ); // 末尾合计不参与排序。
+  // 合计放最上面，不用翻完名单才看到；余额排第一个。
+  const totals =
+    '<div class="finance-grid" data-monthly-totals style="grid-template-columns:repeat(' +
+    (isCustomer ? 3 : 2) +
+    ',minmax(0,1fr))">' +
+    readOnlyFinanceTile(isCustomer ? "客户余额合计" : "待付合计", side.closing, side.closing !== 0) +
+    fields
+      .filter(([key]) => key !== "party" && key !== "closing")
+      .map(([key, label]) => readOnlyFinanceTile(label, side[key]))
+      .join("") +
+    "</div>";
   const refundWarning =
     isCustomer && unconfirmed.length
       ? '<p class="meta">有退款金额口径待核。此表仍按退货原单和实际退款记录计算。 <button type="button" class="secondary" data-ro-tab="unconfirmed">查看待核</button></p>'
@@ -118,6 +116,7 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
       )
       .join("") +
     "</div>" +
+    totals +
     '<p class="meta">' +
     (isCustomer
       ? "余额为净额：正数待收，负数为预收或待退，与顶部按单统计的客户欠款不同。"
@@ -130,9 +129,7 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
     fields.map(([key, label]) => businessListHead(group, key, label)).join("") +
     '<th scope="col">原单</th></tr></thead><tbody role="rowgroup">' +
     rows +
-    '</tbody><tfoot role="rowgroup">' +
-    total +
-    "</tfoot></table></div>" +
+    "</tbody></table></div>" +
     (rows ? "" : '<p class="meta">所选范围内没有已知往来或结转余额。</p>') +
     warning +
     refundWarning

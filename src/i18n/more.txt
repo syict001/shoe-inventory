@@ -963,3 +963,5 @@
 =申请|Requested|申請
 =市|City|市
 （必填）| (required)|（必須）
+客户余额合计|Total customer balance|顧客残高の合計
+待付合计|Total payable|未払合計
