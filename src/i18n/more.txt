@@ -984,3 +984,11 @@
 所选日期内无往来，也无欠款。|No activity or balance in this period.|選択した期間に取引も未収もありません。
 所选日期内无销售和收款，欠款为上期结转。|No sales or payments in this period; the balance is carried forward.|選択した期間に販売や入金はありません。未収は前期からの繰越です。
 全部客户|All customers|全顧客
+自选|Custom|期間指定
+退货待确认收货（未计入）|Returns awaiting receipt (not included)|受領確認待ちの返品（未計上）
+未计入|Not included|未計上
+上期未结清的销售单|Earlier unpaid sales orders|前期までの未決済伝票
+（已退|(returned|（返品済み
+双）| pairs)|足）
+应退|Refund due|返金予定
+登记退款|Record refund|返金を記録

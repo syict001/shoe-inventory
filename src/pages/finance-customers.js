@@ -9,9 +9,9 @@ function customerDebtLabel(amount) {
 
 function renderCustomerStatement(book, today) {
   const { from, to, html } = financeDateControls(customerStatementUI, today),
-    { customers, unknown } = buildCustomerStatement(d, book, { from, to }),
+    { customers, unknown, more } = buildCustomerStatement(d, book, { from, to }),
     one = customers.find((x) => x.id === customerStatementUI.id);
-  if (customerStatementUI.id) return customerStatementDetail(one, unknown, html);
+  if (customerStatementUI.id) return customerStatementDetail(one, unknown, html, more(customerStatementUI.id));
   const sum = (key) => customers.reduce((n, x) => addCents(n, x[key]), 0),
     count = (key) => customers.reduce((n, x) => n + x[key], 0);
   return (
@@ -72,52 +72,133 @@ function customerStatementRows(customers) {
     .join("");
 }
 
-function customerStatementDetail(x, unknown, dates) {
+function customerStatementLine(title, goods, money, note, actions) {
+  return (
+    '<div class="finance-preview-line" data-statement-line><span><b>' +
+    title +
+    "</b>" +
+    goods.map((g) => '<br><small translate="no">' + e(g.name + "　" + g.sizes) + "</small>").join("") +
+    "</span><span><strong>" +
+    money +
+    "</strong><br><small>" +
+    note +
+    "</small></span></div>" +
+    (actions ? '<div class="actions" data-statement-actions>' + actions + "</div>" : "")
+  );
+}
+
+function customerReceiptButton(saleId, left) {
+  return left > 0 && canWriteReceiptAudit()
+    ? '<button type="button" data-record-receipt="' + e(saleId) + '">登记收款</button>'
+    : "";
+}
+
+function customerStatementDetail(x, unknown, dates, more) {
   const back = '<button type="button" class="secondary" data-customer-statement="">‹ 全部客户</button>';
   if (!x) return back + dates + '<p class="finance-preview-empty">所选日期内无往来，也无欠款。</p>';
-  const mine = unknown.filter((u) => u.party === x.party);
+  const mine = unknown.filter((u) => u.party === x.party),
+    tile = (label, amount, qty) =>
+      '<div class="tile"><span>' +
+      label +
+      "</span><strong>" +
+      readOnlyFinanceAmount(amount) +
+      "</strong>" +
+      (qty === undefined ? "" : "<small>" + qty + " 双</small>") +
+      "</div>",
+    // 平时是 0 的几项，有数才写，保证每一项加减起来正好是客户欠款
+    others = [
+      ["上期欠款", x.opening],
+      ["取消订单", x.voided],
+      ["退款", x.refunds],
+    ].filter(([, amount]) => amount);
   return (
-    '<div class="row"><h2 translate="no">' +
-    e(x.party) +
-    "</h2>" +
     back +
-    "</div>" +
-    dates +
+    '<div class="row" data-statement-head><h2 translate="no">' +
+    e(x.party) +
+    "</h2><span>" +
+    customerDebtLabel(x.closing) +
+    "<br><strong>" +
+    readOnlyFinanceAmount(Math.abs(x.closing), x.closing > 0) +
+    "</strong></span></div>" +
     '<div class="finance-grid" data-customer-totals style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
-    [
-      readOnlyFinanceTile("上期欠款", x.opening),
-      customerPairsTile("销售", x.bought),
-      customerPairsTile("退货", x.back),
-      readOnlyFinanceTile("收款", x.paid),
-      readOnlyFinanceTile("退款", x.refunds),
-      readOnlyFinanceTile(customerDebtLabel(x.closing), Math.abs(x.closing), x.closing > 0),
-    ].join("") +
+    tile("销售", x.sales, x.bought) +
+    tile("退货", x.returned, x.back) +
+    tile("收款", x.paid) +
     "</div>" +
+    (others.length
+      ? '<p class="meta">' +
+        others.map(([label, amount]) => label + " " + readOnlyFinanceAmount(amount)).join(" · ") +
+        "</p>"
+      : "") +
+    dates +
+    (more.waiting.length
+      ? '<section class="panel" data-statement-waiting><b>退货待确认收货（未计入）</b>' +
+        more.waiting
+          .map((r) =>
+            customerStatementLine(
+              "退货 " + r.qty + " 双",
+              r.goods,
+              "未计入",
+              r.date,
+              canWriteReceiptAudit() ? btn("确认收到鞋", "approve:" + r.id) : "",
+            ),
+          )
+          .join("") +
+        "</section>"
+      : "") +
     (x.days.length
       ? [...x.days].reverse().map(customerStatementDay).join("") // 最近的一天在最上面
       : '<p class="finance-preview-empty">所选日期内无销售和收款，欠款为上期结转。</p>') +
+    (more.earlier.length
+      ? '<section class="panel" data-statement-earlier><b>上期未结清的销售单</b>' +
+        more.earlier
+          .map((o) =>
+            customerStatementLine(
+              readOnlyProfitLink("sale", { id: o.id }, orderNumber(get(d, "sales", o.id))),
+              [],
+              "未收 " + readOnlyFinanceAmount(o.left, true),
+              o.date,
+              customerReceiptButton(o.id, o.left),
+            ),
+          )
+          .join("") +
+        "</section>"
+      : "") +
     customerStatementNote(mine)
   );
 }
 
 function customerStatementDay(day) {
   const line = (x) => {
-    const name = { new: "销售 " + x.bought + " 双", paid: "收款", refund: "退款", kept: "退货差额" }[x.type],
-      title =
-        name || (x.kind === "return" ? "退货 " + x.back + " 双" : x.back ? "取消订单 " + x.back + " 双" : x.label);
-    return (
-      '<div class="finance-preview-line" data-statement-line style="border-top:1px solid #edf0ee;padding:8px 0;align-items:start"><span><b>' +
-      e(x.type === "opening" ? x.label : title) +
-      "</b>" +
-      x.goods.map((g) => '<br><small translate="no">' + e(g.name + "　" + g.sizes) + "</small>").join("") +
-      "<br>" +
-      readOnlyProfitLink(x.kind, { id: x.id }, "查看原单") +
-      '</span><span style="text-align:right;white-space:nowrap"><strong>' +
-      e(fmt(Math.abs(x.movement) / 100)) +
-      "</strong><br><small>" +
-      (x.movement < 0 ? "欠款减少" : "欠款增加") +
-      "</small></span></div>"
-    );
+    const money = readOnlyFinanceAmount(Math.abs(x.movement)),
+      effect = x.movement < 0 ? "欠款减少" : "欠款增加",
+      original = readOnlyProfitLink(x.kind, { id: x.id }, "查看原单");
+    if (x.type === "new")
+      return customerStatementLine(
+        "销售 " + x.bought + " 双" + (x.returned ? "（已退 " + x.returned + " 双）" : ""),
+        x.goods,
+        money,
+        x.void
+          ? "已取消"
+          : x.left > 0
+            ? "未收 " + readOnlyFinanceAmount(x.left, true)
+            : x.left < 0
+              ? "应退 " + readOnlyFinanceAmount(-x.left)
+              : "已结清",
+        original + customerReceiptButton(x.id, x.void ? 0 : x.left),
+      );
+    if (x.type === "credit" && x.kind === "return") {
+      const refund = returnRefundInfo(d, x.id);
+      return customerStatementLine(
+        "退货 " + x.back + " 双",
+        x.goods,
+        money,
+        effect + (refund.canRecord ? "<br>待退款 " + readOnlyFinanceAmount(cents(refund.due)) : ""),
+        original + (refund.canRecord && canWriteReceiptAudit() ? btn("登记退款", "refund:" + x.id) : ""),
+      );
+    }
+    const title = { paid: "收款", refund: "退款", kept: "退货差额" }[x.type] || x.label;
+    return customerStatementLine(title + (x.cancelled ? " " + x.cancelled + " 双" : ""), [], money, effect, "");
   };
   return (
     '<section class="panel" data-statement-day="' +
@@ -128,17 +209,7 @@ function customerStatementDay(day) {
     customerDebtLabel(day.after) +
     " <strong>" +
     readOnlyFinanceAmount(Math.abs(day.after), day.after > 0) +
-    '</strong></span></div><p class="meta">' +
-    [
-      day.bought ? "销售 " + day.bought + " 双" : "",
-      day.back ? "退货 " + day.back + " 双" : "",
-      day.bought && day.back ? "净销售 " + (day.bought - day.back) + " 双" : "",
-      "收款 " + fmt(day.paid / 100),
-      day.refunds ? "退款 " + fmt(day.refunds / 100) : "",
-    ]
-      .filter(Boolean)
-      .join(" · ") +
-    "</p>" +
+    "</strong></span></div>" +
     day.events.map(line).join("") +
     "</section>"
   );
@@ -155,6 +226,9 @@ function wireCustomerStatement(book, today) {
         }),
     );
   open();
+  root
+    .querySelectorAll("[data-statement-actions] [data-record-receipt]")
+    .forEach((button) => (button.onclick = () => openCustomerReceipt(button.dataset.recordReceipt)));
   const search = document.getElementById("customerStatementSearch");
   if (search)
     search.oninput = () => {
