@@ -401,8 +401,12 @@ function monthlyStatementBounds(month, today, isDate) {
   return { from, to, isCurrent };
 }
 
-function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
-  const range = monthlyStatementBounds(month, today, isDate); // 保证截止日期正确。
+function buildMonthlyStatement(data, book, month, today, ops) {
+  return buildStatement(data, book, monthlyStatementBounds(month, today, ops.isDate), ops);
+}
+
+// 任意一段日期的往来：期初、开单、冲减、收付、期末
+function buildStatement(data, book, range, { day, isDate, add }) {
   const sales = new Map(data.sales.map((x) => [x.id, x])); // 只保留原销售状态，用于识别缺日期的历史取消。
   const owners = new Map(),
     groups = new Map(),

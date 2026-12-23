@@ -677,6 +677,36 @@ def test_finance_by_date(b, s):
     page.close()
 
 
+STATEMENT = """(()=>{purchase(d,{supplier:'对账厂',lines:[37,38].map(z=>({sku:'DZ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:9,cost:50})),paid:0});
+const vs=d.variants.slice(-2),to={recipient:'小李',phone:'13800138000',delivery_address:'沈阳'},t=fdate(new Date()),y=new Date(Date.now()-86400000).toISOString();
+sale(d,{customer:'对账客',lines:vs.map(v=>({variant_id:v.id,qty:5,price:100})),paid:0,delivery:to});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);d.sales.at(-1).created_at=y;
+const l=d.shipment_lines.filter(x=>d.sale_lines.find(s=>s.id===x.sale_line_id).sale_id===id)[0];
+decide(d,requestReturn(d,{shipment_line_id:l.id,quantity:2,reason:'不合脚',refund:0,resale_price:60}),true);
+recordCustomerReceipt(d,id,{value:'500',date:t,method:'现金',token:crypto.randomUUID()})})()"""
+
+
+def test_customer_statement(b, s):
+    page = enter(b, s)
+    act(page, STATEMENT)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    page.fill("#financePreviewFrom", page.evaluate("financeQuickRanges(fdate(new Date()))[1].from"))
+    page.dispatch_event("#financePreviewFrom", "change")
+    page.fill("#customerStatementSearch", "对账客")
+    row = page.locator("#customerStatementList [data-customer-statement]")
+    equal([row.count(), "买 10 双 · 退 2 双 · 收 ¥500.00" in row.inner_text(), "300.00" in row.inner_text()], [1, True, True], "名单上看得到买、退、收、欠")
+    row.click()
+    days = page.locator("[data-statement-day]").all_inner_texts()
+    equal(len(days), 2, "一天一块")
+    equal(["退 2 双" in days[0], "300.00" in days[0], "1000.00" in days[1], "买 10 双" in days[1]], [True] * 4, "每天的买、退、收和当天还欠")
+    page.click('[data-ro-when="today"]')
+    equal("1000.00" in page.inner_text("[data-customer-totals]"), True, "只看今天，昨天的算之前欠")
+    page.locator("[data-statement-line] a").first.click()
+    equal(page.evaluate("dlg.open"), True, "能打开原单")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:
