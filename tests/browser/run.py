@@ -618,6 +618,7 @@ def test_other_languages(b, s):
     equal(page.evaluate(loaded), 0, "中文界面不下载补充译文")
     for lang, words in [("en", ["The email link is invalid.", "line 3 exceeds the pairs", "Right"]), ("ja", ["メールのリンクが無効です。", "3行目が販売できる足数", "右"])]:
         page.evaluate("l=>{const p=document.getElementById('interfaceLanguage');p.value=l;p.dispatchEvent(new Event('change',{bubbles:true}))}", lang)
+        until(page, "interfaceLanguage.translate('邮件链接无效。')!=='邮件链接无效。'", "补充译文下载完")
         until(page, "!/[通免]行|免登录/.test(document.getElementById('app').innerText)", "登录页没有漏译")
         said = page.evaluate("['邮件链接无效。','第 3 行超过本单可开的数量（最多 5 双）','右'].map(x=>interfaceLanguage.translate(x))")
         equal([w in t for w, t in zip(words, said)], [True] * 3, "报错也有译文 " + str(said))
@@ -675,6 +676,53 @@ def test_finance_by_date(b, s):
     page.locator("[data-ro-day]").last.click()
     equal([page.input_value("#financePreviewFrom"), page.input_value("#financePreviewTo")], [base, base], "点今天就回到今天")
     page.close()
+
+
+STATEMENT = """(()=>{purchase(d,{supplier:'对账厂',lines:[37,38].map(z=>({sku:'DZ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:9,cost:50})),paid:0});
+const vs=d.variants.slice(-2),to={recipient:'小李',phone:'13800138000',delivery_address:'沈阳'},t=fdate(new Date()),y=new Date(Date.now()-86400000).toISOString();
+sale(d,{customer:'对账客',lines:vs.map(v=>({variant_id:v.id,qty:5,price:100})),paid:0,delivery:to});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);d.sales.at(-1).created_at=y;
+const l=d.shipment_lines.filter(x=>d.sale_lines.find(s=>s.id===x.sale_line_id).sale_id===id)[0];
+decide(d,requestReturn(d,{shipment_line_id:l.id,quantity:2,reason:'不合脚',refund:0,resale_price:60}),true);
+recordCustomerReceipt(d,id,{value:'500',date:t,method:'现金',token:crypto.randomUUID()})})()"""
+
+
+def test_customer_statement(b, s):
+    page = enter(b, s)
+    act(page, STATEMENT)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    page.fill("#financePreviewFrom", page.evaluate("financeQuickRanges(fdate(new Date()))[1].from"))
+    page.dispatch_event("#financePreviewFrom", "change")
+    page.fill("#customerStatementSearch", "对账客")
+    row = page.locator("#customerStatementList [data-customer-statement]")
+    equal([row.count(), "买 10 双 · 退 2 双 · 收 ¥500.00" in row.inner_text(), "300.00" in row.inner_text()], [1, True, True], "名单上看得到买、退、收、欠")
+    row.click()
+    days = page.locator("[data-statement-day]").all_inner_texts()
+    equal(len(days), 2, "一天一块")
+    equal(["退 2 双" in days[0], "300.00" in days[0], "1000.00" in days[1], "买 10 双" in days[1]], [True] * 4, "每天的买、退、收和当天还欠")
+    page.click('[data-ro-when="today"]')
+    equal("1000.00" in page.inner_text("[data-customer-totals]"), True, "只看今天，昨天的算之前欠")
+    page.locator("[data-statement-line] a").first.click()
+    equal(page.evaluate("dlg.open"), True, "能打开原单")
+    page.close()
+
+
+def test_statement_follows_database(b, s):
+    read = "(()=>{const t=fdate(new Date()),c=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客');return [c.bought,c.back,c.paid,c.closing]})()"
+    first = enter(b, s)
+    before = s.head["revision"]
+    act(first, STATEMENT.replace("对账厂", "联动厂").replace("DZ1", "LD1") if first.evaluate("!d.customers.some(x=>x.name==='对账客')") else "null")
+    until(first, "!saving&&!syncing", "存完")
+    shown = first.evaluate(read)
+    equal(s.head["revision"] >= before, True, "写进了数据库")
+    # 另一台设备：全新的浏览器，只能从数据库读
+    second = enter(b, s)
+    equal(second.evaluate(read), shown, "另一台设备看到同样的对账")
+    act(second, "recordCustomerReceipt(d,d.sales.find(x=>x.customer_id===d.customers.find(c=>c.name==='对账客').id).id,{value:'100',date:fdate(new Date()),method:'现金',token:crypto.randomUUID()})")
+    until(first, "(" + read + ")[3]===" + str(shown[3] - 10000), "第二台收 100，第一台自动少欠 100", 40)
+    first.close()
+    second.close()
 
 
 def test_help_page(b, s):

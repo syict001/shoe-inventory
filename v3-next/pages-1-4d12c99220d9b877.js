@@ -1740,51 +1740,12 @@ function readOnlyFinanceContent(view, book, state, today) {
         .join("")
     ); // 展示两个口径，不猜应按哪个结清。
   }
-  const ranges = financeQuickRanges(today),
-    preset = ranges.find((x) => x.key === state.when) || ranges[0]; // 快捷日期每次按当天重算，过了零点不会停在昨天。
-  const from = isCashDate(state.from) ? state.from : preset.from; // 手选的日期优先。
-  const to = isCashDate(state.to) ? state.to : preset.to;
-  const custom = isCashDate(state.from) || isCashDate(state.to);
-  const dateInputs =
-    '<div class="finance-preview-dates"><label>开始日期<input type="date" id="financePreviewFrom" max="' +
-    e(today) +
-    '" value="' +
-    e(from) +
-    '"></label><label>结束日期<input type="date" id="financePreviewTo" max="' +
-    e(today) +
-    '" value="' +
-    e(to) +
-    '"></label></div>';
-  const toggles =
-    '<div class="actions">' +
-    ranges
-      .map(
-        (x) =>
-          '<button type="button" data-ro-when="' +
-          x.key +
-          '" aria-pressed="' +
-          (custom ? x === ranges.find((y) => y.from === from && y.to === to) : x === preset) +
-          '">' +
-          x.label +
-          "</button>",
-      )
-      .join("") +
-    "</div>" +
-    // 一天一天翻；选的是一段日期时，从结束那天往前、往后翻。
-    '<div class="row" style="align-items:center;gap:8px;margin:8px 0"><button type="button" class="secondary" data-ro-day="' +
-    financeShiftDay(to, -1) +
-    '">‹ 前一天</button><b data-ro-range translate="no" style="text-align:center">' +
-    e(from === to ? to : from + " ~ " + to) +
-    '</b><button type="button" class="secondary" data-ro-day="' +
-    financeShiftDay(to, 1) +
-    '"' +
-    (to >= today ? " disabled" : "") +
-    ">后一天 ›</button></div>";
+  if (state.tab === "customers") return renderCustomerStatement(book, today);
+  const { from, to, html: dates } = financeDateControls(state, today);
   if (state.tab === "profit") {
     const period = financePeriod(book, from, to); // 毛利继续按发货与退货发生口径，不拿现金净流入代替。
     return (
-      toggles +
-      dateInputs +
+      dates +
       '<p class="meta">只算已发货及已收货退货，不含房租、人工等费用。</p>' +
       readOnlyProfitTotals(period) +
       estimatedCostNote(d, period) +
@@ -1837,8 +1798,7 @@ function readOnlyFinanceContent(view, book, state, today) {
   ); // 筛选只影响流水列表，不重写三项合计。
   return (
     '<div class="finance-preview-title"><h2>收付流水</h2><small>只看实际发生的款项</small></div>' +
-    toggles +
-    dateInputs +
+    dates +
     scopeNote +
     totals +
     filters +
@@ -1863,6 +1823,51 @@ function compareReadOnlyProfitValues(a, b, direction) {
       ? a - b
       : String(a).localeCompare(String(b), "zh-CN", { numeric: true }); // 金额直接用数值比较。
   return direction === "descending" ? -comparison : comparison; // 只反转实际存在的值。
+}
+
+// 日期选择：今天、昨天等快捷日期，前一天、后一天，自选起止。返回选中的日期和画面。
+function financeDateControls(state, today) {
+  const ranges = financeQuickRanges(today),
+    preset = ranges.find((x) => x.key === state.when) || ranges[0]; // 快捷日期每次按当天重算，过了零点不会停在昨天。
+  const from = isCashDate(state.from) ? state.from : preset.from; // 手选的日期优先。
+  const to = isCashDate(state.to) ? state.to : preset.to;
+  const custom = isCashDate(state.from) || isCashDate(state.to);
+  const inputs =
+    '<div class="finance-preview-dates"><label>开始日期<input type="date" id="financePreviewFrom" max="' +
+    e(today) +
+    '" value="' +
+    e(from) +
+    '"></label><label>结束日期<input type="date" id="financePreviewTo" max="' +
+    e(today) +
+    '" value="' +
+    e(to) +
+    '"></label></div>';
+  const quick =
+    '<div class="actions">' +
+    ranges
+      .map(
+        (x) =>
+          '<button type="button" data-ro-when="' +
+          x.key +
+          '" aria-pressed="' +
+          (custom ? x === ranges.find((y) => y.from === from && y.to === to) : x === preset) +
+          '">' +
+          x.label +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
+    // 一天一天翻；选的是一段日期时，从结束那天往前、往后翻。
+    '<div class="row" style="align-items:center;gap:8px;margin:8px 0"><button type="button" class="secondary" data-ro-day="' +
+    financeShiftDay(to, -1) +
+    '">‹ 前一天</button><b data-ro-range translate="no" style="text-align:center">' +
+    e(from === to ? to : from + " ~ " + to) +
+    '</b><button type="button" class="secondary" data-ro-day="' +
+    financeShiftDay(to, 1) +
+    '"' +
+    (to >= today ? " disabled" : "") +
+    ">后一天 ›</button></div>";
+  return { from, to, html: quick + inputs };
 }
 
 function financeShiftDay(day, days) {
@@ -2036,6 +2041,7 @@ function renderTestFinanceReadOnly() {
   const tabs = [
     ["flows", "收付流水"],
     ["profit", "毛利"],
+    ["customers", "客户对账"],
     ["monthly", "按月对账"],
   ]
     .map(
@@ -2058,7 +2064,7 @@ function renderTestFinanceReadOnly() {
     compactMainTitle("财务对账") +
     '<section class="finance-reference"><p class="finance-preview-note">金额单位：元。登记收款只记实际到账。</p><div class="finance-preview-tiles">' +
     cards +
-    '</div><div role="navigation" class="finance-preview-tabs" aria-label="对账功能">' +
+    '</div><div role="navigation" class="finance-preview-tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))" aria-label="对账功能">' +
     tabs +
     "</div>" +
     pending +
@@ -2069,22 +2075,24 @@ function renderTestFinanceReadOnly() {
       (button.onclick = () => {
         readOnlyFinanceState.tab = button.dataset.roTab;
         readOnlyFinanceState.search = "";
+        customerStatementUI.id = "";
         renderTestFinanceReadOnly();
       }),
   ); // 切换栏目时重置旧搜索。
+  const dates = readOnlyFinanceState.tab === "customers" ? customerStatementUI : readOnlyFinanceState; // 客户对账的日期单独记，默认看本月。
   root.querySelectorAll("[data-ro-when]").forEach(
     (button) =>
       (button.onclick = () => {
-        readOnlyFinanceState.when = button.dataset.roWhen;
-        readOnlyFinanceState.from = "";
-        readOnlyFinanceState.to = "";
+        dates.when = button.dataset.roWhen;
+        dates.from = "";
+        dates.to = "";
         renderTestFinanceReadOnly();
       }),
   ); // 当天及本月快捷重置范围。
   root.querySelectorAll("[data-ro-day]").forEach(
     (button) =>
       (button.onclick = () => {
-        readOnlyFinanceState.from = readOnlyFinanceState.to = button.dataset.roDay;
+        dates.from = dates.to = button.dataset.roDay;
         renderTestFinanceReadOnly();
       }),
   );
@@ -2103,11 +2111,10 @@ function renderTestFinanceReadOnly() {
     if (input)
       input.onchange = () => {
         if (!isCashDate(input.value)) return;
-        readOnlyFinanceState[key] = input.value;
+        dates[key] = input.value;
         const other = key === "from" ? "to" : "from";
         const shown = document.getElementById(other === "from" ? "financePreviewFrom" : "financePreviewTo")?.value;
-        if (shown && (key === "from" ? input.value > shown : input.value < shown))
-          readOnlyFinanceState[other] = input.value;
+        if (shown && (key === "from" ? input.value > shown : input.value < shown)) dates[other] = input.value;
         renderTestFinanceReadOnly();
       }; // 录入反向区间时把另一端调到同一天。
   }
@@ -2143,6 +2150,7 @@ function renderTestFinanceReadOnly() {
     if (list) list.open = true;
   }); // 保持待核明细展开。
   wireMonthlyStatement(book, today);
+  wireCustomerStatement(book, today);
   mountFinanceAdaptiveSort(root); // 月份、往来类别及明细入口。
   wireReadOnlyOriginals(); // 初次生成后同样连接已有原单。
 }
@@ -2170,4 +2178,175 @@ function wireReadOnlyOriginals() {
 function financePage() {
   if (!["demo", "cloud", "preview"].includes(mode) || !d) return; // 只有已进入账套的店主查看；库房和登录页不显示财务。
   renderTestFinanceReadOnly(); // 旧链接的查询参数不再决定显示哪个版本。
+}
+
+// pages/finance-customers
+// 对账 → 客户对账。先列出所有客户，点进去看每天买、退、收、欠。
+const customerStatementUI = { id: "", when: "month", from: "", to: "", search: "" };
+
+function customerDebtLabel(amount) {
+  return amount < 0 ? "多收客户" : "还欠";
+}
+
+function renderCustomerStatement(book, today) {
+  const { from, to, html } = financeDateControls(customerStatementUI, today),
+    { customers, unknown } = buildCustomerStatement(d, book, { from, to }),
+    one = customers.find((x) => x.id === customerStatementUI.id);
+  if (customerStatementUI.id) return customerStatementDetail(one, unknown, html);
+  const sum = (key) => customers.reduce((n, x) => addCents(n, x[key]), 0),
+    count = (key) => customers.reduce((n, x) => n + x[key], 0);
+  return (
+    '<div class="finance-preview-title"><h2>客户对账</h2></div>' +
+    html +
+    '<div class="finance-grid" data-customer-totals style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+    customerPairsTile("买了", count("bought")) +
+    customerPairsTile("退了", count("back")) +
+    readOnlyFinanceTile("收款", sum("paid")) +
+    "</div>" +
+    '<input class="finance-preview-search" id="customerStatementSearch" type="search" placeholder="搜客户名" value="' +
+    e(customerStatementUI.search) +
+    '"><div id="customerStatementList">' +
+    customerStatementRows(customers) +
+    "</div>" +
+    customerStatementNote(unknown)
+  );
+}
+
+function customerPairsTile(label, qty) {
+  return '<div class="tile"><span>' + label + "</span><strong>" + qty + " 双</strong></div>";
+}
+
+function customerStatementNote(unknown) {
+  return (
+    '<p class="meta">按开单日期算，没发货的单也算在内。退货要收到鞋才扣。</p>' +
+    (unknown.length
+      ? '<p class="notice" role="note">有 ' +
+        unknown.length +
+        " 笔没有登记日期，没算进来。到「按月对账」最下面可以查。</p>"
+      : "")
+  );
+}
+
+function customerStatementRows(customers) {
+  const key = customerStatementUI.search.trim().toLowerCase(),
+    rows = customers
+      .filter((x) => x.party.toLowerCase().includes(key))
+      .sort((a, b) => b.closing - a.closing || a.party.localeCompare(b.party, "zh-CN"));
+  if (!rows.length) return '<p class="finance-preview-empty">这段时间没有客户往来。</p>';
+  return rows
+    .map(
+      (x) =>
+        '<button type="button" class="finance-preview-party" data-customer-statement="' +
+        e(x.id) +
+        '" style="display:block;width:100%;text-align:left;font-weight:400;color:inherit"><span class="finance-preview-line"><span><b translate="no">' +
+        e(x.party) +
+        "</b><br><small>买 " +
+        x.bought +
+        " 双 · 退 " +
+        x.back +
+        " 双 · 收 " +
+        fmt(x.paid / 100) +
+        '</small></span><span style="text-align:right"><small>' +
+        customerDebtLabel(x.closing) +
+        "</small><br><strong>" +
+        readOnlyFinanceAmount(Math.abs(x.closing), x.closing > 0) +
+        "</strong></span></span></button>",
+    )
+    .join("");
+}
+
+function customerStatementDetail(x, unknown, dates) {
+  const back = '<button type="button" class="secondary" data-customer-statement="">‹ 全部客户</button>';
+  if (!x) return back + dates + '<p class="finance-preview-empty">这位客户在这段时间没有往来，也没有欠款。</p>';
+  const mine = unknown.filter((u) => u.party === x.party);
+  return (
+    '<div class="row"><h2 translate="no">' +
+    e(x.party) +
+    "</h2>" +
+    back +
+    "</div>" +
+    dates +
+    '<div class="finance-grid" data-customer-totals style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+    [
+      readOnlyFinanceTile("之前欠", x.opening),
+      customerPairsTile("买了", x.bought),
+      customerPairsTile("退了", x.back),
+      readOnlyFinanceTile("收款", x.paid),
+      readOnlyFinanceTile("退款给客户", x.refunds),
+      readOnlyFinanceTile(customerDebtLabel(x.closing), Math.abs(x.closing), x.closing > 0),
+    ].join("") +
+    "</div>" +
+    (x.days.length
+      ? [...x.days].reverse().map(customerStatementDay).join("") // 最近的一天在最上面
+      : '<p class="finance-preview-empty">这段时间没有买卖和收款，欠款是以前的。</p>') +
+    customerStatementNote(mine)
+  );
+}
+
+function customerStatementDay(day) {
+  const line = (x) => {
+    const name = { new: "买 " + x.bought + " 双", paid: "收款", refund: "退款给客户", kept: "退货差额（不退的钱）" }[
+        x.type
+      ],
+      title =
+        name || (x.kind === "return" ? "退 " + x.back + " 双" : x.back ? "取消订单，退 " + x.back + " 双" : x.label);
+    return (
+      '<div class="finance-preview-line" data-statement-line style="border-top:1px solid #edf0ee;padding:8px 0;align-items:start"><span><b>' +
+      e(x.type === "opening" ? x.label : title) +
+      "</b>" +
+      x.goods.map((g) => '<br><small translate="no">' + e(g.name + "　" + g.sizes) + "</small>").join("") +
+      "<br>" +
+      readOnlyProfitLink(x.kind, { id: x.id }, "看原单") +
+      '</span><strong style="white-space:nowrap">' +
+      (x.movement < 0 ? "−" : "+") +
+      e(fmt(Math.abs(x.movement) / 100)) +
+      "</strong></div>"
+    );
+  };
+  return (
+    '<section class="panel" data-statement-day="' +
+    day.date +
+    '"><div class="row"><b>' +
+    day.date +
+    "</b><span>当天结束" +
+    customerDebtLabel(day.after) +
+    " <strong>" +
+    readOnlyFinanceAmount(Math.abs(day.after), day.after > 0) +
+    '</strong></span></div><p class="meta">' +
+    [
+      day.bought ? "买 " + day.bought + " 双" : "",
+      day.back ? "退 " + day.back + " 双" : "",
+      day.bought && day.back ? "实际 " + (day.bought - day.back) + " 双" : "",
+      "收款 " + fmt(day.paid / 100),
+      day.refunds ? "退款 " + fmt(day.refunds / 100) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") +
+    "</p>" +
+    day.events.map(line).join("") +
+    "</section>"
+  );
+}
+
+function wireCustomerStatement(book, today) {
+  if (readOnlyFinanceState.tab !== "customers") return;
+  const open = () =>
+    root.querySelectorAll("[data-customer-statement]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          customerStatementUI.id = button.dataset.customerStatement;
+          renderTestFinanceReadOnly();
+        }),
+    );
+  open();
+  const search = document.getElementById("customerStatementSearch");
+  if (search)
+    search.oninput = () => {
+      customerStatementUI.search = search.value;
+      const { from, to } = financeDateControls(customerStatementUI, today);
+      document.getElementById("customerStatementList").innerHTML = customerStatementRows(
+        buildCustomerStatement(d, book, { from, to }).customers,
+      );
+      open();
+    };
 }
