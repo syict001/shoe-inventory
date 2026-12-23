@@ -2,7 +2,7 @@
 
 // 客户对账单：某段日期里，每个客户哪天买几双、退几双、收了多少、还欠多少。
 // 金额口径和“按月对账”完全相同（同一个 buildStatement），这里只补上双数和逐日余额。
-function buildCustomerStatement(data, book, range) {
+function buildCustomerStatement(data, book, range, onlyId = "") {
   const { sides, unknown } = buildStatement(data, book, range, { day: fdate, isDate: isCashDate, add: addCents }),
     products = new Map(data.products.map((p) => [p.id, p])),
     variants = new Map(data.variants.map((v) => [v.id, v])),
@@ -34,68 +34,85 @@ function buildCustomerStatement(data, book, range) {
     }));
   }
 
-  const customers = sides.customer.rows.map((row) => {
-    const merged = new Map(); // 一张退货单有几个尺码时合成一笔
-    for (const x of row.events) {
-      const key =
-          x.type === "paid" || x.type === "refund" ? merged.size : JSON.stringify([x.type, x.label, x.date, x.id]),
-        old = merged.get(key);
-      if (old) {
-        old.amount = addCents(old.amount, x.amount);
-        old.movement = addCents(old.movement, x.movement);
-      } else merged.set(key, { ...x, bought: 0, back: 0, cancelled: 0, goods: [] });
-    }
-    const events = [...merged.values()].sort((a, b) => a.date.localeCompare(b.date) || order[a.type] - order[b.type]);
-    for (const x of events) {
-      if (x.type === "new") {
-        const lines = saleLines(x.id);
-        x.bought = pairs(lines);
-        x.goods = goods(lines);
-        x.returned = pairs(returnedBySale(x.id)); // 这张单到现在已退几双
-        x.left = accounts.get(x.id).balance; // 这张单到现在还没收的钱
-        x.void = saleBy.get(x.id).status === "已取消";
-      } else if (x.type === "credit" && x.kind === "return") {
-        const lines = returned(x.id);
-        x.back = pairs(lines);
-        x.goods = goods(lines);
-      } else if (x.type === "credit" && !saleBy.get(x.id)?.opening)
-        x.cancelled = pairs(saleLines(x.id)) - pairs(returnedBySale(x.id)); // 取消整单，扣掉之前已退的
-    }
-    const days = [];
-    let balance = row.opening;
-    for (const x of events) {
-      if (days.at(-1)?.date !== x.date)
-        days.push({
-          date: x.date,
-          before: balance,
-          after: balance,
+  const customers = sides.customer.rows
+    .filter((row) => !onlyId || row.id === onlyId)
+    .map((row) => {
+      const merged = new Map(); // 一张退货单有几个尺码时合成一笔
+      for (const x of row.events) {
+        const key =
+            x.type === "paid" || x.type === "refund" ? merged.size : JSON.stringify([x.type, x.label, x.date, x.id]),
+          old = merged.get(key);
+        if (old) {
+          old.amount = addCents(old.amount, x.amount);
+          old.movement = addCents(old.movement, x.movement);
+        } else merged.set(key, { ...x, bought: 0, back: 0, cancelled: 0, goods: [] });
+      }
+      // 当天登记的写时间；补记的只有日期，排在当天最后
+      for (const x of merged.values())
+        x.time = x.at && beijingDateKey(x.at) === x.date ? beijingClock(x.at).toISOString().slice(11, 16) : "";
+      const events = [...merged.values()].sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          (a.time || "99").localeCompare(b.time || "99") ||
+          order[a.type] - order[b.type],
+      );
+      for (const x of events) {
+        if (x.type === "new") {
+          const lines = saleLines(x.id);
+          x.bought = pairs(lines);
+          x.goods = goods(lines);
+          x.returned = pairs(returnedBySale(x.id)); // 这张单到现在已退几双
+          x.left = accounts.get(x.id).balance; // 这张单到现在还没收的钱
+          x.void = saleBy.get(x.id).status === "已取消";
+        } else if (x.type === "credit" && x.kind === "return") {
+          const lines = returned(x.id);
+          x.back = pairs(lines);
+          x.goods = goods(lines);
+        } else if (x.type === "credit" && !saleBy.get(x.id)?.opening)
+          x.cancelled = pairs(saleLines(x.id)) - pairs(returnedBySale(x.id)); // 取消整单，扣掉之前已退的
+      }
+      // 每天一份小计：结余 = 上日结余 + 销售 − 退货 − 取消 − 收款 + 退款
+      const fresh = (date, before) => ({
+          date,
+          opening: before,
+          sales: 0,
+          bought: 0,
+          returned: 0,
+          back: 0,
+          voided: 0,
+          cancelled: 0,
+          paid: 0,
+          refunds: 0,
+          closing: before,
           events: [],
-        });
-      const day = days.at(-1);
-      balance = addCents(balance, x.movement);
-      day.events.push(x);
-      day.after = balance;
-    }
-    const total = (keep) => sumFinanceCents(events.filter(keep), (x) => -x.movement),
-      returnedMoney = total((x) => x.kind === "return" && (x.type === "credit" || x.type === "kept")); // 已扣掉商量好不退的差额
-    return {
-      id: row.id,
-      party: row.party,
-      opening: row.opening,
-      sales: row.newOrders,
-      returned: returnedMoney,
-      voided: addCents(row.credits, -returnedMoney), // 取消和作废冲减
-      paid: row.paid,
-      refunds: row.refunds,
-      closing: row.closing,
-      bought: events.reduce((n, x) => n + x.bought, 0),
-      back: events.reduce((n, x) => n + x.back, 0),
-      cancelled: events.reduce((n, x) => n + x.cancelled, 0),
-      days,
-    };
-  });
+        }),
+        days = [],
+        whole = fresh("", row.opening);
+      const put = (sum, x) => {
+        sum.closing = addCents(sum.closing, x.movement);
+        const key =
+          x.type === "paid"
+            ? "paid"
+            : x.type === "refund"
+              ? "refunds"
+              : x.type === "new" || x.type === "opening"
+                ? "sales"
+                : x.kind === "return"
+                  ? "returned"
+                  : "voided";
+        sum[key] = addCents(sum[key], key === "sales" || key === "refunds" ? x.movement : -x.movement); // 退货已扣掉商量好不退的差额
+        for (const k of ["bought", "back", "cancelled"]) sum[k] += x[k];
+      };
+      for (const x of events) {
+        if (days.at(-1)?.date !== x.date) days.push(fresh(x.date, whole.closing));
+        days.at(-1).events.push(x);
+        put(days.at(-1), x);
+        put(whole, x);
+      }
+      return { ...whole, id: row.id, party: row.party, active: events.length > 0, days };
+    });
 
-  // 点进客户后另外要看的：还没确认收货的退货，和所选日期之前没结清的单
+  // 点进客户后另外要看的：还没确认收货的退货，和没结清的单
   function more(id) {
     const mine = (saleId) => ownerId(saleId) === id;
     return {
@@ -110,8 +127,8 @@ function buildCustomerStatement(data, book, range) {
             });
           return { id: r.id, date: fdate(r.created_at), qty: pairs(rows), goods: goods(rows) };
         }),
-      earlier: book.orders
-        .filter((o) => o.kind === "sale" && o.balance > 0 && mine(o.id) && fdate(o.date) < range.from)
+      unpaid: book.orders
+        .filter((o) => o.kind === "sale" && o.balance > 0 && mine(o.id))
         .map((o) => ({ id: o.id, date: fdate(o.date), left: o.balance })),
     };
   }

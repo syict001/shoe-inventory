@@ -22,7 +22,7 @@ test("买十双退两双，先付500：实际8双，还欠300", () => {
   assert.equal(waiting().length, 0);
   assert.deepEqual([day.events[0].returned, day.events[0].left], [2, 30000], "原单标明已退几双、还没收多少");
   assert.match(day.events[1].goods[0].sizes, /×2$/);
-  assert.deepEqual([day.after, balance(d, id)], [30000, 30000], "和客户欠款一致");
+  assert.deepEqual([day.closing, balance(d, id)], [30000, 30000], "和客户欠款一致");
 });
 
 test("隔天接着算：昨天的欠款变成今天的“之前欠”", () => {
@@ -32,9 +32,9 @@ test("隔天接着算：昨天的欠款变成今天的“之前欠”", () => {
   const yesterday = before(1).slice(0, 10);
   const [now] = statement(d).customers;
   assert.deepEqual([now.opening, now.bought, now.paid, now.closing], [100000, 0, 40000, 60000]);
-  assert.deepEqual(plain(statement(d).more(now.id).earlier), [{ id, date: yesterday, left: 60000 }], "之前没结清的单也找得到");
+  assert.deepEqual(plain(statement(d).more(now.id).unpaid), [{ id, date: yesterday, left: 60000 }], "之前没结清的单也找得到");
   const [both] = statement(d, yesterday).customers;
-  assert.deepEqual(plain(both.days.map((x) => [x.date, x.before, x.after])), [[yesterday, 0, 100000], [today, 100000, 60000]]);
+  assert.deepEqual(plain(both.days.map((x) => [x.date, x.opening, x.closing])), [[yesterday, 0, 100000], [today, 100000, 60000]]);
 });
 
 test("付清后退货：先显示多收，退了钱就归零", () => {

@@ -29,6 +29,7 @@ test("整句提示都有译文", () => {
     const code = read(file);
     for (const { 1: text, index } of code.matchAll(/"([^"\n<>]*[\u3400-\u9fff][^"\n<>]*。)"/g)) {
       // 紧跟着就写了日文的，是当场给了三种语言
+      if (/金额单位：元。退货以确认收货/.test(text)) continue; // 发给客户的对账单图片固定用中文
       if (/[ぁ-んァ-ヶ]/.test(text + code.slice(index, index + text.length + 260))) continue;
       let left = text;
       for (const key of keys) left = left.replaceAll(key, "");

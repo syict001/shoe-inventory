@@ -992,3 +992,37 @@
 双）| pairs)|足）
 应退|Refund due|返金予定
 登记退款|Record refund|返金を記録
+累计欠款|Total owed|未収残高
+昨日欠款|Yesterday's balance|前日残高
+上日欠款|Previous balance|前日残高
+今日销售|Sales today|本日の販売
+今日退货|Returns today|本日の返品
+今日取消|Cancelled today|本日の取消
+今日收款|Received today|本日の入金
+今日退款|Refunded today|本日の返金
+今日结余欠款|Balance today|本日の残高
+当日销售|Sales|当日の販売
+当日退货|Returns|当日の返品
+当日取消|Cancelled|当日の取消
+当日收款|Received|当日の入金
+当日退款|Refunded|当日の返金
+当日结余欠款|Closing balance|当日の残高
+新增欠款|Balance change|未収増減
+结余欠款|Balance|残高
+当天交易明细|Transactions|当日の取引明細
+当天无交易。|No transactions on this day.|この日の取引はありません。
+当日无客户往来。|No customer activity on this day.|この日の顧客取引はありません。
+当日无往来、仍有余额的客户（|Customers with a balance but no activity (|当日取引なし・残高あり（
+净销售已扣除取消订单|Net sales exclude cancelled orders|純販売は取消注文を除く
+该客户暂无往来。|No activity for this customer.|この顧客の取引はありません。
+历史对账|History|照合履歴
+时间|Time|時刻
+分享对账单|Share statement|照合書を共有
+选择收款的销售单|Choose an order to record receipt|入金する伝票を選択
+客户对账单|Customer statement|顧客照合書
+客户对账单图片|Customer statement image|顧客照合書の画像
+请核对后再发送。微信内可长按图片，发送给客户。|Check it before sending. In WeChat, long-press the image to send it.|確認してから送信してください。WeChat では画像を長押しして送れます。
+无法直接转发，请长按图片保存或发送。|Cannot share directly. Long-press the image to save or send it.|直接共有できません。画像を長押しして保存または送信してください。
+无法生成对账单图片，请稍后再试。|Could not create the statement image. Try again later.|照合書の画像を作成できません。後でもう一度お試しください。
+选择日期|Choose a date|日付を選択
+无法生成图片|Could not create the image|画像を作成できません

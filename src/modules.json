@@ -27,6 +27,7 @@
     "pages/details",
     "pages/entry",
     "pages/finance",
+    "tickets/customer-statement-image",
     "pages/finance-customers",
     "pages/finance-monthly",
     "pages/home",

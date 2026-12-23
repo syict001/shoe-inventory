@@ -2077,9 +2077,13 @@ function renderTestFinanceReadOnly() {
     compactMainTitle("财务对账") +
     (oneCustomer
       ? '<section class="finance-reference">'
-      : '<section class="finance-reference"><p class="finance-preview-note">金额单位：元。登记收款只记实际到账。</p><div class="finance-preview-tiles">' +
-        cards +
-        '</div><div role="navigation" class="finance-preview-tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))" aria-label="对账功能">' +
+      : '<section class="finance-reference">' +
+        (readOnlyFinanceState.tab === "customers"
+          ? "" // 客户对账自己有合计，不再占一排
+          : '<p class="finance-preview-note">金额单位：元。登记收款只记实际到账。</p><div class="finance-preview-tiles">' +
+            cards +
+            "</div>") +
+        '<div role="navigation" class="finance-preview-tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))" aria-label="对账功能">' +
         tabs +
         "</div>" +
         pending) +
@@ -2094,15 +2098,14 @@ function renderTestFinanceReadOnly() {
         renderTestFinanceReadOnly();
       }),
   ); // 切换栏目时重置旧搜索。
-  const dates = readOnlyFinanceState.tab === "customers" ? customerStatementUI : readOnlyFinanceState; // 客户对账的日期单独记，默认看本月。
   root.querySelectorAll("[data-ro-when]").forEach(
     (button) =>
       (button.onclick = () => {
-        dates.pick = button.dataset.roWhen === "pick"; // 自选先沿用现在的日期
-        if (!dates.pick) {
-          dates.when = button.dataset.roWhen;
-          dates.from = "";
-          dates.to = "";
+        readOnlyFinanceState.pick = button.dataset.roWhen === "pick"; // 自选先沿用现在的日期
+        if (!readOnlyFinanceState.pick) {
+          readOnlyFinanceState.when = button.dataset.roWhen;
+          readOnlyFinanceState.from = "";
+          readOnlyFinanceState.to = "";
         }
         renderTestFinanceReadOnly();
       }),
@@ -2110,7 +2113,7 @@ function renderTestFinanceReadOnly() {
   root.querySelectorAll("[data-ro-day]").forEach(
     (button) =>
       (button.onclick = () => {
-        dates.from = dates.to = button.dataset.roDay;
+        readOnlyFinanceState.from = readOnlyFinanceState.to = button.dataset.roDay;
         renderTestFinanceReadOnly();
       }),
   );
@@ -2129,10 +2132,11 @@ function renderTestFinanceReadOnly() {
     if (input)
       input.onchange = () => {
         if (!isCashDate(input.value)) return;
-        dates[key] = input.value;
+        readOnlyFinanceState[key] = input.value;
         const other = key === "from" ? "to" : "from";
         const shown = document.getElementById(other === "from" ? "financePreviewFrom" : "financePreviewTo")?.value;
-        if (shown && (key === "from" ? input.value > shown : input.value < shown)) dates[other] = input.value;
+        if (shown && (key === "from" ? input.value > shown : input.value < shown))
+          readOnlyFinanceState[other] = input.value;
         renderTestFinanceReadOnly();
       }; // 录入反向区间时把另一端调到同一天。
   }
