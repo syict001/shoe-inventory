@@ -590,6 +590,23 @@ mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen=
     s.warehouse = None
 
 
+def test_purchase_supplier_address(b, s):
+    page = enter(b, s)
+    act(page, """(()=>{for(const [name,address] of [['地址甲厂','广州市甲路1号'],['地址乙厂','温州市乙路2号'],['没地址厂','']])saveParty(d,'suppliers',null,{name,address})})()""")
+    page.evaluate("route('purchase')")
+    line = page.locator("[data-purchase-supplier-address]")
+    pick = lambda name: page.evaluate("n=>{const i=document.getElementById('partyInput');i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}))}", name)
+    equal(line.is_visible(), False, "没选供货商时不显示")
+    for name, shown in [("地址甲厂", "供货商地址：广州市甲路1号"), ("地址乙厂", "供货商地址：温州市乙路2号")]:
+        pick(name)
+        equal(line.inner_text(), shown, "换供货商，地址跟着换")
+    pick("没地址厂")
+    equal(["还没填地址" in line.inner_text(), "乙路" in line.inner_text()], [True, False], "没填就直说，不留上一家的")
+    pick("新名字")
+    equal(line.is_visible(), False, "新名称不显示地址")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

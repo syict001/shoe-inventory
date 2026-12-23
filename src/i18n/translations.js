@@ -970,6 +970,8 @@ Windows 风格|Windows Style|Windows 風
 点一下马上换，只改这台手机。单据和打印的样子不变。|Tap to change, on this phone only. Tickets and printing stay the same.|タップですぐ変わります（この端末のみ）。伝票と印刷は変わりません。
 库房能看到供货商|Warehouse can see suppliers|倉庫に仕入先を表示
 入库批次|Received batches|入庫ロット
+供货商地址：|Supplier address: |仕入先住所：
+这家供货商还没填地址，可到「管理 → 供货商管理」补上。|This supplier has no address yet. Add it in Manage → Suppliers.|この仕入先は住所が未登録です。「管理 → 仕入先管理」で追加できます。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

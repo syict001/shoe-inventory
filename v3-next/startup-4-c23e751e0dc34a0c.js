@@ -1,1106 +1,4 @@
 "use strict";
-// pages/purchase-party-picker
-let stockDetailsOpen = false;
-
-const basePartyPicker = partyPicker,
-  baseWirePartyPicker = wirePartyPicker;
-
-partyPicker = function (buy) {
-  if (!buy) return basePartyPicker(false);
-  return (
-    '<div class="party-picker purchase-party-picker"><div class="purchase-supplier-current"><label for="partyInput">供货商</label>' +
-    '<input id="partyInput" name="party" required autocomplete="off" maxlength="120" placeholder="点选供货商，或手填名称">' +
-    '<button type="button" class="secondary" data-purchase-supplier-history disabled>交易记录</button></div>' +
-    '<div class="purchase-supplier-bar"><div data-purchase-suppliers role="group" aria-label="选择供货商"></div></div>' +
-    "</div>"
-  );
-};
-
-wirePartyPicker = function (form, buy) {
-  if (!buy) return baseWirePartyPicker(form, false);
-  const input = form.elements.party,
-    host = form.querySelector("[data-purchase-suppliers]"),
-    history = form.querySelector("[data-purchase-supplier-history]");
-  // 订货可向尚无库存的现有供货商下单；停用的仍不供选择。
-  const all = orderedSuppliers(d.suppliers),
-    suppliers = all.filter((p) => !p.inactive_at);
-  // 测试版才加载供货商分组。
-  const shortcuts = suppliers.filter((p) => saleSupplierShortcut(p.id, p.name));
-  // 进货标签使用已登记的完整名称，不改变原有顺序、ID 或回填逻辑。
-  const byId = new Map(suppliers.map((s) => [String(s.id), s]));
-  host.classList.add("supplier-picker-shared");
-  host.innerHTML = supplierPickerMarkup(
-    "purchase",
-    shortcuts.map((p) => ({ id: p.id, name: p.name })),
-    '<button type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>',
-  );
-  // 独立隐藏选项只用于现有滚轮，不改变收集与保存原有供货商名称的控件。
-  const picker = document.createElement("select");
-  picker.hidden = true;
-  picker.setAttribute("aria-hidden", "true");
-  host.append(picker);
-  const active = () => {
-    const matches = d.suppliers.filter((s) => s.name === input.value.trim());
-    return matches.length === 1 ? matches[0] : null; // 历史同名时不猜交易记录归属。
-  };
-  function paint() {
-    // 保留手填、新名称与旧草稿恢复；仅状态指示跟随现有输入值。
-    const selected = active();
-    history.disabled = !selected;
-    const selectable = selected && !selected.inactive_at ? selected : null; // 停用商可核历史，不显示为选中采购商。
-    input.title = input.value;
-    supplierPickerPaintPurchase(host, selectable?.id || "", selectable?.name || "");
-  }
-  function chooseSupplier(selected) {
-    // 两个选择入口都回填完整原名，交易记录和必填验证继续走原事件。
-    if (!selected) return;
-    const live = d.suppliers.find((s) => String(s.id) === String(selected.id) && !s.inactive_at);
-    if (!live) return; // 旧快捷标签也不可选择另一设备刚停用的供货商。
-    input.value = live.name;
-    draftTouched = true;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-  picker.addEventListener("change", () => {
-    // 确认时再次确认没有在别处停用该供货商。
-    const selected = d.suppliers.find((s) => String(s.id) === picker.value && !s.inactive_at);
-    chooseSupplier(selected);
-  });
-  host.addEventListener("click", (ev) => {
-    const more = ev.target.closest("[data-purchase-supplier-other]");
-    if (more) {
-      // 订货不按库存筛选；重新打开时只保留当前可用分组，避免读到超过同步期的资料。
-      const eligible = orderedSuppliers(d.suppliers).filter(
-        (p) => !p.inactive_at && !saleSupplierShortcut(p.id, p.name),
-      );
-      picker.replaceChildren(...eligible.map((p) => new Option(p.name, p.id)));
-      picker.selectedIndex = eligible.findIndex((p) => p.name === input.value.trim());
-      openShoeSelect(picker, { title: interfaceLanguage.translate("其他供应商"), search: true, trigger: more });
-      return;
-    }
-    const b = ev.target.closest("[data-purchase-supplier-id]"),
-      selected = b && byId.get(b.dataset.purchaseSupplierId);
-    chooseSupplier(selected);
-  });
-  input.addEventListener("input", paint);
-  input.addEventListener("change", paint);
-  history.onclick = () => {
-    const p = active();
-    if (p) showPurchaseSupplierHistory(p);
-  };
-  wireSaleSupplierHold(form);
-  paint();
-  // Pending purchase drafts restore their form values after initial wiring.
-  Promise.resolve().then(() => {
-    if (form.isConnected) paint();
-  });
-};
-
-// pages/form-events
-const SUPPLIER_ORDER_DEFAULT_FOOTER = "整箱按每箱双数配货；散双按行内双数。";
-
-document.addEventListener(
-  "submit",
-  (ev) => {
-    const more =
-      ev.target.matches?.("form#entry[data-purchase-stage=order]") && ev.target.querySelector(".purchase-more-info");
-    if (
-      more &&
-      (more.querySelector("input[type=file]")?.files?.length ||
-        [...more.querySelectorAll("input,select,textarea")].some((el) => el.willValidate && !el.validity.valid))
-    )
-      more.open = true;
-  },
-  true,
-);
-
-document.addEventListener(
-  "change",
-  (ev) => {
-    if (ev.target.id !== "interfaceLanguage") return;
-    queueMicrotask(() => document.querySelector("[data-purchase-more-summary]")?.paintPurchaseMoreLabel?.());
-  },
-  true,
-);
-
-document.addEventListener(
-  "beforeinput",
-  (ev) => {
-    const input = ev.target;
-    if (input.matches?.("[data-phone-limit]") && ev.inputType?.startsWith("insert"))
-      rejectOverlongPhone(ev, input, ev.data);
-  },
-  true,
-);
-
-document.addEventListener(
-  "paste",
-  (ev) => {
-    const input = ev.target;
-    if (input.matches?.("[data-phone-limit]")) rejectOverlongPhone(ev, input, ev.clipboardData?.getData("text/plain"));
-  },
-  true,
-);
-
-for (const type of ["input", "change", "focusin"])
-  document.addEventListener(type, (ev) => {
-    const input = ev.target;
-    if (!input.matches?.("[data-phone-limit]")) return;
-    syncPhoneDial(input);
-    if (type !== "focusin")
-      input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]").hidden =
-        phoneDigits(input.value) <= MOBILE_PHONE_MAX || input.value === input.dataset.phoneOriginal;
-  });
-
-const paintUnscopedMatrixCustomerPrices = paintMatrixCustomerPrices;
-
-paintMatrixCustomerPrices = function paintExperienceMatrixCustomerPrices(lines) {
-  const form = lines.closest("form"),
-    name = String(form?.elements.party?.value || "").trim();
-  const id = form?.saleCustomerSelection?.name === name ? form.saleCustomerSelection.id : undefined;
-  const identity = JSON.stringify([name, id]);
-  let cache = lines._matrixPriceHistory;
-  if (
-    !cache ||
-    cache.data !== d ||
-    cache.identity !== identity ||
-    cache.customers !== d.customers ||
-    cache.sales !== d.sales ||
-    cache.saleLines !== d.sale_lines ||
-    cache.variants !== d.variants
-  ) {
-    let customer = null,
-      selectionRequired = false;
-    try {
-      if (name) customer = resolveSaleCustomer(d, name, id);
-    } catch {
-      selectionRequired = true;
-    }
-    // The existing history aggregator resolves a name within its customer list.
-    // Pass only the already validated exact customer; never search all same names.
-    const index = customer ? matrixCustomerPriceOrders({ ...d, customers: [customer] }, name) : new Map();
-    lines._matrixPriceHistory = cache = {
-      data: d,
-      name,
-      identity,
-      index,
-      selectionRequired,
-      customers: d.customers,
-      sales: d.sales,
-      saleLines: d.sale_lines,
-      variants: d.variants,
-    };
-  }
-  const hint = form?.querySelector("[data-matrix-history-customer-hint]");
-  if (hint) {
-    const text = cache.selectionRequired ? interfaceLanguage.translate("请选择客户列表中的具体客户后查看成交价。") : "";
-    hint.hidden = !text;
-    if (hint.textContent !== text) hint.textContent = text;
-  }
-  paintUnscopedMatrixCustomerPrices(lines);
-};
-
-document.addEventListener(
-  "invalid",
-  (ev) => {
-    const extra = ev.target.closest?.(".sale-entry-extras");
-    if (extra) extra.open = true;
-  },
-  true,
-);
-
-window.visualViewport?.addEventListener("resize", paintSaleKeyboardFooter);
-
-window.addEventListener("resize", paintSaleKeyboardFooter);
-
-document.addEventListener("focusin", paintSaleKeyboardFooter);
-
-document.addEventListener("focusout", () => queueMicrotask(paintSaleKeyboardFooter));
-
-document.addEventListener("click", (ev) => {
-  const form = ev.target.closest?.("form#entry.sale-entry");
-  if (!form) return;
-  for (const menu of form.querySelectorAll(".sale-row-more[open]"))
-    if (!menu.contains(ev.target) || ev.target.closest("button")) menu.open = false;
-});
-
-document.addEventListener("click", (ev) => {
-  const trigger = ev.target.closest?.("form#entry.sale-entry [data-sku-picker]");
-  if (!trigger) return;
-  const modal = document.getElementById("shoeSelectWheel"),
-    list = document.getElementById("shoeWheelList");
-  if (!modal?.open || !list) return;
-  const full = document.createElement("p");
-  full.className = "sale-sku-full-option";
-  full.setAttribute("aria-live", "polite");
-  full.setAttribute("translate", "no");
-  document.getElementById("shoeWheelHelp")?.before(full);
-  const paint = () => {
-    const value = list.querySelector('[aria-selected="true"] .wheel-face')?.textContent || "";
-    if (full.textContent !== value) full.textContent = value;
-    full.hidden = !value;
-  };
-  const observer = new MutationObserver(paint);
-  observer.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
-  paint();
-  modal.addEventListener(
-    "close",
-    () => {
-      observer.disconnect();
-      full.remove();
-    },
-    { once: true },
-  );
-});
-
-document.addEventListener(
-  "change",
-  (ev) => {
-    const form = ev.target.closest?.("form#entry.sale-entry");
-    if (form)
-      queueMicrotask(() => {
-        if (form.isConnected) paintSaleContactDisclosure(form, ev.target.name === "party");
-      });
-    if (ev.target.id === "interfaceLanguage")
-      queueMicrotask(() => paintSaleContactDisclosure(document.querySelector("form#entry.sale-entry")));
-  },
-  true,
-);
-
-document.addEventListener(
-  "input",
-  (ev) => {
-    const form = ev.target.closest?.("form#entry.sale-entry");
-    if (form)
-      queueMicrotask(() => {
-        if (form.isConnected) paintSaleContactDisclosure(form);
-      });
-  },
-  true,
-);
-
-document.addEventListener(
-  "submit",
-  (ev) => {
-    const details = ev.target.matches?.("form#entry.sale-entry") && ev.target.querySelector(".sale-contact-details");
-    if (details) details.open = true;
-  },
-  true,
-);
-
-document.addEventListener(
-  "invalid",
-  (ev) => {
-    const details = ev.target.closest?.(".sale-contact-details");
-    if (details) details.open = true;
-  },
-  true,
-);
-
-// shared/dialog-keyboard
-// 手机键盘弹出时，把正在填的弹窗缩到键盘上方，列表照样能看、能滑、能点
-function fitDialogToKeyboard() {
-  const view = window.visualViewport,
-    active = document.activeElement,
-    kept = document.querySelector("dialog.keyboard-open[open]"), // 点选列表时输入框会先失焦，这时不能动，不然会点错行
-    typing = active?.matches?.("input:not([type=range],[type=checkbox],[type=radio],[type=file]),textarea"),
-    up = view && window.innerHeight - view.height > 120 && (view.scale || 1) < 1.1,
-    target = up ? (typing && active.closest("dialog[open]")) || kept : null;
-  for (const other of document.querySelectorAll("dialog.keyboard-open"))
-    if (other !== target) other.classList.remove("keyboard-open");
-  if (!target) return;
-  target.style.setProperty("--keyboard-top", Math.round(view.offsetTop) + 6 + "px");
-  target.style.setProperty("--keyboard-room", Math.round(view.height) - 12 + "px");
-  target.classList.add("keyboard-open");
-}
-
-window.visualViewport?.addEventListener("resize", fitDialogToKeyboard);
-
-window.visualViewport?.addEventListener("scroll", fitDialogToKeyboard);
-
-document.addEventListener("focusin", fitDialogToKeyboard);
-
-// pages/list-state
-let matrixFacetLedger = null,
-  matrixFacetIndex = new Map();
-
-const matrixField = (row, name) => row.querySelector("[name=" + name + "]");
-
-const matrixScope = (row) =>
-  ["sale_model", "supplier_id", "sale_color", "condition"].map((n) => matrixField(row, n).value);
-
-const matrixOption = (el, value) => {
-  if (value && ![...el.options].some((x) => x.value === value)) el.add(new Option(value, value));
-  el.value = value;
-};
-
-let customerListFilter = "all";
-
-let supplierListFilter = "all";
-
-const customerStarOrderSteps = [3, 10, 25, 50],
-  customerStarAmountSteps = [100000, 500000, 1500000, 5000000];
-
-const partyPageState = { customers: 0, suppliers: 0 };
-
-const WAREHOUSE_PICKING_STAMP = "出库专用章";
-
-const WAREHOUSE_PICKING_FONT = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
-
-let returnView = "pending",
-  returnPageNo = 1;
-
-let filter = "all";
-
-const recordDateKey = beijingDateKey;
-
-// app/click-actions
-(dlg.addEventListener("cancel", (ev) => {
-  saving && ev.preventDefault();
-}),
-  document.addEventListener("click", async (ev) => {
-    const b = ev.target.closest("button");
-    if (!b) return;
-    if (b.dataset.go) {
-      if (b.closest("#nav") && b.dataset.go === screen) return;
-      if (b.dataset.go === "ship" && !saving) shipFilterKey = "all";
-      route(b.dataset.go);
-      return;
-    }
-    const a = b.dataset.action;
-    if (!a || ["add", "remove", "add-box", "box-pick"].includes(a)) return;
-    if (mode === "warehouse" && a === "wh-shipment-history") {
-      if (!saving) {
-        shipFilterKey = "已发货";
-        route("ship");
-      }
-      return;
-    }
-    if (
-      mode === "warehouse" &&
-      !["close", "back", "home-stock", "ship-pending", "stock-boxes", "stock-sizes"].includes(a)
-    ) {
-      if (a.startsWith("wh-stock:")) warehouseStockDetail(a.slice(9));
-      else if (a.startsWith("wh-pick:")) warehousePickDetail(a.slice(8));
-      else if (a.startsWith("wh-ship:")) await warehouseShip(a.slice(8), b);
-      return;
-    }
-    if (a === "back") {
-      appBack();
-      return;
-    }
-    if (a === "close") {
-      if (saving) {
-        appAlert("正在保存，请稍候再返回。");
-        return;
-      }
-      if (returnToManagement()) return;
-      dlg.close();
-      return;
-    }
-    if (a === "home-stock") {
-      if (!saving) stockQuery = emptyStockQuery();
-      route("stock");
-      return;
-    }
-    if (a === "return-review") {
-      route("return", false, "review");
-      return;
-    }
-    if (a === "ship-pending") {
-      if (!saving) shipFilterKey = "pending";
-      route("ship");
-      return;
-    }
-    if (a === "stock-boxes") {
-      route("stockboxes");
-      return;
-    }
-    if (a === "stock-sizes") {
-      route("stock");
-      return;
-    }
-    if (a === "login-password") {
-      openPasswordChange();
-      return;
-    }
-    if (a === "enable-cloud") {
-      openEnableCloud();
-      return;
-    }
-    if (a.startsWith("wh-resolve:")) {
-      await resolveWarehouseProblem(a.slice(11));
-      return;
-    }
-    if (a === "backup") {
-      try {
-        const { revision, rest, absent } = await downloadEncryptedBackup();
-        if (absent) appAlert("有 " + absent + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。");
-        if (rest.length) openPhotoBackup(revision, rest);
-        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。");
-      } catch (err) {
-        appAlert(err.message);
-      }
-      return;
-    }
-    if (a === "finance") {
-      route("finance");
-      return;
-    }
-    if (a === "return-new") {
-      newReturnDialog();
-      return;
-    }
-    if (a === "visit-private") {
-      V3Visit.open();
-      return;
-    }
-    if (a === "customers" || a === "suppliers") {
-      route(a);
-      if (dlg.open && screen === a && !saving) dlg.close();
-      return;
-    }
-    if (a.startsWith("records")) {
-      ((filter = a.split("-")[1] || "all"), route("records"));
-      return;
-    }
-    const [t, x, y] = a.split(":");
-    if (t === "cancel-sale") {
-      cancelSaleDialog(x);
-      return;
-    }
-    if (t === "supplier-work-draft") {
-      if (saving) return;
-      const draft = supplierWorkDrafts(d).find((row) => row.id === x);
-      if (!draft) {
-        appAlert("草稿不存在，请刷新。");
-        return;
-      }
-      const proceed = () => {
-        entry(true, null, draft);
-        window.scrollTo(0, 0);
-      };
-      if (!offerSupplierWorkDraftBeforeLeave(proceed)) proceed();
-      return;
-    }
-    if (t === "supplier-receiving-settings") {
-      openSupplierReceivingSettings();
-      return;
-    }
-    if (t === "saved-supplier-order") {
-      openSavedSupplierOrder(x);
-      return;
-    }
-    if (t === "delete-pending-purchase") {
-      deletePendingPurchase(x);
-      return;
-    }
-    if (t === "pending-purchase") {
-      if (saving || !mayLeaveDraft()) return;
-      const pending = purchaseDrafts(d).find((r) => r.id === x);
-      if (pending) {
-        draftTouched = false;
-        entry(true, pending);
-        window.scrollTo(0, 0);
-      }
-      return;
-    }
-    if (t === "supplier-payments") {
-      showSupplierPaymentHistory(x);
-      return;
-    }
-    if (t === "void-purchase") {
-      openVoidPurchase(x);
-      return;
-    }
-    if (t === "edit-purchase-note") {
-      editPurchaseCorrection(x);
-      return;
-    }
-    if (t === "adjust-stock-lot") {
-      openStockAdjustment(x);
-      return;
-    }
-    if (t === "shoe-category") {
-      editShoeCategory(x);
-      return;
-    }
-    if (t === "related-docs") {
-      showRelatedDocumentRows(x, y);
-      return;
-    }
-    if (t === "detail") {
-      b.closest("#records") ? showRecordOverview(x, y) : showDetail(x, y);
-      return;
-    }
-    if (t === "receipt") {
-      showBusinessReceipt(x, y);
-      return;
-    }
-    if (t === "receipt-print") {
-      window.print();
-      return;
-    }
-    if (t === "partynew") {
-      partyEditor(x);
-      return;
-    }
-    if (t === "customer-transactions") {
-      openCustomerOrderHistory("", { customerId: x });
-      return;
-    }
-    if (t === "partyedit") {
-      partyEditor(x, y);
-      return;
-    }
-    if (t === "customer-state") {
-      customerStateDialog(x, y);
-      return;
-    }
-    if (t === "supplier-state") {
-      supplierStateDialog(x, y);
-      return;
-    }
-    if (t === "customer") {
-      partyEditor("customers", x);
-      return;
-    }
-    if (t === "edit-sale") {
-      pendingSaleEditor(x);
-      return;
-    }
-    if (t === "address") {
-      appAlert("请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。");
-      return;
-    }
-    if (t === "notify") {
-      if (!get(d, "sales", x).delivery_address) {
-        appAlert("这张单没有收货地址。请在客户管理补好地址，再取消并重新开单。");
-        return;
-      }
-      warehouseReminder(x);
-      return;
-    }
-    if (t === "ship") {
-      confirmShipment(x);
-      return;
-    }
-    if (t === "return-edit") {
-      newReturnDialog(x);
-      return;
-    }
-    if (t === "return-withdraw") {
-      if (
-        appConfirm(
-          returnActionLabel(
-            "撤回这张退货单？记录会保留，释放可退数量和退款额度，不改变库存或实际退款。",
-            "Withdraw this return? The record will be kept. Return quantity and planned refund allowance will be released; stock and cash will not change.",
-            "この返品を取り消しますか？履歴は残ります。返品可能数と返金可能額は戻り、在庫や実際の返金は変わりません。",
-          ),
-        )
-      )
-        await act(
-          () => withdrawPendingReturn(d, x),
-          null,
-          () => {
-            if (dlg.open) showDetail("return", x);
-          },
-        );
-      return;
-    }
-    if (t === "return-keep") {
-      returnDifferenceDialog(x);
-      return;
-    }
-    if (t === "return-unkeep") {
-      openOpeningReason(
-        "撤销退货差额",
-        "撤销原因",
-        (reason) => voidReturnDifference(d, x, reason),
-        () => showDetail("return", x),
-      );
-      return;
-    }
-    if (t === "refund") {
-      refundDialog(x);
-      return;
-    }
-    if (
-      (t === "approve" && appConfirm("确认收到鞋？会回补折价库存，不会登记退款。") && act(() => decide(d, x, !0)),
-      t === "reject" && appConfirm("确认拒绝？") && act(() => decide(d, x, !1)),
-      t === "wechat")
-    ) {
-      warehouseReminder(x);
-      return;
-    }
-    if (t === "shipment-no-copy") {
-      copyShipmentNumber(x, b);
-      return;
-    }
-  }));
-
-if (typeof window.__bailingSplitState === "undefined") authGate();
-
-// tickets/seal-and-types
-const RECEIPT_SHOP_NAME = "百玲鞋业",
-  SEAL_ISSUER = "沈阳南塔鞋城百玲鞋业",
-  SEAL_GLYPHS = {
-    ".": [
-      "M168 -16C214 -16 249 20 249 65C249 110 214 147 168 147C121 147 86 110 86 65C86 20 121 -16 168 -16Z",
-      167.5,
-      65.5,
-      335,
-      -16,
-      147,
-    ],
-    0: [
-      "M297 -16C428 -16 549 99 549 372C549 642 428 757 297 757C164 757 44 642 44 372C44 99 164 -16 297 -16ZM297 17C231 17 174 96 174 372C174 645 231 723 297 723C361 723 420 644 420 372C420 97 361 17 297 17Z",
-      296.5,
-      370.5,
-      593,
-      -16,
-      757,
-    ],
-    1: [
-      "M57 0 432 -2V27L319 47C317 110 316 173 316 235V580L320 741L305 752L54 693V659L181 676V235L179 47L57 30Z",
-      243,
-      375,
-      466,
-      -2,
-      752,
-    ],
-    2: [
-      "M61 0H544V105H132C184 154 235 202 266 229C440 379 522 455 522 558C522 676 450 757 300 757C178 757 69 697 59 584C69 561 91 545 116 545C144 545 172 560 182 618L204 717C221 722 238 724 255 724C337 724 385 666 385 565C385 463 338 396 230 271C181 214 122 146 61 78Z",
-      301.5,
-      378.5,
-      594,
-      0,
-      757,
-    ],
-    3: [
-      "M274 -16C434 -16 537 66 537 189C537 294 480 369 332 390C461 418 514 491 514 580C514 684 439 757 292 757C179 757 80 709 72 597C81 578 99 568 121 568C153 568 179 583 188 628L208 719C224 722 239 724 254 724C334 724 381 672 381 575C381 460 318 405 227 405H191V367H232C340 367 397 304 397 189C397 79 338 17 232 17C213 17 197 19 183 24L163 115C154 172 133 190 99 190C75 190 53 177 43 149C56 44 135 -16 274 -16Z",
-      290,
-      370.5,
-      593,
-      -16,
-      757,
-    ],
-    4: ["M335 -16H455V177H567V265H455V753H362L33 248V177H335ZM84 265 219 474 335 654V265Z", 300, 368.5, 593, -16, 753],
-    5: [
-      "M261 -16C427 -16 543 70 543 219C543 366 443 443 283 443C236 443 193 438 151 424L166 635H519V741H128L104 391L132 375C167 387 202 394 242 394C338 394 400 331 400 213C400 86 338 17 238 17C213 17 195 20 177 27L159 119C152 170 132 189 97 189C72 189 49 176 39 150C51 47 132 -16 261 -16Z",
-      291,
-      362.5,
-      594,
-      -16,
-      741,
-    ],
-    6: [
-      "M308 -16C456 -16 551 88 551 227C551 360 479 451 352 451C287 451 232 429 188 385C213 557 325 689 518 733L513 757C232 729 45 526 45 285C45 97 147 -16 308 -16ZM185 352C221 387 260 400 301 400C377 400 419 336 419 216C419 80 371 17 309 17C232 17 183 111 183 310Z",
-      298,
-      370.5,
-      594,
-      -16,
-      757,
-    ],
-    7: ["M149 0H261L522 674V741H58V635H464L140 9Z", 290, 370.5, 588, 0, 741],
-    8: [
-      "M285 -16C448 -16 541 65 541 190C541 284 487 352 366 410C474 458 514 520 514 586C514 679 444 757 301 757C171 757 72 680 72 561C72 471 119 397 220 347C112 306 54 245 54 158C54 56 131 -16 285 -16ZM344 421C214 478 185 540 185 604C185 677 239 723 298 723C368 723 407 666 407 590C407 521 389 470 344 421ZM244 337C379 277 419 217 419 143C419 65 375 17 295 17C214 17 166 70 166 174C166 243 188 289 244 337Z",
-      297.5,
-      370.5,
-      594,
-      -16,
-      757,
-    ],
-    9: [
-      "M106 -19C379 38 550 215 550 446C550 640 454 757 291 757C156 757 44 671 44 511C44 372 136 291 263 291C321 291 369 308 402 336C373 174 278 70 100 9ZM408 369C381 346 351 335 315 335C232 335 177 407 177 528C177 662 230 724 294 724C363 724 413 652 413 462C413 429 411 398 408 369Z",
-      297,
-      369,
-      596,
-      -19,
-      757,
-    ],
-    专: [
-      "M757 769 693 685H511L540 792C566 790 577 801 583 812L425 859C417 818 403 755 384 685H96L104 656H376C361 601 345 543 328 489H38L46 460H319C304 412 289 368 275 332C261 325 247 316 237 308L353 235L400 289H657C629 234 583 161 543 105C471 132 371 151 237 151L231 139C363 95 538 -7 620 -99C720 -117 742 12 573 92C654 142 743 209 798 261C821 263 832 265 840 274L728 382L659 317H402L446 460H932C946 460 957 465 960 476C916 518 839 579 839 579L773 489H454L503 656H845C859 656 869 661 872 672C829 712 757 769 757 769Z",
-      499,
-      379.149,
-      1e3,
-      -100.70104519353863,
-      859,
-    ],
-    业: [
-      "M101 640 87 634C142 508 202 338 208 200C322 90 402 372 101 640ZM849 104 781 5H674V163C770 296 865 462 917 572C940 570 952 578 958 590L800 643C771 525 723 364 674 228V792C697 795 704 804 706 818L558 832V5H450V794C473 797 480 806 482 820L334 834V5H41L49 -23H945C959 -23 970 -18 973 -7C929 37 849 104 849 104Z",
-      507,
-      405.5,
-      1e3,
-      -23,
-      834,
-    ],
-    出: [
-      "M930 327 782 340V33H554V429H734V373H754C798 373 848 392 848 400V710C872 714 880 723 881 735L734 749V458H554V799C580 803 588 812 590 827L435 842V458H263V712C289 716 298 724 300 735L152 750V469C140 461 128 450 120 440L235 372L270 429H435V33H216V305C242 309 251 317 253 328L103 343V45C91 36 79 25 71 16L188 -54L223 5H782V-79H803C846 -79 896 -60 896 -51V301C921 305 928 314 930 327Z",
-      500.5,
-      381.5,
-      1e3,
-      -79,
-      842,
-    ],
-    南: [
-      "M325 498 316 493C340 458 364 402 364 354C450 280 553 448 325 498ZM596 838 441 851V704H40L49 676H441V544H250L121 596V-90H140C190 -90 241 -62 241 -48V515H773V56C773 43 768 35 751 35C725 35 622 43 621 43V28C673 21 695 7 712 -11C728 -28 733 -55 737 -92C874 -80 893 -34 893 44V496C914 500 927 509 934 516L818 605L763 544H560V676H934C949 676 961 681 964 692C915 733 836 791 836 791L767 704H560V810C587 814 594 824 596 838ZM656 388 607 330H550C591 367 633 414 661 448C683 447 695 455 699 466L566 504C556 453 538 382 522 330H284L292 302H441V181H262L270 153H441V-59H461C520 -59 554 -39 555 -34V153H727C741 153 751 158 754 169C716 202 655 248 655 248L601 181H555V302H720C734 302 744 307 746 318C711 348 656 388 656 388Z",
-      502,
-      379.5,
-      1e3,
-      -92,
-      851,
-    ],
-    售: [
-      "M451 860 442 854C471 821 500 767 506 719C605 644 708 835 451 860ZM784 777 723 700H310L304 702C323 727 340 752 356 777C378 774 392 783 397 793L246 854C201 721 120 575 33 487L44 478C93 504 139 537 182 574V260H203H207V-90H224C270 -90 321 -64 321 -54V-14H717V-81H736C775 -81 832 -59 833 -52V169C856 174 871 184 878 193L761 282L706 220H328L224 261C269 267 296 292 296 300V316H912C926 316 938 321 940 332C896 371 824 423 824 423L761 345H592V437H837C851 437 862 442 865 453C824 488 760 537 760 537L703 466H592V555H833C847 555 857 560 860 571C821 606 756 654 756 654L699 584H592V672H870C884 672 895 677 898 688C855 725 784 777 784 777ZM717 15H321V192H717ZM480 345H296V437H480ZM480 466H296V555H480ZM480 584H296V672H480Z",
-      486.5,
-      385,
-      1e3,
-      -90,
-      860,
-    ],
-    城: [
-      "M453 428H532C529 271 524 197 510 179C506 174 502 172 494 172L421 176C448 260 453 346 453 421ZM839 525C824 459 806 399 786 344C770 427 763 518 760 610H946C960 610 970 615 973 626C952 645 923 668 901 685C950 710 952 802 789 806C794 810 796 816 796 821L651 836C651 769 652 703 654 639H470L345 684V582C317 613 286 645 286 645L240 568V789C267 793 275 803 277 817L130 831V565H33L41 536H130V233C83 220 44 209 20 204L80 70C92 75 102 86 105 99C209 169 285 228 338 271C325 147 289 26 192 -76L201 -86C323 -17 386 76 419 171V163C446 156 469 143 480 129C490 117 493 93 493 72C528 73 558 79 581 98C620 131 628 219 632 413C651 416 663 423 669 430L574 508L523 457H453V610H656C663 459 679 319 717 195C654 87 573 5 467 -64L476 -79C587 -30 676 31 747 112C765 69 786 28 812 -10C842 -56 915 -109 966 -74C985 -61 979 -25 952 38L974 208L963 210C947 169 926 120 912 95C902 77 897 76 886 93C860 128 839 169 822 214C865 285 901 367 931 463C957 462 967 468 972 480ZM849 685 813 639H759C758 690 759 742 760 793L775 796C800 771 829 730 838 691ZM240 536H345V421C345 380 344 338 341 296L240 265Z",
-      498.53,
-      375,
-      1e3,
-      -86,
-      836,
-    ],
-    塔: [
-      "M467 355 475 326H786C800 326 811 331 814 342C775 378 709 429 709 429L652 355ZM17 164 73 30C85 35 94 46 97 59C228 149 322 224 381 273L377 283L249 238V534H364C378 534 388 539 390 550C361 588 304 647 304 647L254 563H249V785C276 790 283 800 286 814L135 827V563H28L36 534H135V200C84 183 42 170 17 164ZM400 229V-90H419C477 -90 511 -65 511 -57V-9H754V-80H773C813 -80 868 -56 869 -48V181C890 186 904 195 910 203L798 287L744 229H525L400 281ZM754 20H511V201H754ZM664 577C707 466 801 377 909 324C914 370 943 418 989 434V447C883 468 742 510 677 587C687 588 695 589 700 591H719C758 591 806 609 806 617V697H954C968 697 978 702 981 712C947 749 887 804 887 804L835 725H806V813C827 817 833 825 835 836L700 848V725H560V814C581 817 586 825 588 836L453 848V725H318L326 697H453V581H471C494 581 519 588 537 595C491 496 386 375 284 304L290 293C439 351 594 462 664 577ZM560 697H700V612L560 644Z",
-      503,
-      379,
-      1e3,
-      -90,
-      848,
-    ],
-    库: [
-      "M591 650 445 692C435 661 417 612 396 560H251L259 532H384C359 472 331 410 308 364C292 358 276 349 265 341L373 267L418 315H543V176H226L235 148H543V-89H564C625 -89 660 -65 661 -60V148H934C949 148 960 153 963 164C916 203 840 258 840 258L774 176H661V315H869C883 315 894 320 897 331C855 369 786 423 786 423L726 344H661V468C687 471 695 482 697 495L543 511V344H424C448 396 480 468 507 532H903C918 532 929 537 931 548C885 586 809 642 809 642L742 560H519L548 630C574 628 586 638 591 650ZM867 804 807 722H601C656 752 652 862 459 852L452 846C483 818 520 769 532 725L538 722H249L116 769V451C116 273 111 77 24 -77L35 -85C220 60 230 280 231 451V693H950C964 693 974 698 977 709C936 748 867 804 867 804Z",
-      500.5,
-      381.82,
-      1e3,
-      -89,
-      852.6402780990923,
-    ],
-    沈: [
-      "M94 212C83 212 51 212 51 212V193C71 191 88 187 101 177C125 161 129 65 110 -39C117 -77 141 -90 164 -90C212 -90 245 -57 246 -6C249 84 208 120 207 175C206 201 212 236 218 269C229 325 284 553 316 677L299 680C141 270 141 270 123 233C113 212 108 212 94 212ZM34 608 26 602C58 566 93 508 101 456C201 382 296 573 34 608ZM94 834 86 827C122 789 164 728 178 673C286 602 375 807 94 834ZM771 479 634 491C637 535 639 579 640 625H828L807 486L817 480C853 512 907 568 939 603C959 604 969 606 977 615L878 711L820 653H641L643 802C668 806 678 815 681 830L527 845V653H410C405 671 398 690 390 710H379C375 645 354 597 324 573C231 451 465 396 417 625H527C523 346 490 114 263 -73L274 -88C514 38 596 210 625 415V37C625 -38 642 -60 732 -60H804C932 -60 974 -38 974 8C974 28 968 42 939 55L937 212H925C908 147 891 82 881 63C875 51 871 49 861 48C853 48 836 48 815 48H764C742 48 738 53 738 68V453C760 456 769 466 771 479Z",
-      501.5,
-      377.5,
-      1e3,
-      -90,
-      845,
-    ],
-    玲: [
-      "M583 569 572 564C595 518 617 452 617 394C702 310 817 481 583 569ZM452 176 443 166C544 112 670 10 725 -78C821 -114 861 21 691 110C755 169 832 242 879 289C902 291 913 293 921 302L814 407L748 345H402L411 316H748C724 262 689 186 659 126C606 148 538 166 452 176ZM690 783C717 784 728 792 732 805L574 857C543 716 449 499 336 370L345 362C494 459 610 616 677 755C717 600 790 462 893 378C901 427 932 464 982 491L984 505C865 552 743 643 690 783ZM317 823 259 745H24L32 717H145V459H35L43 430H145V147C90 133 45 122 17 116L80 -16C92 -12 101 -1 104 12C248 96 346 163 410 209L406 220L258 178V430H366C379 430 389 435 391 446C364 480 313 531 313 531L269 459H258V717H394C408 717 419 722 421 733C383 770 317 823 317 823Z",
-      500.5,
-      386.517,
-      1e3,
-      -83.96669150626558,
-      857,
-    ],
-    用: [
-      "M263 509H442V296H255C262 352 263 409 263 462ZM263 537V742H442V537ZM147 771V461C147 272 138 79 29 -73L40 -81C178 13 231 139 251 267H442V-76H463C523 -76 558 -52 558 -44V267H759V69C759 56 754 48 737 48C716 48 619 55 619 55V41C668 33 689 20 704 3C718 -14 723 -42 726 -78C859 -66 876 -22 876 57V720C899 725 914 734 921 743L803 836L748 771H281L147 818ZM759 509V296H558V509ZM759 537H558V742H759Z",
-      475,
-      377.5,
-      1e3,
-      -81,
-      836,
-    ],
-    百: [
-      "M185 547V-83H204C255 -83 304 -55 304 -41V5H700V-78H719C762 -78 820 -52 821 -44V499C842 503 855 511 861 519L746 610L690 547H435C478 594 523 661 559 725H920C935 725 946 730 949 741C901 781 822 839 822 839L753 753H53L61 725H413C409 667 403 596 397 547H312L185 598ZM700 518V301H304V518ZM700 33H304V272H700Z",
-      501,
-      378,
-      1e3,
-      -83,
-      839,
-    ],
-    章: [
-      "M414 859 406 854C427 830 450 789 455 751C551 683 654 858 414 859ZM838 186 774 105H558V209H686V166H707C748 166 806 190 806 198V423C825 427 837 434 842 441L731 526L677 468H312L187 517V147H204C253 147 305 173 305 184V209H437V105H46L54 77H437V-89H459C522 -89 558 -71 558 -66V77H928C943 77 953 82 956 93C911 131 838 186 838 186ZM686 439V354H305V439ZM686 238H305V325H686ZM801 817 739 735H95L104 706H613C602 663 585 607 567 564H386C441 585 455 679 284 706L276 700C294 670 314 624 314 580C323 572 331 567 340 564H37L45 535H940C955 535 966 540 969 551C926 591 855 646 855 646L793 564H603C646 591 690 624 718 651C741 649 752 657 757 669L628 706H887C901 706 912 711 915 722C872 761 801 817 801 817Z",
-      503,
-      385,
-      1e3,
-      -89,
-      859,
-    ],
-    货: [
-      "M603 292 449 323C444 114 430 12 44 -67L50 -84C332 -53 453 0 509 78C659 37 764 -23 823 -68C936 -145 1122 69 521 96C549 144 557 202 565 270C588 270 599 280 603 292ZM305 84V361H697V85H717C755 85 814 105 815 112V345C833 348 845 356 851 363L740 447L688 389H312L189 438V47H206C254 47 305 73 305 84ZM415 796 274 855C231 756 135 626 26 544L35 533C96 556 155 587 207 623V434H227C271 434 316 454 318 461V669C335 672 345 678 349 687L307 702C335 728 359 755 378 780C402 779 411 786 415 796ZM648 837 506 849V625C451 591 394 560 339 535L344 523C398 537 453 553 506 572V543C506 470 531 451 635 451H747C924 451 968 464 968 511C968 530 959 542 927 553L923 638H912C897 598 882 566 873 555C865 548 856 546 843 545C828 544 794 544 758 544H655C622 544 616 548 616 563V614C702 650 780 689 837 726C870 721 887 726 895 737L755 815C721 779 673 739 616 698V812C637 814 646 823 648 837Z",
-      497,
-      385.189,
-      1e3,
-      -84.62145855439252,
-      855,
-    ],
-    进: [
-      "M93 828 83 823C126 765 176 681 191 608C302 528 393 746 93 828ZM854 706 799 625H782V805C808 809 815 819 818 833L675 847V625H557V806C582 809 590 819 593 833L448 847V625H332L340 596H448V454L447 395H304L312 366H445C438 257 415 167 355 88L364 80C485 150 536 246 551 366H675V61H695C735 61 782 85 782 97V366H956C970 366 980 371 983 382C946 421 880 479 880 479L822 395H782V596H928C942 596 951 601 954 612C918 651 854 706 854 706ZM555 395C556 414 557 434 557 454V596H675V395ZM162 128C117 100 60 63 18 39L100 -84C108 -79 113 -70 110 -61C145 -2 198 76 219 110C232 129 242 131 255 110C331 -20 416 -65 629 -65C716 -65 826 -65 895 -65C901 -17 927 24 973 36V48C864 41 774 41 666 40C448 40 345 57 271 146V450C299 455 314 463 322 472L203 568L147 494H29L35 466H162Z",
-      500.5,
-      381.5,
-      1e3,
-      -84,
-      847,
-    ],
-    退: [
-      "M92 828 83 823C125 765 174 680 189 608C298 529 389 744 92 828ZM573 391 563 383C651 312 764 198 808 102C901 52 954 185 791 298C836 314 890 332 920 345C941 339 951 342 956 350L839 439C848 444 854 448 854 450V732C875 736 888 745 895 753L783 838L730 779H525L407 825V231C407 208 403 198 369 175L444 66C453 72 462 81 469 94C567 150 648 206 690 236L687 248L520 209V450H740V418H759C782 418 812 427 832 436C813 405 784 357 758 319C711 346 650 371 573 391ZM520 751H740V631H520ZM520 479V602H740V479ZM166 120C123 94 71 59 31 38L111 -83C119 -77 123 -69 121 -59C154 -2 206 71 226 105C238 122 248 125 262 106C339 -19 423 -64 629 -64C716 -64 824 -64 892 -64C897 -17 923 24 968 34V47C860 40 771 40 666 39C457 39 353 57 277 139V447C305 452 320 460 328 469L207 567L151 492H41L47 463H166Z",
-      499.5,
-      377.5,
-      1e3,
-      -83,
-      838,
-    ],
-    销: [
-      "M962 738 828 806C815 748 781 644 751 574L762 564C820 612 885 679 924 724C948 722 957 728 962 738ZM413 787 403 781C439 731 477 657 484 592C578 515 672 707 413 787ZM795 210H531V345H795ZM260 779C286 781 296 789 299 802L147 850C131 745 77 564 18 464L28 457C50 475 71 495 91 516L96 498H160V332H24L32 304H160V96C160 76 152 67 109 33L220 -67C229 -58 237 -42 241 -22C318 67 380 150 409 194L403 203C357 174 311 146 269 122V304H407C412 304 416 305 419 306V-89H436C486 -89 531 -63 531 -50V182H795V55C795 43 791 36 775 36C753 36 671 42 671 42V28C714 21 733 7 747 -9C760 -27 764 -53 767 -89C892 -78 908 -34 908 43V485C928 489 943 498 949 505L837 591L785 532H723V811C747 815 754 824 756 836L612 849V532H537L419 581V335C385 368 341 405 341 405L289 332H269V498H381C395 498 406 503 408 514C373 549 314 600 314 600L261 527H101C142 573 179 625 209 676H401C415 676 425 681 428 692C392 726 333 776 333 776L281 705H225C239 730 251 755 260 779ZM795 374H531V504H795Z",
-      490,
-      380.5,
-      1e3,
-      -89,
-      850,
-    ],
-    阳: [
-      "M436 765V741L332 838L270 778H197L74 825V-90H94C150 -90 184 -62 184 -53V749H277C263 670 236 555 216 490C271 425 291 349 291 282C291 252 283 235 269 228C261 223 255 222 245 222C234 222 203 222 185 222V210C208 205 225 195 232 184C241 168 246 124 246 89C363 92 402 152 401 248C401 329 354 428 242 492C297 553 364 656 402 717C417 717 428 718 436 722V-88H456C514 -88 549 -63 549 -54V16H797V-72H817C875 -72 916 -44 916 -37V724C939 729 952 738 961 746L851 835L792 765H562L436 813ZM549 381H797V45H549ZM549 410V737H797V410Z",
-      517.5,
-      374,
-      1e3,
-      -90,
-      838,
-    ],
-    鞋: [
-      "M624 844V672H474L482 643H624V455H493L397 528L349 477H316V536H323C362 536 406 553 406 560V695H506C520 695 529 700 532 711C503 742 452 787 452 787L409 724H406V808C429 811 436 820 438 833L305 845V724H216V812C240 816 247 825 249 837L110 850V724H30L38 695H110V528H129C158 528 191 537 206 545V477H168L61 520V198H76C118 198 163 221 163 229V246H204V144H30L38 115H204V-89H224C281 -89 316 -65 316 -58V115H491C505 115 515 120 518 131C480 164 419 210 419 210L366 144H316V246H358V215H376C409 215 461 233 462 239V435L466 436L469 427H946C961 427 971 432 974 443C932 479 864 531 864 531L803 455H745V643H922C936 643 946 648 949 659C911 694 848 742 848 742L793 672H745V802C772 806 780 816 781 830ZM216 695H305V592H216ZM624 416V239H474L482 211H624V-24H415L423 -52H953C967 -52 978 -47 980 -36C939 2 868 56 868 56L807 -24H744V211H925C939 211 949 216 952 227C912 263 846 316 846 316L788 239H744V379C767 383 774 391 775 403ZM163 275V449H212V275ZM358 275H308V449H358Z",
-      505,
-      380.5,
-      1e3,
-      -89,
-      850,
-    ],
-  },
-  SEAL_STAR =
-    "250.00,191.00 261.23,225.55 297.55,225.55 268.17,246.90 279.39,281.45 250.00,260.10 220.61,281.45 231.83,246.90 202.45,225.55 238.77,225.55";
-
-const SLIP_TYPES = {
-  purchase: { title: "采购入库单", stamp: "进货专用章", dateLabel: "入库" },
-  sale: { title: "销售单", stamp: "销售专用章", dateLabel: "开单" },
-  shipment: { title: "出库单", stamp: "出库专用章", dateLabel: "出库" },
-  return: { title: "退货单", stamp: "退货专用章", dateLabel: "退货" },
-};
-
-// tickets/issued-ticket
-const frozenTicketMarkup = (() => {
-  "use strict";
-  /** Renderer for an already-issued sales-ticket layout. It never reads current configuration. */
-  const publicWarehouseFields = new Set([
-    "shop",
-    "title",
-    "number",
-    "date",
-    "customer",
-    "recipient",
-    "phone",
-    "delivery_address",
-    "sku",
-    "color",
-    "size",
-    "quantity",
-    "total_pairs",
-    "stamp",
-  ]);
-  const fieldLabels = Object.freeze({
-    shop: "档口",
-    title: "标题",
-    number: "销售单号",
-    date: "日期",
-    customer: "客户",
-    recipient: "收货人",
-    phone: "电话",
-    delivery_address: "收货地址",
-    sku: "型号",
-    color: "颜色",
-    size: "尺码",
-    quantity: "双数",
-    total_pairs: "合计双数",
-    stamp: "销售专用章",
-    unit_price: "单价",
-    subtotal: "小计",
-    total_amount: "总金额",
-    received: "累计实收",
-    paid_words: "大写",
-    note: "备注",
-  });
-  const printFields = new Set([
-    ...publicWarehouseFields,
-    "unit_price",
-    "subtotal",
-    "total_amount",
-    "received",
-    "paid_words",
-    "note",
-  ]);
-  const fonts = new Set(["original", "system", "hei", "song", "kai"]);
-  const sizes = new Set([8, 9, 10, 11, 12, 14, 16, 18, 20]);
-  const sides = new Set(["left", "center", "right"]);
-  const orderZones = new Set(["sku", "color", "size", "quantity", "unit_price", "subtotal"]);
-  const tailZones = new Set(["total_pairs", "total_amount", "received", "paid_words", "note", "stamp"]);
-  const escape = (x) =>
-    String(x ?? "").replace(
-      /[&<>"']/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-    );
-  function frozenTicketMarkup(version, data, { warehouse = false, stamp = "", notice = "" } = {}) {
-    if (
-      !version ||
-      !Number.isSafeInteger(version.version) ||
-      version.version < 1 ||
-      !Array.isArray(version.items) ||
-      version.items.length > 100 ||
-      !Array.isArray(data?.lines)
-    )
-      return null;
-    const seen = new Set();
-    const list = [];
-    for (const i of version.items) {
-      if (
-        !i ||
-        !fonts.has(i.font) ||
-        !sizes.has(i.size) ||
-        !sides.has(i.align) ||
-        !Number.isInteger(i.order) ||
-        i.order < 1 ||
-        i.order > 100
-      )
-        return null;
-      const fixed = i.kind === "fixed_text";
-      if (warehouse && (fixed || !publicWarehouseFields.has(i.field))) continue;
-      if (fixed && (!["head", "foot"].includes(i.zone) || typeof i.literal !== "string" || i.literal.length > 240))
-        return null;
-      if (!fixed && (i.kind !== "system_field" || !printFields.has(i.field) || seen.has(i.field))) return null;
-      if (!fixed) seen.add(i.field);
-      const name =
-        warehouse || typeof i.name !== "string" || !i.name.trim() || i.name.length > 60 ? fieldLabels[i.field] : i.name;
-      list.push({
-        ...i,
-        name,
-        fixed,
-        zone: fixed ? i.zone : orderZones.has(i.field) ? "columns" : tailZones.has(i.field) ? "foot" : "head",
-      });
-    }
-    if (!["number", "sku", "quantity"].every((key) => list.some((i) => !i.fixed && i.field === key))) return null;
-    list.sort((a, b) => a.order - b.order);
-    const inks = new Set(["original", "black", "gray", "red"]);
-    const attrs = (i) =>
-      ' class="ticket-print-font-' +
-      i.font +
-      " ticket-print-size-" +
-      i.size +
-      " ticket-print-align-" +
-      i.align +
-      " ticket-print-ink-" +
-      (!warehouse && inks.has(i.ink) ? i.ink : "original") +
-      '"';
-    const cell = (tag, i, value, scope = "") => "<" + tag + attrs(i) + scope + ">" + escape(value) + "</" + tag + ">";
-    const renderField = (i) => {
-      if (i.fixed) return cell("p", i, i.literal);
-      if (i.field === "stamp") return stamp; // Only the caller's existing trusted seal renderer supplies markup.
-      const value = data[i.field];
-      if (value === undefined || value === null || value === "") return "";
-      return cell(
-        i.field === "title" ? "h2" : "p",
-        i,
-        i.field === "shop" || i.field === "title" ? value : (i.name ?? i.field) + "：" + value,
-      );
-    };
-    const cols = list.filter((i) => i.zone === "columns");
-    // Versioned print variant. Older receipts keep the earlier renderer and its styles.
-    if (version.paperLayout === 2) {
-      const byKey = (key) => list.find((i) => !i.fixed && i.field === key);
-      const printKey = (key) => (byKey(key) ? renderField(byKey(key)) : "");
-      const headers = list.filter((i) => i.zone === "head");
-      const contactKeys = new Set(["customer", "recipient", "phone", "date"]);
-      const firstContact = headers.findIndex((i) => contactKeys.has(i.field));
-      const contacts =
-        '<div class="ticket-paper-meta"><div>' +
-        headers
-          .filter((i) => ["customer", "recipient"].includes(i.field))
-          .map(renderField)
-          .join("") +
-        "</div><div>" +
-        headers
-          .filter((i) => ["phone", "date"].includes(i.field))
-          .map(renderField)
-          .join("") +
-        "</div></div>";
-      const head = headers
-        .map((i, n) => (n === firstContact ? contacts : contactKeys.has(i.field) ? "" : renderField(i)))
-        .join("");
-      const footer = typeof version.receiptFooter === "string" ? version.receiptFooter.slice(0, 240).trim() : "";
-      const tail = list
-        .filter(
-          (i) =>
-            i.zone === "foot" && !["total_pairs", "total_amount", "received", "paid_words", "stamp"].includes(i.field),
-        )
-        .map(renderField)
-        .join("");
-      const draftPaper = notice === "未保存 · 仅供预览";
-      const payout = printKey("received") + printKey("paid_words");
-      const delivery = data.delivery
-        ? '<p class="ticket-paper-delivery">发货方式：' + escape(data.delivery) + "</p>"
-        : "";
-      const widths = { sku: 23, color: 14, size: 12, quantity: 11, unit_price: 19, subtotal: 21 };
-      const sum = cols.reduce((n, i) => n + widths[i.field], 0) || 1;
-      return (
-        '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen ticket-paper-v2' +
-        (draftPaper ? " sales-thermal-draft" : "") +
-        '">' +
-        (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
-        head +
-        "<table><colgroup>" +
-        cols.map((i) => '<col style="width:' + ((100 * widths[i.field]) / sum).toFixed(3) + '%">').join("") +
-        "</colgroup><thead><tr>" +
-        cols.map((i) => cell("th", i, i.name, ' scope="col"')).join("") +
-        "</tr></thead><tbody>" +
-        data.lines.map((row) => "<tr>" + cols.map((i) => cell("td", i, row[i.field])).join("") + "</tr>").join("") +
-        "</tbody></table>" +
-        '<div class="ticket-paper-total">' +
-        printKey("total_pairs") +
-        printKey("total_amount") +
-        "</div>" +
-        (payout
-          ? '<div class="ticket-paper-paid">' +
-            payout +
-            (draftPaper && data.draftBalance ? "<small>本单未收：" + escape(data.draftBalance) + "</small>" : "") +
-            "</div>"
-          : "") +
-        delivery +
-        tail +
-        (byKey("stamp") && stamp ? '<div class="sales-thermal-stamp">' + stamp + "</div>" : "") +
-        (!warehouse && footer ? '<p class="ticket-paper-footer">' + escape(footer) + "</p>" : "") +
-        "</article>"
-      );
-    }
-    return (
-      '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen">' +
-      (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
-      list
-        .filter((i) => i.zone === "head")
-        .map(renderField)
-        .join("") +
-      "<table><thead><tr>" +
-      cols.map((i) => cell("th", i, i.name ?? i.field, ' scope="col"')).join("") +
-      "</tr></thead><tbody>" +
-      data.lines.map((row) => "<tr>" + cols.map((i) => cell("td", i, row[i.field])).join("") + "</tr>").join("") +
-      "</tbody></table>" +
-      list
-        .filter((i) => i.zone === "foot")
-        .map(renderField)
-        .join("") +
-      "</article>"
-    );
-  }
-  return frozenTicketMarkup;
-})();
-
-// shared/wheel-state
-let openShoeSelect = null;
-
-if (typeof window.__bailingSplitState === "undefined") initTestInterface();
-
 // shared/help-and-validation
 (() => {
   "use strict";
@@ -1844,3 +742,160 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
   for (const el of [document.getElementById("app"), document.getElementById("detail")])
     if (el) new MutationObserver(scan).observe(el, { childList: true, subtree: true });
 })();
+
+// app/update-check
+(() => {
+  const marker = "__shoe_update",
+    wait = 60000;
+  const policy = () => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || "";
+  const sign = (s) =>
+    ((s.match(/\bscript-src\s+([^;]+)/i)?.[1] || "").match(/sha256-[A-Za-z0-9+/=]+/g) || []).join("|");
+  const me = sign(policy());
+  if (
+    !me ||
+    !("fetch" in window) ||
+    !/^https?:$/.test(location.protocol) ||
+    !/(?:\/v3(?:-test)?\/(?:index\.html)?)$/.test(location.pathname)
+  )
+    return;
+  // Authentication callbacks should finish without a redirect.
+  if (
+    location.hash ||
+    ["code", "token_hash", "error", "error_code", "access_token"].some((k) =>
+      new URLSearchParams(location.search).has(k),
+    )
+  )
+    return;
+  const t = (zh, en, ja) =>
+    document.documentElement.lang.startsWith("ja") ? ja : document.documentElement.lang.startsWith("en") ? en : zh;
+  let current = new URL(location.href),
+    last = 0,
+    pending = false,
+    target = "";
+  if (current.searchParams.has(marker)) {
+    last = Date.now();
+    current.searchParams.delete(marker);
+    try {
+      history.replaceState(history.state, "", current.href);
+    } catch (_) {}
+  }
+  const canAuto = () =>
+    typeof mode !== "undefined" &&
+    mode === "gate" &&
+    !document.querySelector("dialog[open],#app button[disabled],#app form[aria-busy=true]") &&
+    ![...document.querySelectorAll("#app input")].some((x) => String(x.value || "").trim()) &&
+    !document.activeElement?.matches?.("input,textarea,select");
+  const nudge = document.createElement("aside");
+  nudge.hidden = true;
+  nudge.className = "shoe-release-notice";
+  nudge.setAttribute("translate", "no");
+  const message = document.createElement("span"),
+    button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  nudge.append(message, button);
+  const style = document.createElement("style");
+  style.textContent =
+    ".shoe-release-notice:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 10px;background:#fff3cc;color:#584600;font-size:14px}.shoe-release-notice button{font-size:14px;min-height:34px;padding:4px 9px}";
+  document.head.append(style);
+  (document.getElementById("app") || document.body).insertAdjacentElement("beforebegin", nudge);
+  function navigate() {
+    const u = new URL(location.href);
+    u.searchParams.set(marker, Date.now().toString(36));
+    location.replace(u.href);
+  }
+  button.addEventListener("click", () => {
+    if (!target) return;
+    if ((typeof saving !== "undefined" && saving) || document.querySelector("dialog[open]")) {
+      message.textContent = t(
+        "先完成保存并关闭弹窗，再点更新。",
+        "Finish saving and close open dialogs before updating.",
+        "保存を終え、ダイアログを閉じてから更新してください。",
+      );
+      return;
+    }
+    const dirty =
+      (typeof draftTouched !== "undefined" && draftTouched) ||
+      (typeof mode !== "undefined" && mode === "gate" && !canAuto());
+    if (
+      dirty &&
+      !window.confirm(
+        t(
+          "更新会清空未保存的输入。确定现在更新吗？",
+          "Updating clears unsaved entries. Update now?",
+          "未保存の入力が消えます。今すぐ更新しますか？",
+        ),
+      )
+    )
+      return;
+    navigate();
+  });
+  async function freshSignature(res) {
+    if (!res.ok) return "";
+    let top = "";
+    if (res.body?.getReader && typeof TextDecoder === "function") {
+      const stream = res.body.getReader(),
+        dec = new TextDecoder();
+      try {
+        for (let i = 0; i < 6 && top.length < 4096; i++) {
+          const chunk = await stream.read();
+          if (chunk.done) break;
+          top += dec.decode(chunk.value, { stream: true });
+          const h = top.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+          if (h) return sign(h[1]);
+        }
+      } finally {
+        void stream.cancel().catch(() => {});
+      }
+    } else top = (await res.text()).slice(0, 4096);
+    return sign(top.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i)?.[1] || "");
+  }
+  async function checkRelease() {
+    if (pending || document.hidden || Date.now() - last < wait) return;
+    pending = true;
+    last = Date.now();
+    let timeout;
+    try {
+      const url = new URL("./index.html", location.href);
+      url.searchParams.set("__shoe_probe", Date.now().toString(36));
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      if (ctl) timeout = setTimeout(() => ctl.abort(), 5000);
+      const res = await fetch(url.href, {
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        ...(ctl ? { signal: ctl.signal } : {}),
+      });
+      const next = await freshSignature(res);
+      if (!next || next === me) return;
+      target = next;
+      if (!document.hidden && canAuto()) {
+        navigate();
+        return;
+      }
+      message.textContent = t(
+        "有新版。请先保存正在填的内容，再更新。",
+        "An update is available. Save your work first.",
+        "新版があります。入力を保存してから更新してください。",
+      );
+      button.textContent = t("打开最新版", "Open latest version", "最新版を開く");
+      nudge.hidden = false;
+    } catch (_) {
+      /* On a slow or offline connection keep the current page usable. */
+    } finally {
+      clearTimeout(timeout);
+      pending = false;
+    }
+  }
+  setTimeout(checkRelease, 0);
+  addEventListener("pageshow", checkRelease);
+  addEventListener("focus", checkRelease);
+  document.addEventListener("visibilitychange", checkRelease);
+})();
+
+// app/boot
+if (window.__bailingSplitState === "starting")
+  window.__bailingStartTestApp = () => {
+    authGate();
+    initTestInterface();
+  };
