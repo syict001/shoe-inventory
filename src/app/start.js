@@ -123,6 +123,7 @@ function initTestInterface() {
     if (msg) msg.textContent = "邮件链接已失效，请重新申请。";
   }
   (interfaceLanguage.init(() => d), initShoeWheel(), initShoeInstall());
+  watchCloudPhotos();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkLoginDeadline();
   });

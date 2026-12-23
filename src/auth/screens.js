@@ -5,7 +5,7 @@ function authGate() {
   delete document.body.dataset.warehouse;
   warehouseSnapshot = null;
   void warehouseAuth.logout();
-  Object.assign(warehouseDesk, { enabled: false, version: 0, checkedAt: 0, problems: [] });
+  Object.assign(warehouseDesk, { enabled: false, version: 0, checkedAt: 0, syncedAt: 0, error: "", problems: [] });
   document.getElementById("testOwnerManage")?.remove();
   V3Cloud.clear();
   cancelLoginDeadlineTimer();
@@ -27,11 +27,14 @@ function authGate() {
     busy = async (fn) => {
       f.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
       msg.textContent = "正在连接…";
+      const progress = (event) => (msg.textContent = downloadText(event));
+      document.addEventListener("bailing-download", progress);
       try {
         await fn();
       } catch (e2) {
         msg.textContent = e2.message;
       } finally {
+        document.removeEventListener("bailing-download", progress);
         f.querySelectorAll("button,input").forEach((x) => (x.disabled = !1));
       }
     };
@@ -54,6 +57,10 @@ function authGate() {
     (document.getElementById("register").onclick = () => registerGate(f.elements.email.value)));
   mountGuestEntry(f, busy);
   mountLoginIssueLink();
+}
+
+function downloadText(event) {
+  return interfaceLanguage.translate("正在下载账本…") + " " + (event.detail / 1e6).toFixed(1) + " MB";
 }
 
 function mountGuestEntry(form, busy) {
@@ -277,8 +284,7 @@ function unlockGate(exists) {
     ev.preventDefault();
     const b = ev.submitter;
     ((b.disabled = !0), (document.getElementById("backAuth").disabled = !0), (msg.textContent = "正在读取并解密…"));
-    const progress = (event) =>
-      (msg.textContent = interfaceLanguage.translate("正在下载账本…") + " " + (event.detail / 1e6).toFixed(1) + " MB");
+    const progress = (event) => (msg.textContent = downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
       const data = await V3Cloud.unlock(

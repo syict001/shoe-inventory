@@ -1175,22 +1175,14 @@ function openSaleIntake(trigger) {
           .join("") +
         "</details>"
       : "";
-    const photos = d.attachments.filter(
-      (a) =>
-        a.business_type === "purchase" &&
-        a.business_id === id &&
-        typeof a.photo === "string" &&
-        /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo),
-    );
+    const photos = attachmentPhotos(d, "purchase", id);
     return (
       purchaseDetail(id, flow, d, false, "", true) +
       stockHtml +
       reservedHtml +
       (photos.length
         ? '<details class="purchase-detail-more"><summary>附件照片</summary>' +
-          photos
-            .map((a) => '<img class="sale-intake-photo" loading="lazy" alt="订单照片" src="' + e(a.photo) + '">')
-            .join("") +
+          photos.map((a) => attachmentPhotoTag(a, "sale-intake-photo")).join("") +
           "</details>"
         : "")
     );

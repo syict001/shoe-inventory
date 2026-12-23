@@ -446,15 +446,9 @@ function showRelatedDocumentRows(kind, id) {
         })
         .join("")
     : "";
-  const photos = d.attachments.filter(
-    (a) =>
-      a.business_type === kind &&
-      a.business_id === id &&
-      typeof a.photo === "string" &&
-      /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo),
-  );
+  const photos = attachmentPhotos(d, kind, id);
   const attachments = photos.length
-    ? "<h3>附件照片</h3>" + photos.map((a) => '<img class="photo" alt="订单照片" src="' + e(a.photo) + '">').join("")
+    ? "<h3>附件照片</h3>" + photos.map((a) => attachmentPhotoTag(a, "photo")).join("")
     : "";
   dlg.innerHTML =
     '<div class="row"><h2>关联单据</h2>' +
@@ -773,16 +767,8 @@ function showDetail(kind, id) {
         flow,
       );
   }
-  const photos = d.attachments.filter(
-    (a) =>
-      a.business_type === kind &&
-      a.business_id === id &&
-      typeof a.photo == "string" &&
-      /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo),
-  );
-  (photos.length &&
-    (h +=
-      "<h2>附件照片</h2>" + photos.map((a) => '<img class="photo" alt="订单照片" src="' + e(a.photo) + '">').join("")),
+  const photos = attachmentPhotos(d, kind, id);
+  (photos.length && (h += "<h2>附件照片</h2>" + photos.map((a) => attachmentPhotoTag(a, "photo")).join("")),
     (dlg.innerHTML =
       '<style>#detail .detail-field{display:grid;grid-template-columns:minmax(76px,32%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee;font-size:14px}#detail .detail-field span{color:#65756a}#detail .detail-field b{text-align:right;overflow-wrap:anywhere;font-weight:600}#detail h2{font-size:16px;margin:16px 0 6px}#detail .record{border:0;box-shadow:none;border-radius:0;padding:8px 0;margin:0;border-bottom:1px solid #e4e9e6}#detail .record .record{padding-left:8px}#detail .detail-head{position:sticky;top:0;background:white;z-index:1;padding:4px 0 10px;border-bottom:1px solid #e4e9e6;margin-bottom:8px}#detail .detail-head strong{font-size:19px}#detail .photo{max-width:96px;max-height:96px;object-fit:cover;cursor:zoom-in}</style><div class="row detail-head' +
       (kind === "purchase" || kind === "sale" ? " purchase-detail-head" : "") +

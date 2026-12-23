@@ -158,13 +158,14 @@ function wireInterfaceTextSize(node) {
 
 // settings/backup
 async function downloadEncryptedBackup() {
-  const backup = await V3Cloud.encryptedBackup(),
+  const { archive: backup, photosSkipped } = await V3Cloud.encryptedBackup(),
     url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" })),
     link = document.createElement("a");
   link.href = url;
   link.download = "bailing-v3-encrypted-" + beijingDateKey(new Date()) + "-r" + backup.revision + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (photosSkipped) appAlert("照片太多，这份备份只放了一部分照片。账目是全的，照片仍在云端。");
 }
 
 function openFormalBackupPrecheck() {
@@ -205,8 +206,8 @@ function openFormalBackupPrecheck() {
     out.textContent = "";
     restored = null;
     panel.hidden = true;
-    if (!file || file.size > 24 * 1024 * 1024) {
-      out.textContent = "请选择 24 MiB 以内的备份文件。";
+    if (!file || file.size > 256 * 1024 * 1024) {
+      out.textContent = "请选择 256 MB 以内的备份文件。";
       return;
     }
     send.disabled = true;
@@ -232,7 +233,9 @@ function openFormalBackupPrecheck() {
         " 元 / 实退 " +
         (report.refunds / 100).toFixed(2) +
         " 元。\n" +
-        "外部附件未包含或核对。";
+        (report.lostPhotos
+          ? "有 " + report.lostPhotos + " 张照片在备份和云端都找不到，其余照片可以恢复。"
+          : "照片齐全。");
       restored = data;
       panel.hidden = false;
     } catch {
@@ -289,7 +292,7 @@ function openLedgerHistory() {
   dlg.innerHTML =
     '<div class="row"><h2>历史版本</h2>' +
     btn("关闭", "close") +
-    '</div><p class="meta">每次保存前的账套会自动留在云端，最多 100 份。</p><div id="ledgerVersions" role="status">正在读取…</div>' +
+    '</div><p class="meta">最近 100 次保存都留在云端；更早的每天留最后一次，保留 60 天。</p><div id="ledgerVersions" role="status">正在读取…</div>' +
     restorePanel();
   const list = dlg.querySelector("#ledgerVersions"),
     panel = dlg.querySelector("#restoreBackup");

@@ -949,6 +949,13 @@ Windows 风格|Windows Style|Windows 風
 先试用，不保存|Try without saving|保存せずに試す
 试用时录的单没有保存，退出后就没有了。确定退出？|Trial entries are not saved and will be lost. Leave?|試用中の入力は保存されず、終了すると消えます。終了しますか？
 请先把加密密码抄下来，再打勾。|Write down the encryption password first, then tick the box.|暗号化パスワードを書き留めてからチェックしてください。
+正在读取照片…|Loading photo…|写真を読み込み中…
+照片暂时打不开，请稍后重试|Photo unavailable. Try again later.|写真を開けません。後でお試しください。
+照片太多，这份备份只放了一部分照片。账目是全的，照片仍在云端。|Too many photos: this backup holds only some of them. All records are included; photos remain in the cloud.|写真が多いため、このバックアップには一部のみ含まれます。帳簿はすべて含まれ、写真はクラウドに残っています。
+请选择 256 MB 以内的备份文件。|Choose a backup file up to 256 MB.|256 MB以下のバックアップを選択してください。
+库房还没收到最新的单，正在自动重试。|The warehouse has not received the latest orders. Retrying.|倉庫に最新の注文が届いていません。自動で再試行中です。
+库房已收到最新的单|Warehouse is up to date|倉庫は最新です
+正在同步给库房…|Syncing to warehouse…|倉庫へ同期中…
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

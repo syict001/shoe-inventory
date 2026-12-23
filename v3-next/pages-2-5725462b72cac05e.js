@@ -276,6 +276,7 @@ function home() {
           : "",
     ) +
     warehouseProblemNotice() +
+    warehouseSyncLine() +
     '<div class="notice">' +
     homeOwnerNotice() +
     "</div>" +
@@ -296,6 +297,7 @@ function home() {
         .slice(-5)
         .reverse(),
     );
+  paintWarehouseSync();
 }
 
 function homeOrderRows(orders) {

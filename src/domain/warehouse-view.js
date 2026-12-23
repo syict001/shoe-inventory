@@ -1,19 +1,25 @@
 "use strict";
 
 // 给库房看的资料：只有要发的单和各尺码双数，不含价格、客户名和供货商。
-function buildWarehouseView(data, now = Date.now()) {
+// 已发货的只带最近 500 单，加上还没入账的 waiting；更早的服务器上已经有了，不用重复传。
+function buildWarehouseView(data, now = Date.now(), waiting = []) {
   const products = new Map(data.products.map((p) => [p.id, p])),
     variants = new Map(data.variants.map((v) => [v.id, v])),
     shipments = new Map(data.shipments.map((s) => [s.sale_id, s])),
     lines = new Map(),
     since = now - 60 * 86400000;
   for (const l of data.sale_lines) lines.set(l.sale_id, [...(lines.get(l.sale_id) || []), l]);
+  const shippedAt = (s) => Date.parse(shipments.get(s.id)?.shipped_at || ""),
+    recent = new Set([
+      ...waiting,
+      ...data.sales
+        .filter((s) => s.status === "已发货" && shippedAt(s) > since)
+        .sort((a, b) => shippedAt(b) - shippedAt(a))
+        .slice(0, 500)
+        .map((s) => s.id),
+    ]);
   const orders = data.sales
-    .filter((s) =>
-      s.status === "待发货"
-        ? s.warehouse_notified_at
-        : s.status === "已发货" && Date.parse(shipments.get(s.id)?.shipped_at || "") > since,
-    )
+    .filter((s) => (s.status === "待发货" ? s.warehouse_notified_at : s.status === "已发货" && recent.has(s.id)))
     .map((s) => {
       const items = new Map(),
         shipment = shipments.get(s.id);

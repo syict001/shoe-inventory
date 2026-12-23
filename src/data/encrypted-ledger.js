@@ -51,6 +51,7 @@ const RelationalClient = (() => {
     for (let i = 0; i < b.length; i += 16384) pieces.push(String.fromCharCode(...b.subarray(i, i + 16384)));
     return btoa(pieces.join(""));
   };
+  const jpeg = (s) => typeof s === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
   const id = (s) => typeof s === "string" && s.length > 0 && s.length <= 256 && !s.includes("\0");
   const insist = (v, msg) => {
     if (!v) throw Error(msg);
@@ -220,6 +221,28 @@ const RelationalClient = (() => {
       base = {},
       pending = false,
       generation = 0;
+    const photos = new Map(), // 最近看过的照片
+      photoAad = (x) => utf.encode(JSON.stringify(["shoe-photo-v1", domain, x]));
+    const keepPhoto = (x, value) => {
+      photos.set(x, value);
+      if (photos.size > 40) photos.delete(photos.keys().next().value);
+    };
+    // 照片单独加密上传，账本里只留编号；上传失败就不保存这张单
+    async function movePhotos(data, activeKey, g) {
+      if (!transport.putPhoto) return;
+      const waiting = data.attachments.filter((r) => jpeg(r.photo));
+      const work = async () => {
+        for (let r = waiting.pop(); r; r = waiting.pop()) {
+          await transport.putPhoto(r.id, await seal(r.photo, activeKey, photoAad(r.id)));
+          checkGeneration(g);
+          keepPhoto(r.id, r.photo);
+          r.photo_ref = r.id;
+          r.photo_size = r.photo.length;
+          delete r.photo;
+        }
+      };
+      await Promise.all([work(), work(), work()]);
+    }
     const checkGeneration = (g) => {
       if (g !== generation) throw Error("账号已锁定");
     };
@@ -265,6 +288,7 @@ const RelationalClient = (() => {
             writeId = crypto.randomUUID(),
             activeKey = key,
             g = generation;
+          await movePhotos(data, activeKey, g);
           const { payload, base: saved } = await encryptChanges(domain, next, data, base, key, salt);
           checkGeneration(g);
           if (key !== activeKey) throw Error("账号已锁定");
@@ -322,9 +346,27 @@ const RelationalClient = (() => {
         checkGeneration(g);
         return data;
       },
+      async photo(x) {
+        if (!key) throw Error("请先解锁账套");
+        if (photos.has(x)) return photos.get(x);
+        const g = generation,
+          body = (await transport.getPhotos([x]))?.[x];
+        checkGeneration(g);
+        if (!body) throw Error("照片不存在");
+        const value = await this.openPhoto(x, body);
+        checkGeneration(g);
+        keepPhoto(x, value);
+        return value;
+      },
+      async openPhoto(x, body) {
+        const value = await open(body, key, photoAad(x));
+        insist(jpeg(value), "照片格式不正确");
+        return value;
+      },
       version: () => revision,
       clear() {
         generation++;
+        photos.clear();
         base = {};
         key = null;
         salt = null;
