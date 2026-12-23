@@ -643,6 +643,33 @@ def test_finance_totals_first(b, s):
     page.close()
 
 
+def test_finance_by_date(b, s):
+    page = enter(b, s)
+    ranges = page.evaluate("financeQuickRanges('2027-03-01').map(x=>[x.key,x.from,x.to].join(' '))")
+    equal(ranges, ["today 2027-03-01 2027-03-01", "yesterday 2027-02-28 2027-02-28", "before 2027-02-27 2027-02-27", "month 2027-03-01 2027-03-01", "lastMonth 2027-02-01 2027-02-28"], "跨月也算对")
+    # 今天、昨天、前天各发一单，毛利分别是 10、20、30 元
+    act(page, "(()=>{purchase(d,{supplier:'日期厂',lines:[{sku:'RQ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0});for(let i=0;i<3;i++){sale(d,{customer:'日期客'+i,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:60+i*10}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'沈阳'}});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);d.shipments.at(-1).shipped_at=new Date(Date.now()-i*86400000).toISOString()}})()")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="profit"]')
+    profit = lambda: float(page.locator("[data-profit-totals] strong").first.inner_text())
+    base = page.evaluate("fdate(new Date())")
+    for key, money in [("yesterday", 20), ("before", 30)]:
+        page.click(f'[data-ro-when="{key}"]')
+        equal(page.get_attribute(f'[data-ro-when="{key}"]', "aria-pressed"), "true", "选中的亮着")
+        equal(profit(), money, key + " 的毛利")
+    day = page.evaluate("financeQuickRanges(fdate(new Date()))[2].from")
+    page.fill("#financePreviewFrom", day)
+    page.dispatch_event("#financePreviewFrom", "change")
+    page.fill("#financePreviewTo", page.evaluate("financeQuickRanges(fdate(new Date()))[1].from"))
+    page.dispatch_event("#financePreviewTo", "change")
+    equal(profit(), 50, "自己选两天，合计两天")
+    page.click('[data-ro-tab="flows"]')
+    equal(page.input_value("#financePreviewFrom"), day, "切到收付流水，日期不变")
+    page.click('[data-ro-when="today"]')
+    equal([page.input_value("#financePreviewFrom"), page.input_value("#financePreviewTo")], [base, base], "点今天就回到今天")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:
