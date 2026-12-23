@@ -554,7 +554,7 @@
           ? helpChinese[key]
           : T(...(help[key] || [helpChinese[key]]));
     if (widget.firstElementChild.textContent !== label) widget.firstElementChild.textContent = label;
-    const releaseVersion = "V3.20261222.21-next.6",
+    const releaseVersion = "V3.20261222.21-next.7",
       buildDate = "2026-12-22";
     const version =
       T("关于本系统 · 新版候选", "About this system · Preview", "このシステムについて · 候補版") +

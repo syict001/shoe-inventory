@@ -14,7 +14,29 @@ CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*",
 
 class Server:
     def __init__(self):
-        self.row, self.offline, self.lose_reply, self.errors = None, False, False, []
+        self.head, self.rows, self.old, self.uploaded = None, {}, {}, 0
+        self.offline, self.lose_reply, self.errors = None, False, []
+
+    def snapshot(self, since=0):
+        rows = {t: [dict(r) for r in v.values() if r["rev"] > since] for t, v in self.rows.items()}
+        return {"revision": self.head["revision"], "write_id": self.head["write_id"], "payload": {"version": 2, "since": since, "salt": self.head["salt"], "manifest": self.head["manifest"], "rows": rows}}
+
+    def save(self, body):
+        p, now = body["p_payload"], self.head["revision"] if self.head else 0
+        if body["p_expected"] != now:
+            return {"status": "conflict"}
+        if self.head:
+            self.old[now] = self.snapshot()
+        self.head = {"revision": now + 1, "write_id": body["p_write_id"], "salt": p["salt"], "manifest": p["manifest"]}
+        self.uploaded = sum(map(len, p["upserts"].values()))
+        for t, count in p["counts"].items():
+            table = self.rows.setdefault(t, {})
+            for x in p["deletes"].get(t, []):
+                table.pop(x, None)
+            for r in p["upserts"].get(t, []):
+                table[r["id"]] = {**r, "rev": now + 1}
+            assert len(table) == count, t
+        return {"status": "saved", "revision": now + 1}
 
     def handle(self, route):
         url, method = route.request.url, route.request.method
@@ -35,16 +57,21 @@ class Server:
             if body["password"] != "login-pass-1":
                 return reply({"error_code": "invalid_credentials"}, 400)
             return reply({"access_token": "t", "refresh_token": "r", "expires_in": 3600, "user": {"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com", "app_metadata": {}, "is_anonymous": False}})
-        if url.endswith("secure_prod_load"):
-            return reply({"same": True} if self.row and body["p_revision"] == self.row["revision"] else self.row)
-        if url.endswith("secure_prod_save"):
-            if body["p_expected"] != (self.row["revision"] if self.row else 0):
-                return reply({"status": "conflict"})
-            self.row = {"revision": body["p_expected"] + 1, "write_id": body["p_write_id"], "payload": body["p_payload"]}
+        if url.endswith("inc_prod_load"):
+            if not self.head:
+                return reply(None)
+            known = body["p_revision"] or 0
+            return reply({"same": True} if known == self.head["revision"] else self.snapshot(known))
+        if url.endswith("inc_prod_history"):
+            return reply([{"revision": r, "saved_at": "2026-12-23T03:00:00Z"} for r in sorted(self.old, reverse=True)])
+        if url.endswith("inc_prod_load_at"):
+            return reply(self.old.get(body["p_revision"]))
+        if url.endswith("inc_prod_save"):
+            result = self.save(body)
             if self.lose_reply:
                 self.lose_reply = False
                 return route.abort()
-            return reply({"status": "saved", "revision": self.row["revision"]})
+            return reply(result)
         return reply(None)
 
 
@@ -111,10 +138,12 @@ def test_login_and_ledger(b, s):
     page.click("#enableCloudForm [type=submit]")
     until(page, "mode==='cloud'", "启用云端保存")
     equal(act(page, BUY % 10), True, "入库")
-    if "供货商" in json.dumps(s.row, ensure_ascii=False):
+    if "供货商" in json.dumps(s.snapshot(), ensure_ascii=False):
         raise AssertionError("服务器上出现明文")
     again = enter(b, s)
     equal(again.evaluate(STOCK), 10, "重新登录后的库存")
+    act(again, customer("只加一个客户"))
+    equal(s.uploaded, 1, "只上传变动的记录")
 
 
 def test_focus_during_sync(b, s):
@@ -217,6 +246,24 @@ def test_backup_restore(b, s):
     until(page, "!d.customers.some(c=>c.name==='备份后新增')&&!dlg.open", "恢复完成")
     equal(json.loads(page.evaluate("JSON.stringify(d)")), json.loads(before), "恢复后与备份时一致")
     equal(json.loads(enter(b, s).evaluate("JSON.stringify(d)")), json.loads(before), "重新登录后仍一致")
+
+
+def test_history_restore(b, s):
+    page = enter(b, s)
+    before, version = page.evaluate("JSON.stringify(d)"), s.head["revision"]
+    act(page, BUY % 21)
+    act(page, customer("误录"))
+    page.click("#testOwnerManage")
+    page.click("#ledgerHistory")
+    page.select_option("#ledgerVersion", str(version))
+    page.click("#viewVersion")
+    page.wait_for_selector("#restoreNow", state="visible")
+    page.fill("[name=confirmRestore]", "恢复")
+    until(page, "!saving&&!syncing", "空闲")
+    with page.expect_download():
+        page.click("#restoreNow")
+    until(page, "!d.customers.some(c=>c.name==='误录')&&!dlg.open", "退回历史版本")
+    equal(json.loads(enter(b, s).evaluate("JSON.stringify(d)")), json.loads(before), "与当时一致")
 
 
 if __name__ == "__main__":
