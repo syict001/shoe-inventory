@@ -1606,6 +1606,80 @@ function label(d2, v) {
   return p.sku + " · " + p.name + " · " + v.color + " / " + v.size;
 }
 
+// domain/month-lock
+// 月结锁定：shops[0].closed_through 是已锁定的最后一个月（YYYY-MM），该月及之前的往来不能再变。
+function closedThrough(data) {
+  const month = data?.shops?.[0]?.closed_through;
+  return /^[1-9]\d{3}-(?:0[1-9]|1[0-2])$/.test(month || "") ? month : "";
+}
+
+function previousMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? y - 1 + "-12" : y + "-" + String(m - 1).padStart(2, "0");
+}
+
+// 有业务发生的月份。日期缺失的老资料不属于任何月份，不参与锁定。
+function businessMonths(data) {
+  const months = new Set(),
+    addDay = (day) => isCashDate(day) && months.add(day.slice(0, 7));
+  for (const table of ["sales", "purchases", "returns", "inventory_movements"])
+    for (const row of data[table]) {
+      addDay(fdate(row.created_at));
+      if (row.cancelled_at) addDay(fdate(row.cancelled_at));
+    }
+  for (const row of data.payments) addDay(row.occurred_on);
+  return months;
+}
+
+// 只取编号、日期和金额，客户改名不算改账。
+function monthFingerprint(data, book, month, today) {
+  const { sides } = buildMonthlyStatement(data, book, month, today, { day: fdate, isDate: isCashDate, add: addCents });
+  const events = [];
+  for (const side of ["customer", "supplier"])
+    for (const row of sides[side].rows)
+      for (const v of row.events) events.push([side, row.id, v.type, v.date, v.amount, v.kind, v.id].join("|"));
+  return events.sort().join("\n");
+}
+
+function checkClosedMonths(before, after, today = fdate(new Date())) {
+  const locked = [closedThrough(before), closedThrough(after)].sort()[0]; // 本次正在解锁的月份不拦
+  if (!locked) return;
+  const months = new Set([...businessMonths(before), ...businessMonths(after)].filter((m) => m <= locked));
+  if (!months.size) return;
+  const oldBook = financeBook(before),
+    newBook = financeBook(after);
+  for (const month of [...months].sort())
+    check(
+      monthFingerprint(before, oldBook, month, today) === monthFingerprint(after, newBook, month, today),
+      month + " 已月结锁定，不能改动那个月的账。请用今天的日期另行登记，或先到“按月对账”解锁。",
+    );
+}
+
+function closeMonth(data, month, today = fdate(new Date())) {
+  return atomic(data, (x) => {
+    monthlyStatementBounds(month, today, isCashDate);
+    check(month < today.slice(0, 7), "本月还没结束，不能锁定");
+    check(month > closedThrough(x), "这个月已经锁定");
+    const shop = x.shops[0];
+    shop.closed_through = month;
+    shop.month_lock_log = [...(shop.month_lock_log || []), { action: "lock", month, at: stamp() }];
+    return month;
+  });
+}
+
+function reopenMonth(data, reason) {
+  return atomic(data, (x) => {
+    const shop = x.shops[0],
+      month = closedThrough(x),
+      note = String(reason ?? "").trim();
+    check(month, "没有已锁定的月份");
+    check(note && note.length <= 300, "请填写解锁原因");
+    shop.closed_through = previousMonth(month);
+    shop.month_lock_log = [...(shop.month_lock_log || []), { action: "unlock", month, at: stamp(), reason: note }];
+    return month;
+  });
+}
+
 // domain/order-numbers
 function beijingClock(value) {
   return new Date(new Date(value).getTime() + 8 * 60 * 60 * 1e3);
@@ -2142,300 +2216,4 @@ function recordReturnRefund(data, id, value, method, notes = "") {
       }).id
     );
   });
-}
-
-// domain/sales
-function resolveSaleCustomer(data, customer, customerId) {
-  const name = word(customer);
-  if (customerId !== undefined && customerId !== null) {
-    const matches = data.customers.filter((row) => row.id === customerId);
-    check(matches.length === 1 && matches[0].name === name, "已选客户资料已变更，请重新选择。");
-    check(!matches[0].inactive_at, "该客户已停用，请在客户管理恢复使用后再开单。");
-    return matches[0];
-  }
-  const same = data.customers.filter((row) => row.name === name),
-    active = same.filter((row) => !row.inactive_at);
-  check(active.length <= 1, "有同名客户，请从客户列表选择具体客户后再开单。");
-  check(active.length || !same.length, "该客户已停用，请在客户管理恢复使用后再开单。");
-  return active[0] || null;
-}
-
-function sale(
-  d2,
-  { customer, customerId, customerNew = false, lines, memo = "", paid = 0, delivery, collection = "" },
-) {
-  return atomic(d2, (x) => {
-    check(lines.length > 0, "请添加销售明细");
-    const chosen = resolveSaleCustomer(x, customer, customerId);
-    check(!customerNew || !chosen, "同名客户资料刚有更新，请返回核对后再开单。");
-    const c = chosen || party(x, "customers", customer);
-    const head2 = addOrder(x, "sales", "XS", {
-      customer_id: c.id,
-      status: "待发货",
-      notes: String(memo).slice(0, 300),
-      ...deliveryInfo(delivery || c, c.phone),
-    });
-    delivery != null && delivery.save_default && Object.assign(c, deliveryInfo(delivery, c.phone));
-    let total = 0,
-      totalCost = 0;
-    const supplierOf = lines.some((r) => r.supplier_id) ? lotSupplierLookup(x) : null;
-    for (const r of lines) {
-      const q = qty(r.qty),
-        price = amount(r.price),
-        condition = r.condition || "正品",
-        supplier = r.supplier_id ? get(x, "suppliers", r.supplier_id) : null,
-        eligible = lots(x).filter(
-          (l) =>
-            l.variant_id === r.variant_id &&
-            l.available > 0 &&
-            l.condition === condition &&
-            (!supplier || supplierOf(l.lot_id) === supplier.id),
-        );
-      (r.lot_id && eligible.splice(0, eligible.length, ...eligible.filter((l) => l.lot_id === r.lot_id)),
-        check(
-          eligible.reduce((n, l) => n + l.available, 0) >= q,
-          supplier ? supplier.name + "的可用库存不足" : "可用库存不足",
-        ));
-      let left = q;
-      for (const l of eligible) {
-        const take = Math.min(left, l.available);
-        if (
-          (take &&
-            ((totalCost += take * Math.round(l.unit_cost * 100)),
-            check(Number.isSafeInteger(totalCost), "销售成本超出金额范围。"),
-            add(x, "sale_lines", {
-              sale_id: head2.id,
-              variant_id: l.variant_id,
-              lot_id: l.lot_id,
-              qty: take,
-              unit_price: price,
-              unit_cost: l.unit_cost,
-              condition: l.condition,
-            }),
-            (left -= take)),
-          !left)
-        )
-          break;
-      }
-      total += q * Math.round(price * 100);
-      check(Number.isSafeInteger(total), "销售合计超出金额范围。");
-    }
-    return (
-      (paid = amount(paid)),
-      check(Math.round(paid * 100) <= total, "收款不能超过销售金额"),
-      collection &&
-        (check(["full", "partial", "none"].includes(collection), "请选择收款情况"),
-        check(
-          collection === "full"
-            ? Math.round(paid * 100) === total
-            : collection === "none"
-              ? paid === 0
-              : paid > 0 && Math.round(paid * 100) < total,
-          "实收金额和收款情况不一致",
-        )),
-      paid && add(x, "payments", { sale_id: head2.id, amount: paid, direction: "收入" }),
-      captureOriginalReceipt(x, "sale", head2.id),
-      head2.id
-    );
-  });
-}
-
-function setDelivery(d2, id, info) {
-  return atomic(d2, (x) => {
-    const s = get(x, "sales", id),
-      customer = get(x, "customers", s.customer_id),
-      previous = info.phone === s.phone ? s.phone : customer.phone,
-      next = deliveryInfo(info, previous);
-    return (
-      check(s.status === "待发货" && !s.warehouse_notified_at, "已通知库房，不能直接修改收货地址"),
-      Object.assign(s, next),
-      info.save_default && Object.assign(customer, next),
-      id
-    );
-  });
-}
-
-function notifyWarehouse(d2, id) {
-  return atomic(d2, (x) => {
-    var _a;
-    const s = get(x, "sales", id);
-    return (
-      check(s.status === "待发货" && !s.warehouse_notified_at, "此单已通知或已发货"),
-      check((_a = s.delivery_address) == null ? void 0 : _a.trim(), "请先填写收货地址"),
-      (s.warehouse_notified_at = stamp()),
-      add(x, "notification_outbox", {
-        sale_id: id,
-        event_type: "warehouse_request",
-        idempotency_key: "warehouse:" + id,
-        status: "pending",
-        attempts: 0,
-      }),
-      id
-    );
-  });
-}
-
-function cancelSale(data, id, reason, refundConfirmed = false, method = "", expectedPaid = 0) {
-  return atomic(data, (x) => {
-    const s = get(x, "sales", id);
-    check(s.status === "待发货" && !x.shipments.some((sh) => sh.sale_id === id), "已发货或已取消的单据不能取消");
-    const paidFen = sumFinanceCents(
-        x.payments.filter((p) => p.sale_id === id && p.direction === "收入" && !p.voided_at),
-        (p) => cents(p.amount),
-      ),
-      paid = yuan(paidFen);
-    check(cents(paid) === paidFen, "收款合计无法精确表示，请核对原单。");
-    check(paid === expectedPaid, "收款金额已被其他设备修改，请重新核对");
-    check(!paid || refundConfirmed, "已收款订单必须先实际全额退款");
-    if (paid) {
-      check(["微信", "支付宝", "现金", "银行转账", "其他"].includes(method), "请选择退款方式");
-      add(x, "payments", {
-        sale_id: id,
-        amount: paid,
-        direction: "支出",
-        method,
-        notes: "取消订单全额退款",
-        cancel_refund: true,
-      });
-    }
-    s.status = "已取消";
-    s.cancelled_at = stamp();
-    s.cancel_reason = word(reason);
-    for (const n of x.notification_outbox.filter((n) => n.sale_id === id && n.status === "pending"))
-      n.status = "cancelled";
-    return id;
-  });
-}
-
-function canEditPendingSale(data, order) {
-  return (
-    order.status === "待发货" &&
-    !order.warehouse_notified_at &&
-    !order.wechat_sent_at &&
-    !data.shipments.some((s) => s.sale_id === order.id) &&
-    !data.returns.some((r) => r.sale_id === order.id) &&
-    !data.notification_outbox.some((n) => n.sale_id === order.id && n.event_type === "warehouse_request")
-  );
-}
-
-function pendingSaleCash(data, id) {
-  return data.payments.filter((p) => p.sale_id === id && !p.voided_at);
-}
-
-function pendingSaleNetPaid(data, id) {
-  // Reject an unrepresentable historical cash total before editing the original receipt.
-  return sumFinanceCents(pendingSaleCash(data, id), (p) => (p.direction === "收入" ? 1 : -1) * cents(p.amount));
-}
-
-function editPendingSale(data, id, { customer_id, delivery, lines, expected }) {
-  return atomic(data, (x) => {
-    const order = get(x, "sales", id),
-      oldLines = x.sale_lines.filter((l) => l.sale_id === id);
-    check(canEditPendingSale(x, order), "已通知库房、发货、退货或取消，不能直接修改此销售单。");
-    check(expected === pendingSaleEditVersion(x, order), "这张单已变化，请返回详情重新打开再修改。");
-    const customer = get(x, "customers", customer_id);
-    check(customer_id === order.customer_id || !customer.inactive_at, "此客户已停用，请选择其他客户。");
-    check(
-      customer_id === order.customer_id || !x.payments.some((p) => p.sale_id === id),
-      "已有收款或退款记录，不能更换客户。",
-    ); // 撤销现金不计余额，但保留原客户审计归属。
-    check(Array.isArray(lines) && lines.length === oldLines.length, "开单明细已变化，请重新打开。");
-    const oldById = new Map(oldLines.map((l) => [l.id, l])),
-      newById = new Map(),
-      byLot = new Map();
-    let total = 0,
-      totalCost = 0,
-      pairs = 0;
-    for (const line of lines) {
-      const old = oldById.get(line.id);
-      check(old && !newById.has(line.id), "原开单明细已变化，请重新打开。");
-      check(String(line.qty).trim() !== "" && String(line.price).trim() !== "", "请填写双数和每双售价。");
-      const q = Number(line.qty),
-        p = amount(line.price);
-      check(Number.isSafeInteger(q) && q >= 0 && q <= 1e6, "双数须为非负整数。");
-      newById.set(line.id, { qty: q, unit_price: p });
-      byLot.set(old.lot_id, (byLot.get(old.lot_id) || 0) + q);
-      total += q * Math.round(p * 100);
-      pairs += q;
-      if (q) totalCost += q * Math.round(old.unit_cost * 100);
-      check(Number.isSafeInteger(total), "销售合计超出金额范围。");
-      check(Number.isSafeInteger(totalCost), "销售成本超出金额范围。");
-    }
-    check(pairs > 0, "请保留至少一双；整单不要了请取消订单。");
-    check(total >= pendingSaleNetPaid(x, id), "修改后的金额不能少于实际已收款。");
-    for (const [lotId, requested] of byLot) {
-      const other = x.sale_lines
-        .filter((l) => l.lot_id === lotId && l.sale_id !== id && get(x, "sales", l.sale_id).status === "待发货")
-        .reduce((n, l) => n + l.qty, 0);
-      check(requested <= lotBalance(x, lotId) - other, "原供货批次库存不足，请减少双数。");
-    }
-    const deliveryFields = deliveryInfo(delivery, order.phone);
-    const edits = Array.isArray(order.edit_history) ? order.edit_history : [];
-    edits.push({
-      edited_at: stamp(),
-      ...(order.receipt_snapshot ? { previous_receipt: appCloneData(order.receipt_snapshot) } : {}),
-      customer_id: order.customer_id,
-      delivery: {
-        recipient: order.recipient || "",
-        phone: order.phone || "",
-        delivery_address: order.delivery_address || "",
-      },
-      lines: oldLines.map(({ id, qty, unit_price, variant_id, lot_id, condition }) => ({
-        id,
-        qty,
-        unit_price,
-        variant_id,
-        lot_id,
-        condition,
-      })),
-    });
-    order.edit_history = edits;
-    Object.assign(order, { customer_id, ...deliveryFields });
-    x.sale_lines = x.sale_lines
-      .filter((l) => l.sale_id !== id || newById.get(l.id).qty > 0)
-      .map((l) => (l.sale_id === id ? { ...l, ...newById.get(l.id) } : l));
-    captureOriginalReceipt(x, "sale", id, { reissue: true });
-    return id;
-  });
-}
-
-function pendingSaleEditVersion(data, order) {
-  return JSON.stringify([
-    order,
-    data.sale_lines.filter((l) => l.sale_id === order.id),
-    data.payments.filter((p) => p.sale_id === order.id),
-  ]); // 已撤销的流水也参与变更检测。
-}
-
-function saleState(s) {
-  return s.status === "待发货" && !s.warehouse_notified_at ? "待通知库房" : s.status;
-}
-
-// domain/shipping
-function ship(d2, id) {
-  return atomic(d2, (x) => {
-    const s = get(x, "sales", id);
-    (check(s.status === "待发货", "此单已发货或取消"),
-      check(s.warehouse_notified_at && s.delivery_address, "必须先通知库房并确认收货地址"));
-    const shippedAt = stamp(),
-      sh = addOrder(x, "shipments", "FH", { sale_id: id, status: "已发货", shipped_at: shippedAt }, shippedAt);
-    for (const l of x.sale_lines.filter((v) => v.sale_id === id)) {
-      check(lotBalance(x, l.lot_id) >= l.qty, "实际库存不足");
-      const sl = add(x, "shipment_lines", { shipment_id: sh.id, sale_line_id: l.id, qty: l.qty });
-      add(x, "inventory_movements", {
-        lot_id: l.lot_id,
-        variant_id: l.variant_id,
-        shipment_line_id: sl.id,
-        qty_delta: -l.qty,
-        unit_cost: l.unit_cost,
-        condition: l.condition,
-      });
-    }
-    return ((s.status = "已发货"), captureOriginalReceipt(x, "shipment", sh.id), sh.id);
-  });
-}
-
-function shipmentSupplierMatcher(data) {
-  const source = lotSupplierLookup(data);
-  return (lines, supplier) => !supplier || lines.some((line) => String(source(line.lot_id)) === supplier);
 }

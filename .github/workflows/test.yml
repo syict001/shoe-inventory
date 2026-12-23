@@ -1,0 +1,26 @@
+name: 测试
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 业务规则，以及成品与源码一致
+        run: node --test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 浏览器测试
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          python tests/browser/run.py

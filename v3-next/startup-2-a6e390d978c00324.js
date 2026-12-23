@@ -198,7 +198,8 @@ const V3Cloud = (() => {
     precheckOwner = owner;
     return data;
   }
-  async function precheckBackup(file, password, current) {
+  // 解密并核对备份；只读，不写入账套。
+  async function readBackup(file, password, current) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
     const valid = () => current() && epoch === precheckEpoch && owner === session?.user?.id && hasBackupPrecheck();
@@ -239,7 +240,7 @@ const V3Cloud = (() => {
       if (!valid() || data.shops?.length !== 1 || data.shops[0].environment !== "production") throw Error();
       const report = backupValidation.inspectBackupRecords(data, [], "production");
       if (!valid()) throw Error();
-      return { revision: archive.revision, ...report };
+      return { report: { revision: archive.revision, ...report }, data };
     } catch {
       throw Error("备份校验失败：请核对原账号、原账套密码、格式和文件");
     } finally {
@@ -461,7 +462,8 @@ const V3Cloud = (() => {
     encryptedBackup,
     changeLoginPassword,
     hasBackupPrecheck,
-    precheckBackup,
+    readBackup,
+    precheckBackup: async (...input) => (await readBackup(...input)).report,
   };
 })();
 
@@ -2062,13 +2064,7 @@ const recordDateKey = beijingDateKey;
     }
     if (a === "backup") {
       try {
-        const backup = await V3Cloud.encryptedBackup(),
-          url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" })),
-          link = document.createElement("a");
-        link.href = url;
-        link.download = "bailing-v3-encrypted-" + beijingDateKey(new Date()) + ".json";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await downloadEncryptedBackup();
         appAlert("已请求下载加密备份。请妥善保管原加密密码。");
       } catch (err) {
         appAlert(err.message);

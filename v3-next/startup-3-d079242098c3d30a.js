@@ -756,7 +756,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     .map((hash) => hash.slice(7, 15))
     .join(".");
   const userNotice = [
-    "用户须知\n• 正式账套的业务内容在设备上加密；系统管理方仍可见必要的关联编号和密文。请分别保管登录密码和账套密码，不要共享。忘记账套密码后，重置登录密码也不能解锁原账套。\n• 开单、入库和收付款按实际交易核对，保留原始单据。断网或保存结果不明时，先查业务记录，不要重复提交。\n• 数据增长可能达到容量上限，没有固定可用年限。请提前留存重要资料并规划历史归档；未经本人确认，不会因为达到上限而自动删除历史。备份恢复和 Excel 导出仍在完善。\n• 系统辅助经营，不替代专业会计、税务或法律意见。各方依法承担责任。",
+    "用户须知\n• 正式账套的业务内容在设备上加密；系统管理方仍可见必要的关联编号和密文。请分别保管登录密码和账套密码，不要共享。忘记账套密码后，重置登录密码也不能解锁原账套。\n• 开单、入库和收付款按实际交易核对，保留原始单据。断网或保存结果不明时，先查业务记录，不要重复提交。\n• 数据增长可能达到容量上限，没有固定可用年限。请提前留存重要资料并规划历史归档；未经本人确认，不会因为达到上限而自动删除历史。可以用本账号的加密备份恢复账套；Excel 导出仍在完善。\n• 系统辅助经营，不替代专业会计、税务或法律意见。各方依法承担责任。",
     "User notice\n• Use fictional information only in the shared demo. Do not enter real customer details, phone numbers, addresses or orders, or upload real documents.\n• Production ledger contents are encrypted on your device. System administrators can still see necessary record identifiers and ciphertext. Keep your login and ledger passwords separate and private. Resetting your login password will not unlock a ledger if you forget its password.\n• Check orders, receipts and payments against actual transactions. Keep original documents. If the network fails or saving is uncertain, check Business Records before submitting again.\n• Growing data can reach storage or save limits; no fixed usage period is guaranteed. Keep copies of important documents and plan to archive older records. Reaching a limit does not erase history without your confirmation. Backup recovery and Excel export are still in development.\n• This system supports operations and does not replace professional accounting, tax or legal advice. Each party retains its responsibilities under law.",
     "ご利用上の注意\n• 共有テストでは架空の情報のみ使用してください。実在の顧客・電話番号・住所・注文を入力したり、実際の伝票をアップロードしたりしないでください。\n• 本番の帳簿の取引内容は端末上で暗号化されます。管理者には必要な関連番号と暗号文が見えます。ログイン用と帳簿用のパスワードは別々に保管し、共有しないでください。帳簿用パスワードを忘れると、ログイン用パスワードを変更しても元の帳簿は開けません。\n• 注文・入庫・入出金は実際の取引と照合し、元の伝票を保管してください。通信が切れたり、保存結果が不明な場合は、再送せず先に取引履歴を確認してください。\n• データが増えると容量の上限に達する場合があり、利用可能な年数は保証されません。重要な資料の控えを保管し、過去の記録の保管方法も計画してください。上限に達したことを理由に、ご本人の確認なく履歴を自動削除することはありません。バックアップからの復元と Excel 出力は開発中です。\n• 本システムは業務管理を補助するもので、会計・税務・法律の専門的助言に代わるものではありません。各当事者は法令に従って責任を負います。",
   ];
@@ -773,7 +773,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
           ? helpChinese[key]
           : T(...(help[key] || [helpChinese[key]]));
     if (widget.firstElementChild.textContent !== label) widget.firstElementChild.textContent = label;
-    const releaseVersion = "V3.20261222.21-next.5",
+    const releaseVersion = "V3.20261222.21-next.6",
       buildDate = "2026-12-22";
     const version =
       T("关于本系统 · 新版候选", "About this system · Preview", "このシステムについて · 候補版") +

@@ -122,7 +122,8 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
     (isCustomer
       ? "余额为净额：正数待收，负数为预收或待退，与顶部按单统计的客户欠款不同。"
       : "待付按进货和实际付款统计，不代表已安排付款。") +
-    " 按已知日期计算，不自动结账。</p>" +
+    " 按已知日期计算，不自动锁定。</p>" +
+    monthLockPanel(month, range.isCurrent) +
     '<div class="finance-profit-scroll finance-adaptive-list finance-monthly-adaptive" role="region" aria-label="月度对账一览" tabindex="0" data-monthly-layout="' +
     e(monthlyStatementUI.side) +
     '"><table class="finance-profit-table" role="table"><thead role="rowgroup"><tr role="row">' +
@@ -140,6 +141,7 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
 
 function wireMonthlyStatement(book, today) {
   if (readOnlyFinanceState.tab !== "monthly") return; // 只为该栏目绑定事件。
+  wireMonthLock();
   const month = document.getElementById("monthlyStatementMonth");
   month.onchange = () => {
     try {
