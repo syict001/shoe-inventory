@@ -252,9 +252,10 @@ function readOnlyFinanceContent(view, book, state, today) {
     return (
       toggles +
       '<p class="meta">只算已发货及已收货退货，不含房租、人工等费用。</p>' +
+      readOnlyProfitTotals(period) +
       estimatedCostNote(d, period) +
       readOnlyProfitRows(d, period)
-    ); // 逐笔在前，合计在后。
+    ); // 合计在前，不用翻完明细才看到。
   }
   const cash = cashDateBuckets(book.flows, from, to); // 只用已确认实际发生日分期。
   const { received, paid, refund: refunded, net } = financeCashTotals(cash.inPeriod); // 两版共用整数分汇总。
@@ -328,6 +329,29 @@ function compareReadOnlyProfitValues(a, b, direction) {
       ? a - b
       : String(a).localeCompare(String(b), "zh-CN", { numeric: true }); // 金额直接用数值比较。
   return direction === "descending" ? -comparison : comparison; // 只反转实际存在的值。
+}
+
+function readOnlyProfitTotals(period) {
+  // 销售额和成本都已扣掉退货，两者相减正好是毛利。
+  const revenue = addCents(
+      sumFinanceCents(period.shipped, (x) => x.revenue),
+      -sumFinanceCents(period.ret, (x) => x.credit),
+    ),
+    cost = addCents(
+      sumFinanceCents(period.shipped, (x) => x.cost),
+      -sumFinanceCents(period.ret, (x) => x.cost),
+    );
+  return (
+    '<div class="finance-grid" data-profit-totals style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+    readOnlyFinanceTile("毛利合计", period.grossProfit, period.grossProfit < 0) +
+    readOnlyFinanceTile("销售额", revenue, revenue < 0) +
+    readOnlyFinanceTile("总成本", cost) +
+    "</div>" +
+    (period.returnKept
+      ? readOnlyFinanceTile("退货差额", period.returnKept) +
+        '<p class="meta">客户退了鞋、但商量好没退的钱。算店里收入，不算进毛利。</p>'
+      : "")
+  );
 }
 
 function readOnlyProfitRows(data, period) {
@@ -424,15 +448,7 @@ function readOnlyProfitRows(data, period) {
       rows +
       "</tbody></table></div>"
     : '<p class="finance-preview-empty">这段时间没有已发货或已收货退货的记录。</p>'; // 一个表格、一个滚动区，标题和数据一起移动。
-  return (
-    "<h2>毛利明细</h2>" +
-    list +
-    readOnlyFinanceTile("毛利合计", period.grossProfit, period.grossProfit < 0) +
-    (period.returnKept
-      ? readOnlyFinanceTile("退货差额", period.returnKept) +
-        '<p class="meta">客户退了鞋、但商量好没退的钱。算店里收入，不算进毛利。</p>'
-      : "")
-  ); // 排序不参与合计。
+  return "<h2>毛利明细</h2>" + list;
 }
 
 function renderTestFinanceReadOnly() {

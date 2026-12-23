@@ -12,6 +12,7 @@ partyPicker = function (buy) {
     '<input id="partyInput" name="party" required autocomplete="off" maxlength="120" placeholder="点选供货商，或手填名称">' +
     '<button type="button" class="secondary" data-purchase-supplier-history disabled>交易记录</button></div>' +
     '<div class="purchase-supplier-bar"><div data-purchase-suppliers role="group" aria-label="选择供货商"></div></div>' +
+    '<div class="meta" data-purchase-supplier-contact style="margin:6px 0 0;overflow-wrap:anywhere" aria-live="polite" hidden></div>' +
     "</div>"
   );
 };
@@ -20,7 +21,8 @@ wirePartyPicker = function (form, buy) {
   if (!buy) return baseWirePartyPicker(form, false);
   const input = form.elements.party,
     host = form.querySelector("[data-purchase-suppliers]"),
-    history = form.querySelector("[data-purchase-supplier-history]");
+    history = form.querySelector("[data-purchase-supplier-history]"),
+    contactBox = form.querySelector("[data-purchase-supplier-contact]");
   // 订货可向尚无库存的现有供货商下单；停用的仍不供选择。
   const all = orderedSuppliers(d.suppliers),
     suppliers = all.filter((p) => !p.inactive_at);
@@ -49,6 +51,25 @@ wirePartyPicker = function (form, buy) {
     history.disabled = !selected;
     const selectable = selected && !selected.inactive_at ? selected : null; // 停用商可核历史，不显示为选中采购商。
     input.title = input.value;
+    // 供货商自己的资料，和店主的收货资料是两回事；没填就直说，不拿收货资料代替。
+    const rows = selected
+      ? [
+          ["联系人", selected.contact],
+          ["电话", selected.phone],
+          ["地址", selected.address],
+        ]
+      : [];
+    contactBox.innerHTML = rows
+      .map(
+        ([name, value]) =>
+          "<div><span>" +
+          name +
+          "</span>：" +
+          (value ? '<span translate="no">' + e(value) + "</span>" : "<span>未填写</span>") +
+          "</div>",
+      )
+      .join("");
+    contactBox.hidden = !selected;
     supplierPickerPaintPurchase(host, selectable?.id || "", selectable?.name || "");
   }
   function chooseSupplier(selected) {

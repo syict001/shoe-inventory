@@ -476,6 +476,12 @@ def test_trial_warns(b, s):
     page.click("#continueNewShop")
     until(page, "mode==='preview'", "进入试用")
     act(page, BUY % 3)
+    page.click("#testOwnerManage")
+    page.click("#warehouseAccountsLine")
+    equal(any("不能建库房账号" in m for m in page.messages), True, "体验里点库房账号有说明")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    equal(page.evaluate("dlg.open"), False, "关掉管理后不会又弹出来")
     page.evaluate("document.getElementById('account').click()")
     until(page, "mode==='gate'", "退出试用")
     if not any("没有保存" in m for m in page.messages):
@@ -588,6 +594,53 @@ mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen=
     equal(["第 5 箱" in shown, "甲厂" in shown], [True, False], "关掉后按箱仍可用")
     page.close()
     s.warehouse = None
+
+
+def test_purchase_supplier_contact(b, s):
+    page = enter(b, s)
+    act(page, """(()=>{for(const x of [{name:'资料甲厂',contact:'张姐',phone:'13800138000',address:'广州市甲路1号'},{name:'资料乙厂',contact:'李哥',phone:'',address:'温州市乙路2号'}])saveParty(d,'suppliers',null,x)})()""")
+    page.evaluate("route('purchase')")
+    box = page.locator("[data-purchase-supplier-contact]")
+    pick = lambda name: page.evaluate("n=>{const i=document.getElementById('partyInput');i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}))}", name)
+    equal(box.is_visible(), False, "没选供货商时不显示")
+    pick("资料甲厂")
+    equal(box.inner_text().split("\n"), ["联系人：张姐", "电话：13800138000", "地址：广州市甲路1号"], "显示联系人、电话、地址")
+    pick("资料乙厂")
+    equal(box.inner_text().split("\n"), ["联系人：李哥", "电话：未填写", "地址：温州市乙路2号"], "换一家就跟着换，没填就直说")
+    pick("新名字")
+    equal(box.is_visible(), False, "新名称不显示")
+    page.close()
+
+
+def test_other_languages(b, s):
+    page = open_app(b, s)
+    loaded = "performance.getEntriesByType('resource').filter(x=>x.name.includes('translations-')).length"
+    equal(page.evaluate(loaded), 0, "中文界面不下载补充译文")
+    for lang, words in [("en", ["The email link is invalid.", "line 3 exceeds the pairs", "Right"]), ("ja", ["メールのリンクが無効です。", "3行目が販売できる足数", "右"])]:
+        page.evaluate("l=>{const p=document.getElementById('interfaceLanguage');p.value=l;p.dispatchEvent(new Event('change',{bubbles:true}))}", lang)
+        until(page, "!/[通免]行|免登录/.test(document.getElementById('app').innerText)", "登录页没有漏译")
+        said = page.evaluate("['邮件链接无效。','第 3 行超过本单可开的数量（最多 5 双）','右'].map(x=>interfaceLanguage.translate(x))")
+        equal([w in t for w, t in zip(words, said)], [True] * 3, "报错也有译文 " + str(said))
+    page.close()
+
+
+def test_finance_totals_first(b, s):
+    page = enter(b, s)
+    act(page, "(()=>{purchase(d,{supplier:'毛利厂',lines:[{sku:'ML1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0});for(let i=0;i<6;i++){sale(d,{customer:'毛利客'+i,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:80}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'沈阳'}});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id)}})()")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    for tab, box in [("profit", "[data-profit-totals]"), ("monthly", "[data-monthly-totals]")]:
+        page.click(f'[data-ro-tab="{tab}"]')
+        spot = page.locator(box).bounding_box()
+        equal(spot["y"] + spot["height"] < 844, True, "合计在第一屏")
+        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list'))&4)", box), True, "合计在明细前面")
+        if tab == "profit":
+            profit, revenue, cost = [round(float(x) * 100) for x in page.locator(box + " strong").all_inner_texts()]
+            equal(profit, revenue - cost, "毛利等于销售额减成本")
+            rows = page.evaluate("(()=>{const p=financePeriod(financeBook(d),fdate(new Date()),fdate(new Date()));return financeProfitTrace(d,p).reduce((n,r)=>n+r.margin,0)})()")
+            equal(profit, rows, "合计等于下面每笔相加")
+        page.click(f'[data-ro-tab="{tab}"]')
+    page.close()
 
 
 def test_help_page(b, s):
