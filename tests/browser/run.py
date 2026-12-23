@@ -634,13 +634,48 @@ def test_finance_totals_first(b, s):
         page.click(f'[data-ro-tab="{tab}"]')
         spot = page.locator(box).bounding_box()
         equal(spot["y"] + spot["height"] < 844, True, "合计在第一屏")
-        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list'))&4)", box), True, "合计在明细前面")
+        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list,[data-profit-items]'))&4)", box), True, "合计在明细前面")
         if tab == "profit":
-            profit, revenue, cost = [round(float(x) * 100) for x in page.locator(box + " strong").all_inner_texts()]
+            revenue, cost, profit = [round(float(x) * 100) for x in page.locator(box + " strong").all_inner_texts()]
             equal(profit, revenue - cost, "毛利等于销售额减成本")
             rows = page.evaluate("(()=>{const p=financePeriod(financeBook(d),fdate(new Date()),fdate(new Date()));return financeProfitTrace(d,p).reduce((n,r)=>n+r.margin,0)})()")
             equal(profit, rows, "合计等于下面每笔相加")
         page.click(f'[data-ro-tab="{tab}"]')
+    page.close()
+
+
+def test_profit_table(b, s):
+    page = enter(b, s)
+    # 37 码 2 双、38 码 1 双，进价 50 卖 80；38 码退回 1 双
+    act(page, """(()=>{purchase(d,{supplier:'表格厂',lines:[37,38].map(z=>({sku:'BG1',name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:9,cost:50})),paid:0});
+const vs=d.variants.slice(-2);sale(d,{customer:'表格客',lines:[{variant_id:vs[0].id,qty:2,price:80},{variant_id:vs[1].id,qty:1,price:80}],paid:0,delivery:{recipient:'小李',phone:'13800138000',delivery_address:'沈阳'}});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);
+decide(d,requestReturn(d,{shipment_line_id:d.shipment_lines.at(-1).id,quantity:1,reason:'x',refund:0,resale_price:60}),true)})()""")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="profit"]')
+    row = page.locator("[data-profit-items] tbody tr", has_text="BG1")
+    cells = lambda r: [x.strip() for x in r.locator("td").all_inner_texts()]
+    equal([row.count(), cells(row)[1:]], [1, ["2", "160", "100", "60"]], "同款同色一行，退货已扣")
+    equal(["黑/37、38" in cells(row)[0], "含退货 1 双" in cells(row)[0]], [True, True], "写明尺码和退货")
+    equal(row.bounding_box()["height"] < 100, True, "一行不占半屏")
+    margins = lambda: [float(x) for x in page.locator("[data-profit-items] tbody td:last-child").all_inner_texts()]
+    page.click('[data-profit-sort="margin"]')
+    equal(margins(), sorted(margins(), reverse=True), "点列名排序")
+    page.click("[data-profit-direction]")
+    equal(margins(), sorted(margins()), "可以反过来排")
+    row.locator("[data-profit-item]").click()
+    equal([cells(r) for r in page.locator("[data-profit-sizes] tbody tr").all()], [["37", "2", "160", "100", "60"], ["38", "0", "0", "0", "0"]], "各尺码")
+    equal(page.locator("[data-profit-records] tbody tr").count(), 3, "每一笔，包括退货")
+    page.locator("[data-profit-records] a").first.click()
+    equal(page.evaluate("dlg.open"), True, "能打开原单")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    for lang in ["en", "ja", "zh"]:
+        page.evaluate("l=>{const p=document.getElementById('interfaceLanguage');p.value=l;p.dispatchEvent(new Event('change',{bubbles:true}))}", lang)
+        page.wait_for_timeout(500)
+        equal(page.evaluate("[...document.querySelectorAll('.statement-table')].every(t=>t.getBoundingClientRect().right<=innerWidth)"), True, lang + " 表格不超出屏幕")
+    page.locator("[data-profit-item]").first.click()
+    equal(page.locator("[data-profit-items]").count(), 1, "返回全部商品")
     page.close()
 
 
@@ -652,7 +687,7 @@ def test_finance_by_date(b, s):
     act(page, "(()=>{purchase(d,{supplier:'日期厂',lines:[{sku:'RQ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0});for(let i=0;i<3;i++){sale(d,{customer:'日期客'+i,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:60+i*10}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'沈阳'}});const id=d.sales.at(-1).id;notifyWarehouse(d,id);ship(d,id);d.shipments.at(-1).shipped_at=new Date(Date.now()-i*86400000).toISOString()}})()")
     page.evaluate("route('finance')")
     page.click('[data-ro-tab="profit"]')
-    profit = lambda: float(page.locator("[data-profit-totals] strong").first.inner_text())
+    profit = lambda: float(page.locator("[data-profit-value]").inner_text())
     base = page.evaluate("fdate(new Date())")
     for key, money in [("yesterday", 20), ("before", 30)]:
         page.click(f'[data-ro-when="{key}"]')
@@ -889,7 +924,7 @@ def test_return_difference(b, s):
     equal(page.evaluate(left), 0, "结清")
     page.evaluate("dlg.close();route('finance')")
     page.click('[data-ro-tab="profit"]')
-    until(page, r"document.getElementById('app').innerText.replace(/\s+/g,'').includes('退货差额25.00')", "毛利页单列退货差额")
+    until(page, r"document.getElementById('app').innerText.replace(/\s+/g,'').includes('退货差额（店铺收入，不计入毛利）25')", "毛利页单列退货差额")
     again = enter(b, s)
     equal(again.evaluate("financeBook(d).kept.length"), 2, "重新登录后一致")
     again.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")

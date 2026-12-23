@@ -123,8 +123,9 @@ html[lang=en] .finance-reference .finance-date-quick{grid-template-columns:repea
 .finance-reference .statement-table,#detail .statement-table{width:100%;border-collapse:collapse;font-size:calc(14px * var(--bailing-ui-scale,1))}
 .finance-reference .statement-table th{font-weight:400;color:#5c6b62;text-align:left}
 .finance-reference .statement-table tfoot *{font-weight:700;color:inherit}
-.finance-reference :is([data-statement-customers],[data-statement-history]) :is(th,td):not(:first-child){text-align:right}
-.finance-reference .statement-table :is(th,td),#detail .statement-table td{padding:9px 3px;border-bottom:1px solid #dfe5e1;overflow-wrap:anywhere}
+.finance-reference :is([data-statement-customers],[data-statement-history],[data-profit-items],[data-profit-sizes],[data-profit-records]) :is(th,td):not(:first-child){text-align:right}
+.finance-reference .statement-table :is(th,td),#detail .statement-table td{padding:9px 3px;border-bottom:1px solid #dfe5e1;overflow-wrap:anywhere;white-space:normal!important}
+.finance-reference [data-profit-records] :is(td:first-child,td:nth-child(2)){overflow-wrap:normal;white-space:nowrap!important}
 .finance-reference .statement-table .statement-extra td{padding-top:0;color:#5c6b62;text-align:right}
 .finance-reference .statement-table tr:has(+.statement-extra) td{border-bottom:0}
 .finance-reference .statement-table tr[aria-current]{background:var(--ui-accent-soft,#e8f5ec)}
@@ -132,6 +133,11 @@ html[lang=en] .finance-reference .finance-date-quick{grid-template-columns:repea
 .finance-reference .statement-name{background:none;border:0;padding:8px 0;margin:-8px 0;min-height:40px;font:inherit;text-align:left;width:auto}
 .finance-reference .statement-table a{display:inline-block;padding:8px 0;margin:-8px 0;white-space:nowrap}
 .finance-reference .statement-title{text-align:center;margin:0;overflow-wrap:anywhere}
+.finance-reference .profit-totals{background:#fff;border:1px solid #dce5f0;border-radius:11px;padding:12px}
+.finance-reference .profit-totals p{grid-column:1/-1;display:flex;justify-content:space-between;margin:0}
+.finance-reference .statement-table th .statement-name{color:inherit;min-width:0;padding:8px 0}
+.finance-reference .statement-table th[aria-sort] .statement-name{color:var(--ui-accent-ink,#17633e);font-weight:700}
+.finance-reference .statement-table td .statement-name small{color:#5c6b62}
 .finance-reference .statement-debt{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #dce5f0;border-radius:11px;padding:14px;margin:10px 0}
 .finance-reference .statement-debt strong{font-size:calc(28px * var(--bailing-ui-scale,1))}
 .finance-reference .statement-summary{margin:0 0 14px}
@@ -149,8 +155,6 @@ html[lang=en] .finance-reference .finance-date-quick{grid-template-columns:repea
 .finance-reference .finance-profit-table th,.finance-reference .finance-profit-table td{white-space:nowrap;border-bottom:1px solid #e0e8f0;border-right:1px solid #e0e8f0;padding:6px 8px;text-align:left;vertical-align:middle;font-size:calc(13px * var(--bailing-ui-scale,1))}
 .finance-reference .finance-profit-table th{background:#e8f0fa;color:#243c58}
 .finance-reference .finance-profit-table th.profit-number,.finance-reference .finance-profit-table td.profit-number{text-align:right;font-variant-numeric:tabular-nums}
-.finance-reference .finance-profit-table button[data-profit-sort]{display:inline-block;width:auto;min-height:25px;padding:0;border:none;background:none;color:var(--ui-accent-ink,#17489b);text-align:inherit;white-space:nowrap}
-.finance-reference .finance-profit-table button[data-profit-sort]:focus-visible{outline:2px solid var(--ui-accent,#17489b);outline-offset:2px}
 .finance-reference .finance-profit-table th[aria-sort]{background:#dce9fc}
 /* 仅突出对账中需留意的金额；金额卡里的红字沿用金额字号。 */
 .finance-reference .finance-attention-amount,.finance-reference button.finance-preview-tile .finance-attention-amount{display:inline;font:inherit;color:#a61b1b}
@@ -1304,9 +1308,7 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort .finance-sort-caption {flex:none;white-space:nowrap}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort :is(select,.wheel-trigger) {flex:1;min-width:0;width:auto;margin:0;min-height:44px}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-sort>button {flex:none;min-width:62px;min-height:44px;margin:0}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-sort-desktop-hint {display:none}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list thead tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--ui-control)}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive thead tr {grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--ui-line)}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list :is(th,td) {width:auto;min-width:0;text-align:left;border-right:0;border-bottom:0}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list :is(th,td):nth-child(3) {width:auto;justify-self:stretch}
@@ -1322,14 +1324,6 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="collection"] {grid-row:3;grid-column:2/4}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-column:1/-1}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list td[data-finance-col="action"] .finance-adaptive-value {display:flex;gap:6px;flex-wrap:wrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="sku"] {grid-row:1;grid-column:1/-1;font-weight:600}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="date"] {grid-row:2;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="doc"] {grid-row:2;grid-column:2/4}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="qty"] {grid-row:3;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="price"] {grid-row:3;grid-column:2}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="unitCost"] {grid-row:3;grid-column:3}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="original"] {grid-column:1/-1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-profit-adaptive td[data-finance-col="original"] .finance-adaptive-value {display:flex;flex-wrap:wrap;gap:6px}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive :is(th,td):nth-child(2),
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):first-child {width:auto}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive thead tr {grid-template-columns:repeat(3,minmax(0,1fr))}

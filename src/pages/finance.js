@@ -28,7 +28,7 @@ function financeAdaptiveRow(fields, values, numeric, receipt = false) {
 function mountFinanceAdaptiveSort(host) {
   for (const list of host.querySelectorAll(".finance-adaptive-list")) {
     if (list.querySelector(":scope>.finance-adaptive-sort")) continue;
-    const headers = [...list.querySelectorAll("thead button[data-list-sort-key],thead button[data-profit-sort]")];
+    const headers = [...list.querySelectorAll("thead button[data-list-sort-key]")];
     if (!headers.length) continue;
     const name = (header) =>
       [...header.childNodes]
@@ -36,7 +36,7 @@ function mountFinanceAdaptiveSort(host) {
         .map((n) => n.textContent)
         .join("")
         .trim() || header.textContent.trim();
-    const key = (header) => header.dataset.listSortKey || header.dataset.profitSort;
+    const key = (header) => header.dataset.listSortKey;
     const active = headers.find((h) => h.closest("th")?.hasAttribute("aria-sort"));
     const bar = document.createElement("div");
     bar.className = "finance-adaptive-sort";
@@ -231,17 +231,8 @@ function readOnlyFinanceContent(view, book, state, today) {
     ); // 展示两个口径，不猜应按哪个结清。
   }
   if (state.tab === "customers") return renderCustomerStatement(book, today);
+  if (state.tab === "profit") return renderProfit(book, state, today);
   const { from, to, html: dates } = financeDateControls(state, today);
-  if (state.tab === "profit") {
-    const period = financePeriod(book, from, to); // 毛利继续按发货与退货发生口径，不拿现金净流入代替。
-    return (
-      dates +
-      '<p class="meta">只算已发货及已收货退货，不含房租、人工等费用。</p>' +
-      readOnlyProfitTotals(period) +
-      estimatedCostNote(d, period) +
-      readOnlyProfitRows(d, period)
-    ); // 合计在前，不用翻完明细才看到。
-  }
   const cash = cashDateBuckets(book.flows, from, to); // 只用已确认实际发生日分期。
   const { received, paid, refund: refunded, net } = financeCashTotals(cash.inPeriod); // 两版共用整数分汇总。
   const totals =
@@ -389,126 +380,6 @@ function financeQuickRanges(today) {
   ];
 }
 
-function readOnlyProfitTotals(period) {
-  // 销售额和成本都已扣掉退货，两者相减正好是毛利。
-  const revenue = addCents(
-      sumFinanceCents(period.shipped, (x) => x.revenue),
-      -sumFinanceCents(period.ret, (x) => x.credit),
-    ),
-    cost = addCents(
-      sumFinanceCents(period.shipped, (x) => x.cost),
-      -sumFinanceCents(period.ret, (x) => x.cost),
-    );
-  return (
-    '<div class="finance-grid" data-profit-totals style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
-    readOnlyFinanceTile("毛利合计", period.grossProfit, period.grossProfit < 0) +
-    readOnlyFinanceTile("销售额", revenue, revenue < 0) +
-    readOnlyFinanceTile("总成本", cost) +
-    "</div>" +
-    (period.returnKept
-      ? readOnlyFinanceTile("退货差额", period.returnKept) +
-        '<p class="meta">客户退了鞋、但商量好没退的钱。算店里收入，不算进毛利。</p>'
-      : "")
-  );
-}
-
-function readOnlyProfitRows(data, period) {
-  const number = (doc) => doc?.doc_no || doc?.id || ""; // 沿用原单编号。
-  const item = (row) => [row.sku, row.color, row.size].filter(Boolean).join(" / "); // 合并规格，金额不合并。
-  const moneyCell = (value, attention = false) => (value == null ? "未记录" : readOnlyFinanceAmount(value, attention)); // 金额以分传入。
-  const columns = [
-    ["date", "日期", false, (r) => r.date, (r) => e(fdate(r.date))],
-    [
-      "doc",
-      "单据",
-      false,
-      (r) => number(r.returned ? r.returnDoc : r.sale),
-      (r) =>
-        e(r.returned ? "退货 " : "发货 ") +
-        (readOnlyProfitLink(
-          r.returned ? "return" : "sale",
-          r.returned ? r.returnDoc : r.sale,
-          number(r.returned ? r.returnDoc : r.sale),
-        ) || "原单待核"),
-    ],
-    ["sku", "型号 / 颜色 / 尺码", false, item, (r) => e(item(r) || "—")],
-    ["qty", "双数", true, (r) => r.qty, (r) => e(r.qty ?? "—")],
-    [
-      "price",
-      "每双售价",
-      true,
-      (r) => (r.priceEach == null ? null : cents(r.priceEach)),
-      (r) => moneyCell(r.priceEach == null ? null : cents(r.priceEach)),
-    ],
-    [
-      "unitCost",
-      "每双成本",
-      true,
-      (r) => (r.costEach == null ? null : cents(r.costEach)),
-      (r) => moneyCell(r.costEach == null ? null : cents(r.costEach)),
-    ],
-    ["revenue", "销售额", true, (r) => r.revenue, (r) => moneyCell(r.revenue)],
-    ["cost", "总成本", true, (r) => r.cost, (r) => moneyCell(r.cost)],
-    ["margin", "毛利", true, (r) => r.margin, (r) => "<strong>" + moneyCell(r.margin, r.margin < 0) + "</strong>"],
-    [
-      "original",
-      "关联原单",
-      false,
-      null,
-      (r) =>
-        [
-          readOnlyProfitLink("purchase", r.purchase, "进货") || "进货待核",
-          readOnlyProfitLink("shipment", r.shipment, "发货"),
-          r.returned ? readOnlyProfitLink("sale", r.sale, "原销售") : "",
-        ]
-          .filter(Boolean)
-          .join("　"),
-    ],
-  ]; // 同一列定义生成标题和数据，避免上下列错位；链接列不是金额或维度。
-  const sortColumn = columns.find(([key]) => key === readOnlyProfitSort.key) || columns[0]; // 遇到无效列回退日期。
-  const sorted = financeProfitTrace(data, period).sort((a, b) =>
-    compareReadOnlyProfitValues(sortColumn[3](a), sortColumn[3](b), readOnlyProfitSort.direction),
-  ); // 只排序当前日期筛选后的明细。
-  const head = columns
-    .map(([key, label, numeric, value]) => {
-      const active = key === readOnlyProfitSort.key,
-        direction = readOnlyProfitSort.direction; // 仅当前排序列显示上下箭头。
-      return (
-        '<th scope="col"' +
-        (active ? ' aria-sort="' + e(direction) + '"' : "") +
-        (numeric ? ' class="profit-number"' : "") +
-        ">" +
-        (value
-          ? '<button type="button" data-profit-sort="' +
-            key +
-            '">' +
-            e(label) +
-            (active ? '<span aria-hidden="true">' + (direction === "ascending" ? " ↑" : " ↓") + "</span>" : "") +
-            "</button>"
-          : e(label)) +
-        "</th>"
-      ); // 点击表头本身，无须另开排序菜单。
-    })
-    .join(""); // 所有表头与各行逐列对齐。
-  const rows = sorted
-    .map((row) =>
-      financeAdaptiveRow(
-        columns,
-        columns.map(([, , , , render]) => render(row)),
-        (i) => columns[i][2],
-      ),
-    )
-    .join(""); // 与表头复用同一个列序。
-  const list = rows
-    ? '<p class="meta finance-sort-desktop-hint">点列标题排序</p><div class="finance-profit-scroll finance-adaptive-list finance-profit-adaptive" role="region" aria-label="毛利明细" tabindex="0"><table class="finance-profit-table" role="table"><thead role="rowgroup"><tr role="row">' +
-      head +
-      '</tr></thead><tbody role="rowgroup">' +
-      rows +
-      "</tbody></table></div>"
-    : '<p class="finance-preview-empty">这段时间没有已发货或已收货退货的记录。</p>'; // 一个表格、一个滚动区，标题和数据一起移动。
-  return "<h2>毛利明细</h2>" + list;
-}
-
 function renderTestFinanceReadOnly() {
   const book = financeBook(d); // 在当前测试账套上实时读，不构造第二份假余额。
   const view = readFinanceBalances(d, book, returnRefundInfo); // 两种退款口径不一致则单列。
@@ -568,8 +439,8 @@ function renderTestFinanceReadOnly() {
     (oneCustomer
       ? '<section class="finance-reference">'
       : '<section class="finance-reference">' +
-        (readOnlyFinanceState.tab === "customers"
-          ? "" // 客户对账自己有合计，不再占一排
+        (["customers", "profit"].includes(readOnlyFinanceState.tab)
+          ? "" // 这两栏自己有合计，不再占一排
           : '<p class="finance-preview-note">金额单位：元。登记收款只记实际到账。</p><div class="finance-preview-tiles">' +
             cards +
             "</div>") +
@@ -585,6 +456,7 @@ function renderTestFinanceReadOnly() {
         readOnlyFinanceState.tab = button.dataset.roTab;
         readOnlyFinanceState.search = "";
         customerStatementUI.id = "";
+        profitView.item = "";
         renderTestFinanceReadOnly();
       }),
   ); // 切换栏目时重置旧搜索。
@@ -641,20 +513,7 @@ function renderTestFinanceReadOnly() {
       wireReadOnlyOriginals();
     }; // 其它往来明细仍按既有规则搜索。
   wireCustomerReceiptList(view, book); // 客户一览自己处理排序、筛选和收款入口。
-  root.querySelectorAll("[data-profit-sort]").forEach(
-    (control) =>
-      (control.onclick = () => {
-        const key = control.dataset.profitSort,
-          scroller = root.querySelector(".finance-profit-scroll"); // 记录当前看的列和横向位置。
-        const left = scroller?.scrollLeft || 0; // 不因重绘丢掉右侧的排序列。
-        readOnlyProfitSort.direction =
-          readOnlyProfitSort.key === key && readOnlyProfitSort.direction === "ascending" ? "descending" : "ascending"; // 同一列每点击一次切换方向。
-        readOnlyProfitSort.key = key; // 只调整明细显示顺序。
-        renderTestFinanceReadOnly(); // 用当前数据和日期重绘。
-        const next = root.querySelector(".finance-profit-scroll"); // 原节点随重绘替换。
-        if (next) next.scrollLeft = left; // 还原横向滚动，不把用户拉回第一列。
-      }),
-  ); // 原单仍走既有处理，不加入排序。
+  wireProfit();
   wireBusinessListSort(root, "cash-confirmed", renderTestFinanceReadOnly); // 正常流水排序不影响待核表。
   wireBusinessListSort(root, "cash-unconfirmed", () => {
     renderTestFinanceReadOnly();
