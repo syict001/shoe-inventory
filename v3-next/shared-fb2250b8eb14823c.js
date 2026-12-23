@@ -187,21 +187,47 @@ function businessCardSortBar(group, fields) {
 }
 
 // shared/phone-and-photo
-async function photoData(f) {
+async function photoData(f, side = 600, quality = 0.55, limit = 18e4) {
   check(f.size <= 12 * 1024 * 1024 && f.type.startsWith("image/"), "请选择12MB以内的图片");
   let url = URL.createObjectURL(f);
   try {
-    let im = new Image();
-    await new Promise((ok, no) => {
-      ((im.onload = ok), (im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"))), (im.src = url));
-    });
-    let c = document.createElement("canvas"),
-      scale = Math.min(1, 600 / Math.max(im.width, im.height));
-    ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
-    let ctx = c.getContext("2d");
-    ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
-    let result = c.toDataURL("image/jpeg", 0.55);
-    return (check(result.length < 18e4, "照片太大，请另选照片"), result);
+    const open = (src) =>
+      new Promise((ok, no) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"));
+        im.src = src;
+      });
+    // 个别浏览器打不开临时地址，就把整张图读进来再试一次
+    const im = await open(url).catch(
+      () =>
+        new Promise((ok, no) => {
+          const reader = new FileReader();
+          reader.onload = () => open(reader.result).then(ok, no);
+          reader.onerror = () => no(Error("不能读取图片，请用JPG或PNG"));
+          reader.readAsDataURL(f);
+        }),
+    );
+    const draw = (longest, q) => {
+      const c = document.createElement("canvas"),
+        scale = Math.min(1, longest / Math.max(im.width, im.height));
+      ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
+      const ctx = c.getContext("2d");
+      ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
+      return c.toDataURL("image/jpeg", q);
+    };
+    let result = draw(side, quality);
+    // 苹果和安卓压出来的大小不一样；太大就先降质量、再缩尺寸，直到存得下
+    for (const [size, q] of [
+      [1, 0.6],
+      [0.8, 0.6],
+      [0.65, 0.5],
+      [0.5, 0.5],
+    ]) {
+      if (result.length < limit) break;
+      result = draw(side * size, quality * q);
+    }
+    return (check(result.length < limit, "照片太大，请另选照片"), result);
   } finally {
     URL.revokeObjectURL(url);
   }
