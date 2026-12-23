@@ -1037,3 +1037,13 @@
 所选日期内无已发货或已收货退货的记录。|No shipped orders or received returns in this period.|選択した期間に出荷済みまたは受領済み返品の記録はありません。
 仅计算已发货及已收货退货，不含房租、人工等费用。|Only shipped orders and received returns. Rent, wages and other costs are not included.|出荷済みと受領済み返品だけを計算します。家賃や人件費などは含みません。
 =成本|Cost|原価
+合计数量|Total pairs|合計足数
+已收金额|Received|入金済み額
+未收金额|Unpaid|未収額
+进货金额|Purchase amount|仕入金額
+已付金额|Paid|支払済み額
+未付金额|Unpaid|未払額
+已退款|Refunded|返金済み
+查看详情|View details|詳細を見る
+原销售单号|Original sales no.|元の販売伝票番号
+供货商应退|Due from supplier|仕入先からの返金予定
