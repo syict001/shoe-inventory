@@ -1,0 +1,466 @@
+"use strict";
+
+const V3Cloud = (() => {
+  const API = "https://pswtuqtasfkthpahyudq.supabase.co",
+    PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
+    TABLE = "/__old-vault-disabled";
+  let session = null,
+    key = null,
+    salt = null,
+    revision = 0,
+    ready = !1,
+    sessionDeadline = 0;
+  const enc = new TextEncoder(),
+    dec = new TextDecoder(),
+    b64 = (bytes) => {
+      let chunks = [];
+      for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
+      return btoa(chunks.join(""));
+    },
+    unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
+    rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+  async function derive(pass, s) {
+    const raw = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", !1, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: s, iterations: 6e5, hash: "SHA-256" },
+      raw,
+      { name: "AES-GCM", length: 256 },
+      !1,
+      ["encrypt", "decrypt"],
+    );
+  }
+  async function seal(value, k, s) {
+    const iv = rand(12),
+      cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(value)));
+    return { version: 1, salt: b64(s), iv: b64(iv), cipher: b64(new Uint8Array(cipher)) };
+  }
+  async function open(payload, k) {
+    if (payload.version !== 1) throw Error("不支持的加密格式");
+    return JSON.parse(
+      dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, k, unb64(payload.cipher))),
+    );
+  }
+  function apiError(status2, v) {
+    const c = (v == null ? void 0 : v.error_code) || (v == null ? void 0 : v.code) || "";
+    return c === "invalid_credentials"
+      ? "邮箱或登录密码不正确"
+      : c === "email_not_confirmed"
+        ? "请先验证邮箱"
+        : status2 === 429
+          ? "请求过于频繁，请稍后重试"
+          : (v == null ? void 0 : v.msg) ||
+            (v == null ? void 0 : v.message) ||
+            (v == null ? void 0 : v.error_description) ||
+            "请求失败 (" + status2 + ")";
+  }
+  async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
+    if (sessionDeadline && Date.now() >= sessionDeadline && bearer && bearer === session?.access_token)
+      throw Error("本次登录已满 1 小时，请重新登录。");
+    const ctl = appAbortController(),
+      timer = setTimeout(() => ctl.abort(), 2e4);
+    try {
+      const r = await fetch(API + path2, {
+          method,
+          headers: {
+            apikey: PUBLIC,
+            "Content-Type": "application/json",
+            ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
+            ...(path2.startsWith(TABLE) && method !== "GET" ? { Prefer: "return=representation" } : {}),
+          },
+          signal: ctl.signal,
+          cache: "no-store",
+          ...(body === void 0 ? {} : { body: JSON.stringify(body) }),
+        }),
+        raw = await r.text();
+      let v = null;
+      try {
+        v = raw ? JSON.parse(raw) : null;
+      } catch (e2) {
+        throw Error("服务器响应异常");
+      }
+      if (!r.ok) throw Error(apiError(r.status, v));
+      return v;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function setSession(v) {
+    var _a;
+    if (!(v != null && v.access_token) || !((_a = v == null ? void 0 : v.user) != null && _a.id))
+      throw Error("登录响应异常");
+    if (!sessionDeadline) sessionDeadline = Date.now() + 3600000;
+    session = { ...v, expires_at: Date.now() / 1e3 + Number(v.expires_in || 3600) };
+  }
+  async function signIn(email, password) {
+    clear();
+    const epoch = precheckEpoch;
+    const v = await req("/auth/v1/token?grant_type=password", "POST", { email, password }, "");
+    if (epoch !== precheckEpoch) throw Error("登录已结束，请重新登录。");
+    setSession(v);
+    void req("/rest/v1/rpc/inventory_v3_visit_auth_login", "POST", {}, session.access_token).catch(() => {});
+    return session.user;
+  }
+  async function signUp(email, password) {
+    await req(
+      "/auth/v1/signup?redirect_to=" + encodeURIComponent("https://syict001.github.io/shoe-inventory/v3/"),
+      "POST",
+      { email, password },
+      "",
+    );
+  }
+  async function refresh(context = sessionIdentity()) {
+    requireSession(context);
+    const now = Date.now(),
+      deadline = context.deadline;
+    const expires = 1000 * session.expires_at;
+    if (expires < now + 60000 && (expires <= now + 2000 || deadline > now + 60000)) {
+      const v = await req(
+        "/auth/v1/token?grant_type=refresh_token",
+        "POST",
+        { refresh_token: session.refresh_token },
+        "",
+      );
+      requireSession(context);
+      if (v?.user?.id !== context.owner) throw Error("登录账号已变化");
+      setSession(v);
+    }
+  }
+  let relational = null,
+    relOwner = null;
+  const prefix = "/rest/v1/rpc/inventory_v3_secure_prod_";
+  let precheckOwner = null,
+    precheckEpoch = 0;
+  function sessionIdentity() {
+    return { owner: session?.user?.id, epoch: precheckEpoch, deadline: sessionDeadline };
+  }
+  function requireSession(c) {
+    if (!c.owner && !session?.user?.id) throw Error("请先登录");
+    if (
+      !c.owner ||
+      c.owner !== session?.user?.id ||
+      c.epoch !== precheckEpoch ||
+      c.deadline !== sessionDeadline ||
+      Date.now() >= c.deadline
+    )
+      throw Error("登录已结束，请重新登录。");
+  }
+  async function currentCall(name, args, context = sessionIdentity()) {
+    requireSession(context);
+    await refresh(context);
+    requireSession(context);
+    const bearer = session.access_token;
+    const result = await req(prefix + name, "POST", args, bearer);
+    requireSession(context);
+    return result;
+  }
+  function activeRelational() {
+    const context = sessionIdentity(),
+      owner = context.owner;
+    requireSession(context);
+    if (!relational || relOwner !== owner) {
+      relational?.clear();
+      relOwner = owner;
+      relational = RelationalClient(
+        owner,
+        {
+          load: (revision) => currentCall("load", { p_revision: revision }, context),
+          save: (revision, id, payload) =>
+            currentCall("save", { p_expected: revision, p_write_id: id, p_payload: payload }, context),
+        },
+        "prod",
+      );
+    }
+    return relational;
+  }
+  async function status() {
+    return !!(await currentCall("load", { p_revision: null }));
+  }
+  function hasBackupPrecheck() {
+    const user = session?.user,
+      role = user?.app_metadata?.inventory_role;
+    return (
+      sessionDeadline > Date.now() &&
+      !!user?.id &&
+      user.id === precheckOwner &&
+      relOwner === user.id &&
+      !!relational &&
+      !user.is_anonymous &&
+      ["prod", undefined].includes(user.app_metadata?.inventory_env) &&
+      ["owner", undefined].includes(role)
+    );
+  }
+  async function unlock(pass, confirm) {
+    const owner = session?.user?.id,
+      epoch = precheckEpoch;
+    const data = await activeRelational().unlock(pass, confirm);
+    if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
+      throw Error("登录已结束，请重新登录。");
+    precheckOwner = owner;
+    return data;
+  }
+  async function precheckBackup(file, password, current) {
+    const owner = session?.user?.id,
+      epoch = precheckEpoch;
+    const valid = () => current() && epoch === precheckEpoch && owner === session?.user?.id && hasBackupPrecheck();
+    let scratch;
+    try {
+      if (
+        !valid() ||
+        typeof file !== "string" ||
+        file.length > 24 * 1024 * 1024 ||
+        typeof password !== "string" ||
+        password.length < 12 ||
+        password.length > 512
+      )
+        throw Error();
+      const archive = JSON.parse(file);
+      if (
+        archive?.format !== "bailing-relational-encrypted-v1" ||
+        archive.environment !== "prod" ||
+        !Number.isSafeInteger(archive.revision) ||
+        archive.revision < 1 ||
+        archive.revision > 2147483647 ||
+        !archive.payload
+      )
+        throw Error();
+      await refresh();
+      if (!valid()) throw Error();
+      scratch = RelationalClient(
+        owner,
+        {
+          load: async () => archive,
+          save: async () => {
+            throw Error("只读预检不可保存");
+          },
+        },
+        "prod",
+      );
+      const data = await scratch.unlock(password, password);
+      if (!valid() || data.shops?.length !== 1 || data.shops[0].environment !== "production") throw Error();
+      const report = backupValidation.inspectBackupRecords(data, [], "production");
+      if (!valid()) throw Error();
+      return { revision: archive.revision, ...report };
+    } catch {
+      throw Error("备份校验失败：请核对原账号、原账套密码、格式和文件");
+    } finally {
+      scratch?.clear();
+    }
+  }
+
+  async function save(data) {
+    const context = sessionIdentity();
+    await activeRelational().save(data);
+    requireSession(context);
+  }
+  async function sync(onlyChanges = false) {
+    const owner = session?.user?.id,
+      epoch = precheckEpoch;
+    const data = await activeRelational().sync(onlyChanges);
+    if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
+      throw Error("登录已结束，请重新登录。");
+    return data;
+  }
+  function clear() {
+    precheckOwner = null;
+    precheckEpoch++;
+    document.dispatchEvent(new Event("bailing-backup-session-end"));
+    relational?.clear();
+    relational = null;
+    relOwner = null;
+    session = null;
+    sessionDeadline = 0;
+  }
+  function loginDeadline() {
+    return sessionDeadline;
+  }
+  function expireLogin() {
+    const bearer = session?.access_token;
+    clear();
+    if (bearer) void req("/auth/v1/logout?scope=local", "POST", void 0, bearer).catch(() => {});
+  }
+  async function logout() {
+    expireLogin();
+  }
+  async function changeLoginPassword(current, password) {
+    const context = sessionIdentity();
+    requireSession(context);
+    const email = session.user.email;
+    if (!email) throw Error("请先登录");
+    let fresh,
+      installed = false;
+    try {
+      fresh = await req("/auth/v1/token?grant_type=password", "POST", { email, password: current }, "");
+      requireSession(context);
+      if (!fresh?.access_token || fresh.user?.id !== context.owner) throw Error("账号状态已变化，请重新登录。");
+      const updated = await req("/auth/v1/user", "PUT", { password, current_password: current }, fresh.access_token);
+      requireSession(context);
+      const verified = updated?.user || updated;
+      if (verified?.id !== context.owner) throw Error("修改未确认，请重新登录核对。");
+      setSession({ ...fresh, user: verified });
+      installed = true;
+    } finally {
+      if (!installed && fresh?.access_token && fresh.access_token !== session?.access_token)
+        void req("/auth/v1/logout?scope=local", "POST", void 0, fresh.access_token).catch(() => {});
+    }
+  }
+
+  async function encryptedBackup() {
+    const row = await currentCall("load", { p_revision: null });
+    if (!row) throw Error("云端资料不存在");
+    return { format: "bailing-relational-encrypted-v1", environment: "prod", ...row };
+  }
+  async function visitList(device, limit = 200) {
+    return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_list", "POST", { p_device: device, p_limit: limit }));
+  }
+  async function visitBind(code, device) {
+    return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_bind", "POST", { p_code: code, p_device: device }));
+  }
+  async function recoverAccount(token) {
+    const user = await req("/auth/v1/user", "GET", void 0, token);
+    const hashed = Array.from(
+      new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(user?.email || "").toLowerCase())),
+      ),
+    )
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    if (!user?.id || hashed !== "71d868ac624346d67a0be537d2c6256e2dd0ad76e5925cd3e1ff06c82cbe9ac1")
+      throw Error("此链接不能重置开发者账号。");
+    return user.id;
+  }
+  async function recoverPassword(token, account, password) {
+    if ((await recoverAccount(token)) !== account) throw Error("账号不匹配。");
+    const result = await req("/auth/v1/user", "PUT", { password }, token);
+    if (result?.id !== account) throw Error("无法确认密码已更改。");
+    try {
+      await req("/auth/v1/logout?scope=local", "POST", void 0, token);
+    } catch (_) {}
+  }
+  async function isVisitDeveloper() {
+    const email = String(session?.user?.email || "").toLowerCase();
+    if (!email || !crypto.subtle) return false;
+    try {
+      const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)));
+      return (
+        Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("") ===
+        "71d868ac624346d67a0be537d2c6256e2dd0ad76e5925cd3e1ff06c82cbe9ac1"
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+  function canUsePasskeys() {
+    return (
+      typeof PublicKeyCredential === "function" &&
+      window.isSecureContext &&
+      !!navigator.credentials?.get &&
+      !!navigator.credentials?.create
+    );
+  }
+  function decodePasskeyValue(s) {
+    if (typeof s !== "string" || !/^[A-Za-z0-9_-]+=*$/.test(s)) throw Error("通行密钥选项无效");
+    const normalized = s.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+    return Uint8Array.from(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")), (x) => x.charCodeAt(0));
+  }
+  function encodePasskeyValue(v) {
+    return btoa(Array.from(new Uint8Array(v), (x) => String.fromCharCode(x)).join(""))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+  }
+  function passkeyOptions(o, create) {
+    if (!o || typeof o.challenge !== "string") throw Error("通行密钥选项无效");
+    if ((create ? o.rp?.id : o.rpId) !== "syict001.github.io" || location.hostname !== "syict001.github.io")
+      throw Error("通行密钥网址设置不正确。");
+    const parse = create
+      ? PublicKeyCredential.parseCreationOptionsFromJSON
+      : PublicKeyCredential.parseRequestOptionsFromJSON;
+    if (typeof parse === "function") return parse.call(PublicKeyCredential, o);
+    const p = { ...o, challenge: decodePasskeyValue(o.challenge) };
+    if (create) p.user = { ...o.user, id: decodePasskeyValue(o.user?.id) };
+    const k = create ? "excludeCredentials" : "allowCredentials";
+    if (Array.isArray(o[k])) p[k] = o[k].map((c) => ({ ...c, id: decodePasskeyValue(c.id) }));
+    return p;
+  }
+  function passkeyResponse(c, create) {
+    if (!c?.response || c.type !== "public-key") throw Error("没有取得通行密钥。");
+    if (typeof c.toJSON === "function") return c.toJSON();
+    const r = c.response;
+    const response = { clientDataJSON: encodePasskeyValue(r.clientDataJSON) };
+    if (create) {
+      response.attestationObject = encodePasskeyValue(r.attestationObject);
+      if (r.getTransports) response.transports = r.getTransports();
+    } else {
+      response.authenticatorData = encodePasskeyValue(r.authenticatorData);
+      response.signature = encodePasskeyValue(r.signature);
+      response.userHandle = r.userHandle ? encodePasskeyValue(r.userHandle) : null;
+    }
+    return {
+      id: c.id,
+      rawId: encodePasskeyValue(c.rawId),
+      type: c.type,
+      authenticatorAttachment: c.authenticatorAttachment || undefined,
+      clientExtensionResults: c.getClientExtensionResults(),
+      response,
+    };
+  }
+  async function enrollPasskey() {
+    if (!canUsePasskeys()) throw Error("请在支持通行密钥的 Safari 或 Chrome 中打开。");
+    await refresh();
+    const s = session;
+    const p = await req("/auth/v1/passkeys/registration/options", "POST", {}, s.access_token);
+    const options = passkeyOptions(p.options, true);
+    options.authenticatorSelection = { ...options.authenticatorSelection, userVerification: "required" };
+    const credential = await navigator.credentials.create({ publicKey: options });
+    if (session?.user?.id !== s.user.id) throw Error("登录账号已切换，请重新操作。");
+    const v = await req(
+      "/auth/v1/passkeys/registration/verify",
+      "POST",
+      { challenge_id: p.challenge_id, credential: passkeyResponse(credential, true) },
+      session.access_token,
+    );
+    if (!v?.id) throw Error("尚未确认通行密钥已保存。");
+    return v;
+  }
+  async function passkeySignIn() {
+    if (!canUsePasskeys()) throw Error("请在支持通行密钥的 Safari 或 Chrome 中打开。");
+    const p = await req("/auth/v1/passkeys/authentication/options", "POST", {}, "");
+    const options = passkeyOptions(p.options, false);
+    options.userVerification = "required";
+    const credential = await navigator.credentials.get({ publicKey: options });
+    const v = await req(
+      "/auth/v1/passkeys/authentication/verify",
+      "POST",
+      { challenge_id: p.challenge_id, credential: passkeyResponse(credential, false) },
+      "",
+    );
+    clear();
+    setSession(v);
+    void req("/rest/v1/rpc/inventory_v3_visit_auth_login", "POST", {}, session.access_token).catch(() => {});
+    return session.user;
+  }
+  return {
+    loginDeadline,
+    expireLogin,
+    enrollPasskey,
+    passkeySignIn,
+    canUsePasskeys,
+    isVisitDeveloper,
+    recoverAccount,
+    recoverPassword,
+    signIn,
+    signUp,
+    status,
+    unlock,
+    save,
+    sync,
+    logout,
+    clear,
+    visitList,
+    visitBind,
+    encryptedBackup,
+    changeLoginPassword,
+    hasBackupPrecheck,
+    precheckBackup,
+  };
+})();

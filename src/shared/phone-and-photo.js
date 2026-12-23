@@ -1,0 +1,90 @@
+"use strict";
+
+async function photoData(f) {
+  check(f.size <= 12 * 1024 * 1024 && f.type.startsWith("image/"), "请选择12MB以内的图片");
+  let url = URL.createObjectURL(f);
+  try {
+    let im = new Image();
+    await new Promise((ok, no) => {
+      ((im.onload = ok), (im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"))), (im.src = url));
+    });
+    let c = document.createElement("canvas"),
+      scale = Math.min(1, 600 / Math.max(im.width, im.height));
+    ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
+    let ctx = c.getContext("2d");
+    ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
+    let result = c.toDataURL("image/jpeg", 0.55);
+    return (check(result.length < 18e4, "照片太大，请另选照片"), result);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function phoneDialHref(raw) {
+  try {
+    const number = checkedPhone(raw).replace(/[\s()-]/g, "");
+    return number ? "tel:" + number : "";
+  } catch (err) {
+    return "";
+  }
+}
+
+function phoneDialAnchor(href) {
+  return (
+    '<a class="phone-dial-button" data-phone-dial' +
+    (href ? ' href="' + e(href) + '"' : ' aria-disabled="true"') +
+    ">拨号</a>"
+  );
+}
+
+function phoneDialDisplay(raw) {
+  const href = phoneDialHref(raw),
+    value = String(raw || "");
+  return value
+    ? '<span class="phone-dial-display"><span>' + e(value) + "</span>" + (href ? phoneDialAnchor(href) : "") + "</span>"
+    : "";
+}
+
+function phoneField(label2, value) {
+  return (
+    '<div class="phone-dial-field"><div class="phone-dial-input">' +
+    field(
+      "phone",
+      label2,
+      "tel",
+      'data-phone-limit data-phone-original="' +
+        e(value || "") +
+        '" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="11 位手机号，不带 +86" value="' +
+        e(value || "") +
+        '"',
+    ) +
+    phoneDialAnchor(phoneDialHref(value)) +
+    '</div><small class="phone-limit-note" role="status" data-phone-limit-note hidden>' +
+    MOBILE_PHONE_HINT +
+    "</small></div>"
+  );
+}
+
+function syncPhoneDial(input) {
+  const button = input.closest(".phone-dial-field")?.querySelector("[data-phone-dial]");
+  if (!button) return;
+  const href = phoneDialHref(input.value);
+  if (href) {
+    button.setAttribute("href", href);
+    button.removeAttribute("aria-disabled");
+  } else {
+    button.removeAttribute("href");
+    button.setAttribute("aria-disabled", "true");
+  }
+}
+
+function rejectOverlongPhone(ev, input, inserted) {
+  if (typeof inserted !== "string" || !ev.cancelable) return;
+  const first = input.selectionStart ?? input.value.length,
+    last = input.selectionEnd ?? first;
+  const next = input.value.slice(0, first) + inserted + input.value.slice(last);
+  if (phoneDigits(next) <= MOBILE_PHONE_MAX) return;
+  ev.preventDefault();
+  const note = input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]");
+  note.hidden = false;
+}

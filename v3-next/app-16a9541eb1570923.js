@@ -1,0 +1,533 @@
+"use strict";
+// app/layout
+function refreshView() {
+  if (screen === "finance") {
+    financePage();
+    return;
+  }
+  const keys = [...root.querySelectorAll("input[id],select[id]")]
+      .filter((x) => x.type !== "file")
+      .map((x) => [x.id, x.value]),
+    y = window.scrollY;
+  render();
+  for (const [id, value] of keys) {
+    const el = document.getElementById(id);
+    el &&
+      ((el.value = value),
+      el.dispatchEvent(new Event("change")),
+      el.tagName === "INPUT" && el.dispatchEvent(new Event("input")));
+  }
+  window.scrollTo(0, y);
+}
+
+function primaryNavItems() {
+  return mode === "warehouse"
+    ? items.filter(([key]) => ["home", "ship", "stock"].includes(key))
+    : [...items, ["records", "≡", "业务记录"]];
+}
+
+function compactMainTitle(title, actions = "") {
+  return (
+    '<h1 class="main-title-accessible">' +
+    e(title) +
+    "</h1>" +
+    (actions ? '<div class="actions main-remaining-actions">' + actions + "</div>" : "")
+  );
+}
+
+function head(t, extra = "", className = "") {
+  return (
+    '<div class="top' +
+    (className ? " " + className : "") +
+    '"><div class="page-title">' +
+    (screen !== "home" && !primaryNavItems().some(([key]) => key === screen)
+      ? btn("返回", "back", "secondary page-back")
+      : "") +
+    "<h1>" +
+    e(t) +
+    "</h1></div>" +
+    extra +
+    "</div>"
+  );
+}
+
+function field(name, label2, type = "text", extra = "") {
+  return "<label>" + e(label2) + '<input name="' + e(name) + '" type="' + type + '" ' + extra + "></label>";
+}
+
+function card(title, status, sub, actions) {
+  return (
+    '<article class="record"><div class="row"><h3>' +
+    e(title) +
+    "</h3>" +
+    (status ? '<span class="status ' + (status.startsWith("待") ? "pending" : "") + '">' + e(status) + "</span>" : "") +
+    '</div><p class="meta">' +
+    e(sub) +
+    '</p><div class="actions">' +
+    actions +
+    "</div></article>"
+  );
+}
+
+function route(s, fromHistory = false, returnFilter = "pending") {
+  if (mode === "warehouse" && !["home", "ship", "stock"].includes(s)) return;
+  if (saving && !fromHistory) {
+    appAlert("正在保存，请稍候再返回。");
+    return;
+  }
+  if (!fromHistory && s !== screen && offerSupplierWorkDraftBeforeLeave(() => route(s, false, returnFilter))) return;
+  if (!fromHistory && s !== screen && !mayLeaveDraft()) return;
+  if (s !== screen) draftTouched = false;
+  s === "return" && screen !== "return" && !fromHistory && ((returnView = returnFilter), (returnPageNo = 1));
+  screen = s;
+  render();
+  window.scrollTo(0, 0);
+  syncCloud(!0);
+}
+
+function renderTopNav() {
+  const active = screen === "stockboxes" ? "stock" : screen,
+    previous = nav.dataset.active ?? "",
+    scroll = nav.scrollLeft;
+  const allowed = primaryNavItems();
+  nav.innerHTML = allowed
+    .map(
+      ([k, , label]) =>
+        '<button type="button" data-go="' +
+        k +
+        '"' +
+        (active === k ? ' class="active" aria-current="page"' : "") +
+        ">" +
+        e(label) +
+        "</button>",
+    )
+    .join("");
+  nav.dataset.active = active;
+  nav.scrollLeft = scroll;
+  if (active === previous) return; // Auto-refreshes must not snap the tab strip back while scrolling.
+  const selected = nav.querySelector('[aria-current="page"]');
+  if (selected)
+    requestAnimationFrame(() => {
+      if (!selected.isConnected || nav.hidden) return;
+      const box = nav.getBoundingClientRect(),
+        tab = selected.getBoundingClientRect();
+      if (tab.left < box.left) nav.scrollLeft += tab.left - box.left - 5;
+      if (tab.right > box.right) nav.scrollLeft += tab.right - box.right + 5;
+    });
+}
+
+function render() {
+  document.body.dataset.uiShellPage = screen === "home" ? "home" : "other";
+  document.body.dataset.uiBusinessList = [
+    "ship",
+    "stock",
+    "stockboxes",
+    "return",
+    "finance",
+    "customers",
+    "suppliers",
+    "records",
+  ].includes(screen)
+    ? "1"
+    : "0";
+  rememberScreen();
+  renderTopNav();
+  screen === "home"
+    ? (home(), (mode === "cloud" || mode === "preview") && V3Visit.offer())
+    : screen === "purchase"
+      ? entry(!0)
+      : screen === "sale"
+        ? entry(!1)
+        : screen === "ship"
+          ? shipping()
+          : screen === "stock"
+            ? stock()
+            : screen === "stockboxes"
+              ? mode === "warehouse"
+                ? warehouseStockBoxes()
+                : stockBoxes()
+              : screen === "return"
+                ? returnPage()
+                : screen === "finance"
+                  ? financePage()
+                  : screen === "customers" || screen === "suppliers"
+                    ? partiesPage(screen)
+                    : records();
+}
+
+// app/navigation
+function navWrite(state, replace = false) {
+  navState = state;
+  try {
+    history[replace ? "replaceState" : "pushState"](state, "", location.href);
+  } catch (err) {}
+}
+
+function navSnapshot(layer = "", depth = 0) {
+  return {
+    shoeNav: navSession,
+    screen,
+    filter: typeof filter === "string" ? filter : "all",
+    shipFilter: shipFilterKey,
+    returnFilter: returnView,
+    layer,
+    depth,
+  };
+}
+
+function resetNavigation() {
+  navClosePending = null;
+  draftTouched = false;
+  if (mode === "gate") {
+    navSession = "";
+    navState = null;
+    return;
+  }
+  navSession = appRandomUUID();
+  navWrite(navSnapshot("", 0), true);
+}
+
+function rememberScreen() {
+  if (mode === "gate" || !navSession) return;
+  if (!navState || navState.screen !== screen) {
+    draftTouched = false;
+    navWrite(navSnapshot("", (navState?.depth || 0) + 1));
+    return;
+  }
+  if (
+    !navState.layer &&
+    ((screen === "records" && navState.filter !== filter) ||
+      (screen === "ship" && navState.shipFilter !== shipFilterKey) ||
+      (screen === "return" && navState.returnFilter !== returnView))
+  ) {
+    navWrite(navSnapshot("", navState.depth), true);
+  }
+}
+
+function mayLeaveDraft() {
+  return (
+    !draftTouched ||
+    !["purchase", "sale"].includes(screen) ||
+    appConfirm("当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？")
+  );
+}
+
+function navigationDialog(view, layer) {
+  if (!view || view.dataset.navBound) return;
+  view.dataset.navBound = "1";
+  const show = view.showModal.bind(view);
+  view.showModal = function () {
+    const wasOpen = view.open;
+    show();
+    if (!wasOpen && mode !== "gate" && navSession && navState?.layer !== layer) {
+      navWrite(navSnapshot(layer, (navState?.depth || 0) + 1));
+    }
+  };
+  view.addEventListener("close", () => {
+    if (
+      mode === "gate" ||
+      view.open ||
+      navClosePending === layer ||
+      navState?.layer !== layer ||
+      history.state?.shoeNav !== navSession
+    )
+      return;
+    navClosePending = layer;
+    try {
+      history.back();
+    } catch (err) {
+      navClosePending = null;
+      navWrite(navSnapshot("", Math.max(0, navState.depth - 1)), true);
+    }
+  });
+}
+
+function appBack() {
+  const workLeave = document.getElementById("supplierWorkLeave");
+  if (workLeave?.open && !saving) {
+    workLeave.close();
+    return;
+  }
+  if (saving) {
+    appAlert("正在保存，请稍候再返回。");
+    return;
+  }
+  const wheel = document.getElementById("shoeSelectWheel");
+  if (wheel?.open) {
+    wheel.close();
+    return;
+  }
+  const zoom = document.getElementById("textZoom");
+  if (zoom?.open) {
+    zoom.close();
+    return;
+  }
+  if (dlg.open) {
+    dlg.close();
+    return;
+  }
+  if (mode === "gate") return;
+  if (navState?.depth > 0 && history.state?.shoeNav === navSession) {
+    history.back();
+    return;
+  }
+  if (screen !== "home") route("home");
+}
+
+// app/session
+function validData(x) {
+  return !!x && TABLES.every((t) => Array.isArray(x[t]));
+}
+
+function blankData() {
+  const x = empty();
+  x.shops.push({ id: SHOP, name: "我的档口", environment: "production" });
+  return x;
+}
+
+function purchaseEntryLabel() {
+  return typeof openSavedSupplierOrder === "function" ? "订货入库" : "进货入库";
+}
+
+function lockUI(on) {
+  ((saving = on), (root.inert = on), (nav.inert = on), (document.getElementById("account").disabled = on));
+}
+
+function act(fn, feedback, afterSave, renderAfter = true) {
+  const report = feedback || ((message) => appAlert(message));
+  if (mode !== "demo" && V3Cloud.loginDeadline() && Date.now() >= V3Cloud.loginDeadline()) {
+    checkLoginDeadline();
+    return;
+  }
+  if (saving || !d) {
+    feedback && report("另一项保存尚未结束，请稍后再试");
+    return;
+  }
+  if (syncing) {
+    report("正在读取数据库，请稍后再点保存");
+    return;
+  }
+  if (cloudBlocked) {
+    (report("正在重新连接数据库，请稍后再试"), syncCloud(!0));
+    return;
+  }
+  let old;
+  const store = mode === "demo" ? V3Demo : V3Cloud;
+  try {
+    ((old = appCloneData(d)), fn());
+  } catch (err) {
+    (old && (d = old), report(err.message));
+    return;
+  }
+  if (mode === "preview") {
+    afterSave && afterSave();
+    if (renderAfter) render();
+    return Promise.resolve(!0);
+  }
+  return (
+    lockUI(!0),
+    (document.getElementById("cloudStatus").textContent = "正在保存…"),
+    store
+      .save(d)
+      .then(
+        () => (
+          (document.getElementById("cloudStatus").textContent = mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
+          afterSave && afterSave(),
+          renderAfter && render(),
+          !0
+        ),
+        (err) => (
+          (d = old),
+          (cloudBlocked = !0),
+          (document.getElementById("cloudStatus").textContent = "保存未确认，正在自动恢复"),
+          feedback
+            ? report("保存未确认：" + (err.message || "连接异常") + "。输入已保留，请核对后重试。")
+            : appAlert(err.message + "。未确认的操作不会显示为成功，系统会自动重新读取，请核对。"),
+          afterSave || render(),
+          !1
+        ),
+      )
+      .finally(() => {
+        (lockUI(!1), cloudBlocked && syncCloud(!0));
+      })
+  );
+}
+
+function startWork(next, data) {
+  if (!validData(data)) throw Error("云端资料格式不正确");
+  ((mode = next),
+    (d = hydrateOrderNumbers(data)),
+    (stockQuery = emptyStockQuery()),
+    (pendingRefresh = !1),
+    (screen = "home"),
+    (cloudBlocked = !1),
+    resetNavigation(),
+    (document.getElementById("account").textContent = next === "preview" ? "退出预览" : "退出"),
+    (document.getElementById("account").hidden = !1),
+    (nav.hidden = !1),
+    (document.getElementById("cloudStatus").textContent =
+      next === "cloud" ? "云端已连接" : next === "preview" ? "临时试用 · 退出不保留" : "公开体验 · 仅限虚构资料"),
+    render());
+  if (ownerMode()) mountTestOwnerManagementButton();
+}
+
+async function syncCloud(quiet = !0) {
+  var _a, _b;
+  if (mode === "warehouse") return syncWarehouse();
+  if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden) return;
+  syncing = !0;
+  const activeMode = mode,
+    store = mode === "demo" ? V3Demo : V3Cloud;
+  try {
+    syncPending = store.sync(!cloudBlocked);
+    const x = await syncPending;
+    if (mode !== activeMode) return;
+    if (x !== null) {
+      if (!validData(x)) throw Error("云端格式异常");
+      ((d = hydrateOrderNumbers(x)),
+        (pendingRefresh = !0),
+        screen === "sale" &&
+          ((_b = (_a = document.getElementById("entry")) == null ? void 0 : _a.refreshDraftStock) == null ||
+            _b.call(_a)));
+    }
+    ((cloudBlocked = !1),
+      (document.getElementById("cloudStatus").textContent =
+        mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
+    const editing =
+      dlg.open ||
+      ["purchase", "sale"].includes(screen) ||
+      (root.contains(document.activeElement) &&
+        ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName));
+    pendingRefresh && !editing && ((pendingRefresh = !1), refreshView());
+  } catch (err) {
+    mode === activeMode &&
+      ((cloudBlocked = !0), (document.getElementById("cloudStatus").textContent = "连接异常 · 自动重试"));
+  } finally {
+    ((syncPending = null), (syncing = !1));
+  }
+}
+
+function ownerMode() {
+  return mode === "cloud" || mode === "preview" || mode === "demo";
+}
+
+// app/start
+function initShoeInstall() {
+  const b = document.getElementById("installShoeApp");
+  let deferred = null;
+  const installed = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const t = (a, b, c) =>
+    document.documentElement.lang.startsWith("ja") ? c : document.documentElement.lang.startsWith("en") ? b : a;
+  function refresh() {
+    b.hidden = installed();
+    b.textContent = t("添加桌面图标", "Add to home screen", "ホーム画面に追加");
+  }
+  b.setAttribute("translate", "no");
+  refresh();
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    deferred = ev;
+    refresh();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferred = null;
+    refresh();
+  });
+  document.getElementById("interfaceLanguage").addEventListener("change", refresh);
+  b.addEventListener("click", async () => {
+    if (deferred) {
+      const prompt = deferred;
+      deferred = null;
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+        refresh();
+        return;
+      } catch (err) {}
+    }
+    const ua = navigator.userAgent,
+      wx = /MicroMessenger/i.test(ua),
+      ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (wx)
+      alert(
+        t(
+          "请点微信右上角菜单，选择在浏览器打开，再添加到主屏幕。苹果用 Safari，安卓用 Chrome 或系统浏览器。",
+          "Open the WeChat menu and choose Open in Browser, then add to your home screen. Use Safari on iPhone or Chrome on Android.",
+          "WeChat の右上メニューからブラウザで開き、ホーム画面へ追加してください。",
+        ),
+      );
+    else if (ios)
+      alert(
+        t(
+          "在 Safari 点分享按钮 → 添加到主屏幕 → 添加。以后点桌面图标直接打开。",
+          "In Safari, tap Share → Add to Home Screen → Add.",
+          "Safari の共有 → ホーム画面に追加 → 追加。",
+        ),
+      );
+    else
+      alert(
+        t(
+          "安卓 Chrome：点右上角 ⋮ → 安装应用 或 添加到主屏幕。电脑 Chrome/Edge：打开浏览器菜单，选择安装应用（如支持）。",
+          "Android Chrome: menu ⋮ → Install app or Add to Home screen. Desktop Chrome/Edge: use the browser’s Install option if available.",
+          "Android Chrome：メニュー ⋮ → アプリをインストール、またはホーム画面に追加。",
+        ),
+      );
+  });
+}
+
+async function developerRecovery() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  let token = p.get("access_token") || "";
+  history.replaceState(null, "", location.pathname);
+  root.innerHTML =
+    '<section class="panel auth-panel"><h1>重置开发者登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button type="submit">保存新密码</button></form><a href="./">返回登录</a></section>';
+  const f = document.getElementById("recoveryForm"),
+    msg = document.getElementById("recoveryMsg");
+  if (!token) {
+    msg.textContent = "邮件链接已失效，请重新申请。";
+    return;
+  }
+  let account;
+  try {
+    account = await V3Cloud.recoverAccount(token);
+  } catch (_) {
+    msg.textContent = "无法验证邮件链接，请重新申请。";
+    return;
+  }
+  msg.textContent = "请设置至少 12 位的新登录密码。";
+  f.hidden = false;
+  const button = f.querySelector("button");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (button.disabled) return;
+    const pwd = f.elements.nextPassword.value;
+    if (pwd.length < 12 || pwd !== f.elements.repeatPassword.value) {
+      msg.textContent = "两次密码必须一致，且至少 12 位。";
+      return;
+    }
+    button.disabled = true;
+    try {
+      await V3Cloud.recoverPassword(token, account, pwd);
+      token = "";
+      f.reset();
+      f.hidden = true;
+      msg.textContent = "登录密码已重置。请返回登录。";
+    } catch (_) {
+      msg.textContent = "没能保存新密码，请稍后再试；如果链接已失效，请重新申请。";
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function initTestInterface() {
+  if (new URLSearchParams(location.hash.slice(1)).get("type") === "recovery") {
+    developerRecovery();
+    return;
+  }
+  (interfaceLanguage.init(() => d), initShoeWheel(), initShoeInstall());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkLoginDeadline();
+  });
+  window.addEventListener("pageshow", checkLoginDeadline);
+}

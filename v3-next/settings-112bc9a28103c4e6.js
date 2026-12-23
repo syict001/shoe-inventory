@@ -1,0 +1,657 @@
+"use strict";
+// settings/appearance
+function applyAppearance(snapshot) {
+  const { effective: p } = snapshot,
+    html = document.documentElement;
+  Object.assign(html.dataset, { uiShell: "1", uiTheme: p.effectiveTheme, uiDensity: p.density, uiFont: p.font });
+  document.body.dataset.interfaceTextSize = p.font === "small" ? "compact" : p.font;
+  // Legacy sales skin is a temporary compatibility bridge, until the common
+  // form layout is migrated. Old global localStorage keys are never used.
+  const app = document.getElementById("app");
+  if (app) app.dataset.saleDemoTheme = p.effectiveTheme === "blue" ? "windows" : "mac";
+}
+
+function startPersonalAppearance(uid, kind = "owner") {
+  // A verified ID is only used to segregate local preferences; it is never a role or permission.
+  appearanceAccountUid =
+    typeof uid === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid) ? uid : "";
+  appearanceAccountKind = kind;
+  if (appearanceAccountUid) {
+    appearanceActiveGuestKey = "";
+    personalAppearance.enter({ env: "prod", kind: "account", uid: appearanceAccountUid });
+    return;
+  }
+  const key = appearanceGuestIdKey + ":" + kind,
+    store = appearanceStorage("session");
+  let id;
+  try {
+    id = store?.getItem(key);
+  } catch {}
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) id = appRandomUUID();
+  try {
+    store?.setItem(key, id);
+  } catch {}
+  appearanceActiveGuestKey = key;
+  personalAppearance.enter({ env: "prod", kind: "guest", sessionId: id });
+}
+
+function leavePersonalAppearance() {
+  // Initial page load may resume the same tab's guest profile. Explicit
+  // logout of an entered session clears it; a fresh guest is separate.
+  personalAppearance.leave();
+  if (appearanceActiveGuestKey)
+    try {
+      appearanceStorage("session")?.removeItem(appearanceActiveGuestKey);
+    } catch {}
+  appearanceAccountUid = "";
+  appearanceAccountKind = "";
+  appearanceActiveGuestKey = "";
+  applyAppearance(personalAppearance.snapshot());
+}
+
+function testSaleLook(host) {
+  return personalAppearance.snapshot().effective.effectiveTheme === "blue" ? "windows" : "mac";
+}
+
+function testSaleTextSize(host) {
+  applyAppearance(personalAppearance.snapshot());
+  return host.dataset.interfaceTextSize || "standard";
+}
+
+function saleAppearanceSettings() {
+  const themes = Object.entries(appearanceThemes)
+    .map(
+      ([id, title]) =>
+        '<button type="button" class="ios-settings-row ui-appearance-theme" data-ui-preference-theme="' +
+        e(id) +
+        '" aria-pressed="false"><span class="ui-theme-swatch" data-ui-swatch="' +
+        e(id) +
+        '" aria-hidden="true"></span><span class="ios-settings-label">' +
+        e(title) +
+        '</span><span aria-hidden="true" class="ui-theme-check">✓</span></button>',
+    )
+    .join("");
+  const group = (field, labels) =>
+    '<div class="ui-appearance-segments" role="group" aria-label="' +
+    (field === "density" ? "页面密度" : "字体大小") +
+    '">' +
+    Object.entries(labels)
+      .map(
+        ([key, label]) =>
+          '<button type="button" data-ui-preference-' +
+          field +
+          '="' +
+          e(key) +
+          '" aria-pressed="false">' +
+          e(label) +
+          "</button>",
+      )
+      .join("") +
+    "</div>";
+  return (
+    '<details class="ios-appearance-picker"><summary class="ios-settings-row">' +
+    managementIcon("appearance") +
+    '<span class="ios-settings-label">外观设置</span><span class="ios-settings-tail" data-ui-current-theme></span></summary><div class="ui-appearance-options">' +
+    themes +
+    '<button type="button" class="ios-settings-row" data-ui-follow-system role="switch" aria-checked="false"><span class="ios-settings-label">跟随手机深浅模式</span><span class="ios-switch" aria-hidden="true"></span></button>' +
+    '<div class="ui-appearance-row"><span>页面密度</span>' +
+    group("density", { compact: "紧凑", standard: "标准", comfortable: "舒适" }) +
+    "</div>" +
+    '<div class="ios-text-size-demo" data-text-sample="standard"><div class="ios-text-size-sample"><b>销售开单</b><span>预览文字</span></div><div class="ios-text-size-scale"><span aria-hidden="true">字</span><div class="ios-text-size-track"><input type="range" data-sale-text-size min="0" max="2" step="1" value="1" aria-label="界面字号"></div><span aria-hidden="true">字</span></div><output data-sale-text-current hidden></output></div>' +
+    '<p class="meta">外观预览及时生效；目前分批适配页面，账票和打印保持原样。体验设置仅本会话或本人本机。</p><button type="button" class="secondary ui-appearance-reset" data-ui-reset>恢复默认设置</button></div></details>'
+  );
+}
+
+function wireSaleAppearance(node) {
+  if (!node) return;
+  const levels = ["small", "standard", "large"],
+    labels = ["紧凑字号", "标准字号", "较大字号"];
+  const current = node.querySelector("[data-ui-current-theme]"),
+    follow = node.querySelector("[data-ui-follow-system]"),
+    range = node.querySelector("[data-sale-text-size]"),
+    sample = node.querySelector(".ios-text-size-demo"),
+    output = node.querySelector("[data-sale-text-current]");
+  const paint = () => {
+    const s = personalAppearance.snapshot(),
+      p = s.preferences;
+    for (const field of ["theme", "density", "font"])
+      for (const b of node.querySelectorAll("[data-ui-preference-" + field + "]"))
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-ui-preference-" + field) === p[field]));
+    if (current) current.textContent = interfaceLanguage.translate(appearanceThemes[p.theme]);
+    if (follow) follow.setAttribute("aria-checked", String(p.followSystem));
+    if (range) {
+      const index = levels.indexOf(p.font);
+      range.value = String(index);
+      range.setAttribute("aria-valuetext", interfaceLanguage.translate(labels[index]));
+    }
+    if (sample) sample.dataset.textSample = p.font === "small" ? "compact" : p.font;
+    if (output) output.textContent = interfaceLanguage.translate(labels[levels.indexOf(p.font)]);
+  };
+  const act = (patch) => {
+    const epoch = personalAppearance.snapshot().epoch;
+    personalAppearance.change(patch, { expectedEpoch: epoch });
+    paint();
+  };
+  for (const field of ["theme", "density", "font"])
+    for (const b of node.querySelectorAll("[data-ui-preference-" + field + "]"))
+      b.onclick = () => {
+        const v = b.getAttribute("data-ui-preference-" + field);
+        if (field === "theme")
+          personalAppearance.selectTheme(v, { expectedEpoch: personalAppearance.snapshot().epoch });
+        else act({ [field]: v });
+        paint();
+      };
+  if (follow) follow.onclick = () => act({ followSystem: !personalAppearance.snapshot().preferences.followSystem });
+  if (range) range.oninput = () => act({ font: levels[Number(range.value)] || "standard" });
+  const reset = node.querySelector("[data-ui-reset]");
+  if (reset)
+    reset.onclick = () => {
+      personalAppearance.reset({ expectedEpoch: personalAppearance.snapshot().epoch });
+      paint();
+    };
+  paint();
+}
+
+function wireInterfaceTextSize(node) {
+  wireSaleAppearance(node.querySelector(".ios-appearance-picker") || node);
+}
+
+// settings/management
+function managementIcon(key) {
+  const [color, path] = managementSymbols[key] ?? managementSymbols.receipt;
+  return (
+    '<span class="ios-settings-icon" style="--tile:' +
+    color +
+    '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' +
+    path +
+    '"/></svg></span>'
+  );
+}
+
+function managementLine(label, icon, attrs = "", tail = "arrow") {
+  const end =
+    tail === "switch"
+      ? '<span class="ios-switch" aria-hidden="true"></span>'
+      : tail === "arrow"
+        ? '<span class="ios-settings-tail ios-settings-arrow" aria-hidden="true">›</span>'
+        : '<span class="ios-settings-tail">' + e(tail) + "</span>";
+  return (
+    '<button type="button" class="ios-settings-row" ' +
+    attrs +
+    ">" +
+    managementIcon(icon) +
+    '<span class="ios-settings-label"' +
+    (tail === "switch" ? " data-settings-sound-label" : "") +
+    ">" +
+    e(label) +
+    "</span>" +
+    end +
+    "</button>"
+  );
+}
+
+function restoreHelpVisibility(body, getStore = () => localStorage) {
+  let value = "on";
+  try {
+    if (getStore().getItem(helpVisibilityKey) === "off") value = "off";
+  } catch {}
+  body.dataset.businessHelp = value;
+}
+
+function businessPreferenceRows() {
+  return (
+    '<button type="button" class="ios-settings-row ios-language-picker" data-language-settings>' +
+    managementIcon("language") +
+    '<span class="ios-settings-label">语言</span><span class="ios-language-status"><span class="ios-settings-tail" data-settings-current-language translate="no"></span><span class="ios-settings-arrow" aria-hidden="true">›</span></span></button>' +
+    managementLine("显示帮助", "help", 'data-settings-help role="switch" aria-checked="true"', "switch")
+  );
+}
+
+function wireBusinessPreferences(
+  view,
+  body,
+  picker,
+  getStore = () => localStorage,
+  closeHelp = () =>
+    document.querySelectorAll(".shoe-page-help[open]:not(.auth-panel *)").forEach((v) => {
+      v.open = false;
+    }),
+) {
+  const entry = view.querySelector("[data-language-settings]"),
+    help = view.querySelector("[data-settings-help]");
+  if (!entry || !help || !picker) return;
+  const current = entry.querySelector("[data-settings-current-language]");
+  const paintLanguage = () => {
+    const [lang, name] = managementLanguages[picker.value] ?? managementLanguages.zh;
+    current.textContent = name;
+    current.lang = lang;
+  };
+  paintLanguage();
+  entry.onclick = () => {
+    if (saving) return;
+    const page = entry.closest(".ios-management");
+    if (!page || page.classList.contains("ios-language-layer-open")) return;
+    const layer = document.createElement("section"),
+      top = view.scrollTop,
+      priorCancel = view.oncancel;
+    layer.className = "ios-language-layer";
+    const items = Object.entries(managementLanguages)
+      .map(
+        ([key, [lang, name]]) =>
+          '<button type="button" class="ios-settings-row" data-settings-language="' +
+          key +
+          '" aria-pressed="' +
+          String(picker.value === key) +
+          '"><span lang="' +
+          lang +
+          '" translate="no">' +
+          name +
+          '</span><span class="ios-language-check" aria-hidden="true">✓</span></button>',
+      )
+      .join("");
+    layer.innerHTML =
+      '<div class="ios-settings-head"><h2>语言</h2><button type="button" class="secondary" data-language-back>关闭（返回管理）</button></div><div class="ios-settings-card ios-language-options" role="group" aria-label="语言">' +
+      items +
+      "</div>";
+    const back = () => {
+      layer.remove();
+      page.classList.remove("ios-language-layer-open");
+      view.oncancel = priorCancel;
+      view.scrollTop = top;
+      paintLanguage();
+      entry.focus({ preventScroll: true });
+    };
+    view.oncancel = (event) => {
+      if (event.target === view) {
+        event.preventDefault();
+        back();
+      }
+    };
+    page.append(layer);
+    page.classList.add("ios-language-layer-open");
+    view.scrollTop = 0;
+    const backButton = layer.querySelector("[data-language-back]");
+    backButton.onclick = back;
+    backButton.focus({ preventScroll: true });
+    for (const button of layer.querySelectorAll("[data-settings-language]"))
+      button.onclick = () => {
+        const choice = button.dataset.settingsLanguage;
+        if (!Object.hasOwn(managementLanguages, choice)) return;
+        if (picker.value !== choice) {
+          picker.value = choice;
+          picker.dispatchEvent(new Event("change"));
+        }
+        back();
+      };
+  };
+  const announce = () => help.setAttribute("aria-checked", String(body.dataset.businessHelp !== "off"));
+  announce();
+  help.onclick = () => {
+    const value = body.dataset.businessHelp === "off" ? "on" : "off";
+    body.dataset.businessHelp = value;
+    try {
+      getStore().setItem(helpVisibilityKey, value);
+    } catch {}
+    if (value === "off") closeHelp();
+    announce();
+  };
+}
+
+function sessionExitRow() {
+  return managementLine("退出", "user", "data-session-exit", "arrow");
+}
+
+function wireSessionExit(view) {
+  const button = view.querySelector("[data-session-exit]"),
+    account = document.getElementById("account");
+  if (!button || !account) return;
+  button.onclick = () => {
+    if (saving || syncing || account.hidden) return;
+    view.close();
+    account.click();
+  };
+}
+
+function openSessionPreferences() {
+  if (mode === "gate" || saving || document.getElementById("account").hidden) return;
+  dlg.oncancel = null;
+  dlg.innerHTML =
+    '<div class="ios-management ui-shell-management"><div class="ios-settings-head"><h2>管理</h2>' +
+    btn("关闭", "close") +
+    '</div><section class="ios-settings-group"><h3>偏好设置</h3><div class="ios-settings-card">' +
+    businessPreferenceRows() +
+    saleAppearanceSettings() +
+    '</div></section><section class="ios-settings-group"><div class="ios-settings-card">' +
+    sessionExitRow() +
+    "</div></section></div>";
+  wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
+  wireInterfaceTextSize(dlg, document.body);
+  wireSessionExit(dlg);
+  dlg.open || dlg.showModal();
+  testManagementScroll.lock(dlg);
+}
+
+function createTestManagementScrollLock(body, win) {
+  const doc = body.ownerDocument;
+  let saved = null,
+    touch = null;
+  const opened = () => Array.from(body.querySelectorAll("dialog[open]"));
+  function sync() {
+    const dialogs = opened();
+    if (dialogs.length && !saved) {
+      saved = { x: win.scrollX || 0, y: win.scrollY || 0 };
+      body.style.setProperty("--test-management-scroll-top", -saved.y + "px");
+      body.style.setProperty("--test-modal-scroll-left", -saved.x + "px");
+      body.classList.add("test-management-scroll-lock");
+      doc.documentElement.classList.add("bailing-modal-locked");
+    }
+    if (!dialogs.length && saved) {
+      const pos = saved;
+      saved = null;
+      touch = null;
+      body.classList.remove("test-management-scroll-lock");
+      doc.documentElement.classList.remove("bailing-modal-locked");
+      body.style.removeProperty("--test-management-scroll-top");
+      body.style.removeProperty("--test-modal-scroll-left");
+      win.scrollTo(pos.x, pos.y);
+    }
+  }
+  function scrollable(target, dy, dialog) {
+    let node = target;
+    while (node && node.nodeType === 1) {
+      const style = win.getComputedStyle(node),
+        overflow = style.overflowY || style.overflow;
+      if (
+        /auto|scroll|overlay/.test(overflow) &&
+        node.scrollHeight - node.clientHeight > 1 &&
+        ((dy > 0 && node.scrollTop < node.scrollHeight - node.clientHeight - 1) || (dy < 0 && node.scrollTop > 1))
+      )
+        return true;
+      if (node === dialog) break;
+      node = node.parentElement;
+    }
+    return false;
+  }
+  function targetElement(e) {
+    return e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+  }
+  doc.addEventListener(
+    "touchstart",
+    (e) => {
+      if (saved && e.touches.length === 1) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      else touch = null;
+    },
+    { capture: true, passive: true },
+  );
+  doc.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!saved || e.touches.length !== 1 || !touch) return;
+      const p = e.touches[0],
+        dx = touch.x - p.clientX,
+        dy = touch.y - p.clientY;
+      touch = { x: p.clientX, y: p.clientY };
+      if (!dy || Math.abs(dx) > Math.abs(dy)) return;
+      const target = targetElement(e),
+        dialog = target?.closest("dialog[open]");
+      if ((!dialog || !scrollable(target, dy, dialog)) && e.cancelable) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  doc.addEventListener(
+    "wheel",
+    (e) => {
+      if (!saved || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const target = targetElement(e),
+        dialog = target?.closest("dialog[open]");
+      if ((!dialog || !scrollable(target, e.deltaY, dialog)) && e.cancelable) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+  // lock is called synchronously by existing management code. Other dialogs
+  // are detected by the shared observer, including dynamically created guard.
+  return { lock: sync, sync };
+}
+
+function showTestOwnerManagement(view = "main") {
+  if (!ownerMode() || saving) return;
+  const ticketsView = view === "tickets";
+  dlg.oncancel = ticketsView
+    ? (event) => {
+        if (event.target !== dlg) return;
+        event.preventDefault();
+        if (!saving) showTestOwnerManagement();
+      }
+    : null;
+  const group = (label, rows) =>
+    '<section class="ios-settings-group"><h3>' +
+    e(label) +
+    '</h3><div class="ios-settings-card">' +
+    rows +
+    "</div></section>";
+  dlg.innerHTML =
+    '<div class="ios-management' +
+    (ticketsView ? "" : " ui-shell-management") +
+    '">' +
+    (ticketsView
+      ? '<div class="ios-settings-head"><h2>账票管理</h2><button type="button" id="ticketSettingsBack">关闭（返回管理）</button></div><div class="ios-settings-card" id="ticketSettingsMenu"></div>'
+      : '<div class="ios-settings-head"><h2>管理</h2>' +
+        btn("关闭", "close") +
+        "</div>" +
+        group(
+          "基础资料",
+          managementLine("客户管理", "customer", 'data-action="customers"') +
+            managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
+            managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"'),
+        ) +
+        group("单据", managementLine("账票管理", "receipt", 'id="openTicketSettings"')) +
+        group(
+          "偏好设置",
+          managementLine("滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
+            businessPreferenceRows() +
+            saleAppearanceSettings(),
+        ) +
+        group(
+          "账号",
+          (mode === "cloud" && V3Cloud.hasBackupPrecheck()
+            ? managementLine("备份预检（只读）", "receipt", 'id="formalBackupCheck"')
+            : "") + sessionExitRow(),
+        )) +
+    '<div id="testOwnerUserContent"></div></div>';
+  if (!ticketsView) {
+    wheelFeedback.setupSound(dlg); // Only the main management page has the sound preference.
+    wireSaleAppearance(dlg.querySelector(".ios-appearance-picker"), root);
+    wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
+    wireSessionExit(dlg);
+    dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
+  } else {
+    dlg.querySelector("#ticketSettingsBack").onclick = () => {
+      if (!saving) showTestOwnerManagement();
+    };
+    const menu = dlg.querySelector("#ticketSettingsMenu");
+    const link = (label, icon, callback, disabled = false) => {
+      menu.insertAdjacentHTML(
+        "beforeend",
+        managementLine(label, icon, disabled ? "disabled" : "", disabled ? "未开放" : "arrow"),
+      );
+      const b = menu.lastElementChild;
+      b.onclick = callback;
+      return b;
+    };
+    const soon = (label, icon) => link(label, icon, null, true);
+    const returnToTickets = () => {
+      if (!saving) showTestOwnerManagement("tickets");
+    };
+    const enterTicket = () => {
+      menu.hidden = true;
+      menu.style.display = "none";
+      const back = dlg.querySelector("#ticketSettingsBack");
+      back.textContent = "关闭（返回账票管理）";
+      back.onclick = returnToTickets;
+      dlg.oncancel = (event) => {
+        if (event.target !== dlg) return;
+        event.preventDefault();
+        returnToTickets();
+      };
+    };
+    link("订货单", "ticketOrder", () => {
+      enterTicket();
+      void openTestOrderPaperSettings(dlg.querySelector("#testOwnerUserContent"));
+    });
+    soon("采购入库单", "ticketIntake");
+    const layout = link("销售单", "ticketSale", null),
+      content = dlg.querySelector("#testOwnerUserContent");
+    link("仓库配货单 · 金额设置", "ticketPick", () => openWarehousePickingAmountSettings(returnToTickets));
+    soon("出库单", "ticketShip");
+    soon("退货单", "ticketReturn");
+    layout.onclick = async () => {
+      enterTicket();
+      const here = () => ownerMode() && dlg.open && content.isConnected;
+      content.textContent = "正在打开账票设置…";
+      content.setAttribute("aria-live", "polite");
+      layout.disabled = true;
+      layout.querySelector(".ios-settings-label").textContent = "正在加载账票设置…";
+      try {
+        const ticket = await import("./ticket-settings.js?v=back1");
+        if (!here()) return;
+        const host = document.createElement("section"),
+          notice = document.createElement("p");
+        notice.className = "notice";
+        notice.textContent = "模板只影响之后开的销售单。免登录体验里的模板所有人共用。";
+        content.replaceChildren(notice, host);
+        ticket.mountSharedDemoTicketSettings({
+          host,
+          read: readSharedSaleTicketSettings,
+          makeId: () => appRandomUUID(),
+          onExit: returnToTickets,
+          write: async (base, next) => {
+            if (!here()) throw Error("请重新打开账票设置。");
+            let failure = "";
+            if (syncPending)
+              try {
+                await syncPending;
+              } catch {}
+            if (!here()) throw Error("请重新打开账票设置。");
+            const done = await act(
+              () => {
+                const shop = d.shops[0];
+                if (!shop) throw Error("账套未初始化。");
+                if (JSON.stringify(readSharedSaleTicketSettings()) !== JSON.stringify(base))
+                  throw Error("模板已被更新，请重新打开设置。");
+                shop.test_sale_ticket_settings = appCloneData(next);
+              },
+              (message) => {
+                failure = message;
+              },
+              () => {},
+              false,
+            );
+            if (done !== true) throw Error(failure || "模板未保存，请重新打开后再试。");
+          },
+          renderPreview: (version) => {
+            const order = d?.sales?.find((s) => s.status !== "已取消" && s.receipt_snapshot?.kind === "sale");
+            if (!order) return null;
+            const view = {
+              ...d,
+              sales: d.sales.map((s) =>
+                s.id === order.id ? { ...s, receipt_snapshot: { ...s.receipt_snapshot, ticket_layout: version } } : s,
+              ),
+            };
+            return salesThermalMarkup(view, get(view, "sales", order.id), true);
+          },
+        });
+      } catch (err) {
+        if (here()) content.textContent = err.message || "暂时无法打开账票设置，请重新进入。";
+      } finally {
+        if (layout.isConnected) {
+          layout.disabled = false;
+          layout.querySelector(".ios-settings-label").textContent = "销售单";
+        }
+      }
+    };
+  }
+  const check = dlg.querySelector("#formalBackupCheck");
+  if (check) check.onclick = openFormalBackupPrecheck;
+  dlg.open || dlg.showModal();
+  testManagementScroll.lock(dlg);
+}
+
+function openFormalBackupPrecheck() {
+  if (mode !== "cloud" || !V3Cloud.hasBackupPrecheck() || saving) return;
+  dlg.innerHTML =
+    '<h2>备份预检（只读）</h2><p>只核对旧正式加密备份，不写入或覆盖账套。外部附件未包含或核对。</p><form id="formalBackupPrecheck"><label>备份文件<input name="archive" type="file" required accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
+    btn("关闭", "close");
+  const form = dlg.querySelector("#formalBackupPrecheck"),
+    out = form.querySelector("output");
+  const current = () => dlg.open && form.isConnected && mode === "cloud" && V3Cloud.hasBackupPrecheck();
+  let cancelled = false;
+  const observer = new MutationObserver(() => {
+    if (!current()) stop();
+  });
+  function stop() {
+    cancelled = true;
+    form.reset();
+    out.textContent = "";
+    observer.disconnect();
+    dlg.removeEventListener("close", stop);
+    document.removeEventListener("bailing-backup-session-end", stop);
+    if (dlg.open && form.isConnected) dlg.close();
+  }
+  dlg.addEventListener("close", stop);
+  document.addEventListener("bailing-backup-session-end", stop);
+  observer.observe(dlg, { attributes: true, attributeFilter: ["open"], childList: true });
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const send = form.querySelector("button");
+    if (cancelled || !current() || send.disabled) return;
+    const file = form.elements.archive.files[0],
+      password = form.elements.password.value;
+    form.reset();
+    out.textContent = "";
+    if (!file || file.size > 24 * 1024 * 1024) {
+      out.textContent = "请选择 24 MiB 以内的备份文件。";
+      return;
+    }
+    send.disabled = true;
+    out.textContent = "正在本机核对…";
+    const valid = () => !cancelled && current();
+    try {
+      const report = await V3Cloud.precheckBackup(await file.text(), password, valid);
+      if (!valid()) return;
+      out.textContent =
+        "核对通过（未恢复）。版本 " +
+        report.revision +
+        "，原票 " +
+        report.originalTickets +
+        " 张，库存 " +
+        report.stock +
+        " 双，锁定 " +
+        report.reserved +
+        " 双。\n" +
+        "实收 " +
+        (report.receipts / 100).toFixed(2) +
+        " 元 / 实付 " +
+        (report.purchasePayments / 100).toFixed(2) +
+        " 元 / 实退 " +
+        (report.refunds / 100).toFixed(2) +
+        " 元。\n" +
+        "外部附件未包含或核对。";
+    } catch {
+      if (valid()) out.textContent = "备份核对失败。请重新选择文件并确认原账套密码。";
+    } finally {
+      if (valid()) send.disabled = false;
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
+function mountTestOwnerManagementButton() {
+  document.getElementById("testOwnerManage")?.remove();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  button.id = "testOwnerManage";
+  button.textContent = "管理";
+  button.onclick = showTestOwnerManagement;
+  document.getElementById("account").before(button);
+}
