@@ -297,7 +297,7 @@ function showTestOwnerManagement(view = "main") {
         group(
           "账号",
           (mode === "cloud" && V3Cloud.hasBackupPrecheck()
-            ? managementLine("备份预检（只读）", "receipt", 'id="formalBackupCheck"')
+            ? managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
         )) +
     '<div id="testOwnerUserContent"></div></div>';
@@ -417,75 +417,6 @@ function showTestOwnerManagement(view = "main") {
   if (check) check.onclick = openFormalBackupPrecheck;
   dlg.open || dlg.showModal();
   testManagementScroll.lock(dlg);
-}
-
-function openFormalBackupPrecheck() {
-  if (mode !== "cloud" || !V3Cloud.hasBackupPrecheck() || saving) return;
-  dlg.innerHTML =
-    '<h2>备份预检（只读）</h2><p>只核对旧正式加密备份，不写入或覆盖账套。外部附件未包含或核对。</p><form id="formalBackupPrecheck"><label>备份文件<input name="archive" type="file" required accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
-    btn("关闭", "close");
-  const form = dlg.querySelector("#formalBackupPrecheck"),
-    out = form.querySelector("output");
-  const current = () => dlg.open && form.isConnected && mode === "cloud" && V3Cloud.hasBackupPrecheck();
-  let cancelled = false;
-  const observer = new MutationObserver(() => {
-    if (!current()) stop();
-  });
-  function stop() {
-    cancelled = true;
-    form.reset();
-    out.textContent = "";
-    observer.disconnect();
-    dlg.removeEventListener("close", stop);
-    document.removeEventListener("bailing-backup-session-end", stop);
-    if (dlg.open && form.isConnected) dlg.close();
-  }
-  dlg.addEventListener("close", stop);
-  document.addEventListener("bailing-backup-session-end", stop);
-  observer.observe(dlg, { attributes: true, attributeFilter: ["open"], childList: true });
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    const send = form.querySelector("button");
-    if (cancelled || !current() || send.disabled) return;
-    const file = form.elements.archive.files[0],
-      password = form.elements.password.value;
-    form.reset();
-    out.textContent = "";
-    if (!file || file.size > 24 * 1024 * 1024) {
-      out.textContent = "请选择 24 MiB 以内的备份文件。";
-      return;
-    }
-    send.disabled = true;
-    out.textContent = "正在本机核对…";
-    const valid = () => !cancelled && current();
-    try {
-      const report = await V3Cloud.precheckBackup(await file.text(), password, valid);
-      if (!valid()) return;
-      out.textContent =
-        "核对通过（未恢复）。版本 " +
-        report.revision +
-        "，原票 " +
-        report.originalTickets +
-        " 张，库存 " +
-        report.stock +
-        " 双，锁定 " +
-        report.reserved +
-        " 双。\n" +
-        "实收 " +
-        (report.receipts / 100).toFixed(2) +
-        " 元 / 实付 " +
-        (report.purchasePayments / 100).toFixed(2) +
-        " 元 / 实退 " +
-        (report.refunds / 100).toFixed(2) +
-        " 元。\n" +
-        "外部附件未包含或核对。";
-    } catch {
-      if (valid()) out.textContent = "备份核对失败。请重新选择文件并确认原账套密码。";
-    } finally {
-      if (valid()) send.disabled = false;
-    }
-  };
-  dlg.open || dlg.showModal();
 }
 
 function mountTestOwnerManagementButton() {

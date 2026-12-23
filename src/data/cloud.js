@@ -198,7 +198,8 @@ const V3Cloud = (() => {
     precheckOwner = owner;
     return data;
   }
-  async function precheckBackup(file, password, current) {
+  // 解密并核对备份；只读，不写入账套。
+  async function readBackup(file, password, current) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
     const valid = () => current() && epoch === precheckEpoch && owner === session?.user?.id && hasBackupPrecheck();
@@ -239,7 +240,7 @@ const V3Cloud = (() => {
       if (!valid() || data.shops?.length !== 1 || data.shops[0].environment !== "production") throw Error();
       const report = backupValidation.inspectBackupRecords(data, [], "production");
       if (!valid()) throw Error();
-      return { revision: archive.revision, ...report };
+      return { report: { revision: archive.revision, ...report }, data };
     } catch {
       throw Error("备份校验失败：请核对原账号、原账套密码、格式和文件");
     } finally {
@@ -461,6 +462,7 @@ const V3Cloud = (() => {
     encryptedBackup,
     changeLoginPassword,
     hasBackupPrecheck,
-    precheckBackup,
+    readBackup,
+    precheckBackup: async (...input) => (await readBackup(...input)).report,
   };
 })();

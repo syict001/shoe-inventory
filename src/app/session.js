@@ -18,7 +18,7 @@ function lockUI(on) {
   ((saving = on), (root.inert = on), (nav.inert = on), (document.getElementById("account").disabled = on));
 }
 
-function act(fn, feedback, afterSave, renderAfter = true) {
+function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = false } = {}) {
   const report = feedback || ((message) => appAlert(message));
   if (mode !== "demo" && V3Cloud.loginDeadline() && Date.now() >= V3Cloud.loginDeadline()) {
     checkLoginDeadline();
@@ -40,6 +40,7 @@ function act(fn, feedback, afterSave, renderAfter = true) {
   const store = mode === "demo" ? V3Demo : V3Cloud;
   try {
     ((old = appCloneData(d)), fn());
+    if (!allowClosedMonths) checkClosedMonths(old, d);
   } catch (err) {
     (old && (d = old), report(err.message));
     return;

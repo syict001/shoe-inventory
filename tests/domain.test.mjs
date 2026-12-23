@@ -1,40 +1,7 @@
-// 业务规则测试，不需要浏览器和网络。运行：node --test
+// 单项业务规则。运行：node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
-import { fileURLToPath } from "node:url";
-
-const src = fileURLToPath(new URL("../src/", import.meta.url));
-const { functions } = JSON.parse(fs.readFileSync(src + "modules.json", "utf8"));
-const names = ["shared/compat", ...functions.filter((m) => m.startsWith("domain/")), "pages/payments", "domain/constants", "domain/money"];
-const context = vm.createContext({ console, crypto, Intl, structuredClone, setTimeout });
-vm.runInContext("var window=globalThis;", context);
-for (const m of names) vm.runInContext(fs.readFileSync(`${src}${m}.js`, "utf8"), context, { filename: m });
-vm.runInContext(`
-  const ff=n=>String(n/100);
-  const CASH_DATE_FORMAT=/^\\d{4}-\\d{2}-\\d{2}$/;
-  const BUSINESS_TIMEZONE="Asia/Shanghai";
-  const businessDateFormat=new Intl.DateTimeFormat("sv-SE",{timeZone:BUSINESS_TIMEZONE,year:"numeric",month:"2-digit",day:"2-digit"});
-`, context);
-const app = vm.runInContext("({empty,purchase,sale,notifyWarehouse,ship,cancelSale,requestReturn,decide,inventory,recordCustomerReceipt,recordConfirmedReturnRefund,financeBook,SHOP})", context);
-
-const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date());
-const token = (n) => `test-token-${String(n).padStart(12, "0")}`;
-const stock = (d) => app.inventory(d).reduce((n, v) => ({ physical: n.physical + v.physical, reserved: n.reserved + v.reserved, available: n.available + v.available }), { physical: 0, reserved: 0, available: 0 });
-
-function shop() {
-  const d = app.empty();
-  d.shops.push({ id: app.SHOP, name: "测试档口", environment: "production" });
-  app.purchase(d, { supplier: "供货商", lines: [{ sku: "A1", name: "短靴", brand: "", color: "黑色", category: "女鞋", size: "37", qty: 10, cost: 50 }], paid: 0 });
-  return d;
-}
-const sell = (d, qty, price, paid = 0) => {
-  app.sale(d, { customer: "客户", lines: [{ variant_id: d.variants[0].id, qty, price }], paid, delivery: { recipient: "收货人", phone: "13800138000", delivery_address: "测试地址1号" } });
-  return d.sales.at(-1).id;
-};
-const shipped = (d, qty, price) => { const id = sell(d, qty, price); app.notifyWarehouse(d, id); app.ship(d, id); return id; };
-const balance = (d, id) => app.financeBook(d).orders.find((o) => o.kind === "sale" && o.id === id).balance;
+import { app, today, token, stock, shop, sell, shipped, balance } from "./helpers.mjs";
 
 test("入库后库存增加", () => assert.deepEqual(stock(shop()), { physical: 10, reserved: 0, available: 10 }));
 

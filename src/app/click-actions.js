@@ -74,13 +74,7 @@
     }
     if (a === "backup") {
       try {
-        const backup = await V3Cloud.encryptedBackup(),
-          url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" })),
-          link = document.createElement("a");
-        link.href = url;
-        link.download = "bailing-v3-encrypted-" + beijingDateKey(new Date()) + ".json";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await downloadEncryptedBackup();
         appAlert("已请求下载加密备份。请妥善保管原加密密码。");
       } catch (err) {
         appAlert(err.message);

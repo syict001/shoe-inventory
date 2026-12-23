@@ -1,0 +1,239 @@
+"""浏览器测试：用模拟服务器跑 v3-next/，不连接 Supabase。
+
+运行：pip install playwright && playwright install chromium && python tests/browser/run.py
+"""
+import json, mimetypes, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = "https://syict001.github.io/shoe-inventory/"
+KEY = "ledger-key-12345"
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+
+
+class Server:
+    def __init__(self):
+        self.row, self.offline, self.lose_reply, self.errors = None, False, False, []
+
+    def handle(self, route):
+        url, method = route.request.url, route.request.method
+        if url.startswith(BASE):
+            path = ROOT / (url[len(BASE):].split("?")[0].split("#")[0] or "index.html")
+            path = path / "index.html" if path.is_dir() else path
+            if not path.is_file():
+                self.errors.append("缺少文件 " + str(path.relative_to(ROOT)))
+                return route.fulfill(status=404)
+            return route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(path.name)[0] or "text/plain")
+        if ".supabase.co/" not in url or self.offline:
+            return route.abort()
+        reply = lambda body, status=200: route.fulfill(status=status, headers=CORS, content_type="application/json", body=json.dumps(body))
+        if method == "OPTIONS":
+            return reply({})
+        body = json.loads(route.request.post_data or "{}")
+        if "grant_type=password" in url:
+            if body["password"] != "login-pass-1":
+                return reply({"error_code": "invalid_credentials"}, 400)
+            return reply({"access_token": "t", "refresh_token": "r", "expires_in": 3600, "user": {"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com", "app_metadata": {}, "is_anonymous": False}})
+        if url.endswith("secure_prod_load"):
+            return reply({"same": True} if self.row and body["p_revision"] == self.row["revision"] else self.row)
+        if url.endswith("secure_prod_save"):
+            if body["p_expected"] != (self.row["revision"] if self.row else 0):
+                return reply({"status": "conflict"})
+            self.row = {"revision": body["p_expected"] + 1, "write_id": body["p_write_id"], "payload": body["p_payload"]}
+            if self.lose_reply:
+                self.lose_reply = False
+                return route.abort()
+            return reply({"status": "saved", "revision": self.row["revision"]})
+        return reply(None)
+
+
+def equal(actual, expected, label):
+    if actual != expected:
+        raise AssertionError(f"{label}：应为 {expected!r}，实际 {actual!r}")
+
+
+def until(page, script, label, seconds=15):
+    for _ in range(seconds * 5):
+        if page.evaluate(script):
+            return
+        page.wait_for_timeout(200)
+    raise AssertionError("等待超时：" + label + "；页面：" + page.inner_text("body")[:200])
+
+
+def open_app(browser, server):
+    page = browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-CN", service_workers="block", accept_downloads=True).new_page()
+    page.context.route("**/*", server.handle)
+    page.messages = []
+    page.on("pageerror", lambda e: server.errors.append(str(e)[:200]))
+    page.on("dialog", lambda d: (page.messages.append(d.message), d.accept()))
+    page.goto(BASE + "v3-next/")
+    page.wait_for_selector("#loginForm")
+    return page
+
+
+def login(page, password="login-pass-1"):
+    page.fill("#loginForm [name=email]", "t@example.com")
+    page.fill("#loginForm [name=password]", password)
+    page.click("#loginForm [type=submit]")
+
+
+def enter(browser, server):
+    page = open_app(browser, server)
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    page.fill("[name=pass]", KEY)
+    page.click("#unlockForm [type=submit]")
+    until(page, "mode==='cloud'", "解锁账套")
+    return page
+
+
+def act(page, code):
+    # 等待和操作必须在同一步里，否则会撞上每 5 秒一次的自动同步。
+    idle = "while(saving||syncing||cloudBlocked)await new Promise(r=>setTimeout(r,50));"
+    return page.evaluate("(async()=>{" + idle + "return await act(()=>" + code + ")})()")
+
+
+BUY = "purchase(d,{supplier:'供货商',lines:[{sku:'A1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:%d,cost:50}],paid:0})"
+customer = lambda name: "saveParty(d,'customers',null,{name:'" + name + "',contact:'',phone:'',address:'',delivery_address:'',notes:''},null)"
+STOCK = "inventory(d).reduce((n,v)=>n+v.available,0)"
+
+
+def test_login_and_ledger(b, s):
+    page = open_app(b, s)
+    login(page, "wrong-pass-9")
+    until(page, "document.getElementById('authMsg').textContent.includes('不正确')", "密码错误提示")
+    login(page)
+    page.click("#continueNewShop")
+    page.click('[data-action="enable-cloud"]')
+    page.fill("[name=key1]", KEY)
+    page.fill("[name=key2]", KEY)
+    page.click("#enableCloudForm [type=submit]")
+    until(page, "mode==='cloud'", "启用云端保存")
+    equal(act(page, BUY % 10), True, "入库")
+    if "供货商" in json.dumps(s.row, ensure_ascii=False):
+        raise AssertionError("服务器上出现明文")
+    again = enter(b, s)
+    equal(again.evaluate(STOCK), 10, "重新登录后的库存")
+
+
+def test_focus_during_sync(b, s):
+    a, other = enter(b, s), enter(b, s)
+    a.evaluate("route('sale')")
+    a.click("#app [name=party]")
+    for i, ch in enumerate("ABCDEFGHIJKLMNOPQRST"):
+        a.keyboard.type(ch)
+        a.wait_for_timeout(300)
+        if i == 3:
+            act(other, customer("另一台"))
+        equal(a.evaluate("document.activeElement.name"), "party", "输入焦点")
+    equal(a.input_value("#app [name=party]"), "ABCDEFGHIJKLMNOPQRST", "输入内容")
+    until(a, "d.customers.some(c=>c.name==='另一台')", "同步到另一台的改动")
+
+
+def test_two_devices(b, s):
+    a, other = enter(b, s), enter(b, s)
+    for p in (a, other):
+        until(p, "!saving&&!syncing", "空闲")
+    other.evaluate("window.__r=act(()=>" + customer("同时B") + ");0")
+    results = [a.evaluate("(async()=>await act(()=>" + customer("同时A") + "))()"), other.evaluate("window.__r")]
+    equal(sorted(map(str, results)), ["False", "True"], "只有一台保存成功")
+    a.wait_for_timeout(6500)
+    names = "d.customers.map(c=>c.name).filter(n=>n.startsWith('同时')).join()"
+    equal(a.evaluate(names), other.evaluate(names), "两台最终一致")
+
+
+def test_disconnect(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    s.lose_reply = True
+    equal(act(page, customer("丢回应")), True, "服务器已保存但回应丢失")
+    equal(page.evaluate("d.customers.filter(c=>c.name==='丢回应').length"), 1, "没有重复")
+    until(page, "!saving&&!syncing", "空闲")
+    s.offline = True
+    equal(act(page, customer("断网")), False, "断网时不能显示成功")
+    equal(page.evaluate("d.customers.filter(c=>c.name==='断网').length"), 0, "断网的单不残留")
+    s.offline = False
+    equal(act(page, customer("断网")), True, "恢复网络后能保存")
+
+
+def test_month_lock(b, s):
+    page = enter(b, s)
+    act(page, "sale(d,{customer:'月结客户',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}})")
+    last = page.evaluate("previousMonth(beijingDateKey(new Date()).slice(0,7))")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="monthly"]')
+    equal(page.locator("#closeMonth").count(), 0, "本月没有锁定按钮")
+    page.evaluate("m=>{const x=document.getElementById('monthlyStatementMonth');x.value=m;x.dispatchEvent(new Event('change'))}", last)
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#closeMonth")
+    page.click("#monthLockForm [type=submit]")
+    until(page, "closedThrough(d)==='" + last + "'&&!dlg.open", "锁定上月")
+    page.wait_for_timeout(300)
+    if "已锁定到 " + last not in page.inner_text("#monthLock"):
+        raise AssertionError("页面没有显示锁定状态")
+    code = "recordCustomerReceipt(d,d.sales.at(-1).id,{value:'10',date:'%s-15',method:'微信',token:'browser-token-00%s'})"
+    equal(act(page, code % (last, "1")) is None, True, "锁定月份拒绝收款")
+    if not any("已月结锁定" in m for m in page.messages):
+        raise AssertionError("没有提示已锁定")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#reopenMonth")
+    page.fill("#monthLockForm [name=reason]", "补登记")
+    page.click("#monthLockForm [type=submit]")
+    until(page, "closedThrough(d)<'" + last + "'&&!dlg.open", "解锁")
+    equal(act(page, code % (last, "2")), True, "解锁后可以补登记，提示：" + str(page.messages[-2:]))
+
+
+def test_backup_restore(b, s):
+    page = enter(b, s)
+    before = page.evaluate("JSON.stringify(d)")
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("route('home')")
+    with page.expect_download() as d:
+        page.click('[data-action="backup"]')
+    file = Path(tempfile.mkdtemp()) / "backup.json"
+    d.value.save_as(file)
+    act(page, BUY % 33)
+    act(page, customer("备份后新增"))
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#testOwnerManage")
+    page.click("#formalBackupCheck")
+    form = "#formalBackupPrecheck "
+    page.set_input_files(form + "[name=archive]", file)
+    page.fill(form + "[name=password]", "wrong-key-99999")
+    page.click(form + "[type=submit]")
+    until(page, "document.querySelector('#formalBackupPrecheck output').textContent.includes('核对失败')", "错误密码被拒")
+    equal(page.is_visible("#restoreBackup"), False, "核对失败不能恢复")
+    page.set_input_files(form + "[name=archive]", file)
+    page.fill(form + "[name=password]", KEY)
+    page.click(form + "[type=submit]")
+    page.wait_for_selector("#restoreNow", state="visible")
+    page.click("#restoreNow")
+    equal(page.evaluate("d.customers.some(c=>c.name==='备份后新增')"), True, "没输入“恢复”时不动账套")
+    page.fill("[name=confirmRestore]", "恢复")
+    until(page, "!saving&&!syncing", "空闲")
+    with page.expect_download():
+        page.click("#restoreNow")
+    until(page, "!d.customers.some(c=>c.name==='备份后新增')&&!dlg.open", "恢复完成")
+    equal(json.loads(page.evaluate("JSON.stringify(d)")), json.loads(before), "恢复后与备份时一致")
+    equal(json.loads(enter(b, s).evaluate("JSON.stringify(d)")), json.loads(before), "重新登录后仍一致")
+
+
+if __name__ == "__main__":
+    server, failed = Server(), 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for name, test in [(n, f) for n, f in globals().copy().items() if n.startswith("test_")]:
+            try:
+                test(browser, server)
+                print("通过", name)
+            except Exception as err:
+                failed += 1
+                print("失败", name, str(err)[:600])
+            server.offline = server.lose_reply = False
+            for context in browser.contexts:
+                context.close()
+    if server.errors:
+        failed += 1
+        print("页面错误", server.errors[:5])
+    sys.exit(1 if failed else 0)
