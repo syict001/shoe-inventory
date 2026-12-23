@@ -109,15 +109,15 @@ body[data-warehouse] #classicMusic,body[data-warehouse] #installShoeApp,body[dat
 .purchase-supplier-bar [data-purchase-supplier-history]{flex:none;white-space:nowrap;min-height:37px;padding:4px 7px;font-size:calc(12px * var(--bailing-ui-scale,1))}
 .purchase-supplier-bar .sale-supplier-slot{flex:none;display:inline-flex;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .purchase-supplier-bar [data-purchase-supplier-id]{min-width:34px;min-height:37px;padding:3px 5px;white-space:nowrap;font-size:calc(12px * var(--bailing-ui-scale,1))}
-.purchase-supplier-bar [data-purchase-supplier-id][aria-pressed=true]{background:#205849;border-color:#205849;color:white;box-shadow:0 0 0 1px #205849}
+.purchase-supplier-bar [data-purchase-supplier-id][aria-pressed=true]{background:var(--ui-accent,#205849);border-color:var(--ui-accent,#205849);color:white;box-shadow:0 0 0 1px var(--ui-accent,#205849)}
 #entry.sale-entry .sale-supplier-buttons{flex-wrap:wrap;overflow:visible;min-width:0}
 .supplier-order-list{max-height:49vh;overflow:auto;overscroll-behavior:contain}
 .supplier-order-row{display:grid;grid-template-columns:38px minmax(0,1fr) 40px 40px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dadfd9;overflow-wrap:anywhere}
 .supplier-order-row button{padding:4px;min-height:40px}
-.supplier-sort-grip{touch-action:none;user-select:none;-webkit-user-select:none;color:#205849;text-align:center;cursor:grab;font-size:calc(24px * var(--bailing-ui-scale,1));line-height:40px}
+.supplier-sort-grip{touch-action:none;user-select:none;-webkit-user-select:none;color:var(--ui-accent-ink,#205849);text-align:center;cursor:grab;font-size:calc(24px * var(--bailing-ui-scale,1));line-height:40px}
 .supplier-order-row.sorting{background:#e4f0e9}
 .supplier-order-row.sorting .supplier-sort-grip{cursor:grabbing}
 /* 可点击的一览表标题，沿用原表头行高和横滑。 */
-th button.business-sort-head{display:inline-block;width:auto;min-height:26px;padding:0 2px;background:none;border:0;color:#17489b;white-space:nowrap;font:inherit;font-weight:700;text-align:inherit}
+th button.business-sort-head{display:inline-block;width:auto;min-height:26px;padding:0 2px;background:none;border:0;color:var(--ui-accent-ink,#17489b);white-space:nowrap;font:inherit;font-weight:700;text-align:inherit}
 th[aria-sort] button.business-sort-head{color:#0e397f;text-decoration:underline;text-underline-offset:3px}
-th button.business-sort-head:focus-visible{outline:2px solid #17489b;outline-offset:1px}
+th button.business-sort-head:focus-visible{outline:2px solid var(--ui-accent,#17489b);outline-offset:1px}

@@ -51,6 +51,42 @@ function restoreHelpVisibility(body, getStore = () => localStorage) {
   body.dataset.businessHelp = value;
 }
 
+// 管理里的二级页：盖住列表，返回后停在原来的位置
+function openManagementLayer(view, entry, title, body, onBack) {
+  const page = entry.closest(".ios-management");
+  if (!page || page.classList.contains("ios-language-layer-open")) return null;
+  const layer = document.createElement("section"),
+    top = view.scrollTop,
+    priorCancel = view.oncancel;
+  layer.className = "ios-language-layer";
+  layer.innerHTML =
+    '<div class="ios-settings-head"><h2>' +
+    e(title) +
+    '</h2><button type="button" class="secondary" data-language-back>关闭（返回管理）</button></div>' +
+    body;
+  const back = () => {
+    layer.remove();
+    page.classList.remove("ios-language-layer-open");
+    view.oncancel = priorCancel;
+    view.scrollTop = top;
+    onBack();
+    entry.focus({ preventScroll: true });
+  };
+  view.oncancel = (event) => {
+    if (event.target === view) {
+      event.preventDefault();
+      back();
+    }
+  };
+  page.append(layer);
+  page.classList.add("ios-language-layer-open");
+  view.scrollTop = 0;
+  const backButton = layer.querySelector("[data-language-back]");
+  backButton.onclick = back;
+  backButton.focus({ preventScroll: true });
+  return { layer, back };
+}
+
 function businessPreferenceRows() {
   return (
     '<button type="button" class="ios-settings-row ios-language-picker" data-language-settings>' +
@@ -83,12 +119,6 @@ function wireBusinessPreferences(
   paintLanguage();
   entry.onclick = () => {
     if (saving) return;
-    const page = entry.closest(".ios-management");
-    if (!page || page.classList.contains("ios-language-layer-open")) return;
-    const layer = document.createElement("section"),
-      top = view.scrollTop,
-      priorCancel = view.oncancel;
-    layer.className = "ios-language-layer";
     const items = Object.entries(managementLanguages)
       .map(
         ([key, [lang, name]]) =>
@@ -103,30 +133,15 @@ function wireBusinessPreferences(
           '</span><span class="ios-language-check" aria-hidden="true">✓</span></button>',
       )
       .join("");
-    layer.innerHTML =
-      '<div class="ios-settings-head"><h2>语言</h2><button type="button" class="secondary" data-language-back>关闭（返回管理）</button></div><div class="ios-settings-card ios-language-options" role="group" aria-label="语言">' +
-      items +
-      "</div>";
-    const back = () => {
-      layer.remove();
-      page.classList.remove("ios-language-layer-open");
-      view.oncancel = priorCancel;
-      view.scrollTop = top;
-      paintLanguage();
-      entry.focus({ preventScroll: true });
-    };
-    view.oncancel = (event) => {
-      if (event.target === view) {
-        event.preventDefault();
-        back();
-      }
-    };
-    page.append(layer);
-    page.classList.add("ios-language-layer-open");
-    view.scrollTop = 0;
-    const backButton = layer.querySelector("[data-language-back]");
-    backButton.onclick = back;
-    backButton.focus({ preventScroll: true });
+    const opened = openManagementLayer(
+      view,
+      entry,
+      "语言",
+      '<div class="ios-settings-card ios-language-options" role="group" aria-label="语言">' + items + "</div>",
+      paintLanguage,
+    );
+    if (!opened) return;
+    const { layer, back } = opened;
     for (const button of layer.querySelectorAll("[data-settings-language]"))
       button.onclick = () => {
         const choice = button.dataset.settingsLanguage;
@@ -179,7 +194,7 @@ function openSessionPreferences() {
     sessionExitRow() +
     "</div></section></div>";
   wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
-  wireInterfaceTextSize(dlg, document.body);
+  wireAppearanceRow(dlg);
   wireSessionExit(dlg);
   dlg.open || dlg.showModal();
   testManagementScroll.lock(dlg);
@@ -267,8 +282,24 @@ function createTestManagementScrollLock(body, win) {
   return { lock: sync, sync };
 }
 
+// 从管理打开的弹窗（期初账、历史版本等），关掉后回到管理原来的位置
+const managementChildren =
+  '[data-action="supplier-receiving-settings"],#openOpeningBooks,#warehouseAccountsLine,#ledgerHistory,#formalBackupCheck';
+let managementReturn = null;
+
+function returnToManagement() {
+  const from = managementReturn;
+  if (!from || saving || !ownerMode()) return false;
+  managementReturn = null;
+  if (dlg.querySelector(".ios-management")) return false;
+  showTestOwnerManagement();
+  dlg.scrollTop = from.top;
+  return true;
+}
+
 function showTestOwnerManagement(view = "main") {
   if (!ownerMode() || saving) return;
+  managementReturn = null;
   const ticketsView = view === "tickets";
   dlg.oncancel = ticketsView
     ? (event) => {
@@ -302,15 +333,15 @@ function showTestOwnerManagement(view = "main") {
         group("单据", managementLine("账票管理", "receipt", 'id="openTicketSettings"')) +
         group(
           "偏好设置",
-          managementLine("滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
+          saleAppearanceSettings() +
+            managementLine("滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
             businessPreferenceRows() +
             managementLine(
               "允许直接入库",
               "receipt",
               'id="directIntakeLine" role="switch" aria-checked="' + directIntakeAllowed(d) + '"',
               "switch",
-            ) +
-            saleAppearanceSettings(),
+            ),
         ) +
         group(
           "账号",
@@ -326,7 +357,7 @@ function showTestOwnerManagement(view = "main") {
     '<div id="testOwnerUserContent"></div></div>';
   if (!ticketsView) {
     wheelFeedback.setupSound(dlg); // Only the main management page has the sound preference.
-    wireSaleAppearance(dlg.querySelector(".ios-appearance-picker"), root);
+    wireAppearanceRow(dlg);
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
@@ -461,6 +492,19 @@ function showTestOwnerManagement(view = "main") {
   if (versions) versions.onclick = openLedgerHistory;
   const check = dlg.querySelector("#formalBackupCheck");
   if (check) check.onclick = openFormalBackupPrecheck;
+  for (const line of dlg.querySelectorAll(managementChildren))
+    line.addEventListener(
+      "click",
+      () => {
+        managementReturn = { top: dlg.scrollTop };
+        dlg.oncancel = (event) => {
+          if (event.target !== dlg || !managementReturn) return;
+          if (!event.cancelable) managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
+          else if (returnToManagement()) event.preventDefault();
+        };
+      },
+      true,
+    );
   dlg.open || dlg.showModal();
   testManagementScroll.lock(dlg);
 }

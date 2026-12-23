@@ -6,8 +6,8 @@ body>header:has(>#nav)>.actions{flex:0 1 auto;min-width:0}
 body>header:has(>#nav)>#nav{position:static;inset:auto;z-index:auto;flex:0 0 100%;min-width:0;max-width:100%;justify-content:flex-start;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;background:transparent;border:0;border-top:1px solid #edf0ee;padding:0;gap:0;white-space:nowrap}
 body>header:has(>#nav)>#nav[hidden]{display:none}
 body>header>#nav button,html[lang="en"] body>header>#nav button{position:relative;flex:0 0 auto;max-width:none;min-width:60px;min-height:43px;padding:8px 12px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#506358;font-size:calc(14px * var(--bailing-ui-scale,1));font-weight:550;white-space:nowrap}
-body>header>#nav button.active{border-bottom-color:#197b58;color:#116040;background:transparent;font-weight:750}
-body>header>#nav button:focus-visible{outline:2px solid #197b58;outline-offset:-3px}
+body>header>#nav button.active{border-bottom-color:var(--ui-accent,#197b58);color:#116040;background:transparent;font-weight:750}
+body>header>#nav button:focus-visible{outline:2px solid var(--ui-accent,#197b58);outline-offset:-3px}
 body:has(>header>#nav:not([hidden]))>main{padding-bottom:32px}
 @media(max-width:480px){body>header:has(>#nav){padding-inline:10px}}
 @media print{body>header>#nav{display:none!important}}

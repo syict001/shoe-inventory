@@ -882,6 +882,66 @@ def test_price_history(b, s):
     equal([text.index("82.00") < text.index("81.00"), "55.00" in text, "99.00" in text], [True, False, False], "只列这个客户的历次价格，新的在前，取消的不算")
 
 
+def test_change_colors(b, s):
+    def pick(page, theme):
+        page.click("#testOwnerManage")
+        page.click("[data-appearance-settings]")
+        box = page.locator("[data-ui-preference-theme=" + theme + "]").bounding_box()
+        equal(box["y"] + box["height"] < 844, True, "颜色不用往下翻就看得到")
+        page.click("[data-ui-preference-theme=" + theme + "]")
+        equal(page.evaluate("document.documentElement.dataset.uiTheme"), theme, "点了马上换")
+        page.click("[data-language-back]")
+        equal(page.is_visible("#openUserGuide"), True, "返回管理")
+        page.evaluate("dlg.close()")
+
+    page = enter(b, s)
+    look = "[...document.querySelectorAll('header,#app button:not(.secondary)')].map(x=>getComputedStyle(x).backgroundColor)[0]+getComputedStyle(document.body).backgroundColor+getComputedStyle(document.querySelector('#nav .active')).color"
+    seen = set()
+    for theme in ("gray-white", "green", "blue", "minimal-white", "dark"):
+        pick(page, theme)
+        seen.add(page.evaluate(look))
+    equal(len(seen), 5, "五种颜色各不相同")
+    equal(enter(b, s).evaluate("document.documentElement.dataset.uiTheme"), "gray-white", "只改这台手机")
+    page.goto(BASE + "v3-next/")
+    page.wait_for_selector("#loginForm")
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    equal(page.evaluate("document.documentElement.dataset.uiTheme"), "dark", "重新登录后还在")
+    guest = open_app(b, s)
+    guest.evaluate("startWork('demo',blankData());startPersonalAppearance(null)")
+    pick(guest, "blue")
+
+
+def test_management_returns(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    home = "!!document.querySelector('dialog[open] #openUserGuide')"
+    for line in ("[data-action=supplier-receiving-settings]", "#openOpeningBooks", "#warehouseAccountsLine", "#ledgerHistory", "#formalBackupCheck"):
+        for leave in ("button", "escape", "back"):
+            if not page.evaluate(home):
+                page.click("#testOwnerManage")
+            page.locator("dialog[open] " + line).scroll_into_view_if_needed()
+            top = page.evaluate("dlg.scrollTop")
+            page.click("dialog[open] " + line)
+            until(page, "!" + home, "打开 " + line)
+            page.wait_for_timeout(200)
+            if leave == "button":
+                page.locator('dialog[open] [data-action="close"]').first.click()
+            elif leave == "escape":
+                page.keyboard.press("Escape")
+            else:
+                page.go_back()
+            until(page, home, line + " 用 " + leave + " 关掉后回到管理")
+            equal(abs(page.evaluate("dlg.scrollTop") - top) < 3, True, "停在原来的位置")
+    page.locator("dialog[open]").get_by_text("关闭", exact=True).first.click()
+    until(page, "!dlg.open", "管理能关掉")
+    page.wait_for_timeout(400)
+    equal(page.evaluate("[dlg.open,screen]"), [False, "home"], "不会又弹出来")
+    page.evaluate("openOpeningBooks()")
+    page.locator('dialog[open] [data-action="close"]').first.click()
+    until(page, "!dlg.open", "不是从管理打开的，直接关掉")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

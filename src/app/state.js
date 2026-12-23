@@ -113,6 +113,10 @@ window.addEventListener("popstate", (ev) => {
       navWrite(navSnapshot("detail", target.depth + 1));
       return;
     }
+    if (returnToManagement()) {
+      navWrite(navSnapshot("detail", target.depth + 1)); // 手机返回键也先回到管理
+      return;
+    }
     dlg.close();
   }
   if (

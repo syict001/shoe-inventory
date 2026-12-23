@@ -1525,6 +1525,10 @@ window.addEventListener("popstate", (ev) => {
       navWrite(navSnapshot("detail", target.depth + 1));
       return;
     }
+    if (returnToManagement()) {
+      navWrite(navSnapshot("detail", target.depth + 1)); // 手机返回键也先回到管理
+      return;
+    }
     dlg.close();
   }
   if (
@@ -2109,11 +2113,11 @@ const personalAppearance = appearancePreferences.createAppearanceController({
 });
 
 const appearanceThemes = Object.freeze({
-  "gray-white": "苹果经典灰白",
-  "green": "清新绿色",
-  "blue": "商务蓝色",
-  "minimal-white": "极简白色",
-  "dark": "深色模式",
+  "gray-white": "灰白",
+  green: "绿色",
+  blue: "蓝色",
+  "minimal-white": "黑白",
+  dark: "深色",
 });
 
 const managementSymbols = Object.freeze({
@@ -2164,7 +2168,10 @@ new MutationObserver((records) => {
 }).observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true, childList: true });
 
 dlg.addEventListener("close", () => {
-  if (!dlg.open) dlg.oncancel = null;
+  if (dlg.open) return;
+  dlg.oncancel = null;
+  if (managementReturn?.reopen) returnToManagement();
+  managementReturn = null;
 });
 
 // app/sync-loop
