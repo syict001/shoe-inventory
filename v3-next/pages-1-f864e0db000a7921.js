@@ -1763,13 +1763,23 @@ function readOnlyFinanceContent(view, book, state, today) {
           '<button type="button" data-ro-when="' +
           x.key +
           '" aria-pressed="' +
-          (!custom && x === preset) +
+          (custom ? x === ranges.find((y) => y.from === from && y.to === to) : x === preset) +
           '">' +
           x.label +
           "</button>",
       )
       .join("") +
-    "</div>";
+    "</div>" +
+    // 一天一天翻；选的是一段日期时，从结束那天往前、往后翻。
+    '<div class="row" style="align-items:center;gap:8px;margin:8px 0"><button type="button" class="secondary" data-ro-day="' +
+    financeShiftDay(to, -1) +
+    '">‹ 前一天</button><b data-ro-range translate="no" style="text-align:center">' +
+    e(from === to ? to : from + " ~ " + to) +
+    '</b><button type="button" class="secondary" data-ro-day="' +
+    financeShiftDay(to, 1) +
+    '"' +
+    (to >= today ? " disabled" : "") +
+    ">后一天 ›</button></div>";
   if (state.tab === "profit") {
     const period = financePeriod(book, from, to); // 毛利继续按发货与退货发生口径，不拿现金净流入代替。
     return (
@@ -1855,9 +1865,13 @@ function compareReadOnlyProfitValues(a, b, direction) {
   return direction === "descending" ? -comparison : comparison; // 只反转实际存在的值。
 }
 
+function financeShiftDay(day, days) {
+  return new Date(Date.parse(day + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
+}
+
 // 收付流水和毛利共用的快捷日期，都按北京时间的日期算。
 function financeQuickRanges(today) {
-  const at = (days) => new Date(Date.parse(today + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10),
+  const at = (days) => financeShiftDay(today, days),
     monthStart = today.slice(0, 7) + "-01",
     lastMonthEnd = at(-Number(today.slice(8)));
   return [
@@ -2067,6 +2081,13 @@ function renderTestFinanceReadOnly() {
         renderTestFinanceReadOnly();
       }),
   ); // 当天及本月快捷重置范围。
+  root.querySelectorAll("[data-ro-day]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        readOnlyFinanceState.from = readOnlyFinanceState.to = button.dataset.roDay;
+        renderTestFinanceReadOnly();
+      }),
+  );
   root.querySelectorAll("[data-ro-filter]").forEach(
     (button) =>
       (button.onclick = () => {

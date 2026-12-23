@@ -666,6 +666,13 @@ def test_finance_by_date(b, s):
     page.click('[data-ro-tab="flows"]')
     equal(page.input_value("#financePreviewFrom"), day, "切到收付流水，日期不变")
     page.click('[data-ro-when="today"]')
+    equal(page.locator("[data-ro-day]").last.is_disabled(), True, "今天没有后一天")
+    page.click('[data-ro-tab="profit"]')
+    for step, money in [(0, 20), (0, 30), (1, 20)]:
+        page.locator("[data-ro-day]").nth(step).click()
+        equal(profit(), money, "一天一天翻")
+    equal(page.get_attribute('[data-ro-when="yesterday"]', "aria-pressed"), "true", "翻到昨天，昨天也亮")
+    page.locator("[data-ro-day]").last.click()
     equal([page.input_value("#financePreviewFrom"), page.input_value("#financePreviewTo")], [base, base], "点今天就回到今天")
     page.close()
 
