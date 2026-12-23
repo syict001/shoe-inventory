@@ -17,6 +17,7 @@ class Server:
         self.head, self.rows, self.old, self.uploaded = None, {}, {}, 0
         self.offline, self.lose_reply, self.errors = None, False, []
         self.password, self.reset = "login-pass-1", None
+        self.photos, self.warehouse, self.published, self.loads = {}, None, None, 0
 
     def snapshot(self, since=0):
         rows = {t: [dict(r) for r in v.values() if r["rev"] > since] for t, v in self.rows.items()}
@@ -71,7 +72,23 @@ class Server:
             if not self.head:
                 return reply(None)
             known = body["p_revision"] or 0
+            self.loads += body["p_revision"] is None
             return reply({"same": True} if known == self.head["revision"] else self.snapshot(known))
+        if url.endswith("photo_put"):
+            self.photos[body["p_id"]] = body["p_body"]
+            return reply(True)
+        if url.endswith("photo_get"):
+            return reply({x: self.photos[x] for x in body["p_ids"][:20] if x in self.photos})
+        if url.endswith("photo_ids"):
+            return reply(list(self.photos))
+        if url.endswith("wh_prod_poll") and self.warehouse:
+            return reply(self.warehouse)
+        if url.endswith("wh_prod_publish") and self.warehouse:
+            if self.warehouse.get("broken"):
+                return reply({"code": "22023", "message": "invalid warehouse data"}, 400)
+            self.published = body
+            self.warehouse["ledger_rev"] = body["p_ledger"]
+            return reply(self.warehouse)
         if url.endswith("inc_prod_history"):
             return reply([{"revision": r, "saved_at": "2026-12-23T03:00:00Z"} for r in sorted(self.old, reverse=True)])
         if url.endswith("inc_prod_load_at"):
@@ -377,16 +394,21 @@ c.enqueue(b.slice(Math.floor(b.length*i/n),Math.floor(b.length*(i+1)/n)))}c.clos
 
 def test_slow_network(b, s):
     page = open_app(b, s)
+    page.evaluate(SLOW)
+    page.evaluate("window.__chunks=1;window.__gap=4000")
+    login(page)
+    until(page, "document.getElementById('authMsg').textContent.includes('网络太慢')", "完全没数据时用中文说明")
+    page.evaluate("window.__chunks=10;window.__gap=500")  # 相当于下载 100 秒，但一直有数据
     login(page)
     page.wait_for_selector("#unlockForm")
-    page.evaluate(SLOW)
-    page.fill("[name=pass]", KEY)
-    page.evaluate("window.__chunks=1;window.__gap=4000")
+    s.loads = 0
+    page.fill("[name=pass]", "wrong-key-99999")
     page.click("#unlockForm [type=submit]")
-    until(page, "document.getElementById('unlockMsg').textContent.includes('网络太慢')", "完全没数据时用中文说明")
-    page.evaluate("window.__chunks=10;window.__gap=500")  # 相当于下载 100 秒，但一直有数据
+    until(page, "document.getElementById('unlockMsg').textContent.includes('无法解密')", "加密密码错误")
+    page.fill("[name=pass]", KEY)
     page.click("#unlockForm [type=submit]")
     until(page, "mode==='cloud'", "慢但没断的网络能打开")
+    equal(s.loads, 0, "登录时下载过，解锁不再下第二遍")
 
 
 def test_recover_with_changes_only(b, s):
@@ -444,6 +466,61 @@ def test_trial_warns(b, s):
     if not any("没有保存" in m for m in page.messages):
         raise AssertionError("退出试用没有提醒")
     equal(empty.head, None, "试用不写服务器")
+
+
+JPEG = "(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;const x=c.getContext('2d');x.fillStyle='#0a0';x.fillRect(0,0,300,200);x.fillStyle='#fff';x.fillText('photo',90,90);return c.toDataURL('image/jpeg',.55)})()"
+
+
+def test_photos_stored_apart(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("window.__p=" + JPEG)
+    equal(act(page, "saleWithExtras(d,{customer:'照片客户',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}},window.__p)"), True, "带照片开单")
+    equal([len(s.photos), page.evaluate("JSON.stringify(d).includes('data:image')")], [1, False], "照片不在账本里")
+    if any("data:image" in x or len(x) < 100 for x in s.photos.values()):
+        raise AssertionError("照片没有加密")
+    again = enter(b, s)
+    again.evaluate("showRelatedDocumentRows('sale',d.sales.at(-1).id)")
+    until(again, "[...dlg.querySelectorAll('img.photo')].some(x=>x.naturalWidth===300)", "另一台能看到照片")
+    again.evaluate("dlg.close();route('home')")
+    with again.expect_download() as got:
+        again.click('[data-action="backup"]')
+    file = Path(tempfile.mkdtemp()) / "photos.json"
+    got.value.save_as(file)
+    s.photos.clear()  # 假设云端照片丢了，从备份恢复
+    until(again, "!saving&&!syncing", "空闲")
+    again.click("#testOwnerManage")
+    again.click("#formalBackupCheck")
+    again.set_input_files("#formalBackupPrecheck [name=archive]", file)
+    again.fill("#formalBackupPrecheck [name=password]", KEY)
+    again.click("#formalBackupPrecheck [type=submit]")
+    until(again, "document.querySelector('#formalBackupPrecheck output').textContent.includes('照片齐全')", "备份里有照片")
+    again.fill("[name=confirmRestore]", "恢复")
+    until(again, "!saving&&!syncing", "空闲")
+    with again.expect_download():
+        again.click("#restoreNow")
+    until(again, "!dlg.open", "恢复完成")
+    equal(len(s.photos), 1, "照片重新上传")
+    last = enter(b, s)
+    last.evaluate("showRelatedDocumentRows('sale',d.sales.at(-1).id)")
+    until(last, "[...dlg.querySelectorAll('img.photo')].some(x=>x.naturalWidth===300)", "恢复后照片能看")
+
+
+def test_warehouse_sync_status(b, s):
+    s.warehouse = {"enabled": True, "ledger_rev": 0, "shipped": []}
+    page = enter(b, s)
+    page.evaluate("route('home')")
+    until(page, "document.getElementById('warehouseSync')?.textContent.includes('已收到')", "同步成功有显示")
+    s.warehouse["broken"] = True
+    act(page, customer("触发同步"))
+    until(page, "document.getElementById('warehouseSync')?.textContent.includes('还没收到')", "同步失败有显示")
+    s.warehouse.pop("broken")
+    until(page, "document.getElementById('warehouseSync')?.textContent.includes('已收到')", "自动恢复", 25)
+    n = page.evaluate("""(()=>{const x=structuredClone(d),s=x.sales.at(-1),at=i=>new Date(Date.now()-i*60000).toISOString();x.sales=[];x.shipments=[];x.sale_lines=[];
+for(let i=0;i<3000;i++){x.sales.push({...s,id:'S'+i,status:'已发货'});x.shipments.push({id:'H'+i,sale_id:'S'+i,shipped_at:at(i),doc_no:'FH'+i})}
+const v=buildWarehouseView(x,Date.now(),['S2900']).orders;return [v.length,v.some(o=>o.id==='S0'),v.some(o=>o.id==='S2900')]})()""")
+    equal(n, [501, True, True], "三千单也只传最近的和没入账的")
+    s.warehouse = None
 
 
 if __name__ == "__main__":

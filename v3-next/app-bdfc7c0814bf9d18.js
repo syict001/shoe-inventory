@@ -543,6 +543,7 @@ function initTestInterface() {
     if (msg) msg.textContent = "邮件链接已失效，请重新申请。";
   }
   (interfaceLanguage.init(() => d), initShoeWheel(), initShoeInstall());
+  watchCloudPhotos();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkLoginDeadline();
   });
@@ -563,18 +564,51 @@ async function warehouseDeskTick() {
     warehouseDesk.enabled = state.enabled;
     // 只有开了库房账号才会同步；同步的内容不加密
     if (state.enabled && state.ledger_rev < version && !saving && V3Cloud.ledgerVersion() === version) {
-      const view = buildWarehouseView(d);
+      const view = buildWarehouseView(
+        d,
+        Date.now(),
+        state.shipped.map((x) => x.sale_id),
+      );
       state = await V3Cloud.warehouse("publish", { p_ledger: version, p_orders: view.orders, p_stock: view.stock });
       if (mode !== "cloud") return;
     }
     warehouseDesk.version = version;
     warehouseDesk.checkedAt = Date.now();
+    if (state.enabled && state.ledger_rev >= version) warehouseDesk.syncedAt = Date.now();
+    setWarehouseError("");
     await bookWarehouseShipments(state.shipped);
-  } catch {
+  } catch (err) {
     warehouseDesk.checkedAt = Date.now(); // 下次自动重试，不打断店主操作
+    if (mode === "cloud" && warehouseDesk.enabled) setWarehouseError(err?.message || "连接异常");
   } finally {
     warehouseDesk.busy = false;
   }
+}
+
+function setWarehouseError(message) {
+  warehouseDesk.error = message;
+  paintWarehouseSync();
+}
+
+// 首页和发货页上的一行状态：库房有没有收到最新的单
+function warehouseSyncLine() {
+  return mode === "cloud" ? '<p class="meta" id="warehouseSync" role="status" hidden></p>' : "";
+}
+
+function paintWarehouseSync() {
+  const line = document.getElementById("warehouseSync");
+  if (!line) return;
+  line.hidden = !warehouseDesk.enabled;
+  const time = warehouseDesk.syncedAt ? beijingClock(warehouseDesk.syncedAt).toISOString().slice(11, 16) : "",
+    text = warehouseDesk.error
+      ? interfaceLanguage.translate("库房还没收到最新的单，正在自动重试。") +
+        " " +
+        interfaceLanguage.translate(warehouseDesk.error)
+      : time
+        ? interfaceLanguage.translate("库房已收到最新的单") + " · " + time
+        : interfaceLanguage.translate("正在同步给库房…");
+  if (line.textContent !== text) line.textContent = text;
+  line.classList.toggle("notice", !!warehouseDesk.error);
 }
 
 async function bookWarehouseShipments(shipped) {

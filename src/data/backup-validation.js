@@ -160,6 +160,14 @@ const backupValidation = (() => {
         require(refs.length === 1, "附件缺少唯一关联单据");
         linked(paymentLinks[refs[0]], row[refs[0]]);
       }
+      if (row.photo_ref !== undefined) {
+        require(row.photo_ref === row.id &&
+          row.photo === undefined &&
+          Number.isSafeInteger(row.photo_size) &&
+          row.photo_size > 0, "照片编号不正确");
+        photoBytes = safeSum(photoBytes, Math.floor(row.photo_size * 0.75));
+        continue;
+      }
       require(typeof row.photo === "string" && row.photo.startsWith(jpegPrefix), "仅有附件链接，尚不能完整恢复");
       photoBytes = safeSum(photoBytes, jpegBytes(row.photo.slice(jpegPrefix.length)));
     }

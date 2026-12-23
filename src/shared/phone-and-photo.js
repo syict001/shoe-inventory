@@ -20,6 +20,44 @@ async function photoData(f) {
   }
 }
 
+function attachmentPhotos(data, kind, id) {
+  return data.attachments.filter(
+    (a) =>
+      a.business_type === kind &&
+      a.business_id === id &&
+      (a.photo_ref || (typeof a.photo === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.photo))),
+  );
+}
+
+function attachmentPhotoTag(a, className) {
+  return (
+    '<img class="' +
+    className +
+    '" alt="' +
+    (a.photo_ref ? "正在读取照片…" : "订单照片") +
+    '" ' +
+    (a.photo_ref ? 'data-photo-ref="' + e(a.photo_ref) + '"' : 'src="' + e(a.photo) + '"') +
+    ">"
+  );
+}
+
+// 弹窗里出现存在云端的照片时，再去下载
+function watchCloudPhotos() {
+  new MutationObserver(() => {
+    for (const img of dlg.querySelectorAll("img[data-photo-ref]")) {
+      const id = img.dataset.photoRef;
+      delete img.dataset.photoRef;
+      V3Cloud.photo(id).then(
+        (src) => {
+          img.src = src;
+          img.alt = interfaceLanguage.translate("订单照片");
+        },
+        () => (img.alt = interfaceLanguage.translate("照片暂时打不开，请稍后重试")),
+      );
+    }
+  }).observe(dlg, { childList: true, subtree: true });
+}
+
 function phoneDialHref(raw) {
   try {
     const number = checkedPhone(raw).replace(/[\s()-]/g, "");

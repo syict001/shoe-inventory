@@ -51,6 +51,7 @@ const RelationalClient = (() => {
     for (let i = 0; i < b.length; i += 16384) pieces.push(String.fromCharCode(...b.subarray(i, i + 16384)));
     return btoa(pieces.join(""));
   };
+  const jpeg = (s) => typeof s === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
   const id = (s) => typeof s === "string" && s.length > 0 && s.length <= 256 && !s.includes("\0");
   const insist = (v, msg) => {
     if (!v) throw Error(msg);
@@ -220,6 +221,28 @@ const RelationalClient = (() => {
       base = {},
       pending = false,
       generation = 0;
+    const photos = new Map(), // 最近看过的照片
+      photoAad = (x) => utf.encode(JSON.stringify(["shoe-photo-v1", domain, x]));
+    const keepPhoto = (x, value) => {
+      photos.set(x, value);
+      if (photos.size > 40) photos.delete(photos.keys().next().value);
+    };
+    // 照片单独加密上传，账本里只留编号；上传失败就不保存这张单
+    async function movePhotos(data, activeKey, g) {
+      if (!transport.putPhoto) return;
+      const waiting = data.attachments.filter((r) => jpeg(r.photo));
+      const work = async () => {
+        for (let r = waiting.pop(); r; r = waiting.pop()) {
+          await transport.putPhoto(r.id, await seal(r.photo, activeKey, photoAad(r.id)));
+          checkGeneration(g);
+          keepPhoto(r.id, r.photo);
+          r.photo_ref = r.id;
+          r.photo_size = r.photo.length;
+          delete r.photo;
+        }
+      };
+      await Promise.all([work(), work(), work()]);
+    }
     const checkGeneration = (g) => {
       if (g !== generation) throw Error("账号已锁定");
     };
@@ -265,6 +288,7 @@ const RelationalClient = (() => {
             writeId = crypto.randomUUID(),
             activeKey = key,
             g = generation;
+          await movePhotos(data, activeKey, g);
           const { payload, base: saved } = await encryptChanges(domain, next, data, base, key, salt);
           checkGeneration(g);
           if (key !== activeKey) throw Error("账号已锁定");
@@ -322,9 +346,27 @@ const RelationalClient = (() => {
         checkGeneration(g);
         return data;
       },
+      async photo(x) {
+        if (!key) throw Error("请先解锁账套");
+        if (photos.has(x)) return photos.get(x);
+        const g = generation,
+          body = (await transport.getPhotos([x]))?.[x];
+        checkGeneration(g);
+        if (!body) throw Error("照片不存在");
+        const value = await this.openPhoto(x, body);
+        checkGeneration(g);
+        keepPhoto(x, value);
+        return value;
+      },
+      async openPhoto(x, body) {
+        const value = await open(body, key, photoAad(x));
+        insist(jpeg(value), "照片格式不正确");
+        return value;
+      },
       version: () => revision,
       clear() {
         generation++;
+        photos.clear();
         base = {};
         key = null;
         salt = null;
@@ -497,6 +539,14 @@ const backupValidation = (() => {
         require(refs.length === 1, "附件缺少唯一关联单据");
         linked(paymentLinks[refs[0]], row[refs[0]]);
       }
+      if (row.photo_ref !== undefined) {
+        require(row.photo_ref === row.id &&
+          row.photo === undefined &&
+          Number.isSafeInteger(row.photo_size) &&
+          row.photo_size > 0, "照片编号不正确");
+        photoBytes = safeSum(photoBytes, Math.floor(row.photo_size * 0.75));
+        continue;
+      }
       require(typeof row.photo === "string" && row.photo.startsWith(jpegPrefix), "仅有附件链接，尚不能完整恢复");
       photoBytes = safeSum(photoBytes, jpegBytes(row.photo.slice(jpegPrefix.length)));
     }
@@ -535,7 +585,9 @@ const V3Cloud = (() => {
     PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
     TABLE = "/__old-vault-disabled",
-    IDLE_LIMIT = 3e4; // 连续 30 秒没有任何数据才算断开
+    IDLE_LIMIT = 3e4, // 连续 30 秒没有任何数据才算断开
+    PHOTO_BACKUP_LIMIT = 6e7, // 照片超过约 60 MB 就不放进备份文件，手机会吃不消
+    BACKUP_LIMIT = 256 * 1024 * 1024;
   let session = null,
     key = null,
     salt = null,
@@ -684,7 +736,8 @@ const V3Cloud = (() => {
   }
   let relational = null,
     relOwner = null,
-    relContext = null;
+    relContext = null,
+    opening = null;
   const prefix = "/rest/v1/rpc/inventory_v3_inc_prod_";
   let precheckOwner = null,
     precheckEpoch = 0;
@@ -722,18 +775,26 @@ const V3Cloud = (() => {
       relational = RelationalClient(
         owner,
         {
-          load: (revision) => currentCall("load", { p_revision: revision }, context),
+          load: async (revision) =>
+            (revision === null && opening?.owner === owner && opening.rows) ||
+            currentCall("load", { p_revision: revision }, context),
           save: (revision, id, payload) =>
             currentCall("save", { p_expected: revision, p_write_id: id, p_payload: payload }, context),
           loadAt: (revision) => currentCall("load_at", { p_revision: revision }, context),
+          putPhoto: (id, body) => currentCall("photo_put", { p_id: id, p_body: body }, context),
+          getPhotos: (ids) => currentCall("photo_get", { p_ids: ids }, context),
         },
         "prod",
       );
     }
     return relational;
   }
+  // 登录时已经下载过一次，解锁时直接用，不再下第二遍
   async function status() {
-    return !!(await currentCall("load", { p_revision: null }));
+    const owner = session?.user?.id,
+      rows = await currentCall("load", { p_revision: null });
+    opening = rows ? { owner, rows } : null;
+    return !!rows;
   }
   function hasBackupPrecheck() {
     const user = session?.user,
@@ -756,6 +817,7 @@ const V3Cloud = (() => {
     if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
       throw Error("登录已结束，请重新登录。");
     precheckOwner = owner;
+    opening = null; // 打开以后都读最新的
     return data;
   }
   // 解密并核对备份；只读，不写入账套。
@@ -768,7 +830,7 @@ const V3Cloud = (() => {
       if (
         !valid() ||
         typeof file !== "string" ||
-        file.length > 24 * 1024 * 1024 ||
+        file.length > BACKUP_LIMIT ||
         typeof password !== "string" ||
         password.length < 12 ||
         password.length > 512
@@ -800,7 +862,22 @@ const V3Cloud = (() => {
       if (!valid() || data.shops?.length !== 1 || data.shops[0].environment !== "production") throw Error();
       const report = backupValidation.inspectBackupRecords(data, [], "production");
       if (!valid()) throw Error();
-      return { report: { revision: archive.revision, ...report }, data };
+      // 服务器上已经没有的照片，从备份里取出来，保存时会重新上传
+      const onServer = new Set(await currentCall("photo_ids", {}));
+      let lostPhotos = 0;
+      for (const row of data.attachments) {
+        if (!row.photo_ref || onServer.has(row.photo_ref)) continue;
+        const body = archive.photos?.[row.photo_ref];
+        if (!body) {
+          lostPhotos++;
+          continue;
+        }
+        row.photo = await scratch.openPhoto(row.photo_ref, body);
+        delete row.photo_ref;
+        delete row.photo_size;
+      }
+      if (!valid()) throw Error();
+      return { report: { revision: archive.revision, ...report, lostPhotos }, data };
     } catch {
       throw Error("备份校验失败：请核对原账号、原账套密码、格式和文件");
     } finally {
@@ -829,6 +906,7 @@ const V3Cloud = (() => {
     relational = null;
     relOwner = null;
     relContext = null;
+    opening = null;
     session = null;
     sessionDeadline = 0;
   }
@@ -923,8 +1001,27 @@ const V3Cloud = (() => {
   async function encryptedBackup() {
     const row = await currentCall("load", { p_revision: null });
     if (!row) throw Error("云端资料不存在");
-    return { format: "bailing-relational-encrypted-v1", environment: "prod", ...row };
+    const photos = {},
+      ids = row.payload.rows.attachments.map((x) => x.id);
+    let size = 0,
+      skipped = 0;
+    for (let i = 0; i < ids.length; i += 20) {
+      if (size > PHOTO_BACKUP_LIMIT) {
+        skipped = ids.length - i;
+        break;
+      }
+      const part = await currentCall("photo_get", { p_ids: ids.slice(i, i + 20) });
+      for (const [id, body] of Object.entries(part)) {
+        photos[id] = body;
+        size += body.length;
+      }
+    }
+    return {
+      archive: { format: "bailing-relational-encrypted-v1", environment: "prod", ...row, photos },
+      photosSkipped: skipped,
+    };
   }
+  const photo = (id) => activeRelational().photo(id);
   async function visitList(device, limit = 200) {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_list", "POST", { p_device: device, p_limit: limit }));
   }
@@ -1075,6 +1172,7 @@ const V3Cloud = (() => {
     visitList,
     visitBind,
     encryptedBackup,
+    photo,
     changeLoginPassword,
     hasBackupPrecheck,
     readBackup,
@@ -1343,7 +1441,7 @@ const e = (s) =>
 
 let loginDeadlineTimer = 0;
 
-const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, problems: [] };
+const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, syncedAt: 0, error: "", problems: [] };
 
 let warehouseSnapshot = null,
   warehouseLoading = false,

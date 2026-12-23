@@ -10,3 +10,4 @@ load() { psql -v ON_ERROR_STOP=1 -q -1 -f "$1"; }
 psql -q -d postgres -c "do \$\$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop if not exists(select 1 from pg_roles where rolname=r) then execute 'create role '||r; end if; end loop; end \$\$"
 fresh; load tests/db/stub.sql; load supabase/001_shoe_test_incremental_save.sql; load supabase/003_shoe_test_warehouse.sql; node tests/db/ledger.mjs
 fresh; sed 's/shoe_test/shoe_prod/g' tests/db/stub.sql | psql -v ON_ERROR_STOP=1 -q -1; load supabase/002_shoe_prod_incremental_save.sql; load supabase/004_shoe_prod_warehouse.sql; node tests/db/warehouse.mjs
+load supabase/005_shoe_prod_photos_and_history.sql; node tests/db/photos.mjs
