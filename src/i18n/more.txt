@@ -1047,3 +1047,34 @@
 查看详情|View details|詳細を見る
 原销售单号|Original sales no.|元の販売伝票番号
 供货商应退|Due from supplier|仕入先からの返金予定
+物流登记|Shipping record|配送登録
+修改物流|Edit shipping record|配送登録を編集
+物流信息|Shipping details|配送情報
+货号|Consignment no.|貨物番号
+发站|From|発地
+到站|To|着地
+=货物|Goods|品名
+件数|Packages|個数
+寄付/到付（元）|Prepaid/Collect (CNY)|元払い/着払い（元）
+寄付/到付|Prepaid/Collect|元払い/着払い
+=寄付|Prepaid|元払い
+=到付|Collect|着払い
+原始照片|Photos|写真
+保存登记|Save|保存
+=拍照|Take photo|撮影
+相册导入|From album|アルバムから
+登记日期|Date|登録日
+物流照片|Shipping photo|配送写真
+运费只作登记，不计入欠款和毛利。|Freight is for reference only and does not affect balances or profit. |送料は記録だけで、未収や粗利には含みません。
+照片加密保存。|Photos are encrypted.|写真は暗号化して保存します。
+体验数据所有人可见，请勿填写真实姓名、电话或上传真实物流单。|Trial data is public. Do not enter real names or phone numbers, or upload real slips.|お試しデータは公開されます。実名・電話番号・実際の送り状は入力しないでください。
+没有可登记物流的销售单。|No sales orders to register.|登録できる販売伝票がありません。
+请选择关联销售单|Choose the linked sales order|関連する販売伝票を選択してください
+已取消的订单不能登记物流|Cancelled orders cannot have a shipping record|取消済みの注文には登録できません
+另一台设备已修改这张单的物流，请重新打开|Another device changed this record. Open it again|別の端末で変更されました。開き直してください
+请选择今天或更早的登记日期|Choose today or an earlier date|今日以前の日付を選択してください
+件数须为大于 0 的整数|Packages must be a whole number above 0|個数は1以上の整数で入力してください
+金额须为 0 或以上，最多两位小数|: enter zero or more, up to two decimals|：0以上、小数点以下2桁までで入力してください
+照片最多|Photos: at most|写真は最大
+请至少填写物流公司、货号、物流单号，或添加照片|Enter the carrier, consignment no. or tracking no., or add a photo|運送会社・貨物番号・送り状番号のいずれかを入力するか、写真を追加してください
+物流：|Shipping: |配送：

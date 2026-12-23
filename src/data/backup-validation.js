@@ -86,7 +86,7 @@ const backupValidation = (() => {
     return_line_id: "return_lines",
   };
   const paymentLinks = { purchase_id: "purchases", sale_id: "sales", return_id: "returns" };
-  const attachmentLinks = { purchase: "purchases", sale: "sales", return: "returns", shipment: "shipments" };
+  const attachmentLinks = { purchase: "purchases", sale: "sales", return: "returns", shipment: "shipments", logistics: "sales" };
 
   function inspectBackupRecords(data, evidence = [], environment) {
     require(object(data) && tables.every((t) => Array.isArray(data[t])), "账套表不完整");

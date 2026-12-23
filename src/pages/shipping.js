@@ -91,7 +91,9 @@ function shipmentActions(s) {
 function shipmentMoreActions(order, shipment) {
   if (mode === "warehouse" || mode === "gate") return "";
   const actions =
-    sellerSaleRowActions(order) + relatedDocumentAction(shipment ? "shipment" : "sale", shipment?.id || order.id);
+    (canRegisterLogistics(order) ? btn(order.logistics ? "修改物流" : "物流登记", "logistics:" + order.id) : "") +
+    sellerSaleRowActions(order) +
+    relatedDocumentAction(shipment ? "shipment" : "sale", shipment?.id || order.id);
   return actions
     ? '<details class="ship-more-actions"><summary>' +
         e(returnActionLabel("更多", "More", "その他")) +
@@ -306,6 +308,19 @@ function pickingCards(rows, logisticsFor, warehouse = true, ownerItems) {
               "</small>"
             : "") +
           (logisticsFor(s.id).tracking_no ? "<small>物流单号：" + e(logisticsFor(s.id).tracking_no) + "</small>" : "") +
+          (s.logistics
+            ? '<small data-ship-logistics>物流：<span translate="no">' +
+              e(
+                [
+                  s.logistics.carrier,
+                  s.logistics.goods_no,
+                  s.logistics.tracking_no === logisticsFor(s.id).tracking_no ? "" : s.logistics.tracking_no,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "已登记",
+              ) +
+              "</span></small>"
+            : "") +
           '<div class="warehouse-picking-footer"><b data-picking-qty="' +
           e(qty) +
           '">合计 ' +
@@ -391,7 +406,9 @@ function shipping() {
     (wh ? "收货人、型号、单号或地址" : "客户、型号、单号或地址") +
     (canTrack ? "、物流信息" : "") +
     '"></label>' +
-    (wh ? btn("发货记录", "wh-shipment-history") : btn("发货记录", "records-shipment")) +
+    (wh
+      ? btn("发货记录", "wh-shipment-history")
+      : btn("发货记录", "records-shipment") + btn("物流登记", "logistics:")) +
     "</div>" +
     (canTrack
       ? '<small class="meta" style="grid-column:1/-1">也可搜物流单号、公司、快递员、电话后四位、运费或备注。</small><small class="meta" style="grid-column:1/-1" role="status" aria-live="polite" data-logistics-search-status translate="no"></small>'
@@ -449,6 +466,8 @@ function shipping() {
                   (wh ? x.s.phone || "" : "") +
                   " " +
                   logisticsText(x.s.id) +
+                  " " +
+                  Object.values(x.s.logistics || {}).join(" ") +
                   " " +
                   x.source +
                   " " +

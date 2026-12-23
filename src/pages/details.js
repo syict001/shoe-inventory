@@ -428,11 +428,23 @@ function showRecordOverview(kind, id) {
     recordAmounts(kind, id, x)
       .map((line) => row(...line))
       .join("") +
-    '</dl><div class="record-actions">' +
+    "</dl>" +
+    (sale?.logistics
+      ? "<dl data-record-logistics><div><dt><b>物流信息</b></dt></div>" +
+        logisticsRows(sale.logistics)
+          .map((line) => row(...line))
+          .join("") +
+        "</dl>" +
+        attachmentPhotos(d, "logistics", id)
+          .map((a) => attachmentPhotoTag(a, "photo"))
+          .join("")
+      : "") +
+    '<div class="record-actions">' +
     btn(kind === "sale" ? "查看原单" : "查看详情", "detail:" + kind + ":" + id) +
     relatedDocumentAction(kind, id) +
     (canEdit ? btn("编辑订单", "edit-sale:" + id) : "") +
     notify +
+    (canRegisterLogistics(sale) ? btn(sale.logistics ? "修改物流" : "物流登记", "logistics:" + id) : "") +
     (canCancel ? btn("取消订单", "cancel-sale:" + id, "danger") : "") +
     "</div></section>";
   if (!dlg.open) {

@@ -836,9 +836,56 @@ def test_record_overview(b, s):
     # 还没通知库房的单：四个按钮加取消，按钮真的能用
     act(page, "sale(d,{customer:'详情客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'小李',phone:'13800138000',delivery_address:'沈阳'}})")
     show("sale", "d.sales.at(-1).id")
-    equal(page.locator("#detail .record-actions button").all_inner_texts(), ["查看原单", "关联单据", "编辑订单", "通知库房", "取消订单"], "按钮")
+    equal(page.locator("#detail .record-actions button").all_inner_texts(), ["查看原单", "关联单据", "编辑订单", "通知库房", "物流登记", "取消订单"], "按钮")
     page.click("#detail .record-actions button:has-text('通知库房')")
     until(page, "dlg.open&&!dlg.querySelector('.record-overview')", "打开通知库房")
+    page.close()
+
+
+def test_logistics(b, s):
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "物流客").replace("对账厂", "物流厂").replace("DZ1", "WL1"))
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('ship')")
+    owed = page.evaluate("financeBook(d).orders.at(-1).balance")
+    page.click(".ship-query-tools button:has-text('物流登记')")
+    equal(page.evaluate("document.activeElement.tagName"), "H2", "打开时不弹键盘和日历")
+    page.click(".logistics-form [type=submit]")
+    until(page, "document.querySelector('.logistics-form [role=status]').textContent.includes('关联销售单')", "必须选销售单")
+    page.evaluate("(()=>{const x=document.querySelector('.logistics-form').elements.sale;x.value=d.sales.at(-1).id;x.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    equal(page.input_value(".logistics-form [name=phone]"), "13800138000", "收货人和电话从销售单带出")
+    for name, value in {"carrier": "四海物流", "goods_no": "902-2", "to": "复州城", "pieces": "2", "collect": "17"}.items():
+        page.fill(f".logistics-form [name={name}]", value)
+    # 一张满是细节的大照片：压缩后要存得进数据库（每张加密后不超过 40 万字符）
+    big = page.evaluate("(()=>{const c=document.createElement('canvas');c.width=3000;c.height=4000;const x=c.getContext('2d');for(let i=0;i<60000;i++){x.fillStyle='hsl('+i*7%360+' 80% 50%)';x.fillRect(Math.random()*3000,Math.random()*4000,60,40)}return c.toDataURL('image/jpeg',.9).split(',')[1]})()")
+    page.set_input_files("[data-logistics-photo] >> nth=1", {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": __import__("base64").b64decode(big)})
+    until(page, "document.querySelectorAll('[data-logistics-photos] figure').length===1", "照片加上了")
+    page.mouse.click(195, 2)
+    page.wait_for_timeout(300)
+    equal(page.evaluate("dlg.open"), True, "填写时点外面不关")
+    page.click(".logistics-form [type=submit]")
+    until(page, "!dlg.open&&!saving&&!syncing", "已保存")
+    size = max(len(x) for x in s.photos.values())
+    equal(size <= 400000, True, f"照片加密后 {size}")
+    equal("复州城" in json.dumps(s.snapshot(), ensure_ascii=False), False, "服务器上没有明文")
+    equal("四海物流 · 902-2" in page.inner_text("#shipList"), True, "发货页看得到")
+    page.fill("#shipSearch", "902-2")
+    page.wait_for_timeout(300)
+    equal(page.locator("[data-ship-logistics]").count(), 1, "可按货号搜")
+    page.close()
+    # 另一次登录：从数据库读回来，照片也在
+    page = enter(b, s)
+    equal(page.evaluate("financeBook(d).orders.at(-1).balance"), owed, "欠款不变")
+    page.evaluate("route('records');showRecordOverview('sale',d.sales.at(-1).id)")
+    equal([x in page.inner_text("[data-record-logistics]") for x in ["四海物流", "2 件", "— / ¥17"]], [True] * 3, "业务详情里看得到")
+    until(page, "(i=>i&&i.complete&&i.naturalWidth>700)(document.querySelector('.record-overview img'))", "照片能打开，够清楚")
+    page.click("#detail .record-actions button:has-text('修改物流')")
+    page.fill(".logistics-form [name=tracking_no]", "SH123")
+    page.click("[data-drop-old]")
+    page.click(".logistics-form [type=submit]")
+    until(page, "!dlg.open&&!saving", "修改已保存")
+    equal(page.evaluate("[d.sales.at(-1).logistics.tracking_no,d.attachments.filter(a=>a.business_type==='logistics').length]"), ["SH123", 0], "补单号、去照片")
+    page.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
     page.close()
 
 
@@ -1057,7 +1104,8 @@ def test_big_photo_backup(b, s):
         got.value.save_as(files[-1])
         until(page, "!document.getElementById('photoBackupNext').disabled", "这一份下载完")
     until(page, "document.getElementById('photoBackupLeft').textContent.includes('备份完整')", "照片全部下载")
-    kept = dict(s.photos)
+    using = page.evaluate("d.attachments.map(a=>a.photo_ref)")  # 移除过的照片还留在服务器上，不进备份
+    kept = {k: v for k, v in s.photos.items() if k in using}
     equal(sum(len(json.loads(f.read_text())["photos"]) for f in files), len(kept), "所有文件加起来一张不少")
     page.evaluate("dlg.close()")
     s.photos.clear()

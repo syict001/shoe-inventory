@@ -187,7 +187,7 @@ function businessCardSortBar(group, fields) {
 }
 
 // shared/phone-and-photo
-async function photoData(f) {
+async function photoData(f, side = 600, quality = 0.55, limit = 18e4) {
   check(f.size <= 12 * 1024 * 1024 && f.type.startsWith("image/"), "请选择12MB以内的图片");
   let url = URL.createObjectURL(f);
   try {
@@ -196,12 +196,13 @@ async function photoData(f) {
       ((im.onload = ok), (im.onerror = () => no(Error("不能读取图片，请用JPG或PNG"))), (im.src = url));
     });
     let c = document.createElement("canvas"),
-      scale = Math.min(1, 600 / Math.max(im.width, im.height));
+      scale = Math.min(1, side / Math.max(im.width, im.height));
     ((c.width = Math.max(1, Math.round(im.width * scale))), (c.height = Math.max(1, Math.round(im.height * scale))));
     let ctx = c.getContext("2d");
     ((ctx.fillStyle = "#fff"), ctx.fillRect(0, 0, c.width, c.height), ctx.drawImage(im, 0, 0, c.width, c.height));
-    let result = c.toDataURL("image/jpeg", 0.55);
-    return (check(result.length < 18e4, "照片太大，请另选照片"), result);
+    let result = c.toDataURL("image/jpeg", quality);
+    if (result.length >= limit) result = c.toDataURL("image/jpeg", quality * 0.6); // 太大就再压一档
+    return (check(result.length < limit, "照片太大，请另选照片"), result);
   } finally {
     URL.revokeObjectURL(url);
   }

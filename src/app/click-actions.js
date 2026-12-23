@@ -136,6 +136,10 @@
       return;
     }
     const [t, x, y] = a.split(":");
+    if (t === "logistics") {
+      openLogistics(x);
+      return;
+    }
     if (t === "cancel-sale") {
       cancelSaleDialog(x);
       return;
