@@ -157,11 +157,14 @@ function pickingGroupMarkup(suppliers) {
   return suppliers
     .map(
       (supplier) =>
-        '<section class="warehouse-picking-supplier" data-supplier-group><div class="warehouse-picking-product"><b>供货商：' +
-        e(supplier.name || "未记录") +
-        "</b><small>小计 " +
-        e(supplier.total) +
-        "双</small></div>" +
+        '<section class="warehouse-picking-supplier" data-supplier-group>' +
+        (mode === "warehouse"
+          ? ""
+          : '<div class="warehouse-picking-product"><b>供货商：' +
+            e(supplier.name || "未记录") +
+            "</b><small>小计 " +
+            e(supplier.total) +
+            "双</small></div>") +
         supplier.models
           .map(
             (product) =>
@@ -363,7 +366,7 @@ function ownerPickingSummaryRows(data) {
 
 function shipping() {
   const wh = mode === "warehouse",
-    canTrack = wh || mode === "demo";
+    canTrack = wh || mode === "demo" || (mode === "cloud" && warehouseDesk.enabled);
   let tracking = {};
   const logisticsFor = (id) => (Object.hasOwn(tracking, id) ? tracking[id] : {});
   const logisticsText = (id) => {
@@ -382,9 +385,8 @@ function shipping() {
     compactMainTitle(wh ? "库房发货管理" : "发货一览") +
     '<div id="warehousePickingSummary"></div>' +
     '<div class="panel record-filters"><label>状态<select id="shipFilter"><option value="all">全部</option><option value="pending">未发货（全部）</option><option value="待通知库房">待通知库房</option><option value="待发货">待发货</option><option value="已发货">已发货</option><option value="已取消">已取消</option></select></label>' +
-    '<label>供货商<select id="shipSupplier">' +
-    saleSupplierOptions() +
-    '</select></label><div class="ship-query-tools"><label>查询<input id="shipSearch" placeholder="' +
+    (wh ? "" : '<label>供货商<select id="shipSupplier">' + saleSupplierOptions() + "</select></label>") +
+    '<div class="ship-query-tools"><label>查询<input id="shipSearch" placeholder="' +
     (wh ? "收货人、型号、单号或地址" : "客户、型号、单号或地址") +
     (canTrack ? "、物流信息" : "") +
     '"></label>' +
@@ -429,9 +431,7 @@ function shipping() {
             })
             .filter(
               (x) =>
-                (!supplier ||
-                  matchesSupplier(x.ls, supplier.value) ||
-                  (wh && warehouseSnapshot?.orders?.some((o) => o.id === x.s.id && o.supplierAllocationIncomplete))) &&
+                (!supplier || matchesSupplier(x.ls, supplier.value)) &&
                 (state.value === "all" ||
                   (state.value === "pending" ? x.s.status === "待发货" : saleState(x.s) === state.value)) &&
                 (
@@ -1126,7 +1126,7 @@ function stock() {
         .map(
           ([g, cards]) =>
             '<section class="stock-supplier" data-stock-supplier><div class="stock-supplier-title">' +
-            e(g.supply.join("、") || (wh && !warehouseSnapshot.supplierDataReady ? "暂未加载" : "供货商未记录")) +
+            e(g.supply.join("、") || (wh ? "" : "供货商未记录")) +
             (g.supply.length > 1 ? "<small> · 来源待核</small>" : "") +
             "</div>" +
             cards.join("") +

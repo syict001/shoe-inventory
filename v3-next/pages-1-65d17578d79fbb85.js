@@ -577,7 +577,7 @@ function showTapSaleTicket(id) {
 
 function showDetail(kind, id) {
   const linkedRows = typeof relatedDocumentRows === "function",
-    ownerEvidence = typeof loadWarehouseEvidence === "function" && mode === "demo";
+    ownerEvidence = typeof loadWarehouseEvidence === "function" && (mode === "demo" || mode === "cloud");
   if (kind === "sale" && typeof showTapSaleTicket === "function") {
     showTapSaleTicket(id);
     return;

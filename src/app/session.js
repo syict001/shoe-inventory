@@ -97,6 +97,14 @@ function startWork(next, data) {
   if (ownerMode()) mountTestOwnerManagementButton();
 }
 
+function isEditing() {
+  return (
+    dlg.open ||
+    ["purchase", "sale"].includes(screen) ||
+    (root.contains(document.activeElement) && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName))
+  );
+}
+
 async function syncCloud(quiet = !0) {
   var _a, _b;
   if (mode === "warehouse") return syncWarehouse();
@@ -119,12 +127,7 @@ async function syncCloud(quiet = !0) {
     ((cloudBlocked = !1),
       (document.getElementById("cloudStatus").textContent =
         mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
-    const editing =
-      dlg.open ||
-      ["purchase", "sale"].includes(screen) ||
-      (root.contains(document.activeElement) &&
-        ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName));
-    pendingRefresh && !editing && ((pendingRefresh = !1), refreshView());
+    pendingRefresh && !isEditing() && ((pendingRefresh = !1), refreshView());
   } catch (err) {
     mode === activeMode &&
       ((cloudBlocked = !0), (document.getElementById("cloudStatus").textContent = "连接异常 · 自动重试"));

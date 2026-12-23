@@ -1,0 +1,106 @@
+"use strict";
+
+// 店主端：把要发的单同步给库房，并把库房已发货的单记入正式账。
+async function warehouseDeskTick() {
+  if (mode !== "cloud" || saving || syncing || cloudBlocked || warehouseDesk.busy || document.hidden) return;
+  const version = V3Cloud.ledgerVersion();
+  if (version === warehouseDesk.version && Date.now() - warehouseDesk.checkedAt < 15000) return;
+  warehouseDesk.busy = true;
+  try {
+    let state = await V3Cloud.warehouse("poll", {});
+    if (mode !== "cloud") return;
+    warehouseDesk.enabled = state.enabled;
+    // 只有开了库房账号才会同步；同步的内容不加密
+    if (state.enabled && state.ledger_rev < version && !saving && V3Cloud.ledgerVersion() === version) {
+      const view = buildWarehouseView(d);
+      state = await V3Cloud.warehouse("publish", { p_ledger: version, p_orders: view.orders, p_stock: view.stock });
+      if (mode !== "cloud") return;
+    }
+    warehouseDesk.version = version;
+    warehouseDesk.checkedAt = Date.now();
+    await bookWarehouseShipments(state.shipped);
+  } catch {
+    warehouseDesk.checkedAt = Date.now(); // 下次自动重试，不打断店主操作
+  } finally {
+    warehouseDesk.busy = false;
+  }
+}
+
+async function bookWarehouseShipments(shipped) {
+  const problems = [];
+  let booked = 0;
+  for (const row of shipped) {
+    const sale = d.sales.find((s) => s.id === row.sale_id);
+    if (sale?.status === "已发货") continue;
+    if (!sale || sale.status !== "待发货") {
+      problems.push({ id: row.sale_id, number: row.number, reason: "账里已取消，但库房已经发货" });
+      continue;
+    }
+    if (isEditing() || saving || syncing || mode !== "cloud") {
+      warehouseDesk.version = 0; // 店主正在填单，稍后再入账
+      break;
+    }
+    let reason = "";
+    const done = await act(
+      () => ship(d, row.sale_id, row.shipped_at),
+      (message) => (reason = message),
+      () => {},
+      false,
+    );
+    if (done) booked++;
+    else if (done === undefined && reason) problems.push({ id: row.sale_id, number: row.number, reason, keep: true });
+    else break;
+  }
+  if (mode !== "cloud") return;
+  const changed = JSON.stringify(problems) !== JSON.stringify(warehouseDesk.problems);
+  warehouseDesk.problems = problems;
+  if (booked) {
+    warehouseDesk.version = 0;
+    document.getElementById("cloudStatus").textContent = "库房已发货 " + booked + " 单，已入账";
+  }
+  if ((booked || changed) && !isEditing()) refreshView();
+}
+
+function warehouseProblemNotice() {
+  if (mode !== "cloud" || !warehouseDesk.problems.length) return "";
+  return (
+    '<div class="notice" id="warehouseProblems" role="alert"><b>库房发货需要核对</b>' +
+    warehouseDesk.problems
+      .map(
+        (p) =>
+          "<p>" +
+          e(p.number + "：" + p.reason) +
+          (p.keep ? "" : " " + btn("已核对", "wh-resolve:" + p.id, "secondary")) +
+          "</p>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+
+async function resolveWarehouseProblem(id) {
+  if (!appConfirm("请先联系库房确认货物已追回或另行处理。确定已经核对？")) return;
+  try {
+    await V3Cloud.warehouse("resolve", { p_sale: id });
+    warehouseDesk.problems = warehouseDesk.problems.filter((p) => p.id !== id);
+    refreshView();
+  } catch (err) {
+    appAlert(err.message || "暂时无法保存，请重试。");
+  }
+}
+
+function openWarehouseAccounts() {
+  if (mode !== "cloud" || saving) return;
+  dlg.innerHTML =
+    '<div class="row"><h2>库房账号</h2>' +
+    btn("关闭", "close") +
+    '</div><p class="notice">开通后，待发货单的收货人、电话、地址和库存双数会<b>不加密</b>保存在服务器，供库房查看。价格、客户名和供货商不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><div id="warehouseAccounts"></div>';
+  mountWarehouseAccounts(dlg.querySelector("#warehouseAccounts"), {
+    call: async (action, fields) => {
+      const result = await V3Cloud.warehouseAccounts(action, fields);
+      if (action !== "list") warehouseDesk.version = 0;
+      return result;
+    },
+  });
+  dlg.open || dlg.showModal();
+}

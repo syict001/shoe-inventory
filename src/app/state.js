@@ -169,7 +169,8 @@ const e = (s) =>
 
 let loginDeadlineTimer = 0;
 
+const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, problems: [] };
+
 let warehouseSnapshot = null,
   warehouseLoading = false,
-  warehouseConfirming = false,
-  warehouseGuest = true;
+  warehouseConfirming = false;

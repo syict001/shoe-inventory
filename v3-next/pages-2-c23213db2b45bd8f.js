@@ -222,7 +222,7 @@ function renderWarehouseHome() {
     pending = warehouseSnapshot.orders.filter((o) => o.status === "待发货").length;
   root.innerHTML =
     compactMainTitle("工作台") +
-    '<div class="notice">测试版 · 库房</div><div class="tiles"><button type="button" class="tile home-stat" data-action="ship-pending"><span>库房发货</span><strong>待发货 ' +
+    '<div class="tiles"><button type="button" class="tile home-stat" data-action="ship-pending"><span>库房发货</span><strong>待发货 ' +
     pending +
     ' 单<i aria-hidden="true">›</i></strong></button><button type="button" class="tile home-stat" data-action="home-stock"><span>库存查询</span><strong>可用 ' +
     available +
@@ -275,6 +275,7 @@ function home() {
             '<span id="visitPrivateEntry"></span>'
           : "",
     ) +
+    warehouseProblemNotice() +
     '<div class="notice">' +
     homeOwnerNotice() +
     "</div>" +
