@@ -853,7 +853,7 @@ function supplierOrderPaperSnapshot(data,layout){
  if(!layout)return null;
  if(layout.environment==="formal")return formalSupplierOrderPaper();
  const active=data.shops[0]?.test_paper_settings;
- return {...layout.paper.freezePaperAppearance(active,"supplier_order",layout.version),environment:"formal"};
+ return {...layout.paper.freezePaperAppearance(active,"supplier_order",layout.version),...(mode==="demo"?{}:{environment:"formal"})};
 }
 function pendingPurchaseSupplier(data,current,draft,intake){
  const name=word(draft.supplier);
@@ -914,7 +914,7 @@ async function openPurchaseConfirm(form,draft,groups,photo){
  const base=form.pendingPurchase,id=base?.id||appRandomUUID(),copy=appCloneData(d),sampleId=purchaseWithExtras(copy,pendingPurchaseSupplier(copy,purchaseDrafts(copy).find(p=>p.id===id),draft,false),photo,id);
  const ordering=form.dataset.purchaseStage==="order"; // 预览必须符合当前环节，不能借用入库收据样式。
  check(ordering||base,"请从待入库列表选择已到货的订货单。"); // 禁止直接从新订货进入入库确认。
- const paper=ordering&&ownerMode()&&d.shops[0]?.test_paper_settings&&!base?await import("./fixed-paper-settings.js?v=order3"):null;
+ const paper=ordering&&(mode==="demo"||ownerMode()&&d.shops[0]?.test_paper_settings)&&!base?await import("./fixed-paper-settings.js?v=order3"):null;
  const version=paper?paper.paperTemplate(d.shops[0]?.test_paper_settings,"supplier_order").version:0;
  const layout=paper?{paper,version}:ordering?{environment:"formal"}:null;
  const paper_snapshot=base?.paper_snapshot??supplierOrderPaperSnapshot(d,layout);
