@@ -830,7 +830,7 @@ function partyEditor(table,id){const c=id?get(d,table,id):{},customer=table==="c
 function confirmWarehouseSent(data,id){return atomic(data,x=>{const sale=get(x,"sales",id);check(sale.status==="待发货"&&sale.warehouse_notified_at,"订单已发货、取消或未加入队列");if(sale.wechat_sent_at)return id;const recordedAt=stamp(),events=x.notification_outbox.filter(n=>n.sale_id===id&&n.event_type==="warehouse_request");for(const n of events){if(n.status==="pending"){n.status="sent_manual";n.sent_at=recordedAt;n.delivery_method="manual_wechat_confirmation"}}sale.wechat_sent_at=recordedAt;return id})}
 function warehousePickingAmountEnabled(data){
  const shop=data?.shops?.[0]; // 与已存在的店铺设置选取方式一致。
- if(!ownerMode()||!shop||!Object.prototype.hasOwnProperty.call(shop,"warehouse_picking_amounts"))return false; // 正式账套默认不向库房显示金额。
+ if(!ownerMode()||!shop||mode!=="demo"&&!Object.prototype.hasOwnProperty.call(shop,"warehouse_picking_amounts"))return false; // 正式账套默认不向库房显示金额。
  // 库房、未登录和临时预览一律不读金额，正式入口不变。
  if(!Object.prototype.hasOwnProperty.call(shop,"warehouse_picking_amounts"))return true; // 现有店铺未配置时按店主确认的默认值。
  return shop.warehouse_picking_amounts===true; // 显式关闭或异常值保持脱敏。

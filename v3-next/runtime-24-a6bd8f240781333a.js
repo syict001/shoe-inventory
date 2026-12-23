@@ -548,7 +548,7 @@ const warehouseLogisticsFields=[
 const testOwnerApiUrl="https://pswtuqtasfkthpahyudq.supabase.co",
  testOwnerApiKey="sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
 let testOwnerToken="",testOwnerLoginLock=false;
-function ownerMode(){return mode==="cloud"||mode==="preview";} // 正式账套或登录后的临时试用
+function ownerMode(){return mode==="cloud"||mode==="preview"||mode==="demo";} // 正式账套、临时试用或免登录体验
 const callTestWarehouseOwner=makeWarehouseOwnerApi({url:testOwnerApiUrl,key:testOwnerApiKey,getAccessToken:()=>testOwnerToken});
 const appearancePreferences=(()=>{
 "use strict";

@@ -241,7 +241,7 @@ function refreshHelp(widget,key){
   const boxHelp=["Swipe the columns to choose the box type and count. Check the pairs for each size and the total before confirming.","各列を上下にスワイプし、箱の種類と箱数を選びます。サイズごとの足数と合計を確認してから確定してください。"];
   const description=key==="box"&&!lang().startsWith("zh")?T(helpChinese.box,...boxHelp):lang().startsWith("zh")&&helpChinese[key]?helpChinese[key]:T(...(help[key]||[helpChinese[key]]));
   if(widget.firstElementChild.textContent!==label)widget.firstElementChild.textContent=label;
-  const releaseVersion="V3.20261222.21-next.4",buildDate="2026-12-22";
+  const releaseVersion="V3.20261222.21-next.5",buildDate="2026-12-22";
   const version=T("关于本系统 · 新版候选","About this system · Preview","このシステムについて · 候補版")+" · "+releaseVersion
     +"\n"+T("构建日期 ","Build date ","ビルド日 ")+buildDate
     +(helpBuildCode?T(" · 脚本指纹 "," · Script ID "," · スクリプトID ")+helpBuildCode:"");
