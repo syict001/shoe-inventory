@@ -1,0 +1,123 @@
+body[data-warehouse] #classicMusic,body[data-warehouse] #installShoeApp,body[data-warehouse] .stock-query-fields label:has([data-stock-query="supplier"]){display:none}/* sales.thermal.test-env.css | 销售模块 | 2026-12-20 | 80mm 热敏小票和同版预览 */
+#saleReceipt.sales-thermal{box-sizing:border-box;width:72mm;max-width:100%;margin:8px auto;background:#fff;color:#181818;border-radius:0;padding:8px 4px;font:11px/1.3 "Songti SC","Noto Serif CJK SC",SimSun,serif}
+.sales-thermal-head{text-align:center;padding:3px 0 4px}
+.sales-thermal-head strong{font-size:calc(14px * var(--bailing-ui-scale,1));font-weight:500}
+#detail .sales-thermal-head h2{font-size:calc(14px * var(--bailing-ui-scale,1));font-weight:500;line-height:1.12;margin:0 0 3px}
+.sales-thermal-head small,.sales-thermal td small,.sales-thermal th small{display:block}
+.sales-thermal-head small{font-size:calc(8.5px * var(--bailing-ui-scale,1));line-height:1.2}
+.sales-thermal-meta{overflow-wrap:anywhere;margin:1px 0 4px;font-size:calc(9px * var(--bailing-ui-scale,1))}
+.sales-thermal-meta-pairs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:5px}
+.sales-thermal-meta-pairs>div:nth-child(2){font-variant-numeric:tabular-nums}
+#saleReceipt.sales-thermal table{table-layout:fixed;margin:0;width:100%;border-collapse:collapse}
+.sales-thermal col.sku{width:23%}
+.sales-thermal col.color{width:14%}
+.sales-thermal col.size{width:12%}
+.sales-thermal col.qty{width:11%}
+.sales-thermal col.price{width:19%}
+.sales-thermal col.amount{width:21%}
+#saleReceipt.sales-thermal th,#saleReceipt.sales-thermal td{font-size:calc(9.5px * var(--bailing-ui-scale,1));font-weight:400;overflow-wrap:anywhere;padding:2px 2px;text-align:right;font-variant-numeric:tabular-nums;border:0}
+#saleReceipt.sales-thermal :is(td,th):first-child{text-align:left}
+#saleReceipt.sales-thermal thead{border-top:1px dashed #aaa;background:transparent}
+#saleReceipt.sales-thermal thead th{background:transparent;color:#181818}
+/* 合计和边线收轻，主视觉只保留连续两行实收。 */
+.sales-thermal-total{padding-top:3px;border-top:1px dashed #aaa;font-size:calc(10px * var(--bailing-ui-scale,1))}
+.sales-thermal-total b{font-weight:400}
+.sales-thermal-total>div{display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.sales-thermal-paid{margin-top:3px;padding:4px 0;border-block:1px dashed #aaa}
+.sales-thermal-paid>div:first-child{display:flex;justify-content:flex-start;align-items:baseline;gap:4px}
+.sales-thermal-paid>div:first-child b{font-weight:400}
+.sales-thermal-paid>div:first-child b::after{content:"："}
+.sales-thermal-paid strong,.sales-thermal-paid-words{font-size:calc(13px * var(--bailing-ui-scale,1));line-height:1.25;font-weight:500;font-variant-numeric:tabular-nums}
+.sales-thermal-paid-words{margin-top:1px;overflow-wrap:anywhere}
+.sales-thermal-paid small{font-size:calc(8.5px * var(--bailing-ui-scale,1))}
+.sales-thermal-delivery{padding-top:4px;overflow-wrap:anywhere}
+.sales-thermal-stamp{text-align:right;padding-top:5px}
+.sales-thermal-stamp .receipt-stamp{display:inline-block;width:23mm;max-width:100%;height:auto}
+@media print{
+ @page salesThermalPaper{margin:0}
+ /* 草稿不提供打印按钮，也不能从浏览器菜单印出尚未保存的销售票据。 */
+ body:has(dialog[open] #saleReceipt.sales-thermal-draft)>*{display:none!important}
+ #saleReceipt.sales-thermal-draft{display:none!important}
+ #detail>[data-tap-sale-ticket]{display:none!important} /* 只读详情不打印；从行尾查看原单打印。 */
+ html:has(dialog[open] #saleReceipt.sales-thermal),body:has(dialog[open] #saleReceipt.sales-thermal),dialog[open]:has(#saleReceipt.sales-thermal){background:#fff!important;border-radius:0!important}
+ #saleReceipt.sales-thermal :is(th,td,small,b,strong,h2){color:#000!important}
+ #saleReceipt.sales-thermal{page:salesThermalPaper;margin:0 auto!important;width:72mm;max-width:100%;border:0;padding:3mm 1mm;color:#000}
+ .sales-thermal-stamp .receipt-stamp{filter:grayscale(1)}
+ .sales-thermal-total,.sales-thermal-paid,.sales-thermal-stamp{break-inside:avoid}
+}/* sales.contact.test-env.css | 销售模块 | 2026-12-20 | 压缩开单页客户和收货字段 */
+#entry.sale-entry .sale-entry-contact{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+ margin:0 0 7px;padding:6px;border:1px solid #e1e8e2;border-radius:8px
+}
+#entry.sale-entry .sale-entry-contact>h3{margin:0;font-size:calc(14px * var(--bailing-ui-scale,1));line-height:1.25}
+#entry.sale-entry .sale-entry-contact>.party-picker{min-width:0;margin:0}
+#entry.sale-entry .sale-entry-contact>.formline{
+ display:grid;gap:5px;margin:0;padding:0;min-width:0;box-shadow:none;border:0
+}
+#entry.sale-entry .sale-entry-contact .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(174px,2.25fr);gap:6px}
+#entry.sale-entry .sale-entry-contact label{margin:0;font-size:calc(13px * var(--bailing-ui-scale,1));line-height:1.2}
+#entry.sale-entry .sale-entry-contact .phone-dial-button{margin-top:0;align-self:end}
+#entry.sale-entry .sale-entry-contact>.formline>label:has(textarea){
+ display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:6px
+}
+#entry.sale-entry .sale-entry-contact textarea[name=delivery_address]{
+ width:100%;min-height:38px;height:40px;margin:0;resize:vertical
+}
+#entry.sale-entry .sale-entry-contact input[name=recipient],
+#entry.sale-entry .sale-entry-contact input[name=phone]{width:100%;min-width:0;padding-inline:5px}
+@media(min-width:560px){
+ #entry.sale-entry .sale-entry-contact{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+ #entry.sale-entry .sale-entry-contact>h3,#entry.sale-entry .sale-entry-contact>.formline>label{grid-column:1/-1}
+ #entry.sale-entry .sale-entry-contact>.formline{display:contents}
+}/* Group the two fixed-size controls; color and size remain independent rows. */
+#entry.sale-entry .sale-compact-filters{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:7px}
+#entry.sale-entry .sale-compact-filters .sale-chip-line{display:flex;flex:0 0 auto;gap:5px;margin:0}
+#entry.sale-entry .sale-compact-filters .sale-sku-label{white-space:nowrap}
+#entry.sale-entry .sale-compact-filters .sale-chip-row{flex-wrap:nowrap}
+#entry.sale-entry .sale-compact-filters button[hidden]{display:none!important}
+#entry.sale-entry .sale-size-matrix-row .fields{grid-template-columns:minmax(0,1fr)}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell{min-width:0;display:flex;flex-direction:column;text-align:center;align-items:stretch;padding:2px;gap:1px}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell input{width:100%;min-width:0;padding:3px 1px;margin:1px 0 0;text-align:center;font-size:calc(16px * var(--bailing-ui-scale,1))}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell small{font-size:calc(11px * var(--bailing-ui-scale,1))}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-no-stock{color:#6b7b73}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell input:disabled{background:#eff2f0;border-color:#dce5de;color:#68796f;opacity:1}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-error{color:#982926;font-size:calc(13px * var(--bailing-ui-scale,1))}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-prices{margin:5px 0}
+/* 合并为售价下方的可见历史；保留正式版原来的折叠显示。 */
+#entry.sale-entry .sale-size-matrix-row .sale-price-reference{display:none}
+#entry.sale-entry [data-matrix-price-history]:not([hidden]){margin:5px 0;color:#395e51;font-size:calc(13px * var(--bailing-ui-scale,1));overflow-wrap:anywhere}
+#entry.sale-entry [data-matrix-price-history]>ul{margin:2px 0 0;padding:0;list-style:none}
+#entry.sale-entry [data-matrix-price-history] li+li{margin-top:2px}
+#entry.sale-entry .sale-size-matrix-row [data-matrix-overrides]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#entry.sale-entry .sale-size-matrix-row .sale-matrix-cell input[aria-invalid]{outline:2px solid #c23426;outline-offset:-1px}
+#entry.sale-entry .sale-matrix-cost{margin:4px 0 0;color:#365447;font-size:calc(13px * var(--bailing-ui-scale,1))}
+#entry.sale-entry .sale-matrix-cost p{margin:2px 0;line-height:1.4}
+#entry.sale-entry :is(.sale-matrix-cost [data-matrix-loss],.sale-matrix-cost[data-loss] [data-matrix-profit]){color:#ad291c;font-weight:700}
+#entry.sale-entry .sale-size-matrix-row [data-price-warning]{display:none}/* sales.supplier.test-env.css | 销售模块 | 2026-12-20 | 快捷下方仅一个选择框，长名称可读 */
+.sale-supplier-buttons.sale-supplier-with-other{flex-wrap:wrap;overflow:visible}
+.sale-supplier-buttons button.sale-other-supplier{min-height:37px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1 1 100%;width:100%;max-width:100%;font-size:calc(13px * var(--bailing-ui-scale,1));padding:4px 7px;text-align:left;white-space:normal}
+.sale-other-supplier-value{display:flex;align-items:baseline;gap:5px;min-width:0;overflow-wrap:anywhere}
+.sale-other-supplier-value small{flex:none;color:#53675b;font-size:calc(11px * var(--bailing-ui-scale,1))}
+.sale-other-supplier>span:last-child{flex:none}/* Avoid zoom on a double tap while still permitting scrolling and pinch zoom. */
+:where(html, body, main, nav, header, dialog, *) { touch-action: manipulation; }
+/* Keep mobile text controls at a readable size without restricting user zoom. */
+@media (max-width: 850px), (pointer: coarse) {
+ input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+ textarea, select, [contenteditable="true"] { font-size: 16px !important; }
+}.purchase-supplier-bar{display:flex;align-items:flex-start;gap:6px;margin:4px 0 8px;min-width:0}
+.purchase-supplier-bar [data-purchase-suppliers]{display:flex;flex:1;min-width:0;gap:3px;align-items:center;flex-wrap:wrap;padding:2px 1px 3px}
+.purchase-supplier-bar [data-purchase-supplier-history]{flex:none;white-space:nowrap;min-height:37px;padding:4px 7px;font-size:calc(12px * var(--bailing-ui-scale,1))}
+.purchase-supplier-bar .sale-supplier-slot{flex:none;display:inline-flex;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.purchase-supplier-bar [data-purchase-supplier-id]{min-width:34px;min-height:37px;padding:3px 5px;white-space:nowrap;font-size:calc(12px * var(--bailing-ui-scale,1))}
+.purchase-supplier-bar [data-purchase-supplier-id][aria-pressed=true]{background:#205849;border-color:#205849;color:white;box-shadow:0 0 0 1px #205849}
+#entry.sale-entry .sale-supplier-buttons{flex-wrap:wrap;overflow:visible;min-width:0}
+.supplier-order-list{max-height:49vh;overflow:auto;overscroll-behavior:contain}
+.supplier-order-row{display:grid;grid-template-columns:38px minmax(0,1fr) 40px 40px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dadfd9;overflow-wrap:anywhere}
+.supplier-order-row button{padding:4px;min-height:40px}
+.supplier-sort-grip{touch-action:none;user-select:none;-webkit-user-select:none;color:#205849;text-align:center;cursor:grab;font-size:calc(24px * var(--bailing-ui-scale,1));line-height:40px}
+.supplier-order-row.sorting{background:#e4f0e9}
+.supplier-order-row.sorting .supplier-sort-grip{cursor:grabbing}
+/* 可点击的一览表标题，沿用原表头行高和横滑。 */
+th button.business-sort-head{display:inline-block;width:auto;min-height:26px;padding:0 2px;background:none;border:0;color:#17489b;white-space:nowrap;font:inherit;font-weight:700;text-align:inherit}
+th[aria-sort] button.business-sort-head{color:#0e397f;text-decoration:underline;text-underline-offset:3px}
+th button.business-sort-head:focus-visible{outline:2px solid #17489b;outline-offset:1px}
