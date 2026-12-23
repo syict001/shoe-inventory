@@ -971,20 +971,16 @@
 后一天|Next day|翌日
 客户对账|By customer|顧客別照合
 搜客户名|Search customer|顧客名で検索
-买了|Bought|購入
-退了|Returned|返品
-还欠|Owes|未収
-多收客户|Overpaid|過入金
-之前欠|Owed before|以前の未収
-退款给客户|Refunded|返金
-当天结束还欠|Owes at end of day|当日末の未収
-当天结束多收客户|Overpaid at end of day|当日末の過入金
-看原单|View original|元伝票
-实际 |Net |差引 
-按开单日期算，没发货的单也算在内。退货要收到鞋才扣。|Based on order date, including orders not shipped yet. Returns count once the shoes are received.|作成日で計算し、未出荷の伝票も含みます。返品は靴を受け取ってから差し引きます。
-笔没有登记日期，没算进来。到「按月对账」最下面可以查。| records have no date and are not included. See the bottom of “Monthly reconciliation”.|件は日付が未登録のため含まれていません。「月次照合」の一番下で確認できます。
-这段时间没有客户往来。|No customer activity in this period.|この期間に顧客との取引はありません。
-这位客户在这段时间没有往来，也没有欠款。|No activity or balance for this customer in this period.|この顧客はこの期間に取引も未収もありません。
-这段时间没有买卖和收款，欠款是以前的。|No sales or payments in this period; the balance is from before.|この期間に売買や入金はありません。未収は以前のものです。
-取消订单，退|Order cancelled, returned|注文取消、返品
+应退客户|Due to customer|顧客への返金予定
+上期欠款|Balance brought forward|前期繰越未収
+截至当日客户欠款|Receivable at day end|当日末の未収
+截至当日应退客户|Due to customer at day end|当日末の返金予定
+净销售|Net sales|純販売
+欠款减少|Reduces balance|未収減
+欠款增加|Adds to balance|未収増
+按开单日期统计，含未发货订单。退货以确认收货为准。|By order date, including unshipped orders. Returns count once receipt is confirmed.|伝票の作成日で集計し、未出荷の注文も含みます。返品は受領確認後に反映します。
+笔未登记日期，未计入。可在「按月对账」底部查看。| records have no date and are not included. See the bottom of “Monthly reconciliation”.|件は日付が未登録のため含まれていません。「月次照合」の下部で確認できます。
+所选日期内无客户往来。|No customer activity in this period.|選択した期間に顧客との取引はありません。
+所选日期内无往来，也无欠款。|No activity or balance in this period.|選択した期間に取引も未収もありません。
+所选日期内无销售和收款，欠款为上期结转。|No sales or payments in this period; the balance is carried forward.|選択した期間に販売や入金はありません。未収は前期からの繰越です。
 全部客户|All customers|全顧客
