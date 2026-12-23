@@ -82,7 +82,9 @@ function stockFilterPanel(box) {
     (box ? "" : btn("按箱看", "stock-boxes")) +
     '</div><div class="stock-option-row"><details class="stock-advanced"' +
     (stockDetailsOpen ? " open" : "") +
-    '><summary><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label>供货商<select data-stock-query="supplier">' +
+    '><summary><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label' +
+    (mode === "warehouse" && !d.suppliers.length ? " hidden" : "") +
+    '>供货商<select data-stock-query="supplier">' +
     saleSupplierOptions() +
     '</select></label><label>颜色<select data-stock-query="color"></select></label><label>尺码<select data-stock-query="size"></select></label></div></details><label class="stock-zero-option"><input type="checkbox" data-stock-hide-zero' +
     (stockQuery.hideZero ? " checked" : "") +

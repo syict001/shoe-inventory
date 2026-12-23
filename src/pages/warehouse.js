@@ -9,7 +9,11 @@ function acceptWarehouse(x) {
     throw Error("库房数据格式不正确");
   warehouseSnapshot = x;
   const safe = empty();
-  if (Array.isArray(x.suppliers)) safe.suppliers = x.suppliers.map(({ id, name }) => ({ id, name }));
+  const suppliers = new Map();
+  for (const row of x.stock) for (const s of row.by_supplier || []) suppliers.set(s.id, s.name);
+  for (const o of x.orders)
+    for (const i of o.items || []) if (i.supplier_id) suppliers.set(i.supplier_id, i.supplier_name);
+  safe.suppliers = [...suppliers].map(([id, name]) => ({ id, name })); // 店主没允许看供货商时是空的
   x.stock.forEach((r, i) => {
     const id = "w-" + i;
     safe.products.push({ id, sku: r.model, name: r.product_name || "", category: r.category });
@@ -113,6 +117,36 @@ function warehouseStockLabel(v) {
   return warehouseDesc(warehouseSnapshot.stock[Number(v.id.slice(2))]);
 }
 
+// 这个规格还有哪几批、放在哪一箱
+function warehouseLotList(lots, stale) {
+  const shown = lots.filter((x) => !stockQuery.supplier || x.supplier_id === stockQuery.supplier);
+  if (!shown.length) return "";
+  return (
+    "<h3>入库批次</h3>" +
+    (stale ? '<p class="meta">刚发走的货还没从批次里扣，店主那边入账后会更新。</p>' : "") +
+    shown
+      .map(
+        (x) =>
+          '<div class="record" data-warehouse-lot><b>' +
+          e([x.purchase_no || "客户退回", x.box_no ? "第 " + x.box_no + " 箱" : "散双"].join(" · ")) +
+          "</b><p>" +
+          e(
+            [x.date ? "入库 " + x.date : "", x.supplier_name ? "供货商：" + x.supplier_name : ""]
+              .filter(Boolean)
+              .join(" · "),
+          ) +
+          "</p><small>实物 " +
+          x.physical +
+          " · 锁定 " +
+          x.reserved +
+          " · 可用 " +
+          x.available +
+          " 双</small></div>",
+      )
+      .join("")
+  );
+}
+
 function warehouseStockDetail(id) {
   const raw = warehouseSnapshot.stock[Number(id.slice(2))];
   if (!raw) return;
@@ -127,7 +161,8 @@ function warehouseStockDetail(id) {
     warehouseDetailField("实物库存", row.physical + " 双") +
     warehouseDetailField("锁定库存", row.reserved + " 双") +
     warehouseDetailField("可用库存", row.available + " 双") +
-    warehouseDetailField("折价库存", row.discounted + " 双");
+    warehouseDetailField("折价库存", row.discounted + " 双") +
+    warehouseLotList(raw.lots || [], (raw.lots || []).reduce((n, x) => n + x.physical, 0) !== raw.physical);
   dlg.showModal();
 }
 
