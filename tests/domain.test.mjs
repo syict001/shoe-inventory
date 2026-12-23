@@ -42,6 +42,25 @@ test("收款减少欠款，不能多收，重复提交不会记两笔", () => {
   assert.throws(() => app.recordCustomerReceipt(d, id, { ...input, value: "98.91", token: token(2) }), /不能超过/);
 });
 
+test("撤销付给供货商的误记：待付加回、留原因、不能撤第二次", () => {
+  const d = shop(), id = d.purchases[0].id;
+  const due = () => app.financeBook(d).orders.find((o) => o.id === id).balance;
+  const pay = app.recordFinancePayment(d, "purchase", id, "200", "现金", "", today, token(1));
+  assert.equal(due(), 30000);
+  assert.throws(() => app.voidSupplierPayment(d, pay, "  "), /撤销原因/);
+  app.voidSupplierPayment(d, pay, "写错单");
+  assert.equal(due(), 50000);
+  assert.equal(d.payments[0].void_reason, "写错单");
+  assert.throws(() => app.voidSupplierPayment(d, pay, "再撤"), /不能撤销/);
+  assert.throws(() => app.recordFinancePayment(d, "purchase", id, "200", "现金", "", today, token(1)), /已处理/);
+  assert.equal(stock(d).physical, 10);
+});
+
+test("付款撤销不能用在客户收款上", () => {
+  const d = shop(), id = sell(d, 1, 100, 100);
+  assert.throws(() => app.voidSupplierPayment(d, d.payments.find((p) => p.sale_id === id).id, "错"), /不能撤销/);
+});
+
 test("收到退货后库存加回；不能退得比发货多", () => {
   const d = shop(); shipped(d, 3, 99);
   const line = d.shipment_lines[0].id;

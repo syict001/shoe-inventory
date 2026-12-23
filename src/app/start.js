@@ -63,12 +63,12 @@ function initShoeInstall() {
   });
 }
 
-async function developerRecovery() {
+async function passwordRecovery() {
   const p = new URLSearchParams(location.hash.slice(1));
   let token = p.get("access_token") || "";
   history.replaceState(null, "", location.pathname);
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>重置开发者登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button type="submit">保存新密码</button></form><a href="./">返回登录</a></section>';
+    '<section class="panel auth-panel"><h1>重置登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><p>账号：<b data-recovery-email></b></p><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button type="submit">保存新密码</button></form><a href="./">返回登录</a></section>';
   const f = document.getElementById("recoveryForm"),
     msg = document.getElementById("recoveryMsg");
   if (!token) {
@@ -77,7 +77,9 @@ async function developerRecovery() {
   }
   let account;
   try {
-    account = await V3Cloud.recoverAccount(token);
+    const user = await V3Cloud.recoverAccount(token);
+    account = user.id;
+    f.querySelector("[data-recovery-email]").textContent = user.email;
   } catch (_) {
     msg.textContent = "无法验证邮件链接，请重新申请。";
     return;
@@ -99,7 +101,7 @@ async function developerRecovery() {
       token = "";
       f.reset();
       f.hidden = true;
-      msg.textContent = "登录密码已重置。请返回登录。";
+      msg.textContent = "登录密码已重置，请返回登录。数据加密密码没有改变。";
     } catch (_) {
       msg.textContent = "没能保存新密码，请稍后再试；如果链接已失效，请重新申请。";
     } finally {
@@ -109,9 +111,16 @@ async function developerRecovery() {
 }
 
 function initTestInterface() {
-  if (new URLSearchParams(location.hash.slice(1)).get("type") === "recovery") {
-    developerRecovery();
+  const link = new URLSearchParams(location.hash.slice(1));
+  if (link.get("type") === "recovery") {
+    passwordRecovery();
     return;
+  }
+  if (link.get("error_code") || link.get("error")) {
+    // 过期或用过的邮件链接会带着错误回到登录页
+    history.replaceState(null, "", location.pathname);
+    const msg = document.getElementById("authMsg");
+    if (msg) msg.textContent = "邮件链接已失效，请重新申请。";
   }
   (interfaceLanguage.init(() => d), initShoeWheel(), initShoeInstall());
   document.addEventListener("visibilitychange", () => {

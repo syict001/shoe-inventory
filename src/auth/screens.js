@@ -21,7 +21,7 @@ function authGate() {
     (document.getElementById("cloudStatus").textContent = ""),
     V3Demo.clear(),
     (root.innerHTML =
-      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="register">注册账号</button><button type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
+      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="register">注册账号</button><button type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
     msg = document.getElementById("authMsg"),
     busy = async (fn) => {
@@ -50,6 +50,7 @@ function authGate() {
           throw Error(passkeyFriendlyError(err));
         }
       })),
+    (document.getElementById("forgotPassword").onclick = () => forgotPasswordGate(f.elements.email.value)),
     (document.getElementById("register").onclick = () => registerGate(f.elements.email.value)));
   mountGuestEntry(f, busy);
   mountLoginIssueLink();
@@ -104,6 +105,31 @@ function registerGate(email) {
         ((ev.submitter.disabled = !1), (back.disabled = !1));
       }
     }));
+}
+
+function forgotPasswordGate(email) {
+  root.innerHTML =
+    '<section class="panel auth-panel"><h1>忘记登录密码</h1><p class="meta">这里只能重置登录密码。数据加密密码无法找回。</p><form id="forgotForm"><label>邮箱<input name="email" type="email" required autocomplete="email" value="' +
+    e(email) +
+    '"></label><button type="submit">发送重置邮件</button></form><p class="meta" id="forgotMsg" role="status"></p><button type="button" class="secondary" id="backLogin">返回登录</button></section>';
+  const f = document.getElementById("forgotForm"),
+    msg = document.getElementById("forgotMsg"),
+    submit = f.querySelector("button");
+  document.getElementById("backLogin").onclick = authGate;
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    msg.textContent = "正在连接…";
+    try {
+      await V3Cloud.requestPasswordReset(f.elements.email.value.trim());
+      msg.textContent = "如果这个邮箱注册过，很快会收到重置邮件。请点邮件里的链接设置新密码。"; // 不透露邮箱是否注册过
+    } catch (err) {
+      msg.textContent = err.message || "请求失败，请稍后重试。";
+    } finally {
+      submit.disabled = false;
+    }
+  };
 }
 
 function passwordFormMarkup() {

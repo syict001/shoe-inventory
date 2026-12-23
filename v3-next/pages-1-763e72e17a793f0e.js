@@ -113,7 +113,12 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     (preview
       ? ""
       : purchaseCorrectionHistory(p) +
-        (readOnly ? "" : '<div class="actions">' + btn("更正采购备注", "edit-purchase-note:" + id) + "</div>")) +
+        (readOnly
+          ? ""
+          : '<div class="actions">' +
+            btn("付款记录", "supplier-payments:" + id) +
+            btn("更正采购备注", "edit-purchase-note:" + id) +
+            "</div>")) +
     "</section>"
   );
 }
@@ -1708,6 +1713,9 @@ function readOnlyPartyRows(groups, query = "") {
               '</span><div class="actions">' +
               readOnlyOriginalButton(row.kind, row.id, purchase ? "进货单 " + orderNumber(purchase) : undefined) +
               (payable ? '<button type="button" data-record-payable="' + e(row.id) + '">登记付款</button>' : "") +
+              (purchase && d.payments.some((p) => p.purchase_id === row.id)
+                ? '<button type="button" class="secondary" data-payable-history="' + e(row.id) + '">付款记录</button>'
+                : "") +
               "</div></div>"
             );
           })
@@ -2141,6 +2149,9 @@ function wireReadOnlyOriginals() {
   root
     .querySelectorAll("[data-record-payable]")
     .forEach((control) => (control.onclick = () => openSupplierPayment(control.dataset.recordPayable)));
+  root
+    .querySelectorAll("[data-payable-history]")
+    .forEach((control) => (control.onclick = () => showSupplierPaymentHistory(control.dataset.payableHistory)));
 }
 
 function financePage() {

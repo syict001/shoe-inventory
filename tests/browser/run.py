@@ -16,6 +16,7 @@ class Server:
     def __init__(self):
         self.head, self.rows, self.old, self.uploaded = None, {}, {}, 0
         self.offline, self.lose_reply, self.errors = None, False, []
+        self.password, self.reset = "login-pass-1", None
 
     def snapshot(self, since=0):
         rows = {t: [dict(r) for r in v.values() if r["rev"] > since] for t, v in self.rows.items()}
@@ -54,9 +55,18 @@ class Server:
             return reply({})
         body = json.loads(route.request.post_data or "{}")
         if "grant_type=password" in url:
-            if body["password"] != "login-pass-1":
+            if body["password"] != self.password:
                 return reply({"error_code": "invalid_credentials"}, 400)
             return reply({"access_token": "t", "refresh_token": "r", "expires_in": 3600, "user": {"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com", "app_metadata": {}, "is_anonymous": False}})
+        if "/auth/v1/recover?" in url:
+            self.reset = (body["email"], url)
+            return reply({})
+        if url.endswith("/auth/v1/user"):
+            if route.request.headers.get("authorization") != "Bearer mail-token":
+                return reply({"code": "bad_jwt", "message": "bad"}, 401)
+            if method == "PUT":
+                self.password = body["password"]
+            return reply({"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com"})
         if url.endswith("inc_prod_load"):
             if not self.head:
                 return reply(None)
@@ -264,6 +274,74 @@ def test_history_restore(b, s):
         page.click("#restoreNow")
     until(page, "!d.customers.some(c=>c.name==='误录')&&!dlg.open", "退回历史版本")
     equal(json.loads(enter(b, s).evaluate("JSON.stringify(d)")), json.loads(before), "与当时一致")
+
+
+def test_double_click_sale(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    before = page.evaluate("[d.sales.length,inventory(d).reduce((n,v)=>n+v.reserved,0)]")
+    page.evaluate("route('sale')")
+    page.evaluate("""openSaleConfirm(document.getElementById('entry'),{customer:'连点客户',lines:[{variant_id:d.variants[0].id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}},null)""")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    s.lose_reply = True  # 连点时又丢了服务器回应，最容易重复
+    page.evaluate("(()=>{const x=document.querySelector('[data-sale-confirm-submit]');x.click();x.click();x.dispatchEvent(new MouseEvent('click',{bubbles:true}));x.onclick();})()")
+    until(page, "!saving&&!syncing&&d.sales.length>" + str(before[0]), "开单保存")
+    page.wait_for_timeout(6500)
+    equal(page.evaluate("[d.sales.length,inventory(d).reduce((n,v)=>n+v.reserved,0)]"), [before[0] + 1, before[1] + 1], "连点只开一张单、只锁一双")
+    equal(enter(b, s).evaluate("d.sales.length"), before[0] + 1, "重新登录后仍是一张")
+
+
+def test_supplier_payment_void(b, s):
+    page = enter(b, s)
+    due = "financeBook(d).orders.find(o=>o.id===d.purchases[0].id).balance"
+    before = page.evaluate(due)
+    act(page, "recordFinancePayment(d,'purchase',d.purchases[0].id,'20','现金','',fdate(new Date()),'browser-pay-token-01')")
+    equal(page.evaluate(due), before - 2000, "登记付款")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="payables"]')
+    page.click('.finance-preview-party summary')
+    until(page, "!saving&&!syncing", "空闲")
+    page.click('[data-payable-history="' + page.evaluate("d.purchases[0].id") + '"]')
+    page.click("[data-void-payment]")
+    page.fill("#voidSupplierPaymentForm [name=reason]", "记错单")
+    page.click("#voidSupplierPaymentForm [type=submit]")
+    until(page, "!saving&&dlg.innerText.includes('已撤销')&&dlg.innerText.includes('记错单')", "撤销后显示记录")
+    equal(page.locator("[data-void-payment]").count(), 0, "撤销后没有按钮")
+    equal(enter(b, s).evaluate(due), before, "重新登录后待付已加回")
+
+
+def test_password_reset(b, s):
+    page = open_app(b, s)
+    page.click("#forgotPassword")
+    page.fill("#forgotForm [name=email]", "t@example.com")
+    page.click("#forgotForm [type=submit]")
+    until(page, "document.getElementById('forgotMsg').textContent.includes('重置邮件')", "已申请")
+    equal(s.reset[0], "t@example.com", "申请的邮箱")
+    if "v3-next" not in s.reset[1]:
+        raise AssertionError("邮件没有指向 v3-next")
+    page.goto("about:blank")
+    page.goto(BASE + "v3-next/#error=access_denied&error_code=otp_expired")
+    until(page, "document.getElementById('authMsg')?.textContent.includes('已失效')", "过期链接有提示")
+    page.goto("about:blank")
+    page.goto(BASE + "v3-next/#access_token=wrong&type=recovery")
+    until(page, "document.getElementById('recoveryMsg')?.textContent.includes('无法验证')", "假链接被拒")
+    page.goto("about:blank")
+    page.goto(BASE + "v3-next/#access_token=mail-token&type=recovery")
+    page.wait_for_selector("#recoveryForm", state="visible")
+    equal(page.evaluate("location.hash"), "", "地址栏不留令牌")
+    page.fill("[name=nextPassword]", "new-login-pass-2")
+    page.fill("[name=repeatPassword]", "new-login-pass-2")
+    page.click("#recoveryForm [type=submit]")
+    until(page, "document.getElementById('recoveryMsg').textContent.includes('已重置')", "保存新密码")
+    page = open_app(b, s)
+    login(page)
+    until(page, "document.getElementById('authMsg').textContent.includes('不正确')", "旧密码失效")
+    login(page, "new-login-pass-2")
+    page.wait_for_selector("#unlockForm")
+    page.fill("[name=pass]", KEY)
+    page.click("#unlockForm [type=submit]")
+    until(page, "mode==='cloud'&&d.purchases.length>0", "原加密密码仍能打开账套")
+    s.password = "login-pass-1"
 
 
 if __name__ == "__main__":

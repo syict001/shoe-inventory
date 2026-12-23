@@ -113,7 +113,12 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     (preview
       ? ""
       : purchaseCorrectionHistory(p) +
-        (readOnly ? "" : '<div class="actions">' + btn("更正采购备注", "edit-purchase-note:" + id) + "</div>")) +
+        (readOnly
+          ? ""
+          : '<div class="actions">' +
+            btn("付款记录", "supplier-payments:" + id) +
+            btn("更正采购备注", "edit-purchase-note:" + id) +
+            "</div>")) +
     "</section>"
   );
 }
