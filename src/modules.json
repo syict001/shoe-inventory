@@ -82,6 +82,7 @@
   "shared/wheel-sound",
   "pages/purchase-party-picker",
   "pages/form-events",
+  "shared/dialog-keyboard",
   "pages/list-state",
   "app/click-actions",
   "tickets/seal-and-types",

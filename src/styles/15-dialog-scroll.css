@@ -1,1 +1,10 @@
 @media screen{html.bailing-modal-locked{overflow:hidden!important;overscroll-behavior:none!important}body.test-management-scroll-lock{position:fixed;top:var(--test-management-scroll-top);left:var(--test-modal-scroll-left,0px);right:0;width:100%;overflow:hidden;overscroll-behavior:none}dialog[open]{overscroll-behavior-y:contain}dialog[open] .box-qty-wheel,dialog[open] .wheel-list,dialog[open] .box-wheel{overscroll-behavior-y:contain;touch-action:pan-y}}
+@media screen{
+dialog.keyboard-open[open]{position:fixed!important;top:var(--keyboard-top)!important;bottom:auto!important;margin:0 auto!important;max-height:var(--keyboard-room)!important}
+#shoeSelectWheel.keyboard-open{padding:10px 14px}
+#shoeSelectWheel.keyboard-open .wheel-help{display:none}
+#shoeSelectWheel.keyboard-open #shoeWheelConfirm{position:sticky;bottom:0;z-index:2;margin-top:8px}
+#detail [data-customer-key]{position:sticky;top:-20px;z-index:2}
+#detail.keyboard-open:has([data-customer-key]){padding-top:12px}
+#detail.keyboard-open [data-customer-key]{top:-12px}
+}
