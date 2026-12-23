@@ -252,7 +252,7 @@ function paperSaleReceipt(data, isDemo, { stamp: stamp2, date, party: party2, li
 
 function openOriginalReceiptDialog(kind, id, markup) {
   dlg.innerHTML =
-    '<div class="row receipt-controls"><div class="actions">' +
+    '<div class="row receipt-controls" data-view-only><div class="actions">' +
     btn("返回详情", "detail:" + kind + ":" + id) +
     btn("打印 / 存 PDF", "receipt-print", "") +
     "</div>" +

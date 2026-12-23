@@ -328,7 +328,7 @@ function showRecordOverview(kind, id) {
   dlg.innerHTML =
     '<section data-record-overview="' +
     e(kind + ":" + id) +
-    '"><div class="row"><h2>业务详情</h2>' +
+    '"><div class="row" data-view-only><h2>业务详情</h2>' +
     btn("关闭", "close") +
     "</div><p>" +
     e([x.title, x.status, x.docNo || short(id), x.sourceNo, ...x.products].filter(Boolean).join(" · ")) +
@@ -396,7 +396,7 @@ function showRelatedDocumentRows(kind, id) {
     ? "<h3>附件照片</h3>" + photos.map((a) => attachmentPhotoTag(a, "photo")).join("")
     : "";
   dlg.innerHTML =
-    '<div class="row"><h2>关联单据</h2>' +
+    '<div class="row" data-view-only><h2>关联单据</h2>' +
     btn("关闭", "close") +
     '</div><div class="record-list">' +
     (rows.length
@@ -710,7 +710,7 @@ function showDetail(kind, id) {
     (dlg.innerHTML =
       '<style>#detail .detail-field{display:grid;grid-template-columns:minmax(76px,32%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee;font-size:14px}#detail .detail-field span{color:#65756a}#detail .detail-field b{text-align:right;overflow-wrap:anywhere;font-weight:600}#detail h2{font-size:16px;margin:16px 0 6px}#detail .record{border:0;box-shadow:none;border-radius:0;padding:8px 0;margin:0;border-bottom:1px solid #e4e9e6}#detail .record .record{padding-left:8px}#detail .detail-head{position:sticky;top:0;background:white;z-index:1;padding:4px 0 10px;border-bottom:1px solid #e4e9e6;margin-bottom:8px}#detail .detail-head strong{font-size:19px}#detail .photo{max-width:96px;max-height:96px;object-fit:cover;cursor:zoom-in}</style><div class="row detail-head' +
       (kind === "purchase" || kind === "sale" ? " purchase-detail-head" : "") +
-      '"><strong>' +
+      '" data-view-only><strong>' +
       e(titles2[kind] || "业务详情") +
       "</strong>" +
       (SLIP_TYPES[kind] &&

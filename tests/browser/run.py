@@ -725,6 +725,35 @@ def test_statement_follows_database(b, s):
     second.close()
 
 
+def test_tap_outside_closes(b, s):
+    page = enter(b, s)
+    if page.evaluate("!d.returns.length"):
+        act(page, STATEMENT)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('finance')")
+    last = "({sale:d.sales,return:d.returns,purchase:d.purchases,shipment:d.shipments})[k].at(-1).id"
+
+    def tap(opener, x, y, closes, label, *arg):
+        page.wait_for_timeout(350)
+        page.evaluate(opener, *arg)
+        page.wait_for_timeout(350)
+        page.mouse.click(x, y)
+        page.wait_for_timeout(200)
+        equal(page.evaluate("dlg.open"), not closes, label)
+        page.evaluate("dlg.open&&dlg.close()")
+
+    for kind in ["sale", "return", "purchase", "shipment"]:
+        for x, y in [(195, 835), (3, 400), (195, 3)]:
+            tap("k=>showBusinessReceipt(k," + last + ")", x, y, True, kind + " 原单点外面就关", kind)
+    tap("k=>showBusinessReceipt(k," + last + ")", 25, 400, True, "单子旁边的空白也关", "sale")
+    tap("k=>showBusinessReceipt(k," + last + ")", 195, 440, False, "点单子本身不关", "sale")
+    tap("k=>showDetail(k," + last + ")", 195, 3, True, "详情点外面就关", "return")
+    tap("()=>showCustomerReceiptHistory(d.sales.at(-1).id)", 195, 835, True, "收款记录点外面就关")
+    tap("()=>openCustomerReceipt(financeBook(d).orders.find(o=>o.kind==='sale'&&o.balance>0).id)", 195, 835, False, "填写收款时点外面不关")
+    equal(page.evaluate("screen"), "finance", "关掉后还在原来那页")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

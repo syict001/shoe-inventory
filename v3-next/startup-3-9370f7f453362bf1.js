@@ -376,6 +376,32 @@ let filter = "all";
 const recordDateKey = beijingDateKey;
 
 // app/click-actions
+// 只是看看的窗口（原单、详情、收款记录等，标了 data-view-only），点其他地方就关，等于点「关闭」。
+// 要填写或确认的窗口没有这个标记，免得误触丢内容。
+{
+  let from = null; // 手指按下的位置也要在外面，拖动选字或滚动后松手不算
+  const outside = (ev) => {
+    if (!dlg.querySelector("[data-view-only]")) return false;
+    const box = dlg.getBoundingClientRect();
+    if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom) return true;
+    // 原单：单子旁边的空白也算外面，单子本身和按钮不算
+    return (
+      !!dlg.querySelector("#saleReceipt") && !ev.target.closest("#saleReceipt,button,a,input,select,textarea,label")
+    );
+  };
+  dlg.addEventListener("pointerdown", (ev) => {
+    from = outside(ev) ? [ev.clientX, ev.clientY] : null;
+  });
+  dlg.addEventListener("click", (ev) => {
+    const start = from;
+    from = null;
+    if (!start || ev.detail > 1 || !outside(ev) || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 10)
+      return;
+    if ([...dlg.querySelectorAll("input,textarea")].some((x) => x.type !== "hidden" && x.value)) return; // 正在填写
+    dlg.querySelector('[data-action="close"]')?.click();
+  });
+}
+
 (dlg.addEventListener("cancel", (ev) => {
   saving && ev.preventDefault();
 }),

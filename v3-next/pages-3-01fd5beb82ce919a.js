@@ -537,7 +537,7 @@ function showCustomerReceiptHistory(id) {
   const sale = get(d, "sales", id);
   const payments = d.payments.filter((p) => p.sale_id === id && p.direction === "收入" && !p.return_id); // 原始收款与撤销保留在本单历史。
   dlg.innerHTML =
-    '<div class="row"><h2>收款记录</h2>' +
+    '<div class="row" data-view-only><h2>收款记录</h2>' +
     btn("关闭", "close") +
     "</div><p>" +
     e(orderNumber(sale)) +
@@ -731,7 +731,7 @@ function showSupplierPaymentHistory(id) {
     order = financeBook(d).orders.find((row) => row.kind === "purchase" && row.id === id),
     payments = d.payments.filter((p) => p.purchase_id === id);
   dlg.innerHTML =
-    '<div class="row"><h2>付款记录</h2>' +
+    '<div class="row" data-view-only><h2>付款记录</h2>' +
     btn("关闭", "close") +
     "</div><p>" +
     e(order.party + " · " + orderNumber(purchase)) +

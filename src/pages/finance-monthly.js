@@ -182,7 +182,7 @@ function wireMonthlyStatement(book, today) {
             "</td></tr>",
         ); // 原单、冲减、实收当然按本期实际日期。
         dlg.innerHTML =
-          '<div class="row"><h2>' +
+          '<div class="row" data-view-only><h2>' +
           e(row.party) +
           " · 对账明细</h2>" +
           btn("关闭", "close") +
