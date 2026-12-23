@@ -345,7 +345,7 @@ function openCustomerOrderHistory(name, options = {}) {
     return;
   }
   const sales = d.sales
-      .filter((s) => s.customer_id === customer.id)
+      .filter((s) => s.customer_id === customer.id && !s.opening)
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
     saleIds = new Set(sales.map((s) => s.id));
   const productById = new Map(d.products.map((p) => [p.id, p])),

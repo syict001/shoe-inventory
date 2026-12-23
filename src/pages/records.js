@@ -5,32 +5,32 @@ function recordRows() {
       const ls = d.purchase_lines.filter((l) => l.purchase_id === p.id);
       return {
         kind: "purchase",
-        type: "进货",
+        type: p.opening ? "期初" : "进货",
         id: p.id,
         docNo: orderNumber(p),
         date: p.created_at,
         title: get(d, "suppliers", p.supplier_id).name,
-        status: p.voided_at ? "已作废" : "已入库",
+        status: p.voided_at ? "已作废" : p.opening ? "期初" : "已入库",
         memo: p.notes,
         lines: ls,
         qty: ls.reduce((n, l) => n + l.qty, 0),
-        amount: ls.reduce((n, l) => n + l.qty * l.unit_cost, 0),
+        amount: p.opening === "debt" ? p.opening_amount : ls.reduce((n, l) => n + l.qty * l.unit_cost, 0),
       };
     },
     saleRow = (s) => {
       const ls = d.sale_lines.filter((l) => l.sale_id === s.id);
       return {
         kind: "sale",
-        type: "销售",
+        type: s.opening ? "期初" : "销售",
         id: s.id,
         docNo: orderNumber(s),
         date: s.created_at,
         title: get(d, "customers", s.customer_id).name,
-        status: saleState(s),
+        status: s.opening && s.status === "已取消" ? "已作废" : saleState(s),
         memo: s.notes,
         lines: ls,
         qty: ls.reduce((n, l) => n + l.qty, 0),
-        amount: ls.reduce((n, l) => n + l.qty * l.unit_price, 0),
+        amount: s.opening ? s.opening_amount : ls.reduce((n, l) => n + l.qty * l.unit_price, 0),
       };
     },
     returnRow = (r) => {

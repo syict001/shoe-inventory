@@ -311,6 +311,10 @@ function openOriginalReceiptDialog(kind, id, markup) {
 }
 
 function showBusinessReceipt(kind, id) {
+  if (openingRecord(d, kind, id)) {
+    showOpeningDetail(kind, id);
+    return;
+  }
   if (kind === "purchase" && get(d, "purchases", id).voided_at) {
     showDetail(kind, id); // 作废的单不出盖章单据，直接看详情
     return;
@@ -367,7 +371,7 @@ function salesThermalOrder(kind, id) {
   // 不让库房、登录页或任意非销售单据进入包含价格的小票。
   if (kind !== "sale" || !["cloud", "local", "demo"].includes(mode)) return null;
   // 只查已保存的订单；取消的订单不能生成盖章凭证。
-  return d.sales.find((order) => order.id === id && order.status !== "已取消") || null;
+  return d.sales.find((order) => order.id === id && order.status !== "已取消" && !order.opening) || null;
 }
 
 function salesThermalReceived(data, id) {

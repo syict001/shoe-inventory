@@ -657,7 +657,8 @@ function showTestOwnerManagement(view = "main") {
           "基础资料",
           managementLine("客户管理", "customer", 'data-action="customers"') +
             managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
-            managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"'),
+            managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
+            managementLine("期初账", "receipt", 'id="openOpeningBooks"'),
         ) +
         group("单据", managementLine("账票管理", "receipt", 'id="openTicketSettings"')) +
         group(
@@ -681,6 +682,7 @@ function showTestOwnerManagement(view = "main") {
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
+    dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {
     dlg.querySelector("#ticketSettingsBack").onclick = () => {

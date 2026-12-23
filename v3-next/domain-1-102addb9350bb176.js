@@ -946,7 +946,9 @@ function financeBook(data) {
     flowsByPurchase = group(flows, (r) => r.purchase_id);
   const orders = [
     ...data.sales.map((s) => {
-      const gross = sumFinanceCents(arr(saleLines, s.id), (l) => l.qty * cents(l.unit_price)),
+      const gross = s.opening
+          ? cents(s.opening_amount)
+          : sumFinanceCents(arr(saleLines, s.id), (l) => l.qty * cents(l.unit_price)),
         credit = s.status === "已取消" ? gross : sumFinanceCents(arr(returnsBySale, s.id), (r) => r.credit),
         paid = sumFinanceCents(arr(flowsBySale, s.id), (p) => (p.kind === "退款" ? -p.value : p.value));
       return {
@@ -959,24 +961,31 @@ function financeBook(data) {
         paid,
         balance: financeAddCents(financeAddCents(gross, -credit), -paid),
         cancelledAt: s.cancelled_at || null,
+        opening: !!s.opening,
       };
     }),
-    ...data.purchases.map((p) => {
-      const gross = sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
-        credit = p.voided_at ? gross : 0,
-        paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
-      return {
-        id: p.id,
-        kind: "purchase",
-        ...identifiedParty(supplierBy, p.supplier_id),
-        date: p.created_at,
-        gross,
-        credit,
-        paid,
-        balance: financeAddCents(financeAddCents(gross, -credit), -paid),
-        voidedAt: p.voided_at || null,
-      };
-    }),
+    // 期初库存没有应付，不算进货单往来
+    ...data.purchases
+      .filter((p) => p.opening !== "stock")
+      .map((p) => {
+        const gross = p.opening
+            ? cents(p.opening_amount)
+            : sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
+          credit = p.voided_at ? gross : 0,
+          paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
+        return {
+          id: p.id,
+          kind: "purchase",
+          ...identifiedParty(supplierBy, p.supplier_id),
+          date: p.created_at,
+          gross,
+          credit,
+          paid,
+          balance: financeAddCents(financeAddCents(gross, -credit), -paid),
+          voidedAt: p.voided_at || null,
+          opening: !!p.opening,
+        };
+      }),
   ];
   const shipped = data.shipments.flatMap((sh) =>
     arr(shipmentLines, sh.id).map((l) => {
@@ -1034,15 +1043,15 @@ function financePeriod(book, from, to, confirmedFlows) {
   return {
     ...financeCashTotals(flows),
     sales: sumFinanceCents(
-      orders.filter((o) => o.kind === "sale"),
+      orders.filter((o) => o.kind === "sale" && !o.opening),
       (o) => o.gross,
     ),
     cancelledSales: sumFinanceCents(
-      book.orders.filter((o) => o.cancelledAt && inside({ date: o.cancelledAt })),
+      book.orders.filter((o) => o.cancelledAt && !o.opening && inside({ date: o.cancelledAt })),
       (o) => o.gross,
     ),
     purchases: sumFinanceCents(
-      orders.filter((o) => o.kind === "purchase" && !o.voidedAt),
+      orders.filter((o) => o.kind === "purchase" && !o.voidedAt && !o.opening),
       (o) => o.gross,
     ),
     returnCredit: sumFinanceCents(ret, (r) => r.credit),
@@ -1263,7 +1272,9 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       movement = event.type === "credit" || event.type === "paid" ? -event.amount : event.amount; // 退货冲减与收付抵扣分列。
     if (event.date < range.from) row.opening = add(row.opening, movement);
     else {
-      const key = { new: "newOrders", credit: "credits", paid: "paid", refund: "refunds" }[event.type];
+      const key = { opening: "opening", new: "newOrders", credit: "credits", paid: "paid", refund: "refunds" }[
+        event.type
+      ];
       row[key] = add(row[key], event.amount);
       row.events.push({ ...event, movement }); // 明细可追原单。
     }
@@ -1281,8 +1292,8 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
     }; // 分开标记两种键空间：自定义编号也不能碰撞。
     owners.set(order.kind + ":" + order.id, owner);
     addEvent(owner, {
-      type: "new",
-      label: customer ? "销售开单" : "进货入库",
+      type: order.opening ? "opening" : "new", // 期初欠款算月初余额，不算本期销售或进货
+      label: order.opening ? "期初欠款" : customer ? "销售开单" : "进货入库",
       date: eventDay(order.date),
       amount: order.gross,
       kind: order.kind,
@@ -1292,7 +1303,7 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       if (order.voidedAt)
         addEvent(owner, {
           type: "credit",
-          label: "进货作废冲减",
+          label: order.opening ? "期初作废冲减" : "进货作废冲减",
           date: eventDay(order.voidedAt),
           amount: order.credit,
           kind: "purchase",
@@ -1321,7 +1332,7 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
     if (cancelled || oldCancelled)
       addEvent(owner, {
         type: "credit",
-        label: "取消销售冲减",
+        label: order.opening ? "期初作废冲减" : "取消销售冲减",
         date: hasUncertainCredit ? "" : cancelled,
         amount: add(order.gross, -credits),
         kind: "sale",
@@ -1422,8 +1433,12 @@ function adjustStockLot(data, variantId, lotId, count, reason, supplier = "") {
 function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPendingId) {
   const pending = (data.shops[0]?.purchase_drafts || []).filter((row) => row.id !== excludedPendingId);
   const key = (id, name) => (id != null ? "id:" + id : "name:" + word(name));
+  const unknown = data.suppliers.find((row) => row.name === OPENING_UNKNOWN_SUPPLIER)?.id; // 老库存不记得供货商的，不绑定
   const purchases = new Map(
-    data.purchases.map((row) => [row.id, row.supplier_id == null || row.voided_at ? null : key(row.supplier_id)]), // 作废的单不再绑定供货商
+    data.purchases.map((row) => [
+      row.id,
+      row.supplier_id == null || row.voided_at || row.supplier_id === unknown ? null : key(row.supplier_id),
+    ]), // 作废的单不再绑定供货商
   );
   const idsByName = new Map();
   for (const row of data.suppliers) {
@@ -1694,6 +1709,164 @@ function reopenMonth(data, reason) {
   });
 }
 
+// domain/opening
+// 期初账：开始用系统时，手里已有的库存和旧欠款。
+// 老库存存成 opening="stock" 的进货单（有批次和成本，没有应付）；
+// 旧欠款存成 opening="debt" 的销售单或进货单（只有 opening_amount，没有商品）。
+const OPENING_UNKNOWN_SUPPLIER = "供货商不明";
+
+function openingLocked(data) {
+  return data?.shops?.[0]?.opening_closed_at || "";
+}
+
+function checkOpeningOpen(data) {
+  check(!openingLocked(data), "期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。");
+}
+
+function openingAmount(raw) {
+  const text = String(raw ?? "").trim();
+  check(/^\d{1,9}(?:\.\d{1,2})?$/.test(text), "请输入有效金额，最多两位小数");
+  const fen = cents(Number(text));
+  check(fen > 0, "金额必须大于零");
+  return yuan(fen);
+}
+
+// 期初单用自己的单号 QC，不占进货单和销售单的号
+function openingNumber(rows, when) {
+  return takeOrderNumber(indexOrderNumbers(rows), orderPrefix("QC", when));
+}
+
+function addOpeningStock(data, input) {
+  return atomic(data, (x) => {
+    checkOpeningOpen(x);
+    const lines = input.sizes
+      .filter((s) => String(s.qty ?? "").trim() !== "" && Number(s.qty) !== 0)
+      .map((s) => ({
+        sku: input.sku,
+        name: String(input.name ?? "").trim() || input.sku,
+        color: input.color,
+        category: input.category,
+        brand: "",
+        size: s.size,
+        qty: s.qty,
+        cost: openingAmount(input.cost),
+      }));
+    check(lines.length, "请至少填一个尺码的双数");
+    check(new Set(lines.map((l) => word(l.size))).size === lines.length, "同一个尺码只填一次");
+    const id = purchase(x, {
+      supplier: input.supplierUnknown ? OPENING_UNKNOWN_SUPPLIER : input.supplier,
+      lines,
+      memo: String(input.note ?? "").trim(),
+      paid: 0,
+    });
+    const p = get(x, "purchases", id);
+    delete p.receipt_snapshot; // 期初不是一次真的进货，不出盖章单据
+    p.opening = "stock";
+    p.doc_no = openingNumber(
+      x.purchases.filter((row) => row.id !== id),
+      p.created_at,
+    );
+    if (input.costEstimated) for (const l of x.purchase_lines) if (l.purchase_id === id) l.cost_estimated = true;
+    return id;
+  });
+}
+
+function addOpeningDebt(data, side, input) {
+  return atomic(data, (x) => {
+    checkOpeningOpen(x);
+    check(side === "customer" || side === "supplier", "类型不正确");
+    const customer = side === "customer",
+      table = customer ? "sales" : "purchases",
+      amount = openingAmount(input.amount),
+      name = word(input.party),
+      owner =
+        (customer ? resolveSaleCustomer(x, name) : supplierPurchaseParty(x, name)) ||
+        party(x, customer ? "customers" : "suppliers", name),
+      when = stamp();
+    return add(x, table, {
+      created_at: when,
+      ...(customer ? { customer_id: owner.id, status: "期初" } : { supplier_id: owner.id }),
+      notes: String(input.note ?? "")
+        .trim()
+        .slice(0, 300),
+      opening: "debt",
+      opening_amount: amount,
+      doc_no: openingNumber(x[table], when),
+    }).id;
+  });
+}
+
+function openingRecord(data, kind, id) {
+  const table = { sale: "sales", purchase: "purchases" }[kind],
+    row = table && data[table].find((r) => r.id === id);
+  return row?.opening ? row : null;
+}
+
+function openingVoidBlock(data, kind, id) {
+  const row = openingRecord(data, kind, id);
+  if (!row) return "这不是期初单。";
+  if (openingLocked(data)) return "期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。";
+  if (kind === "purchase") return purchaseVoidBlock(data, id);
+  if (row.status === "已取消") return "这张期初单已经作废。";
+  if (data.payments.some((p) => p.sale_id === id && !p.voided_at))
+    return "这笔欠款已经登记过收款，不能作废。如果是记错的收款，请先撤销收款。";
+  return "";
+}
+
+function voidOpening(data, kind, id, reason) {
+  return atomic(data, (x) => {
+    const blocked = openingVoidBlock(x, kind, id),
+      why = String(reason ?? "").trim();
+    check(!blocked, blocked);
+    check(why && why.length <= 120, "请填写作废原因");
+    if (kind === "purchase") return voidPurchase(x, id, why);
+    const s = get(x, "sales", id);
+    s.status = "已取消";
+    s.cancelled_at = stamp();
+    s.cancel_reason = why;
+    return id;
+  });
+}
+
+function lockOpening(data) {
+  return atomic(data, (x) => {
+    checkOpeningOpen(x);
+    const shop = x.shops[0],
+      at = stamp();
+    shop.opening_closed_at = at;
+    shop.opening_log = [...(shop.opening_log || []), { action: "lock", at }];
+  });
+}
+
+function unlockOpening(data, reason) {
+  return atomic(data, (x) => {
+    const shop = x.shops[0],
+      why = String(reason ?? "").trim();
+    check(shop.opening_closed_at, "期初账没有锁定");
+    check(why && why.length <= 300, "请填写解锁原因");
+    delete shop.opening_closed_at;
+    shop.opening_log = [...(shop.opening_log || []), { action: "unlock", at: stamp(), reason: why }];
+  });
+}
+
+function openingSummary(data) {
+  const live = data.purchases.filter((p) => p.opening === "stock" && !p.voided_at),
+    ids = new Set(live.map((p) => p.id)),
+    lines = data.purchase_lines.filter((l) => ids.has(l.purchase_id));
+  return {
+    pairs: lines.reduce((n, l) => n + l.qty, 0),
+    cost: sumFinanceCents(lines, (l) => l.qty * cents(l.unit_cost)),
+    receivable: sumFinanceCents(
+      data.sales.filter((s) => s.opening && s.status !== "已取消"),
+      (s) => cents(s.opening_amount),
+    ),
+    payable: sumFinanceCents(
+      data.purchases.filter((p) => p.opening === "debt" && !p.voided_at),
+      (p) => cents(p.opening_amount),
+    ),
+  };
+}
+
 // domain/order-numbers
 function beijingClock(value) {
   return new Date(new Date(value).getTime() + 8 * 60 * 60 * 1e3);
@@ -1712,7 +1885,7 @@ function orderPrefix(type, when) {
 function indexOrderNumbers(rows) {
   const high = new Map();
   for (const { doc_no } of rows) {
-    const match = typeof doc_no == "string" && doc_no.match(/^((?:JH|XS|FH)-[0-9]{6}-)([0-9]+)$/);
+    const match = typeof doc_no == "string" && doc_no.match(/^((?:JH|XS|FH|QC)-[0-9]{6}-)([0-9]+)$/);
     match &&
       Number.isSafeInteger(Number(match[2])) &&
       high.set(match[1], Math.max(high.get(match[1]) || 0, Number(match[2])));
@@ -2010,6 +2183,7 @@ function saveCustomer(d2, id, info) {
 function purchaseVoidBlock(data, id) {
   const p = get(data, "purchases", id);
   if (p.voided_at) return "这张进货单已经作废。";
+  if (p.opening && openingLocked(data)) return "期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。";
   if (data.payments.some((x) => x.purchase_id === id && !x.voided_at))
     return "这张进货单有付款记录，不能作废。如果是记错的付款，请先到“付款记录”撤销。";
   const lotIds = new Set(data.purchase_lines.filter((l) => l.purchase_id === id).map((l) => l.id)),

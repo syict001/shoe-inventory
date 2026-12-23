@@ -400,7 +400,7 @@ function purchaseSupplierHistoryRows(data, id) {
     totals.set(line.purchase_id, tally);
   }
   return data.purchases
-    .filter((p) => p.supplier_id === id)
+    .filter((p) => p.supplier_id === id && p.opening !== "debt")
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
     .map((p) => ({ p, ...(totals.get(p.id) || { qty: 0, cost: 0 }) }));
 }
@@ -426,6 +426,7 @@ function showPurchaseSupplierHistory(supplier) {
               ({ p, qty, cost }) =>
                 '<div class="record"><b>' +
                 e(orderNumber(p)) +
+                (p.opening ? " · 期初" : "") +
                 (p.voided_at ? " · 已作废" : "") +
                 '</b><p class="meta">' +
                 e(recordDateKey(p.created_at)) +

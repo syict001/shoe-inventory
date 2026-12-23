@@ -61,8 +61,12 @@ function adjustStockLot(data, variantId, lotId, count, reason, supplier = "") {
 function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPendingId) {
   const pending = (data.shops[0]?.purchase_drafts || []).filter((row) => row.id !== excludedPendingId);
   const key = (id, name) => (id != null ? "id:" + id : "name:" + word(name));
+  const unknown = data.suppliers.find((row) => row.name === OPENING_UNKNOWN_SUPPLIER)?.id; // 老库存不记得供货商的，不绑定
   const purchases = new Map(
-    data.purchases.map((row) => [row.id, row.supplier_id == null || row.voided_at ? null : key(row.supplier_id)]), // 作废的单不再绑定供货商
+    data.purchases.map((row) => [
+      row.id,
+      row.supplier_id == null || row.voided_at || row.supplier_id === unknown ? null : key(row.supplier_id),
+    ]), // 作废的单不再绑定供货商
   );
   const idsByName = new Map();
   for (const row of data.suppliers) {

@@ -583,6 +583,10 @@ function showTapSaleTicket(id) {
 }
 
 function showDetail(kind, id) {
+  if (openingRecord(d, kind, id)) {
+    showOpeningDetail(kind, id);
+    return;
+  }
   const linkedRows = typeof relatedDocumentRows === "function",
     ownerEvidence = typeof loadWarehouseEvidence === "function" && (mode === "demo" || mode === "cloud");
   if (kind === "sale" && typeof showTapSaleTicket === "function") {

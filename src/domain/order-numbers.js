@@ -17,7 +17,7 @@ function orderPrefix(type, when) {
 function indexOrderNumbers(rows) {
   const high = new Map();
   for (const { doc_no } of rows) {
-    const match = typeof doc_no == "string" && doc_no.match(/^((?:JH|XS|FH)-[0-9]{6}-)([0-9]+)$/);
+    const match = typeof doc_no == "string" && doc_no.match(/^((?:JH|XS|FH|QC)-[0-9]{6}-)([0-9]+)$/);
     match &&
       Number.isSafeInteger(Number(match[2])) &&
       high.set(match[1], Math.max(high.get(match[1]) || 0, Number(match[2])));

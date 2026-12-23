@@ -4,6 +4,7 @@
 function purchaseVoidBlock(data, id) {
   const p = get(data, "purchases", id);
   if (p.voided_at) return "这张进货单已经作废。";
+  if (p.opening && openingLocked(data)) return "期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。";
   if (data.payments.some((x) => x.purchase_id === id && !x.voided_at))
     return "这张进货单有付款记录，不能作废。如果是记错的付款，请先到“付款记录”撤销。";
   const lotIds = new Set(data.purchase_lines.filter((l) => l.purchase_id === id).map((l) => l.id)),

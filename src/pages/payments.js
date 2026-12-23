@@ -658,7 +658,12 @@ function independentCustomerReceipt(payment) {
 
 function canVoidCustomerReceipt(data, payment) {
   const sale = data.sales.find((row) => row.id === payment?.sale_id);
-  if (!sale || !["待发货", "已发货"].includes(sale.status) || !independentCustomerReceipt(payment) || payment.voided_at)
+  if (
+    !sale ||
+    !["待发货", "已发货", "期初"].includes(sale.status) ||
+    !independentCustomerReceipt(payment) ||
+    payment.voided_at
+  )
     return false;
   if (
     typeof sale.customer_id !== "string" ||
@@ -667,7 +672,7 @@ function canVoidCustomerReceipt(data, payment) {
   )
     return false;
   const shipments = data.shipments.filter((row) => row.sale_id === sale.id);
-  if (sale.status === "待发货" ? shipments.length !== 0 : shipments.length !== 1 || shipments[0].status !== "已发货")
+  if (sale.status !== "已发货" ? shipments.length !== 0 : shipments.length !== 1 || shipments[0].status !== "已发货")
     return false;
   const downstream = data.returns.filter((row) => row.sale_id === sale.id);
   if (downstream.some((row) => !["已拒绝", "已撤回"].includes(row.status))) return false;
