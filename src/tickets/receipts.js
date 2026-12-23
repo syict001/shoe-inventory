@@ -250,6 +250,10 @@ function openOriginalReceiptDialog(kind, id, markup) {
 }
 
 function showBusinessReceipt(kind, id) {
+  if (openingRecord(d, kind, id)) {
+    showOpeningDetail(kind, id);
+    return;
+  }
   if (kind === "purchase" && get(d, "purchases", id).voided_at) {
     showDetail(kind, id); // 作废的单不出盖章单据，直接看详情
     return;

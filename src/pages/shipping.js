@@ -357,11 +357,13 @@ function ownerPickingSummaryRows(data) {
     if (!lines.has(l.sale_id)) lines.set(l.sale_id, []);
     lines.get(l.sale_id).push(l);
   }
-  return data.sales.map((s) => ({
-    status: s.status,
-    shipped_at: shipments.get(s.id)?.shipped_at,
-    items: lines.get(s.id) || [],
-  }));
+  return data.sales
+    .filter((s) => !s.opening)
+    .map((s) => ({
+      status: s.status,
+      shipped_at: shipments.get(s.id)?.shipped_at,
+      items: lines.get(s.id) || [],
+    }));
 }
 
 function shipping() {
@@ -412,6 +414,7 @@ function shipping() {
         rows = businessListSorted(
           "shipping",
           d.sales
+            .filter((s) => !s.opening)
             .map((s) => {
               const ls = wh ? s.whItems : d.sale_lines.filter((l) => l.sale_id === s.id),
                 c = wh ? { name: s.recipient || "" } : get(d, "customers", s.customer_id),

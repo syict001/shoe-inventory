@@ -583,6 +583,10 @@ function showTapSaleTicket(id) {
 }
 
 function showDetail(kind, id) {
+  if (openingRecord(d, kind, id)) {
+    showOpeningDetail(kind, id);
+    return;
+  }
   const linkedRows = typeof relatedDocumentRows === "function",
     ownerEvidence = typeof loadWarehouseEvidence === "function" && (mode === "demo" || mode === "cloud");
   if (kind === "sale" && typeof showTapSaleTicket === "function") {
@@ -1831,7 +1835,10 @@ function readOnlyFinanceContent(view, book, state, today) {
   if (state.tab === "profit") {
     const period = financePeriod(book, from, today); // 毛利继续按发货与退货发生口径，不拿现金净流入代替。
     return (
-      toggles + '<p class="meta">只算已发货及已收货退货，不含房租、人工等费用。</p>' + readOnlyProfitRows(d, period)
+      toggles +
+      '<p class="meta">只算已发货及已收货退货，不含房租、人工等费用。</p>' +
+      estimatedCostNote(d, period) +
+      readOnlyProfitRows(d, period)
     ); // 逐笔在前，合计在后。
   }
   const cash = cashDateBuckets(book.flows, from, to); // 只用已确认实际发生日分期。

@@ -16,7 +16,7 @@ function previousPurchasePrices(data, supplierName) {
   if (!supplier) return new Map();
   const orders = new Map(
     data.purchases
-      .filter((row) => row.supplier_id === supplier.id && !row.voided_at && row.status !== "已取消")
+      .filter((row) => row.supplier_id === supplier.id && !row.voided_at && !row.opening && row.status !== "已取消")
       .map((row) => [row.id, Date.parse(row.created_at)]),
   );
   const variants = new Map(data.variants.map((v) => [v.id, v.product_id])),

@@ -80,7 +80,9 @@ function financeBook(data) {
     flowsByPurchase = group(flows, (r) => r.purchase_id);
   const orders = [
     ...data.sales.map((s) => {
-      const gross = sumFinanceCents(arr(saleLines, s.id), (l) => l.qty * cents(l.unit_price)),
+      const gross = s.opening
+          ? cents(s.opening_amount)
+          : sumFinanceCents(arr(saleLines, s.id), (l) => l.qty * cents(l.unit_price)),
         credit = s.status === "已取消" ? gross : sumFinanceCents(arr(returnsBySale, s.id), (r) => r.credit),
         paid = sumFinanceCents(arr(flowsBySale, s.id), (p) => (p.kind === "退款" ? -p.value : p.value));
       return {
@@ -93,24 +95,31 @@ function financeBook(data) {
         paid,
         balance: financeAddCents(financeAddCents(gross, -credit), -paid),
         cancelledAt: s.cancelled_at || null,
+        opening: !!s.opening,
       };
     }),
-    ...data.purchases.map((p) => {
-      const gross = sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
-        credit = p.voided_at ? gross : 0,
-        paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
-      return {
-        id: p.id,
-        kind: "purchase",
-        ...identifiedParty(supplierBy, p.supplier_id),
-        date: p.created_at,
-        gross,
-        credit,
-        paid,
-        balance: financeAddCents(financeAddCents(gross, -credit), -paid),
-        voidedAt: p.voided_at || null,
-      };
-    }),
+    // 期初库存没有应付，不算进货单往来
+    ...data.purchases
+      .filter((p) => p.opening !== "stock")
+      .map((p) => {
+        const gross = p.opening
+            ? cents(p.opening_amount)
+            : sumFinanceCents(arr(purchaseLines, p.id), (l) => l.qty * cents(l.unit_cost)),
+          credit = p.voided_at ? gross : 0,
+          paid = sumFinanceCents(arr(flowsByPurchase, p.id), (x) => x.value);
+        return {
+          id: p.id,
+          kind: "purchase",
+          ...identifiedParty(supplierBy, p.supplier_id),
+          date: p.created_at,
+          gross,
+          credit,
+          paid,
+          balance: financeAddCents(financeAddCents(gross, -credit), -paid),
+          voidedAt: p.voided_at || null,
+          opening: !!p.opening,
+        };
+      }),
   ];
   const shipped = data.shipments.flatMap((sh) =>
     arr(shipmentLines, sh.id).map((l) => {
@@ -168,15 +177,15 @@ function financePeriod(book, from, to, confirmedFlows) {
   return {
     ...financeCashTotals(flows),
     sales: sumFinanceCents(
-      orders.filter((o) => o.kind === "sale"),
+      orders.filter((o) => o.kind === "sale" && !o.opening),
       (o) => o.gross,
     ),
     cancelledSales: sumFinanceCents(
-      book.orders.filter((o) => o.cancelledAt && inside({ date: o.cancelledAt })),
+      book.orders.filter((o) => o.cancelledAt && !o.opening && inside({ date: o.cancelledAt })),
       (o) => o.gross,
     ),
     purchases: sumFinanceCents(
-      orders.filter((o) => o.kind === "purchase" && !o.voidedAt),
+      orders.filter((o) => o.kind === "purchase" && !o.voidedAt && !o.opening),
       (o) => o.gross,
     ),
     returnCredit: sumFinanceCents(ret, (r) => r.credit),
@@ -397,7 +406,9 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       movement = event.type === "credit" || event.type === "paid" ? -event.amount : event.amount; // 退货冲减与收付抵扣分列。
     if (event.date < range.from) row.opening = add(row.opening, movement);
     else {
-      const key = { new: "newOrders", credit: "credits", paid: "paid", refund: "refunds" }[event.type];
+      const key = { opening: "opening", new: "newOrders", credit: "credits", paid: "paid", refund: "refunds" }[
+        event.type
+      ];
       row[key] = add(row[key], event.amount);
       row.events.push({ ...event, movement }); // 明细可追原单。
     }
@@ -415,8 +426,8 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
     }; // 分开标记两种键空间：自定义编号也不能碰撞。
     owners.set(order.kind + ":" + order.id, owner);
     addEvent(owner, {
-      type: "new",
-      label: customer ? "销售开单" : "进货入库",
+      type: order.opening ? "opening" : "new", // 期初欠款算月初余额，不算本期销售或进货
+      label: order.opening ? "期初欠款" : customer ? "销售开单" : "进货入库",
       date: eventDay(order.date),
       amount: order.gross,
       kind: order.kind,
@@ -426,7 +437,7 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
       if (order.voidedAt)
         addEvent(owner, {
           type: "credit",
-          label: "进货作废冲减",
+          label: order.opening ? "期初作废冲减" : "进货作废冲减",
           date: eventDay(order.voidedAt),
           amount: order.credit,
           kind: "purchase",
@@ -455,7 +466,7 @@ function buildMonthlyStatement(data, book, month, today, { day, isDate, add }) {
     if (cancelled || oldCancelled)
       addEvent(owner, {
         type: "credit",
-        label: "取消销售冲减",
+        label: order.opening ? "期初作废冲减" : "取消销售冲减",
         date: hasUncertainCredit ? "" : cancelled,
         amount: add(order.gross, -credits),
         kind: "sale",

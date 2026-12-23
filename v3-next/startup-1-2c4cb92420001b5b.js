@@ -957,6 +957,26 @@ Windows 风格|Windows Style|Windows 風
 库房已收到最新的单|Warehouse is up to date|倉庫は最新です
 正在同步给库房…|Syncing to warehouse…|倉庫へ同期中…
 使用说明|User guide (Chinese)|使い方（中国語）
+期初账|Opening balances|期首残高
+开始用系统以前就有的库存和欠款，录在这里。不算新进货，也不算新销售。|Enter stock and debts you already had before using this system. They are not counted as new purchases or sales.|システム利用前からある在庫と未収・未払を入力します。新規の仕入・売上には含まれません。
+老库存|Existing stock|既存在庫
+客户欠我的|Owed by customers|顧客の未収
+我欠供货商的|Owed to suppliers|仕入先への未払
+不记得是哪家供货商|Supplier unknown|仕入先不明
+进价记不清，这是估计的|Cost is an estimate|仕入単価は概算
+保存这一款|Save this item|この商品を保存
+保存这一笔|Save this entry|この1件を保存
+全部录完，锁定|All entered, lock|入力完了・ロック
+解锁期初账|Unlock opening balances|期首残高のロック解除
+作废这笔期初|Void this entry|この期首残高を無効にする
+期初库存|Opening stock|期首在庫
+期初欠款（客户）|Opening receivable|期首未収
+期初欠款（供货商）|Opening payable|期首未払
+期初|Opening|期首
+期初欠款|Opening balance|期首残高
+期初作废冲减|Voided opening balance|期首残高の無効
+已保存，可以接着录下一笔。|Saved. You can enter the next one.|保存しました。続けて入力できます。
+期初账已经锁定。要改的话，请先到“管理 → 期初账”解锁。|Opening balances are locked. Unlock them in Manage first.|期首残高はロックされています。「管理」で解除してください。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;
