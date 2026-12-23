@@ -46,7 +46,10 @@ test("随机业务：库存、应收、应付、毛利始终一致", (t) => {
     sell: (d) => app.sale(d, { customer: "客户" + upTo(3), lines: [{ variant_id: pick(d.variants).id, qty: upTo(5), price: 80 + upTo(40) + 0.25 }], paid: R() % 2 ? 0 : 50, delivery }),
     ship: (d) => { const s = pick(d.sales.filter((s) => s.status === "待发货")); if (!s.warehouse_notified_at) app.notifyWarehouse(d, s.id); app.ship(d, s.id); },
     cancel: (d) => { const s = pick(d.sales); app.cancelSale(d, s.id, "取消", true, "微信", sum(d.payments.filter((p) => p.sale_id === s.id && p.direction === "收入" && !p.voided_at), (p) => app.cents(p.amount)) / 100); },
-    edit: (d) => { const s = pick(d.sales); app.editPendingSale(d, s.id, { customer_id: s.customer_id, delivery, lines: d.sale_lines.filter((l) => l.sale_id === s.id).map((l) => ({ id: l.id, qty: upTo(4), price: 85 })), expected: app.pendingSaleEditVersion(d, s) }); },
+    edit: (d) => {
+      const s = pick(d.sales), source = app.lotSupplierLookup(d);
+      app.reopenPendingSale(d, s.id, { customer_id: s.customer_id, delivery, expected: app.pendingSaleEditVersion(d, s), lines: d.sale_lines.filter((l) => l.sale_id === s.id).map((l) => ({ id: l.id, selection: app.pendingSaleReopenChoiceKey(l, source), qty: String(upTo(4)), price: "85" })) });
+    },
     receive: (d) => app.recordCustomerReceipt(d, pick(d.sales).id, cash(upTo(300))),
     void: (d) => app.voidCustomerReceipt(d, pick(d.payments.filter((p) => p.receipt_token)).id, "记错"),
     pay: (d) => { const p = pick(d.purchases); app.recordFinancePayment(d, "purchase", p.id, String(upTo(200)), "现金", "", today, token(++serial)); },

@@ -1,24 +1,5 @@
 "use strict";
 // domain/cartons
-function boxOptions(data) {
-  var _a;
-  const presets = (_a = data.shops[0]) == null ? void 0 : _a.box_presets;
-  return [
-    { title: "女鞋 · 20 双标准箱", category: "女鞋", sizes: BOX_WOMEN, counts: [3, 4, 5, 5, 3] },
-    { title: "女鞋 · 自配", category: "女鞋", sizes: BOX_WOMEN, counts: [] },
-    { title: "男鞋 · 自配", category: "男鞋", sizes: BOX_MEN, counts: [] },
-  ].concat(
-    Array.isArray(presets)
-      ? presets
-          .filter(
-            (p) =>
-              p && typeof p.title == "string" && p.title.trim() && p.title.length <= 24 && validRun(p.sizes, p.counts),
-          )
-          .slice(0, 30)
-      : [],
-  );
-}
-
 function normalizedCartonSize(raw) {
   const input = String(raw ?? "")
     .normalize("NFKC")
@@ -741,47 +722,6 @@ function orderNumber(row) {
 
 function orderLookupText(row) {
   return [row.id, orderNumber(row), short(row.id)].join(" ");
-}
-
-function shipmentText(d2, id) {
-  const s = get(d2, "sales", id),
-    c = get(d2, "customers", s.customer_id),
-    source = lotSupplierLookup(d2),
-    names = new Map(d2.suppliers.map((x) => [x.id, x.name])),
-    groups = new Map();
-  let total = 0;
-  for (const l of d2.sale_lines) {
-    if (l.sale_id !== id) continue;
-    const supplier = source(l.lot_id),
-      key = JSON.stringify([l.variant_id, l.condition, supplier, supplier ? "" : l.lot_id]);
-    (groups.has(key) || groups.set(key, { variant: l.variant_id, condition: l.condition, supplier, qty: 0 }),
-      (groups.get(key).qty += l.qty),
-      (total += l.qty));
-  }
-  const items2 = [...groups.values()].map(
-    (l) =>
-      "型号：" +
-      label(d2, get(d2, "variants", l.variant)) +
-      " × " +
-      l.qty +
-      " 双（" +
-      l.condition +
-      (names.has(l.supplier) ? " · " + names.get(l.supplier) : "") +
-      "）",
-  );
-  return [
-    "【仓库配货单】",
-    "单号：" + orderNumber(s),
-    "客户：" + c.name,
-    "收货人：" + (s.recipient || c.name),
-    "电话：" + (s.phone || "未填写"),
-    "地址：" + (s.delivery_address || "未填写"),
-    ...items2,
-    "合计：" + total + " 双",
-    s.picking_note ? "配货备注：" + s.picking_note : "",
-    s.notes ? "备注：" + s.notes : "",
-  ].filter(Boolean).join(`
-`);
 }
 
 function receiptRecord(data, kind, id) {
@@ -2219,13 +2159,6 @@ function customerStateChange(data, id, action) {
     check(!previous.some((s) => s.status === "待发货"), "这个客户还有未发货订单，请先发货或取消该订单，再停用客户。");
     customer.inactive_at = customer.inactive_at || stamp();
     return id;
-  });
-}
-
-function saveCustomer(d2, id, info) {
-  return atomic(d2, (x) => {
-    const c = get(x, "customers", id);
-    return (Object.assign(c, deliveryInfo(info, c.phone)), id);
   });
 }
 

@@ -31,8 +31,8 @@ node --test              # 检查业务规则，以及成品和源码是否一�
 - `modules.json` 登记所有模块。`functions` 只放函数，顺序无所谓；`startup` 会在启动时执行，**顺序不能随便改**。新建文件要登记，否则构建会报错。
 - 模块之间仍共用全局函数，还没有改成 import/export，所以函数名不能重复。
 - `auth/` 和 `data/` 连接正式服务器。改动后请先用新注册的账号试。
-- 库房账号相关代码（`pages/warehouse.js`、`data/warehouse-auth.js`）目前没有入口，只对应测试服务器接口。
-- 月结锁定（`domain/month-lock.js`）在每次保存前检查，只在 `v3-next` 里生效。旧的 `v3` 打开同一账套时不认识锁定，仍能改。
+- 账套清单每 100 条一段，存在 `manifest_parts`；整本下载在 `data/ledger-download.js`，本机留的密文在 `data/ledger-cache.js`。数据库对应 `supabase/007`。
+- 往来金额只在 `domain/finance.js` 的 `financeBook` 里算，页面不要自己另算一份。
 - 恢复备份会覆盖整个账套，只能用同一账号自己的备份。
 
 ## 数据库

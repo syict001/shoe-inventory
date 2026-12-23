@@ -81,13 +81,10 @@ const RelationalClient = (() => {
   }
   const aad = (owner, revision, t, id2, refs = []) =>
     utf.encode(JSON.stringify(["shoe-secure-records-v1", owner, revision, t, id2, refs]));
-  async function seal(value, key, additionalData) {
+  const seal = (value, key, additionalData) => sealText(JSON.stringify(value), key, additionalData);
+  async function sealText(plain, key, additionalData) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv, additionalData },
-      key,
-      utf.encode(JSON.stringify(value)),
-    );
+    const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, utf.encode(plain));
     return [b64(iv), b64(new Uint8Array(cipher))].join(".");
   }
   const open = async (value, key, additionalData) => JSON.parse(await openText(value, key, additionalData));
@@ -116,6 +113,53 @@ const RelationalClient = (() => {
     }
     return { order, extras: Object.fromEntries(Object.entries(data).filter(([n]) => !tables.includes(n))) };
   }
+  // 清单记着每张表有哪些记录、各是第几版写的。每 100 条一段，单独加密存成 manifest_parts 的记录，
+  // 开一张单只重传末尾几段；总清单里只留每一段的版本。
+  const PARTS = "manifest_parts",
+    PART_SIZE = 100;
+  function splitManifest(order, revs) {
+    const parts = [];
+    for (const t of tables)
+      for (let i = 0; i * PART_SIZE < order[t].length; i++) {
+        const cut = (list) => list.slice(i * PART_SIZE, (i + 1) * PART_SIZE);
+        parts.push({ t, id: t + "." + i, plain: JSON.stringify([cut(order[t]), cut(revs[t])]) });
+      }
+    return parts;
+  }
+  async function joinManifest(owner, root, payload, key, base, fromCache) {
+    const rows = new Map((payload.rows[PARTS] || []).map((r) => [r.id, r])),
+      kept = new Map(),
+      order = {},
+      revs = {};
+    for (const t of tables) {
+      insist(Array.isArray(root.parts[t]), "账套清单不完整");
+      const parts = await Promise.all(
+        root.parts[t].map(async (rev, i) => {
+          const x = t + "." + i,
+            row = rows.get(x),
+            old = base[PARTS]?.get(x);
+          if (!row) {
+            insist(payload.since > 0 && old && old.rev === rev && rev <= payload.since, "账套清单不完整");
+            return [x, old];
+          }
+          rows.delete(x);
+          insist(row.rev === rev, "账套清单版本不符");
+          return [x, { plain: await openText(row.body, key, aad(owner, rev, PARTS, x)), rev }];
+        }),
+      );
+      order[t] = [];
+      revs[t] = [];
+      for (const [x, part] of parts) {
+        kept.set(x, part);
+        const [ids, versions] = JSON.parse(part.plain);
+        order[t].push(...ids);
+        revs[t].push(...versions);
+      }
+    }
+    insist(fromCache || !rows.size, "账套清单重复");
+    if (fromCache) payload.rows[PARTS] = (payload.rows[PARTS] || []).filter((r) => kept.has(r.id));
+    return { manifest: { order, revs, extras: root.extras }, kept };
+  }
   // base 记住云端每条记录的内容和写入版本；只加密并上传和 base 不同的记录。
   async function encryptChanges(owner, revision, data, base, key, salt) {
     insist(id(owner) && Number.isSafeInteger(revision) && revision >= 1, "账套版本无效");
@@ -124,8 +168,8 @@ const RelationalClient = (() => {
       next = {},
       upserts = {},
       deletes = {},
-      counts = {};
-    manifest.revs = {};
+      counts = {},
+      revs = {};
     for (const t of tables) {
       next[t] = new Map();
       const changed = [];
@@ -154,12 +198,27 @@ const RelationalClient = (() => {
       if (changed.length) upserts[t] = changed;
       if (gone.length) deletes[t] = gone;
       counts[t] = manifest.order[t].length;
-      manifest.revs[t] = manifest.order[t].map((x) => next[t].get(x).rev);
+      revs[t] = manifest.order[t].map((x) => next[t].get(x).rev);
     }
+    const root = { extras: manifest.extras, parts: Object.fromEntries(tables.map((t) => [t, []])) },
+      changedParts = [];
+    next[PARTS] = new Map();
+    for (const { t, id: x, plain } of splitManifest(manifest.order, revs)) {
+      const old = base[PARTS]?.get(x),
+        part = old?.plain === plain ? old : { plain, rev: revision };
+      if (part !== old)
+        changedParts.push({ id: x, links: {}, body: await sealText(plain, key, aad(owner, revision, PARTS, x)) });
+      next[PARTS].set(x, part);
+      root.parts[t].push(part.rev);
+    }
+    const goneParts = [...(base[PARTS]?.keys() ?? [])].filter((x) => !next[PARTS].has(x));
+    if (changedParts.length) upserts[PARTS] = changedParts;
+    if (goneParts.length) deletes[PARTS] = goneParts;
+    counts[PARTS] = next[PARTS].size;
     const payload = {
       version: 2,
       salt,
-      manifest: await seal(manifest, key, aad(owner, revision, "manifest", "manifest")),
+      manifest: await seal(root, key, aad(owner, revision, "manifest", "manifest")),
       upserts,
       deletes,
       counts,
@@ -173,13 +232,19 @@ const RelationalClient = (() => {
       [1, 2].includes(payload?.version) && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
       "无效的分表资料",
     );
-    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
+    const root = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
       err.wrongKey = true;
       throw err;
     });
-    insist(object(manifest?.order) && object(manifest.extras), "账套清单不完整");
-    const data = { ...manifest.extras },
-      next = {};
+    insist(object(root?.extras) && (object(root.parts) || object(root.order)), "账套清单不完整");
+    const next = {};
+    let manifest = root; // 没分段的旧清单照样能读，下次保存就换成分段的
+    if (root.parts) {
+      const joined = await joinManifest(owner, root, payload, key, base, fromCache);
+      manifest = joined.manifest;
+      next[PARTS] = joined.kept;
+    }
+    const data = { ...manifest.extras };
     for (const t of tables) {
       const order = manifest.order[t],
         revs = manifest.revs ? manifest.revs[t] : order?.map(() => revision);
@@ -352,13 +417,13 @@ const RelationalClient = (() => {
         if (!current) throw Error("云端账套不存在");
         let opened;
         try {
-          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, base);
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, base, current.fromCache);
         } catch (err) {
           if (!onlyChanges) throw err;
           current = await full(); // 变动和本机对不上时，整本重读一次
           checkGeneration(g);
           if (!current) throw Error("云端账套不存在");
-          opened = await decryptRecords(domain, current.revision, current.payload, activeKey);
+          opened = await decryptRecords(domain, current.revision, current.payload, activeKey, {}, current.fromCache);
         }
         checkGeneration(g);
         const { data, base: loaded } = opened;
@@ -373,7 +438,7 @@ const RelationalClient = (() => {
           old = await transport.loadAt(version);
         checkGeneration(g);
         if (!old) throw Error("这个历史版本已不存在");
-        const { data } = await decryptRecords(domain, old.revision, old.payload, key);
+        const { data } = await decryptRecords(domain, old.revision, old.payload, key, base);
         checkGeneration(g);
         return data;
       },
@@ -467,6 +532,62 @@ const ledgerCache = (() => {
     },
   };
 })();
+
+// data/ledger-download
+// 整本下载：小账套一次取完；大账套分页取，断了只重试那一页，不会因为单据多就超时打不开。
+// 取的过程中别的设备又存了单也没关系，最后再取一次变动补齐。
+function makeLedgerDownload({
+  start,
+  page,
+  load,
+  progress,
+  wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+}) {
+  const PAGE = 2000,
+    SMALL = 3000,
+    TRIES = 4;
+  async function patient(work) {
+    for (let i = 1; ; i++)
+      try {
+        return await work();
+      } catch (err) {
+        if (i === TRIES || /登录/.test(err?.message || "")) throw err;
+        await wait(700 * i);
+      }
+  }
+  return async function whole() {
+    const head = await patient(start);
+    if (!head) return null;
+    const total = Object.values(head.counts).reduce((n, x) => n + x, 0);
+    if (total <= SMALL) return load(null);
+    const rows = {},
+      waiting = Object.keys(head.counts).filter((t) => {
+        rows[t] = [];
+        return head.counts[t] > 0;
+      });
+    let done = 0;
+    progress(0);
+    async function work() {
+      for (let t = waiting.shift(); t; t = waiting.shift())
+        for (let after = "", more = true; more;) {
+          const part = await patient(() => page(t, after, PAGE));
+          rows[t].push(...part);
+          done += part.length;
+          progress(Math.min(99, Math.floor((done / total) * 100)));
+          more = part.length === PAGE;
+          if (more) after = part.at(-1).id;
+        }
+    }
+    await Promise.all([work(), work(), work()]);
+    const saved = {
+        revision: head.revision,
+        write_id: head.write_id,
+        payload: { version: 2, since: 0, salt: head.salt, manifest: head.manifest, rows },
+      },
+      merged = ledgerCache.merge(saved, await patient(() => load(head.revision)));
+    return merged && { ...merged.row, fromCache: true };
+  };
+}
 
 // data/backup-validation
 const backupValidation = (() => {
@@ -674,47 +795,14 @@ const V3Cloud = (() => {
   const API = "https://pswtuqtasfkthpahyudq.supabase.co",
     PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
-    TABLE = "/__old-vault-disabled",
     IDLE_LIMIT = 3e4, // 连续 30 秒没有任何数据才算断开
     PHOTO_BACKUP_LIMIT = 6e7, // 每个备份文件最多放约 60 MB 照片，再多就分成几个文件，不然手机会吃不消
     BACKUP_LIMIT = 256 * 1024 * 1024,
     PHOTO_FORMAT = "bailing-photos-encrypted-v1";
   let session = null,
-    key = null,
-    salt = null,
     revision = 0,
-    ready = !1,
     sessionDeadline = 0;
-  const enc = new TextEncoder(),
-    dec = new TextDecoder(),
-    b64 = (bytes) => {
-      let chunks = [];
-      for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
-      return btoa(chunks.join(""));
-    },
-    unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
-    rand = (n) => crypto.getRandomValues(new Uint8Array(n));
-  async function derive(pass, s) {
-    const raw = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", !1, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: s, iterations: 6e5, hash: "SHA-256" },
-      raw,
-      { name: "AES-GCM", length: 256 },
-      !1,
-      ["encrypt", "decrypt"],
-    );
-  }
-  async function seal(value, k, s) {
-    const iv = rand(12),
-      cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(value)));
-    return { version: 1, salt: b64(s), iv: b64(iv), cipher: b64(new Uint8Array(cipher)) };
-  }
-  async function open(payload, k) {
-    if (payload.version !== 1) throw Error("不支持的加密格式");
-    return JSON.parse(
-      dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, k, unb64(payload.cipher))),
-    );
-  }
+
   function apiError(status2, v) {
     const c = (v == null ? void 0 : v.error_code) || (v == null ? void 0 : v.code) || "";
     return c === "invalid_credentials"
@@ -742,7 +830,7 @@ const V3Cloud = (() => {
       alive();
       out += decoder.decode(value, { stream: true });
       size += value.length;
-      if (size > 3e5) document.dispatchEvent(new CustomEvent("bailing-download", { detail: size }));
+      if (size > 3e5 && !paging) document.dispatchEvent(new CustomEvent("bailing-download", { detail: size }));
     }
   }
   async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
@@ -763,7 +851,6 @@ const V3Cloud = (() => {
             apikey: PUBLIC,
             "Content-Type": "application/json",
             ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
-            ...(path2.startsWith(TABLE) && method !== "GET" ? { Prefer: "return=representation" } : {}),
           },
           signal: ctl.signal,
           cache: "no-store",
@@ -831,7 +918,8 @@ const V3Cloud = (() => {
     opening = null;
   const prefix = "/rest/v1/rpc/inventory_v3_inc_prod_";
   let precheckOwner = null,
-    precheckEpoch = 0;
+    precheckEpoch = 0,
+    paging = false;
   function sessionIdentity() {
     return { owner: session?.user?.id, epoch: precheckEpoch, deadline: sessionDeadline };
   }
@@ -855,6 +943,24 @@ const V3Cloud = (() => {
     requireSession(context);
     return result;
   }
+  // 整本下载，用在新设备第一次打开、备份和资料对不上时
+  async function wholeLedger(context = sessionIdentity()) {
+    const call = (name, args) => currentCall(name, args, context);
+    paging = true;
+    try {
+      return await makeLedgerDownload({
+        start: () => call("load_start", {}),
+        page: (table, after, limit) => call("load_page", { p_table: table, p_after: after, p_limit: limit }),
+        load: (revision) => {
+          if (revision === null) paging = false; // 小账套一次取完，照旧按大小显示进度
+          return call("load", { p_revision: revision });
+        },
+        progress: (percent) => document.dispatchEvent(new CustomEvent("bailing-download", { detail: { percent } })),
+      })();
+    } finally {
+      paging = false;
+    }
+  }
   function activeRelational() {
     const context = sessionIdentity(),
       owner = context.owner;
@@ -867,11 +973,12 @@ const V3Cloud = (() => {
         owner,
         {
           load: async (revision) =>
-            (revision === null && opening?.owner === owner && opening.rows) ||
-            currentCall("load", { p_revision: revision }, context),
+            revision !== null
+              ? currentCall("load", { p_revision: revision }, context)
+              : (opening?.owner === owner && opening.rows) || wholeLedger(context),
           save: (revision, id, payload) =>
             currentCall("save", { p_expected: revision, p_write_id: id, p_payload: payload }, context),
-          loadAt: (revision) => currentCall("load_at", { p_revision: revision }, context),
+          loadAt: (revision) => currentCall("load_past", { p_revision: revision }, context),
           putPhoto: (id, body) => currentCall("photo_put", { p_id: id, p_body: body }, context),
           getPhotos: (ids) => currentCall("photo_get", { p_ids: ids }, context),
         },
@@ -884,7 +991,7 @@ const V3Cloud = (() => {
   async function status() {
     const owner = session?.user?.id,
       saved = await ledgerCache.read(owner);
-    let rows = await currentCall("load", { p_revision: saved?.revision ?? null }),
+    let rows = saved ? await currentCall("load", { p_revision: saved.revision }) : await wholeLedger(),
       merged = null;
     if (saved && rows) {
       merged = ledgerCache.merge(saved, rows);
@@ -1121,7 +1228,7 @@ const V3Cloud = (() => {
     return { report: backupValidation.inspectBackupRecords(data, [], "production"), data };
   }
   async function encryptedBackup() {
-    const row = await currentCall("load", { p_revision: null });
+    const row = await wholeLedger();
     if (!row) throw Error("云端资料不存在");
     const { photos, rest, absent } = await photoPack(row.payload.rows.attachments.map((x) => x.id));
     return {
@@ -1500,13 +1607,7 @@ window.addEventListener("popstate", (ev) => {
   }
   const pending = navClosePending;
   navClosePending = null;
-  if (
-    !saving &&
-    !pending &&
-    target.screen !== screen &&
-    typeof offerSupplierWorkDraftBeforeLeave === "function" &&
-    offerSupplierWorkDraftBeforeLeave(() => history.back())
-  ) {
+  if (!saving && !pending && target.screen !== screen && offerSupplierWorkDraftBeforeLeave(() => history.back())) {
     navWrite(previous || navSnapshot());
     return;
   }
@@ -2504,103 +2605,3 @@ const wheelFeedback = (() => {
   }
   return { openAudio, bind, clear, tick, setupSound, face, paint, qtyPaint };
 })();
-
-// pages/purchase-party-picker
-let stockDetailsOpen = false;
-
-const basePartyPicker = partyPicker,
-  baseWirePartyPicker = wirePartyPicker;
-
-partyPicker = function (buy) {
-  if (!buy) return basePartyPicker(false);
-  return (
-    '<div class="party-picker purchase-party-picker"><div class="purchase-supplier-current"><label for="partyInput">供货商</label>' +
-    '<input id="partyInput" name="party" required autocomplete="off" maxlength="120" placeholder="点选供货商，或手填名称">' +
-    '<button type="button" class="secondary" data-purchase-supplier-history disabled>交易记录</button></div>' +
-    '<div class="purchase-supplier-bar"><div data-purchase-suppliers role="group" aria-label="选择供货商"></div></div>' +
-    "</div>"
-  );
-};
-
-wirePartyPicker = function (form, buy) {
-  if (!buy) return baseWirePartyPicker(form, false);
-  const input = form.elements.party,
-    host = form.querySelector("[data-purchase-suppliers]"),
-    history = form.querySelector("[data-purchase-supplier-history]");
-  // 订货可向尚无库存的现有供货商下单；停用的仍不供选择。
-  const all = orderedSuppliers(d.suppliers),
-    suppliers = all.filter((p) => !p.inactive_at);
-  const showOther = typeof saleSupplierShortcut === "function"; // 测试版才加载供货商分组。
-  const shortcuts = showOther ? suppliers.filter((p) => saleSupplierShortcut(p.id, p.name)) : suppliers;
-  // 进货标签使用已登记的完整名称，不改变原有顺序、ID 或回填逻辑。
-  const byId = new Map(suppliers.map((s) => [String(s.id), s]));
-  host.classList.add("supplier-picker-shared");
-  host.innerHTML = supplierPickerMarkup(
-    "purchase",
-    shortcuts.map((p) => ({ id: p.id, name: p.name })),
-    showOther
-      ? '<button type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>'
-      : "",
-  );
-  if (!showOther && !suppliers.length) host.innerHTML = '<small class="meta">没有可选供货商，可手填名称。</small>';
-  // 独立隐藏选项只用于现有滚轮，不改变收集与保存原有供货商名称的控件。
-  const picker = document.createElement("select");
-  picker.hidden = true;
-  picker.setAttribute("aria-hidden", "true");
-  if (showOther) host.append(picker);
-  const active = () => {
-    const matches = d.suppliers.filter((s) => s.name === input.value.trim());
-    return matches.length === 1 ? matches[0] : null; // 历史同名时不猜交易记录归属。
-  };
-  function paint() {
-    // 保留手填、新名称与旧草稿恢复；仅状态指示跟随现有输入值。
-    const selected = active();
-    history.disabled = !selected;
-    const selectable = selected && !selected.inactive_at ? selected : null; // 停用商可核历史，不显示为选中采购商。
-    input.title = input.value;
-    supplierPickerPaintPurchase(host, selectable?.id || "", selectable?.name || "");
-  }
-  function chooseSupplier(selected) {
-    // 两个选择入口都回填完整原名，交易记录和必填验证继续走原事件。
-    if (!selected) return;
-    const live = d.suppliers.find((s) => String(s.id) === String(selected.id) && !s.inactive_at);
-    if (!live) return; // 旧快捷标签也不可选择另一设备刚停用的供货商。
-    input.value = live.name;
-    draftTouched = true;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-  picker.addEventListener("change", () => {
-    // 确认时再次确认没有在别处停用该供货商。
-    const selected = d.suppliers.find((s) => String(s.id) === picker.value && !s.inactive_at);
-    chooseSupplier(selected);
-  });
-  host.addEventListener("click", (ev) => {
-    const more = ev.target.closest("[data-purchase-supplier-other]");
-    if (more) {
-      // 订货不按库存筛选；重新打开时只保留当前可用分组，避免读到超过同步期的资料。
-      const eligible = orderedSuppliers(d.suppliers).filter(
-        (p) => !p.inactive_at && !saleSupplierShortcut(p.id, p.name),
-      );
-      picker.replaceChildren(...eligible.map((p) => new Option(p.name, p.id)));
-      picker.selectedIndex = eligible.findIndex((p) => p.name === input.value.trim());
-      openShoeSelect(picker, { title: interfaceLanguage.translate("其他供应商"), search: true, trigger: more });
-      return;
-    }
-    const b = ev.target.closest("[data-purchase-supplier-id]"),
-      selected = b && byId.get(b.dataset.purchaseSupplierId);
-    chooseSupplier(selected);
-  });
-  input.addEventListener("input", paint);
-  input.addEventListener("change", paint);
-  history.onclick = () => {
-    const p = active();
-    if (p) showPurchaseSupplierHistory(p);
-  };
-  wireSaleSupplierHold(form);
-  paint();
-  // Pending purchase drafts restore their form values after initial wiring.
-  Promise.resolve().then(() => {
-    if (form.isConnected) paint();
-  });
-};

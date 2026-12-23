@@ -113,21 +113,6 @@ function sale(
   });
 }
 
-function setDelivery(d2, id, info) {
-  return atomic(d2, (x) => {
-    const s = get(x, "sales", id),
-      customer = get(x, "customers", s.customer_id),
-      previous = info.phone === s.phone ? s.phone : customer.phone,
-      next = deliveryInfo(info, previous);
-    return (
-      check(s.status === "待发货" && !s.warehouse_notified_at, "已通知库房，不能直接修改收货地址"),
-      Object.assign(s, next),
-      info.save_default && Object.assign(customer, next),
-      id
-    );
-  });
-}
-
 function notifyWarehouse(d2, id) {
   return atomic(d2, (x) => {
     var _a;
@@ -198,78 +183,6 @@ function pendingSaleCash(data, id) {
 function pendingSaleNetPaid(data, id) {
   // Reject an unrepresentable historical cash total before editing the original receipt.
   return sumFinanceCents(pendingSaleCash(data, id), (p) => (p.direction === "收入" ? 1 : -1) * cents(p.amount));
-}
-
-function editPendingSale(data, id, { customer_id, delivery, lines, expected }) {
-  return atomic(data, (x) => {
-    const order = get(x, "sales", id),
-      oldLines = x.sale_lines.filter((l) => l.sale_id === id);
-    check(canEditPendingSale(x, order), "已通知库房、发货、退货或取消，不能直接修改此销售单。");
-    check(expected === pendingSaleEditVersion(x, order), "这张单已变化，请返回详情重新打开再修改。");
-    const customer = get(x, "customers", customer_id);
-    check(customer_id === order.customer_id || !customer.inactive_at, "此客户已停用，请选择其他客户。");
-    check(
-      customer_id === order.customer_id || !x.payments.some((p) => p.sale_id === id),
-      "已有收款或退款记录，不能更换客户。",
-    ); // 撤销现金不计余额，但保留原客户审计归属。
-    check(Array.isArray(lines) && lines.length === oldLines.length, "开单明细已变化，请重新打开。");
-    const oldById = new Map(oldLines.map((l) => [l.id, l])),
-      newById = new Map(),
-      byLot = new Map();
-    let total = 0,
-      totalCost = 0,
-      pairs = 0;
-    for (const line of lines) {
-      const old = oldById.get(line.id);
-      check(old && !newById.has(line.id), "原开单明细已变化，请重新打开。");
-      check(String(line.qty).trim() !== "" && String(line.price).trim() !== "", "请填写双数和每双售价。");
-      const q = Number(line.qty),
-        p = amount(line.price);
-      check(Number.isSafeInteger(q) && q >= 0 && q <= 1e6, "双数须为非负整数。");
-      newById.set(line.id, { qty: q, unit_price: p });
-      byLot.set(old.lot_id, (byLot.get(old.lot_id) || 0) + q);
-      total += q * Math.round(p * 100);
-      pairs += q;
-      if (q) totalCost += q * Math.round(old.unit_cost * 100);
-      check(Number.isSafeInteger(total), "销售合计超出金额范围。");
-      check(Number.isSafeInteger(totalCost), "销售成本超出金额范围。");
-    }
-    check(pairs > 0, "请保留至少一双；整单不要了请取消订单。");
-    check(total >= pendingSaleNetPaid(x, id), "修改后的金额不能少于实际已收款。");
-    for (const [lotId, requested] of byLot) {
-      const other = x.sale_lines
-        .filter((l) => l.lot_id === lotId && l.sale_id !== id && get(x, "sales", l.sale_id).status === "待发货")
-        .reduce((n, l) => n + l.qty, 0);
-      check(requested <= lotBalance(x, lotId) - other, "原供货批次库存不足，请减少双数。");
-    }
-    const deliveryFields = deliveryInfo(delivery, order.phone);
-    const edits = Array.isArray(order.edit_history) ? order.edit_history : [];
-    edits.push({
-      edited_at: stamp(),
-      ...(order.receipt_snapshot ? { previous_receipt: appCloneData(order.receipt_snapshot) } : {}),
-      customer_id: order.customer_id,
-      delivery: {
-        recipient: order.recipient || "",
-        phone: order.phone || "",
-        delivery_address: order.delivery_address || "",
-      },
-      lines: oldLines.map(({ id, qty, unit_price, variant_id, lot_id, condition }) => ({
-        id,
-        qty,
-        unit_price,
-        variant_id,
-        lot_id,
-        condition,
-      })),
-    });
-    order.edit_history = edits;
-    Object.assign(order, { customer_id, ...deliveryFields });
-    x.sale_lines = x.sale_lines
-      .filter((l) => l.sale_id !== id || newById.get(l.id).qty > 0)
-      .map((l) => (l.sale_id === id ? { ...l, ...newById.get(l.id) } : l));
-    captureOriginalReceipt(x, "sale", id, { reissue: true });
-    return id;
-  });
 }
 
 function pendingSaleEditVersion(data, order) {

@@ -19,8 +19,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     supplier = get(data, "suppliers", p.supplier_id),
     items2 = data.purchase_lines.filter((l) => l.purchase_id === id),
     groups = new Map(),
-    productNames = new Map(),
-    lotsById = new Map(items2.map((l) => [l.id, l]));
+    productNames = new Map();
   let pairs = 0,
     total = 0;
   for (const l of items2) {
@@ -52,29 +51,6 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
       })
       .join(""),
     boxed = boxBalances(data, id),
-    movements = data.inventory_movements
-      .filter((m) => lotsById.has(m.lot_id))
-      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
-    history2 =
-      '<details class="purchase-detail-more"><summary>关联出入库 · ' +
-      movements.length +
-      " 条</summary>" +
-      (movements.length
-        ? movements
-            .map((m) => {
-              const l = lotsById.get(m.lot_id),
-                v = get(data, "variants", l.variant_id);
-              return (
-                '<div class="purchase-flow-item"><small>' +
-                e(label(data, v) + (l.box_no ? " · 第 " + l.box_no + " 箱" : "")) +
-                "</small>" +
-                flow(m) +
-                "</div>"
-              );
-            })
-            .join("")
-        : '<p class="meta">暂无记录</p>') +
-      "</details>",
     date = beijingDateKey(p.created_at),
     clock = beijingClock(p.created_at),
     entered = date ? date + " " + clock.toISOString().slice(11, 16) : "日期未记录",
@@ -124,9 +100,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
       ? '<dl class="purchase-detail-meta"><div><dt>本次付款</dt><dd>' +
         e(fmt(data.payments.filter((x) => x.purchase_id === id).reduce((n, x) => n + Number(x.amount), 0))) +
         "</dd></div></dl>"
-      : typeof relatedDocumentAction === "function"
-        ? ""
-        : history2) +
+      : "") +
     (productNames.size
       ? '<details class="purchase-detail-more"><summary>商品名称</summary>' +
         [...productNames.values()].map(([sku, name]) => "<p><b>" + e(sku) + "</b> " + e(name) + "</p>").join("") +
@@ -221,9 +195,6 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
     );
   }
   const slip = receiptData(data, "sale", id),
-    shipments = data.shipments.filter((sh) => sh.sale_id === id),
-    returns = data.returns.filter((r) => r.sale_id === id),
-    origins = new Map(data.inventory_movements.filter((m) => m.qty_delta > 0).map((m) => [m.lot_id, m])),
     folded = (title, body) =>
       '<details class="purchase-detail-more"><summary>' + e(title) + "</summary>" + body + "</details>",
     delivery =
@@ -233,42 +204,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       "</b></div>" +
       fieldRow("地址", sale2.delivery_address || "未填写") +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
-      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : ""),
-    shipping2 = shipments.length
-      ? shipments
-          .map(
-            (sh) =>
-              "<p>" +
-              e(sh.status + " · " + dt(sh.shipped_at || sh.created_at)) +
-              " " +
-              link("查看发货", "shipment", sh.id) +
-              "</p>",
-          )
-          .join("")
-      : '<p class="meta">暂无发货记录</p>',
-    returning = returns.length
-      ? returns.map((r) => "<p>" + link(r.status + " · " + short(r.id), "return", r.id) + "</p>").join("")
-      : '<p class="meta">暂无退货记录</p>',
-    lotsInfo = items2
-      .map((l) => {
-        const m = origins.get(l.lot_id),
-          origin =
-            m != null && m.purchase_line_id
-              ? link("查看原采购", "purchase", get(data, "purchase_lines", m.purchase_line_id).purchase_id)
-              : m != null && m.return_line_id
-                ? link("查看退货来源", "return", get(data, "return_lines", m.return_line_id).return_id)
-                : "";
-        return (
-          '<div class="record"><p>' +
-          e(label(data, get(data, "variants", l.variant_id)) + " · " + l.qty + " 双 · " + l.condition) +
-          "</p><small>" +
-          e("供货商：" + (supplierNames.get(source(l.lot_id)) || "未记录")) +
-          "</small>" +
-          (origin ? '<div class="actions">' + origin + "</div>" : "") +
-          "</div>"
-        );
-      })
-      .join("");
+      (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "");
   return (
     '<section class="purchase-detail compact-sale-detail"><dl class="purchase-detail-meta"><div><dt>销售单号</dt><dd>' +
     e(orderNumber(sale2)) +
@@ -288,15 +224,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     folded("收货资料及备注", delivery) +
-    (typeof relatedDocumentAction === "function"
-      ? ""
-      : folded("发货记录 · " + shipments.length + " 条", shipping2) +
-        folded("退货记录 · " + returns.length + " 条", returning) +
-        folded(
-          "商品名称及供货来源",
-          [...productNames.values()].map(([sku, name]) => "<p><b>" + e(sku) + "</b> " + e(name) + "</p>").join("") +
-            lotsInfo,
-        )) +
+    "" +
     "</section>"
   );
 }
@@ -604,9 +532,8 @@ function showDetail(kind, id) {
     showOpeningDetail(kind, id);
     return;
   }
-  const linkedRows = typeof relatedDocumentRows === "function",
-    ownerEvidence = typeof loadWarehouseEvidence === "function" && (mode === "demo" || mode === "cloud");
-  if (kind === "sale" && typeof showTapSaleTicket === "function") {
+  const ownerEvidence = mode === "demo" || mode === "cloud";
+  if (kind === "sale") {
     showTapSaleTicket(id);
     return;
   }
@@ -724,11 +651,7 @@ function showDetail(kind, id) {
           },
         ),
       ) +
-      (linkedRows
-        ? ownerEvidence
-          ? "<div data-owner-wh-evidence>正在读取物流信息…</div>"
-          : ""
-        : '<div class="actions">' + link("查看原销售", "sale", s.id) + "</div>");
+      (ownerEvidence ? "<div data-owner-wh-evidence>正在读取物流信息…</div>" : "");
   }
   if (kind === "return") {
     let r = get(d, "returns", id),
@@ -746,17 +669,9 @@ function showDetail(kind, id) {
       (f.canRecord ? btn("登记已退款", "refund:" + id, "") : "") +
       returnDifferenceActions(r, f) +
       fieldRow("折价单价", fmt(l.resale_price)) +
-      (linkedRows ? "" : link("查看原销售", "sale", r.sale_id)) +
+      "" +
       pendingReturnActions(d, r) +
-      stampBeside(
-        linkedRows
-          ? ""
-          : lines(
-              "回补及再次出库",
-              d.inventory_movements.filter((m) => m.lot_id === l.id),
-              flow,
-            ),
-      );
+      stampBeside("");
   }
   if (kind === "variant") {
     let v = get(d, "variants", id);
@@ -803,13 +718,7 @@ function showDetail(kind, id) {
       !(kind === "purchase" && get(d, "purchases", id).voided_at)
         ? '<div class="actions" style="margin:0">' +
           btn(
-            kind === "sale"
-              ? linkedRows
-                ? "查看原单"
-                : "单据预览"
-              : kind === "purchase"
-                ? "单据预览"
-                : SLIP_TYPES[kind].title + "预览",
+            kind === "sale" ? "查看原单" : kind === "purchase" ? "单据预览" : SLIP_TYPES[kind].title + "预览",
             "receipt:" + kind + ":" + id,
           ) +
           btn("关闭", "close") +
@@ -902,13 +811,10 @@ function testEntryCashDetails(form, buy, paid, total) {
 }
 
 function entry(buy, pending = null, workDraft = null) {
-  if (buy && typeof formalPurchaseEntry === "function") return formalPurchaseEntry(pending, workDraft);
-  const stagedPurchase = buy && typeof preparePurchaseStages === "function";
-  const requireCash =
-    (!buy && typeof formalPurchaseEntry === "function") ||
-    (typeof requiredTestEntryCash === "function" && requiredTestEntryCash());
-  const groupedContact = !buy && typeof saleEntryContact === "function";
-  const saleMatrix = !buy && typeof saleMatrixRows === "function";
+  const stagedPurchase = buy;
+  const requireCash = requiredTestEntryCash();
+  const groupedContact = !buy;
+  const saleMatrix = !buy;
   const title = buy ? (stagedPurchase ? (pending ? "到货入库" : "订货") : purchaseEntryLabel()) : "销售开单";
   const essential = buy && !stagedPurchase ? btn("订货", "supplier-order") : "";
   const shortcuts =
@@ -919,13 +825,8 @@ function entry(buy, pending = null, workDraft = null) {
   root.innerHTML =
     (pending || workDraft
       ? head(title, essential + shortcuts, buy ? "purchase-entry-head" : "")
-      : typeof compactMainTitle === "function"
-        ? compactMainTitle(title, essential + shortcuts)
-        : head(title, essential + shortcuts)) +
-    (buy
-      ? pendingPurchaseList() +
-        (stagedPurchase && typeof supplierWorkDraftList === "function" ? supplierWorkDraftList(d) : "")
-      : "") +
+      : compactMainTitle(title, essential + shortcuts)) +
+    (buy ? pendingPurchaseList() + (stagedPurchase ? supplierWorkDraftList(d) : "") : "") +
     '<form id="entry" class="panel' +
     (buy ? "" : " sale-entry") +
     '">' +
@@ -967,7 +868,7 @@ function entry(buy, pending = null, workDraft = null) {
     '</div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
-  if (!buy && mode === "demo" && typeof testSaleLook === "function") root.dataset.saleDemoTheme = testSaleLook(root);
+  if (!buy && mode === "demo") root.dataset.saleDemoTheme = testSaleLook(root);
   const f = document.getElementById("entry"),
     lines = document.getElementById("lines");
   const photoInput = f.elements.image,
@@ -1518,7 +1419,7 @@ function entry(buy, pending = null, workDraft = null) {
   if (requireCash && buy && !pending) calc(); // 新进货先保持未选择，不自动填成已付款。
   if (stagedPurchase) {
     preparePurchaseStages(f, pending, calc);
-    if (!pending && typeof saveSupplierWorkForm === "function") {
+    if (!pending) {
       if (workDraft) restoreSupplierWorkDraft(f, lines, workDraft, calc);
       const footer = f.querySelector("[data-entry-preview]");
       footer.insertAdjacentHTML(
@@ -1545,7 +1446,7 @@ function entry(buy, pending = null, workDraft = null) {
   if (!buy) {
     wireSaleSupplierHold(f);
     // 搜索结果仍更新原供应商控件，复用库存与型号刷新。
-    if (typeof bindSaleOtherSupplier === "function") bindSaleOtherSupplier(f);
+    bindSaleOtherSupplier(f);
     const historyButton = f.querySelector("[data-open-customer-history]");
     const historyCustomer = () => {
       const name = f.elements.party.value.trim();
@@ -2204,4 +2105,221 @@ function wireReadOnlyOriginals() {
 function financePage() {
   if (!["demo", "cloud", "preview"].includes(mode) || !d) return; // 只有已进入账套的店主查看；库房和登录页不显示财务。
   renderTestFinanceReadOnly(); // 旧链接的查询参数不再决定显示哪个版本。
+}
+
+// pages/finance-monthly
+function readCurrentMonthlyStatement(book, today) {
+  return buildMonthlyStatement(d, book, monthlyStatementUI.month || today.slice(0, 7), today, {
+    day: fdate,
+    isDate: isCashDate,
+    add: addCents,
+  }); // 与现金流水共用实际日期校验。
+}
+
+function monthlyOriginal(event) {
+  return ["sale", "purchase", "return"].includes(event.kind) ? readOnlyOriginalButton(event.kind, event.id) : ""; // 无法确认原单时不造链接。
+}
+
+function renderMonthlyStatement(book, today, unconfirmed = []) {
+  const month = monthlyStatementUI.month || today.slice(0, 7),
+    model = readCurrentMonthlyStatement(book, today); // 本月默认截至今天。
+  const isCustomer = monthlyStatementUI.side === "customer",
+    side = model.sides[monthlyStatementUI.side],
+    group = "monthly-" + monthlyStatementUI.side; // 两类往来不相抵。
+  const { range } = model,
+    ending = range.isCurrent ? "截至今天" : "月末余额";
+  const fields = isCustomer
+    ? [
+        ["party", "客户"],
+        ["opening", "月初余额"],
+        ["newOrders", "本期销售"],
+        ["credits", "退货／取消"],
+        ["paid", "实际收款"],
+        ["refunds", "实际退款"],
+        ["closing", ending],
+      ]
+    : [
+        ["party", "供货商"],
+        ["opening", "月初待付"],
+        ["newOrders", "本期进货"],
+        ["paid", "实际付款"],
+        ["closing", range.isCurrent ? "截至今天" : "月末待付"],
+      ];
+  const relevant = model.unknown.filter((row) => !row.side || row.side === monthlyStatementUI.side); // 未归属单据在两边提醒，不计入任何一边的金额。
+  const sortKeys = Object.fromEntries(fields.map(([key]) => [key, (row) => row[key]]));
+  const rows = businessListSorted(group, side.rows, sortKeys)
+    .map((row) =>
+      financeAdaptiveRow(
+        fields,
+        [
+          ...fields.map(([key]) =>
+            key === "party" ? e(row.party) : readOnlyFinanceAmount(row[key], key === "closing" && row[key] !== 0),
+          ),
+          '<button type="button" class="secondary" data-monthly-party="' + e(row.id) + '">明细</button>',
+        ],
+        (i) => i > 0 && i < fields.length,
+      ),
+    )
+    .join(""); // 保留原排序与逐笔明细。
+  const total = financeAdaptiveRow(
+    fields,
+    [
+      ...fields.map(
+        ([key]) =>
+          "<strong>" +
+          (key === "party" ? "合计" : readOnlyFinanceAmount(side[key], key === "closing" && side[key] !== 0)) +
+          "</strong>",
+      ),
+      "",
+    ],
+    (i) => i > 0 && i < fields.length,
+  ); // 末尾合计不参与排序。
+  const refundWarning =
+    isCustomer && unconfirmed.length
+      ? '<p class="meta">有退款金额口径待核。此表仍按退货原单和实际退款记录计算。 <button type="button" class="secondary" data-ro-tab="unconfirmed">查看待核</button></p>'
+      : ""; // 不把此表当成退款规则已经确认。
+  const warning = relevant.length
+    ? '<details class="panel" id="monthlyNeedsReview"><summary>有 ' +
+      relevant.length +
+      " 笔资料待核，未计入上述余额</summary>" +
+      financeTable(
+        ["对象", "事项", "金额", "原单"],
+        relevant.map(
+          (row) =>
+            "<tr><td>" +
+            e(row.party) +
+            "</td><td>" +
+            e(row.label) +
+            " · 日期、归属或原额待核</td><td>" +
+            readOnlyFinanceAmount(row.amount, true) +
+            "</td><td>" +
+            monthlyOriginal(row) +
+            "</td></tr>",
+        ),
+      ) +
+      "</details>"
+    : ""; // 未知日期保留可查，不能显示为已结账。
+  return (
+    '<div class="finance-preview-title"><h2>按月对账</h2></div><label>对账月份<input id="monthlyStatementMonth" type="month" value="' +
+    e(month) +
+    '" max="' +
+    e(today.slice(0, 7)) +
+    '"></label>' +
+    '<p class="meta" id="monthlyStatementRange">' +
+    e(range.from + " 至 " + range.to) +
+    (range.isCurrent ? "（截至今天）" : "（截至月底）") +
+    "</p>" +
+    '<div class="actions">' +
+    [
+      ["customer", "客户往来"],
+      ["supplier", "供货商往来"],
+    ]
+      .map(
+        ([key, label]) =>
+          '<button type="button" class="secondary" data-monthly-side="' +
+          key +
+          '" aria-pressed="' +
+          (monthlyStatementUI.side === key) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
+    '<p class="meta">' +
+    (isCustomer
+      ? "余额为净额：正数待收，负数为预收或待退，与顶部按单统计的客户欠款不同。"
+      : "待付按进货和实际付款统计，不代表已安排付款。") +
+    " 按已知日期计算，不自动锁定。</p>" +
+    monthLockPanel(month, range.isCurrent) +
+    '<div class="finance-profit-scroll finance-adaptive-list finance-monthly-adaptive" role="region" aria-label="月度对账一览" tabindex="0" data-monthly-layout="' +
+    e(monthlyStatementUI.side) +
+    '"><table class="finance-profit-table" role="table"><thead role="rowgroup"><tr role="row">' +
+    fields.map(([key, label]) => businessListHead(group, key, label)).join("") +
+    '<th scope="col">原单</th></tr></thead><tbody role="rowgroup">' +
+    rows +
+    '</tbody><tfoot role="rowgroup">' +
+    total +
+    "</tfoot></table></div>" +
+    (rows ? "" : '<p class="meta">所选范围内没有已知往来或结转余额。</p>') +
+    warning +
+    refundWarning
+  ); // 仅在实际无已知数据时显示空状态。
+}
+
+function wireMonthlyStatement(book, today) {
+  if (readOnlyFinanceState.tab !== "monthly") return; // 只为该栏目绑定事件。
+  wireMonthLock();
+  const month = document.getElementById("monthlyStatementMonth");
+  month.onchange = () => {
+    try {
+      monthlyStatementBounds(month.value, today, isCashDate);
+      monthlyStatementUI.month = month.value;
+      renderTestFinanceReadOnly();
+    } catch (err) {
+      month.value = monthlyStatementUI.month || today.slice(0, 7);
+      appAlert(err.message);
+    } // 不允许空月份或未来月份。
+  };
+  root.querySelectorAll("[data-monthly-side]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        monthlyStatementUI.side = button.dataset.monthlySide;
+        renderTestFinanceReadOnly();
+      }),
+  ); // 客户和供货商分别看。
+  wireBusinessListSort(root, "monthly-" + monthlyStatementUI.side, () => {
+    const left = root.querySelector(".finance-profit-scroll")?.scrollLeft || 0;
+    renderTestFinanceReadOnly();
+    const next = root.querySelector(".finance-profit-scroll");
+    if (next) next.scrollLeft = left; // 手机排序保留所看的列。
+  });
+  root.querySelectorAll("[data-monthly-party]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const model = readCurrentMonthlyStatement(book, today),
+          row = model.sides[monthlyStatementUI.side].rows.find((x) => x.id === button.dataset.monthlyParty);
+        if (!row) return;
+        const events = row.events.map(
+          (event) =>
+            "<tr><td>" +
+            e(event.date) +
+            "</td><td>" +
+            e(event.label) +
+            "</td><td>" +
+            readOnlyFinanceAmount(event.movement, event.movement < 0) +
+            "</td><td>" +
+            monthlyOriginal(event) +
+            "</td></tr>",
+        ); // 原单、冲减、实收当然按本期实际日期。
+        dlg.innerHTML =
+          '<div class="row"><h2>' +
+          e(row.party) +
+          " · 对账明细</h2>" +
+          btn("关闭", "close") +
+          '</div><p class="meta">' +
+          e(model.range.from + " 至 " + model.range.to) +
+          "</p><p>月初余额 " +
+          readOnlyFinanceAmount(row.opening) +
+          " · 截至余额 " +
+          readOnlyFinanceAmount(row.closing) +
+          "</p>" +
+          (events.length
+            ? '<div class="finance-reference finance-preview-flow-table">' +
+              financeTable(["日期", "事项", "余额变动", "原单"], events) +
+              "</div>"
+            : '<p class="meta">这段时间没有发生额，余额来自月初结转。</p>'); // 月初结转无本期发生时也可查。
+        dlg.querySelectorAll("[data-ro-doc]").forEach(
+          (control) =>
+            (control.onclick = () => {
+              try {
+                showBusinessReceipt(control.dataset.roDoc, control.dataset.roId);
+              } catch (err) {
+                appAlert("这张原单无法打开，请到业务记录核对。");
+              }
+            }),
+        ); // 沿用现有原单格式。
+        if (!dlg.open) dlg.showModal();
+      }),
+  );
 }

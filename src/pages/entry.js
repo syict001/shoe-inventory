@@ -69,13 +69,10 @@ function testEntryCashDetails(form, buy, paid, total) {
 }
 
 function entry(buy, pending = null, workDraft = null) {
-  if (buy && typeof formalPurchaseEntry === "function") return formalPurchaseEntry(pending, workDraft);
-  const stagedPurchase = buy && typeof preparePurchaseStages === "function";
-  const requireCash =
-    (!buy && typeof formalPurchaseEntry === "function") ||
-    (typeof requiredTestEntryCash === "function" && requiredTestEntryCash());
-  const groupedContact = !buy && typeof saleEntryContact === "function";
-  const saleMatrix = !buy && typeof saleMatrixRows === "function";
+  const stagedPurchase = buy;
+  const requireCash = requiredTestEntryCash();
+  const groupedContact = !buy;
+  const saleMatrix = !buy;
   const title = buy ? (stagedPurchase ? (pending ? "到货入库" : "订货") : purchaseEntryLabel()) : "销售开单";
   const essential = buy && !stagedPurchase ? btn("订货", "supplier-order") : "";
   const shortcuts =
@@ -86,13 +83,8 @@ function entry(buy, pending = null, workDraft = null) {
   root.innerHTML =
     (pending || workDraft
       ? head(title, essential + shortcuts, buy ? "purchase-entry-head" : "")
-      : typeof compactMainTitle === "function"
-        ? compactMainTitle(title, essential + shortcuts)
-        : head(title, essential + shortcuts)) +
-    (buy
-      ? pendingPurchaseList() +
-        (stagedPurchase && typeof supplierWorkDraftList === "function" ? supplierWorkDraftList(d) : "")
-      : "") +
+      : compactMainTitle(title, essential + shortcuts)) +
+    (buy ? pendingPurchaseList() + (stagedPurchase ? supplierWorkDraftList(d) : "") : "") +
     '<form id="entry" class="panel' +
     (buy ? "" : " sale-entry") +
     '">' +
@@ -134,7 +126,7 @@ function entry(buy, pending = null, workDraft = null) {
     '</div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
-  if (!buy && mode === "demo" && typeof testSaleLook === "function") root.dataset.saleDemoTheme = testSaleLook(root);
+  if (!buy && mode === "demo") root.dataset.saleDemoTheme = testSaleLook(root);
   const f = document.getElementById("entry"),
     lines = document.getElementById("lines");
   const photoInput = f.elements.image,
@@ -685,7 +677,7 @@ function entry(buy, pending = null, workDraft = null) {
   if (requireCash && buy && !pending) calc(); // 新进货先保持未选择，不自动填成已付款。
   if (stagedPurchase) {
     preparePurchaseStages(f, pending, calc);
-    if (!pending && typeof saveSupplierWorkForm === "function") {
+    if (!pending) {
       if (workDraft) restoreSupplierWorkDraft(f, lines, workDraft, calc);
       const footer = f.querySelector("[data-entry-preview]");
       footer.insertAdjacentHTML(
@@ -712,7 +704,7 @@ function entry(buy, pending = null, workDraft = null) {
   if (!buy) {
     wireSaleSupplierHold(f);
     // 搜索结果仍更新原供应商控件，复用库存与型号刷新。
-    if (typeof bindSaleOtherSupplier === "function") bindSaleOtherSupplier(f);
+    bindSaleOtherSupplier(f);
     const historyButton = f.querySelector("[data-open-customer-history]");
     const historyCustomer = () => {
       const name = f.elements.party.value.trim();

@@ -399,42 +399,38 @@ function savePickingNotice(data, id, confirmedWechat) {
 function warehouseReminder(id) {
   const order = get(d, "sales", id); // 显示当前订单的配货单。
   if (order.status !== "待发货" || !order.delivery_address) return; // 保持原有权限和地址约束。
-  const testFlow = typeof warehousePickingPaperData === "function"; // 正式入口保持原有布局与流程。
+  // 正式入口保持原有布局与流程。
   let ticket = null,
     text = "",
     copyAvailable = true; // 即使票据不可用，也保留明确的系统通知操作。
-  if (testFlow) {
-    try {
-      ticket = warehousePickingPaperData(d, id);
-      text = warehousePickingPaperText(ticket);
-    } catch (err) {
-      ticket = null;
-      copyAvailable = false;
-    } // 生成数据失败时不回退到另一种未经金额设置处理的票据。
-  } else {
-    text = shipmentText(d, id);
-  } // 正式入口继续用原有文本。
+
+  try {
+    ticket = warehousePickingPaperData(d, id);
+    text = warehousePickingPaperText(ticket);
+  } catch (err) {
+    ticket = null;
+    copyAvailable = false;
+  } // 生成数据失败时不回退到另一种未经金额设置处理的票据。
+  // 正式入口继续用原有文本。
   let images = [],
     files = [],
     preparingTicket = !!ticket; // 图片失败时继续保留纯文字复制。
   const tr = (key) => interfaceLanguage.translate(key); // 保持界面语言入口一致。
   const confirmed = !!(order.warehouse_notified_at && order.wechat_sent_at); // 只有库房已入队且登记了微信，才能显示已完成。
-  const state =
-    confirmed && testFlow
-      ? "已通知库房 · 已登记微信群发送"
-      : order.wechat_sent_at
-        ? "已确认发到微信群"
-        : order.warehouse_notified_at
-          ? "已加入库房队列，未确认发微信"
-          : "请选择通知方式"; // 重新打开时使用账套实际状态。
-  const confirmationLabel = testFlow ? "确认已分享并通知库房" : "我已发送到微信群"; // 说明点击后会做什么。
-  const confirmMarkup = testFlow
-    ? '<div id="pickingWeChatConfirm"' +
-      (confirmed ? " hidden" : "") +
-      '><p class="meta">确认配货单已在微信群发出后，再点下方按钮。重新打开这里也能确认。</p><button type="button" id="pickingSent" style="width:100%">' +
-      e(tr(confirmationLabel)) +
-      "</button></div>"
-    : '<div id="pickingWeChatConfirm" hidden><button type="button" id="pickingSent">我已发送到微信群</button></div>'; // 测试入口在票据预览上方操作，关闭再开也不丢。
+  const state = confirmed
+    ? "已通知库房 · 已登记微信群发送"
+    : order.wechat_sent_at
+      ? "已确认发到微信群"
+      : order.warehouse_notified_at
+        ? "已加入库房队列，未确认发微信"
+        : "请选择通知方式"; // 重新打开时使用账套实际状态。
+  const confirmationLabel = "确认已分享并通知库房"; // 说明点击后会做什么。
+  const confirmMarkup =
+    '<div id="pickingWeChatConfirm"' +
+    (confirmed ? " hidden" : "") +
+    '><p class="meta">确认配货单已在微信群发出后，再点下方按钮。重新打开这里也能确认。</p><button type="button" id="pickingSent" style="width:100%">' +
+    e(tr(confirmationLabel)) +
+    "</button></div>"; // 测试入口在票据预览上方操作，关闭再开也不丢。
   const moneyHint = ticket
     ? '<p class="notice" id="pickingMoneyState">' +
       e(
@@ -454,9 +450,9 @@ function warehouseReminder(id) {
     "</div>" +
     moneyHint +
     '<div class="actions picking-primary"><button type="button" id="pickingShareImage">分享到微信群</button><button type="button" class="secondary" id="pickingCopy">复制到剪贴板</button><button type="button" class="secondary" id="pickingDirect">仅通知库房</button></div><p class="meta">仅通知库房：加入系统待发货队列，不发微信。</p><p id="pickingSentFeedback" role="status" aria-live="polite" class="notice" hidden></p>' +
-    (testFlow ? confirmMarkup : "") +
+    confirmMarkup +
     '<div id="pickingImages"></div><details class="purchase-detail-more"><summary>配货单文字</summary><textarea class="picking-preview" id="pickingPreview" readonly rows="9" spellcheck="false"></textarea></details>' +
-    (testFlow ? "" : confirmMarkup); // 测试入口把确认按钮放到预览前；正式入口仍由原操作显示。
+    ""; // 测试入口把确认按钮放到预览前；正式入口仍由原操作显示。
   const preview = dlg.querySelector("#pickingPreview"),
     copy = dlg.querySelector("#pickingCopy"),
     share = dlg.querySelector("#pickingShareImage"),
@@ -507,19 +503,14 @@ function warehouseReminder(id) {
       .finally(() => {
         preparingTicket = false;
       }); // 章加载完成后才提供可分享图。
-  } else if (!testFlow) {
-    try {
-      loadPages(renderPickingImages(text, orderNumber(order)));
-    } catch (err) {} // 原有正式入口仍支持无图片时复制。
-  }
+  } else;
   copy.onclick = async () => {
     if (copy.disabled) return; // 防双点引起重复提示。
     copy.disabled = true;
-    confirmRow.hidden = testFlow ? confirmed : !!order.wechat_sent_at; // 复制只为手动发微信，不改通知状态。
-    const copySuccess =
-      testFlow && !confirmed
-        ? "配货单已复制。请到微信群粘贴发送，返回后点「确认已分享并通知库房」。"
-        : "配货单已复制。需要发微信时，可到群里粘贴。"; // 手动复制时也明确下一步。
+    confirmRow.hidden = confirmed; // 复制只为手动发微信，不改通知状态。
+    const copySuccess = !confirmed
+      ? "配货单已复制。请到微信群粘贴发送，返回后点「确认已分享并通知库房」。"
+      : "配货单已复制。需要发微信时，可到群里粘贴。"; // 手动复制时也明确下一步。
     try {
       if (typeof navigator.clipboard?.writeText === "function") {
         try {
@@ -555,7 +546,7 @@ function warehouseReminder(id) {
         navigator.canShare({ files });
     } catch (err) {}
     if (!canShare) {
-      confirmRow.hidden = testFlow ? confirmed : !!order.wechat_sent_at; // 手动从相册发送后也能确认。
+      confirmRow.hidden = confirmed; // 手动从相册发送后也能确认。
       report(
         images.length
           ? "当前浏览器不能直接分享这些图片。可长按图片保存，或复制配货单到群里发送。"
@@ -566,13 +557,13 @@ function warehouseReminder(id) {
     share.disabled = true; // 从用户点击直接唤起分享菜单，不自动指定微信群。
     try {
       await navigator.share({ files }); // 若手机版支持，多张图从同一个按钮分享。
-      confirmRow.hidden = testFlow ? confirmed : !!order.wechat_sent_at; // 返回手机分享菜单本身不是微信送达凭据。
+      confirmRow.hidden = confirmed; // 返回手机分享菜单本身不是微信送达凭据。
       report(
-        testFlow && confirmed
+        confirmed
           ? "系统已通知库房，本次分享无需再次通知。"
           : "请在微信群确认已发出，再点「" + confirmationLabel + "」。",
       ); // 只提示，绝不自动入队。
-      if (testFlow && !confirmed && sentButton.isConnected && dlg.open) {
+      if (!confirmed && sentButton.isConnected && dlg.open) {
         dlg.scrollTop = 0;
         sentButton.focus({ preventScroll: true }); // 回到主要操作区，按钮不会被长预览挤到最下方。
       }

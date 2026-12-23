@@ -1,24 +1,5 @@
 "use strict";
 
-function boxOptions(data) {
-  var _a;
-  const presets = (_a = data.shops[0]) == null ? void 0 : _a.box_presets;
-  return [
-    { title: "女鞋 · 20 双标准箱", category: "女鞋", sizes: BOX_WOMEN, counts: [3, 4, 5, 5, 3] },
-    { title: "女鞋 · 自配", category: "女鞋", sizes: BOX_WOMEN, counts: [] },
-    { title: "男鞋 · 自配", category: "男鞋", sizes: BOX_MEN, counts: [] },
-  ].concat(
-    Array.isArray(presets)
-      ? presets
-          .filter(
-            (p) =>
-              p && typeof p.title == "string" && p.title.trim() && p.title.length <= 24 && validRun(p.sizes, p.counts),
-          )
-          .slice(0, 30)
-      : [],
-  );
-}
-
 function normalizedCartonSize(raw) {
   const input = String(raw ?? "")
     .normalize("NFKC")

@@ -47,8 +47,7 @@ function confirmShipment(id) {
     }
     const shipment = get(d, "shipments", shipmentId),
       closedLabel = translate("已发货");
-    if (typeof shoeConfirmMark === "function") shoeConfirmMark(go, closedLabel);
-    else go.textContent = closedLabel;
+    shoeConfirmMark(go, closedLabel);
     for (const button of root.querySelectorAll("button[data-action]")) {
       if (button.dataset.action === "ship:" + id) {
         button.disabled = true;
@@ -74,13 +73,11 @@ function confirmShipment(id) {
 }
 
 function shipmentActions(s) {
-  if (typeof sellerSaleRowActions === "function")
-    return s.status !== "待发货"
-      ? ""
-      : s.warehouse_notified_at
-        ? btn("确认发货", "ship:" + s.id, "") +
-          btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-        : btn("通知库房", "notify:" + s.id, "");
+  return s.status !== "待发货"
+    ? ""
+    : s.warehouse_notified_at
+      ? btn("确认发货", "ship:" + s.id, "") + btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
+      : btn("通知库房", "notify:" + s.id, "");
   return s.status !== "待发货"
     ? ""
     : s.delivery_address

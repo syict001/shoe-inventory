@@ -60,7 +60,12 @@ function authGate() {
 }
 
 function downloadText(event) {
-  return interfaceLanguage.translate("正在下载账本…") + " " + (event.detail / 1e6).toFixed(1) + " MB";
+  const { detail } = event;
+  return (
+    interfaceLanguage.translate("正在下载账本…") +
+    " " +
+    (detail.percent === undefined ? (detail / 1e6).toFixed(1) + " MB" : detail.percent + "%")
+  );
 }
 
 function mountGuestEntry(form, busy) {

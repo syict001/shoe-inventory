@@ -243,10 +243,3 @@ function customerStateChange(data, id, action) {
     return id;
   });
 }
-
-function saveCustomer(d2, id, info) {
-  return atomic(d2, (x) => {
-    const c = get(x, "customers", id);
-    return (Object.assign(c, deliveryInfo(info, c.phone)), id);
-  });
-}

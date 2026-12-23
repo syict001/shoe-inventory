@@ -529,7 +529,7 @@ function canReadReceiptAudit() {
 }
 
 function receiptAuditAmount(fen) {
-  return typeof readOnlyFinanceAmount === "function" ? readOnlyFinanceAmount(fen) : ff(fen);
+  return readOnlyFinanceAmount(fen);
 }
 
 function showCustomerReceiptHistory(id) {
@@ -1359,7 +1359,7 @@ function recordDateRange(mode2, day, month, from, to, now = new Date()) {
 function records() {
   if (mode === "warehouse" || mode === "gate") return;
   root.innerHTML =
-    (typeof compactMainTitle === "function" ? compactMainTitle("业务记录") : head("业务记录")) +
+    compactMainTitle("业务记录") +
     '<div class="panel record-filters record-filters-compact"><label>业务类型<select id="recordType"><option value="all">全部</option><option value="purchase">采购</option><option value="sale">销售</option><option value="shipment">发货</option><option value="return">退货</option></select></label><label>状态<select id="recordStatus"><option value="all">全部</option></select></label><label title="北京时间">日期范围<select id="recordPeriod"><option value="all">全部日期</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="week">本周</option><option value="month">本月</option><option value="lastmonth">上月</option><option value="year">本年</option><option value="day">指定日期</option><option value="pickmonth">指定月份</option><option value="custom">自定义范围</option></select></label><label style="grid-column:1/-1">搜索<input id="recordSearch" placeholder="型号、客户、供应商或单号"></label><div id="recordSupplierField" style="grid-column:1/-1" hidden><label>供货商<select id="recordSupplier">' +
     saleSupplierOptions() +
     '</select></label></div><div id="recordDates" style="grid-column:1/-1" hidden><div id="pickDay" hidden><label>日期<input type="date" id="recordDay"></label></div><div id="pickMonth" hidden><label>月份<input type="month" id="recordMonth"></label></div><div id="pickRange" class="fields" hidden><label>开始日期<input type="date" id="recordFrom"></label><label>结束日期<input type="date" id="recordTo"></label></div></div></div><div id="records"></div>';
@@ -1673,11 +1673,10 @@ function returnPage() {
       return card(client.name, badge, desc, detail + action);
     })
     .join("");
-  const compact = typeof compactMainTitle === "function";
+
   ((root.innerHTML =
-    (compact
-      ? compactMainTitle("退货管理") + '<div class="return-list-tools">'
-      : head("退货管理", btn("新增退货", "return-new", ""))) +
+    compactMainTitle("退货管理") +
+    '<div class="return-list-tools">' +
     '<div class="actions return-tabs" role="group" aria-label="筛选退货">' +
     filters
       .map(
@@ -1696,7 +1695,7 @@ function returnPage() {
       )
       .join("") +
     "</div>" +
-    (compact ? btn("新增退货", "return-new", "return-create") + "</div>" : "") +
+    (btn("新增退货", "return-new", "return-create") + "</div>") +
     businessCardSortBar("return-cards", [
       ["date", "日期"],
       ["customer", "客户"],
@@ -1936,7 +1935,7 @@ function saleSupplierSignature(data, saleId) {
 
 function openSaleConfirm(form, draft, photo, trial = null) {
   if (dlg.open || saving || !form.isConnected) return;
-  if (!trial && typeof hasSharedSaleTicketSettings === "function" && hasSharedSaleTicketSettings()) {
+  if (!trial && hasSharedSaleTicketSettings()) {
     void launchSharedSaleTicketReview(form, draft, photo, openSaleConfirm);
     return;
   }
@@ -1949,13 +1948,10 @@ function openSaleConfirm(form, draft, photo, trial = null) {
     trialPreview = trial.ticket.prepareSharedDemoTicket(trial.state, sample.receipt_snapshot);
     if (trialPreview) sample.receipt_snapshot = trialPreview.preview;
   }
-  const fieldRow = (k, v) => "<div><dt>" + e(k) + "</dt><dd>" + e(v || "未填写") + "</dd></div>";
+
   // 测试版按同一套纸单模板预览；确认、金额校验和附件通用，正式版保留原预览。
-  const review =
-    typeof salesThermalDraftMarkup === "function"
-      ? salesThermalDraftMarkup(copy, sampleId)
-      : saleDetail(sampleId, fieldRow, () => "", copy, true);
-  const paidDateLabel = typeof salesThermalDraftMarkup === "function" ? "填写的收款日期：" : "实际收款日期：";
+  const review = salesThermalDraftMarkup(copy, sampleId);
+  const paidDateLabel = "填写的收款日期：";
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
     btn("返回修改", "close") +
@@ -2025,7 +2021,7 @@ function openSaleConfirm(form, draft, photo, trial = null) {
         ));
       if (ok && confirm.isConnected && dlg.open) {
         // 测试版可以在同一次保存确认后打开原单；正式版未配置时走原来的发货跳转。
-        if (typeof showTestSaleAfterSave !== "function" || !showTestSaleAfterSave(attemptedId)) closeAfterSave();
+        if (!showTestSaleAfterSave(attemptedId)) closeAfterSave();
       } else if (confirm.isConnected) {
         confirm.disabled = back.disabled = false;
       }
@@ -2041,170 +2037,6 @@ function openSaleConfirm(form, draft, photo, trial = null) {
 }
 
 // pages/sale-edit
-function pendingSaleReopenLots(data, id) {
-  const own = new Map();
-  for (const row of data.sale_lines) if (row.sale_id === id) own.set(row.lot_id, (own.get(row.lot_id) || 0) + row.qty);
-  const result = new Map();
-  for (const row of lots(data))
-    if (!result.has(row.lot_id))
-      result.set(row.lot_id, { ...row, available: row.available + (own.get(row.lot_id) || 0) });
-  return result;
-}
-
-function pendingSaleReopenChoiceKey(line, source) {
-  return JSON.stringify([line.variant_id, line.condition, source(line.lot_id) || ""]);
-}
-
-function pendingSaleReopenChoices(data, id, source = lotSupplierLookup(data)) {
-  const groups = new Map();
-  for (const lot of pendingSaleReopenLots(data, id).values()) {
-    if (!["正品", "折价"].includes(lot.condition)) continue;
-    const key = pendingSaleReopenChoiceKey(lot, source),
-      group = groups.get(key) || {
-        id: key,
-        variant_id: lot.variant_id,
-        condition: lot.condition,
-        supplier_id: source(lot.lot_id) || "",
-        available: 0,
-        lots: [],
-      };
-    group.available += Math.max(0, lot.available);
-    group.lots.push(lot);
-    groups.set(key, group);
-  }
-  return groups;
-}
-
-function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote, lines, expected }) {
-  return atomic(data, (x) => {
-    const order = get(x, "sales", id),
-      oldLines = x.sale_lines.filter((l) => l.sale_id === id);
-    check(canEditPendingSale(x, order), "已通知库房、发货、退货或取消，不能直接修改此销售单。");
-    check(expected === pendingSaleEditVersion(x, order), "这张单已变化，请返回详情重新打开再修改。");
-    const customer = get(x, "customers", customer_id);
-    check(customer_id === order.customer_id || !customer.inactive_at, "此客户已停用，请选择其他客户。");
-    check(
-      customer_id === order.customer_id || !x.payments.some((p) => p.sale_id === id),
-      "已有收款或退款记录，不能更换客户。",
-    );
-    check(Array.isArray(lines) && lines.length > 0, "请保留至少一双；整单不要了请取消订单。");
-    const source = lotSupplierLookup(x),
-      choices = pendingSaleReopenChoices(x, id, source),
-      oldById = new Map(oldLines.map((l) => [l.id, l])),
-      seen = new Set(),
-      keys = new Map(),
-      requested = new Map(),
-      drafts = [],
-      prepared = [];
-    let pairs = 0,
-      total = 0,
-      totalCost = 0;
-    for (const row of lines) {
-      const previous = row.id ? oldById.get(row.id) : null;
-      check(!row.id || (previous && !seen.has(row.id)), "原开单明细已变化，请重新打开。");
-      if (row.id) seen.add(row.id);
-      check(String(row.qty ?? "").trim() !== "" && String(row.price ?? "").trim() !== "", "请填写双数和每双售价。");
-      const q = Number(row.qty),
-        price = amount(row.price);
-      check(Number.isSafeInteger(q) && q >= 0 && q <= 1e6, "双数须为非负整数。");
-      if (!q) continue;
-      const group = choices.get(row.selection),
-        unchanged = previous && row.selection === pendingSaleReopenChoiceKey(previous, source);
-      check(group, "请选择有效的商品及供货商。");
-      // 历史拆批明细可继续保持原来几行；新增或换品时禁止重复选同一规格。
-      if (keys.has(row.selection)) check(unchanged && keys.get(row.selection), "这组商品已录入，请修改原行双数。");
-      keys.set(row.selection, Boolean(unchanged));
-      total += q * Math.round(price * 100);
-      pairs += q;
-      check(Number.isSafeInteger(total) && Number.isSafeInteger(pairs), "销售金额或双数超出安全范围。");
-      drafts.push({ previous, group, unchanged, q, left: q, price, parts: [] });
-    }
-    const take = (draft, lot, max) => {
-      const used = requested.get(lot.lot_id) || 0,
-        available = Math.max(0, lot.available - used);
-      check(
-        Number.isSafeInteger(available) &&
-          Number.isFinite(lot.unit_cost) &&
-          lot.unit_cost >= 0 &&
-          money(lot.unit_cost) === lot.unit_cost,
-        "原批次成本或库存无效。",
-      );
-      const n = Math.min(max, draft.left, available);
-      if (!n) return;
-      requested.set(lot.lot_id, used + n);
-      draft.left -= n;
-      totalCost += n * Math.round(lot.unit_cost * 100);
-      check(Number.isSafeInteger(totalCost), "销售金额或双数超出安全范围。");
-      const prior = draft.parts.find((p) => p.lot_id === lot.lot_id);
-      if (prior) prior.qty += n;
-      else
-        draft.parts.push({
-          sale_id: id,
-          variant_id: lot.variant_id,
-          lot_id: lot.lot_id,
-          qty: n,
-          unit_price: draft.price,
-          unit_cost: lot.unit_cost,
-          condition: lot.condition,
-        });
-    };
-    // 已有未修改的规格先保留自己的原批次，再以正常销售的库存批次顺序分配新增双数。
-    for (const draft of drafts)
-      if (draft.unchanged) {
-        const lot = draft.group.lots.find((l) => l.lot_id === draft.previous.lot_id);
-        if (lot) take(draft, lot, draft.previous.qty);
-      }
-    for (const draft of drafts) {
-      for (const lot of draft.group.lots) {
-        if (!draft.left) break;
-        take(draft, lot, draft.left);
-      }
-      check(!draft.left, "商品库存不足，请减少双数。");
-      for (const [index, fields] of draft.parts.entries())
-        prepared.push({ previous: index === 0 ? draft.previous : null, fields });
-    }
-    check(pairs > 0, "请保留至少一双；整单不要了请取消订单。");
-    check(total >= pendingSaleNetPaid(x, id), "修改后的金额不能少于实际已收款；不会自动退款。");
-    const deliveryFields = deliveryInfo(delivery, order.phone);
-    const edits = Array.isArray(order.edit_history) ? order.edit_history : [];
-    edits.push({
-      edited_at: stamp(),
-      ...(order.receipt_snapshot ? { previous_receipt: appCloneData(order.receipt_snapshot) } : {}),
-      customer_id: order.customer_id,
-      delivery: {
-        recipient: order.recipient || "",
-        phone: order.phone || "",
-        delivery_address: order.delivery_address || "",
-      },
-      notes: order.notes || "",
-      picking_note: order.picking_note || "",
-      lines: oldLines.map(({ id, qty, unit_price, unit_cost, variant_id, lot_id, condition }) => ({
-        id,
-        qty,
-        unit_price,
-        unit_cost,
-        variant_id,
-        lot_id,
-        condition,
-      })),
-    });
-    order.edit_history = edits;
-    Object.assign(order, { customer_id, ...deliveryFields, notes: String(memo ?? order.notes ?? "").slice(0, 300) });
-    if (pickingNote !== undefined) {
-      delete order.picking_note;
-      Object.assign(order, pickingNoteField(pickingNote));
-    }
-    x.sale_lines = x.sale_lines.filter((l) => l.sale_id !== id);
-    for (const row of prepared) {
-      if (row.previous) x.sale_lines.push({ ...row.previous, ...row.fields });
-      else add(x, "sale_lines", row.fields);
-    }
-    // 原ID、号码、日期、实际收退款、附件不改；原票及旧明细保留在审计记录。
-    captureOriginalReceipt(x, "sale", id, { reissue: true });
-    return id;
-  });
-}
-
 function pendingSaleEditor(id) {
   const order = get(d, "sales", id);
   if (!canEditPendingSale(d, order)) {
