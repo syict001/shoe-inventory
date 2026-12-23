@@ -147,6 +147,10 @@
       }
       return;
     }
+    if (t === "supplier-payments") {
+      showSupplierPaymentHistory(x);
+      return;
+    }
     if (t === "edit-purchase-note") {
       editPurchaseCorrection(x);
       return;

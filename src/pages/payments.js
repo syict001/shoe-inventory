@@ -694,3 +694,93 @@ function voidCustomerReceipt(data, paymentId, reason) {
     return paymentId;
   });
 }
+
+function canVoidSupplierPayment(data, payment) {
+  const purchase = data.purchases.find((row) => row.id === payment?.purchase_id);
+  return (
+    !!purchase &&
+    data.suppliers.some((row) => row.id === purchase.supplier_id) &&
+    payment.direction === "支出" &&
+    !payment.sale_id &&
+    !payment.return_id &&
+    !payment.voided_at &&
+    cents(payment.amount) > 0
+  );
+}
+
+function voidSupplierPayment(data, paymentId, reason) {
+  return atomic(data, (draft) => {
+    const payment = get(draft, "payments", paymentId),
+      note = String(reason ?? "").trim();
+    check(note && note.length <= 300, "请填写撤销原因");
+    check(canVoidSupplierPayment(draft, payment), "这笔付款不能撤销，可能已经撤销过，请刷新核对。");
+    payment.voided_at = stamp();
+    payment.void_reason = note;
+    return paymentId;
+  });
+}
+
+function showSupplierPaymentHistory(id) {
+  if (!canReadReceiptAudit() || saving) return;
+  const purchase = get(d, "purchases", id),
+    order = financeBook(d).orders.find((row) => row.kind === "purchase" && row.id === id),
+    payments = d.payments.filter((p) => p.purchase_id === id);
+  dlg.innerHTML =
+    '<div class="row"><h2>付款记录</h2>' +
+    btn("关闭", "close") +
+    "</div><p>" +
+    e(order.party + " · " + orderNumber(purchase)) +
+    " · 当前待付 " +
+    receiptAuditAmount(order.balance) +
+    " 元</p>" +
+    payments
+      .map(
+        (p) =>
+          '<div class="panel"><p>' +
+          e(p.occurred_on || "付款日待核") +
+          " · " +
+          receiptAuditAmount(cents(p.amount)) +
+          " 元 · " +
+          e(p.method || "未记录") +
+          "</p>" +
+          (p.notes ? '<p class="meta">' + e(p.notes) + "</p>" : "") +
+          (p.voided_at
+            ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
+            : canWriteReceiptAudit() && canVoidSupplierPayment(d, p)
+              ? '<button type="button" class="secondary" data-void-payment="' + e(p.id) + '">撤销误记</button>'
+              : "") +
+          "</div>",
+      )
+      .join("") +
+    (payments.length ? "" : '<p class="meta">这张进货单还没有付款记录。</p>');
+  dlg
+    .querySelectorAll("[data-void-payment]")
+    .forEach((x) => (x.onclick = () => openVoidSupplierPayment(id, x.dataset.voidPayment)));
+  dlg.open || dlg.showModal();
+}
+
+function openVoidSupplierPayment(purchaseId, paymentId) {
+  if (!canWriteReceiptAudit() || saving) return;
+  const payment = get(d, "payments", paymentId);
+  if (payment.purchase_id !== purchaseId || !canVoidSupplierPayment(d, payment)) {
+    appAlert("这笔付款不能撤销，可能已经撤销过，请刷新核对。");
+    return;
+  }
+  dlg.innerHTML =
+    '<div class="row"><h2>撤销误记</h2>' +
+    btn("关闭", "close") +
+    "</div><p>只有实际没付出这笔钱才撤销。原记录保留，待付金额会加回来。</p><p>原付款：" +
+    receiptAuditAmount(cents(payment.amount)) +
+    ' 元</p><form id="voidSupplierPaymentForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
+  const form = dlg.querySelector("#voidSupplierPaymentForm");
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    if (!form.reportValidity()) return;
+    const reason = form.elements.reason.value;
+    return persistReceiptForm(
+      form,
+      () => voidSupplierPayment(d, paymentId, reason),
+      () => showSupplierPaymentHistory(purchaseId),
+    );
+  };
+}

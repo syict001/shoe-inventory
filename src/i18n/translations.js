@@ -865,6 +865,18 @@ Windows 风格|Windows Style|Windows 風
 保存修改|Save changes|変更を保存
 原批次成本或库存无效。|Original lot cost or stock is invalid.|元ロットの原価または在庫が無効です。
 这组商品已录入，请修改原行双数。|This item is already entered; change its quantity in the original row.|この商品は入力済みです。元の行で足数を変更してください。
+忘记登录密码|Forgot password|パスワードを忘れた場合
+这里只能重置登录密码。数据加密密码无法找回。|This resets the login password only. The data encryption password cannot be recovered.|再設定できるのはログインパスワードのみです。データ暗号化パスワードは復元できません。
+发送重置邮件|Send reset email|再設定メールを送信
+如果这个邮箱注册过，很快会收到重置邮件。请点邮件里的链接设置新密码。|If this email is registered, a reset email will arrive shortly. Open its link to set a new password.|登録済みのメールであれば、まもなく再設定メールが届きます。リンクから新しいパスワードを設定してください。
+系统还没有开通对外发邮件，请联系管理员。|Outgoing email is not enabled yet. Contact the administrator.|外部へのメール送信がまだ有効ではありません。管理者に連絡してください。
+邮件链接已失效，请重新申请。|This email link has expired. Request a new one.|メールのリンクが無効です。もう一度申請してください。
+付款记录|Payment history|支払履歴
+付款日待核|Payment date to verify|支払日要確認
+这张进货单还没有付款记录。|No payments recorded for this purchase.|この仕入伝票の支払記録はありません。
+只有实际没付出这笔钱才撤销。原记录保留，待付金额会加回来。|Void only if this money was never paid. The record is kept and the payable is restored.|実際に支払っていない場合のみ取り消してください。記録は残り、未払額が戻ります。
+原付款：|Original payment: |元の支払：
+这笔付款不能撤销，可能已经撤销过，请刷新核对。|This payment cannot be voided; it may already be voided. Refresh and check.|この支払は取り消せません。取消済みの可能性があります。更新して確認してください。
 `;
 
 const interfaceTranslations = interfaceTranslationsA + interfaceTranslationsB;

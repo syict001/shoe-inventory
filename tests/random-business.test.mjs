@@ -47,13 +47,14 @@ test("随机业务：库存、应收、应付、毛利始终一致", (t) => {
     receive: (d) => app.recordCustomerReceipt(d, pick(d.sales).id, cash(upTo(300))),
     void: (d) => app.voidCustomerReceipt(d, pick(d.payments.filter((p) => p.receipt_token)).id, "记错"),
     pay: (d) => { const p = pick(d.purchases); app.recordFinancePayment(d, "purchase", p.id, String(upTo(200)), "现金", "", today, token(++serial)); },
+    unpay: (d) => app.voidSupplierPayment(d, pick(d.payments.filter((p) => p.purchase_id && !p.voided_at)).id, "记错"),
     askReturn: (d) => app.requestReturn(d, { shipment_line_id: pick(d.shipment_lines).id, quantity: upTo(2), reason: "退", refund: R() % 2 ? 0 : 40, resale_price: 60 }),
     accept: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, true),
     reject: (d) => app.decide(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id, false),
     withdraw: (d) => app.withdrawPendingReturn(d, pick(d.returns.filter((r) => r.status === "待收货审核")).id),
     refund: (d) => app.recordConfirmedReturnRefund(d, pick(d.returns.filter((r) => r.status === "已收货")).id, cash(upTo(15))),
   };
-  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "reject", "withdraw", "cancel", "edit", "void", "pay"];
+  const order = ["buy", "sell", "sell", "ship", "ship", "receive", "receive", "askReturn", "askReturn", "accept", "accept", "refund", "refund", "reject", "withdraw", "cancel", "edit", "void", "pay", "pay", "unpay"];
   for (let round = 0; round < 200; round++) {
     const d = app.empty();
     d.shops.push({ id: app.SHOP, name: "测试", environment: "production" });

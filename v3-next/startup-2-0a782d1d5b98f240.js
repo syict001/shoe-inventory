@@ -196,6 +196,7 @@ const backupValidation = (() => {
 const V3Cloud = (() => {
   const API = "https://pswtuqtasfkthpahyudq.supabase.co",
     PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
+    APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
     TABLE = "/__old-vault-disabled";
   let session = null,
     key = null,
@@ -239,12 +240,14 @@ const V3Cloud = (() => {
       ? "邮箱或登录密码不正确"
       : c === "email_not_confirmed"
         ? "请先验证邮箱"
-        : status2 === 429
-          ? "请求过于频繁，请稍后重试"
-          : (v == null ? void 0 : v.msg) ||
-            (v == null ? void 0 : v.message) ||
-            (v == null ? void 0 : v.error_description) ||
-            "请求失败 (" + status2 + ")";
+        : c === "email_address_not_authorized"
+          ? "系统还没有开通对外发邮件，请联系管理员。"
+          : status2 === 429
+            ? "请求过于频繁，请稍后重试"
+            : (v == null ? void 0 : v.msg) ||
+              (v == null ? void 0 : v.message) ||
+              (v == null ? void 0 : v.error_description) ||
+              "请求失败 (" + status2 + ")";
   }
   async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
     if (sessionDeadline && Date.now() >= sessionDeadline && bearer && bearer === session?.access_token)
@@ -294,12 +297,10 @@ const V3Cloud = (() => {
     return session.user;
   }
   async function signUp(email, password) {
-    await req(
-      "/auth/v1/signup?redirect_to=" + encodeURIComponent("https://syict001.github.io/shoe-inventory/v3/"),
-      "POST",
-      { email, password },
-      "",
-    );
+    await req("/auth/v1/signup?redirect_to=" + encodeURIComponent(APP_PAGE), "POST", { email, password }, "");
+  }
+  async function requestPasswordReset(email) {
+    await req("/auth/v1/recover?redirect_to=" + encodeURIComponent(APP_PAGE), "POST", { email }, "");
   }
   async function refresh(context = sessionIdentity()) {
     requireSession(context);
@@ -538,19 +539,11 @@ const V3Cloud = (() => {
   }
   async function recoverAccount(token) {
     const user = await req("/auth/v1/user", "GET", void 0, token);
-    const hashed = Array.from(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(user?.email || "").toLowerCase())),
-      ),
-    )
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    if (!user?.id || hashed !== "71d868ac624346d67a0be537d2c6256e2dd0ad76e5925cd3e1ff06c82cbe9ac1")
-      throw Error("此链接不能重置开发者账号。");
-    return user.id;
+    if (!user?.id || !user.email) throw Error("邮件链接无效。");
+    return { id: user.id, email: user.email };
   }
   async function recoverPassword(token, account, password) {
-    if ((await recoverAccount(token)) !== account) throw Error("账号不匹配。");
+    if ((await recoverAccount(token)).id !== account) throw Error("账号不匹配。");
     const result = await req("/auth/v1/user", "PUT", { password }, token);
     if (result?.id !== account) throw Error("无法确认密码已更改。");
     try {
@@ -671,6 +664,7 @@ const V3Cloud = (() => {
     recoverPassword,
     signIn,
     signUp,
+    requestPasswordReset,
     status,
     unlock,
     save,
@@ -2343,6 +2337,10 @@ const recordDateKey = beijingDateKey;
         entry(true, pending);
         window.scrollTo(0, 0);
       }
+      return;
+    }
+    if (t === "supplier-payments") {
+      showSupplierPaymentHistory(x);
       return;
     }
     if (t === "edit-purchase-note") {
