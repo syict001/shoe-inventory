@@ -21,8 +21,28 @@ function add(d2, t, v) {
   return (d2[t].push(x), x);
 }
 
+// 按编号查一条记录。单据多了逐条找会很慢，给每个表记住编号的位置；位置对不上就重新找。
+const rowPositions = new WeakMap();
+function findRow(rows, id) {
+  if (rows.length < 50) return rows.find((x) => x.id === id);
+  let known = rowPositions.get(rows);
+  if (!known || known.size > rows.length) rowPositions.set(rows, (known = { size: 0, at: new Map() }));
+  for (; known.size < rows.length; known.size++)
+    if (!known.at.has(rows[known.size].id)) known.at.set(rows[known.size].id, known.size);
+  const row = rows[known.at.get(id)];
+  if (row?.id === id) return row;
+  rowPositions.delete(rows);
+  return rows.find((x) => x.id === id);
+}
+
+function groupRows(rows, key) {
+  const groups = new Map();
+  for (const r of rows) groups.has(r[key]) ? groups.get(r[key]).push(r) : groups.set(r[key], [r]);
+  return (id) => groups.get(id) || [];
+}
+
 function get(d2, t, id) {
-  const v = d2[t].find((x) => x.id === id);
+  const v = findRow(d2[t], id);
   return (check(v, "关联记录不存在"), v);
 }
 

@@ -45,7 +45,12 @@ const RelationalClient = (() => {
   });
   const utf = new TextEncoder(),
     text = new TextDecoder();
-  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const bytes = (s) => {
+    const raw = atob(s),
+      out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  };
   const b64 = (b) => {
     const pieces = [];
     for (let i = 0; i < b.length; i += 16384) pieces.push(String.fromCharCode(...b.subarray(i, i + 16384)));
@@ -85,12 +90,11 @@ const RelationalClient = (() => {
     );
     return [b64(iv), b64(new Uint8Array(cipher))].join(".");
   }
-  async function open(value, key, additionalData) {
+  const open = async (value, key, additionalData) => JSON.parse(await openText(value, key, additionalData));
+  async function openText(value, key, additionalData) {
     const [i, c, ...extra] = value.split(".");
     insist(i && c && !extra.length, "无效的加密资料");
-    return JSON.parse(
-      text.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(i), additionalData }, key, bytes(c))),
-    );
+    return text.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(i), additionalData }, key, bytes(c)));
   }
 
   function blankFormal() {
@@ -163,12 +167,16 @@ const RelationalClient = (() => {
     return { payload, base: next };
   }
   // 兼容旧的整包格式（version 1）。新格式里没有返回的记录，用本机已核对过的同一版本补上。
-  async function decryptRecords(owner, revision, payload, key, base = {}) {
+  // fromCache：本机留存的旧密文加上变动，里面可能还有已删除的记录，按清单去掉。
+  async function decryptRecords(owner, revision, payload, key, base = {}, fromCache = false) {
     insist(
       [1, 2].includes(payload?.version) && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
       "无效的分表资料",
     );
-    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest"));
+    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
+      err.wrongKey = true;
+      throw err;
+    });
     insist(object(manifest?.order) && object(manifest.extras), "账套清单不完整");
     const data = { ...manifest.extras },
       next = {};
@@ -181,8 +189,23 @@ const RelationalClient = (() => {
       );
       const rows = new Map(payload.rows[t].map((r) => [r.id, r]));
       insist(rows.size === payload.rows[t].length, "账套记录缺少或重复");
+      if (fromCache) {
+        const listed = new Set(order);
+        for (const x of [...rows.keys()]) if (!listed.has(x)) rows.delete(x);
+        payload.rows[t] = [...rows.values()];
+      }
       data[t] = [];
       next[t] = new Map();
+      // 一次解 400 条，比一条一条等快得多
+      const plains = new Map(),
+        list = order.map((x) => rows.get(x)).filter(Boolean);
+      for (let at = 0; at < list.length; at += 400)
+        await Promise.all(
+          list.slice(at, at + 400).map(async (r) => {
+            insist(object(r.links), "账套记录版本不符");
+            plains.set(r, await openText(r.body, key, aad(owner, r.rev ?? revision, t, r.id, refList(t, r.links))));
+          }),
+        );
       for (const [i, id2] of order.entries()) {
         const record = rows.get(id2),
           rev = revs[i];
@@ -195,14 +218,15 @@ const RelationalClient = (() => {
           continue;
         }
         insist(object(record.links) && (record.rev ?? revision) === rev, "账套记录版本不符");
-        const decoded = await open(record.body, key, aad(owner, rev, t, id2, refList(t, record.links)));
+        const plain = plains.get(record),
+          decoded = JSON.parse(plain);
         insist(
           decoded.id === id2 &&
             JSON.stringify(refList(t, ref(t, decoded))) === JSON.stringify(refList(t, record.links)),
           "账套关联校验失败",
         );
         data[t].push(decoded);
-        next[t].set(id2, { plain: JSON.stringify(decoded), rev });
+        next[t].set(id2, { plain, rev });
       }
       insist(!rows.size, "账套记录缺少或重复");
     }
@@ -271,7 +295,14 @@ const RelationalClient = (() => {
         }
         const candidate = await accountKey(password, current.payload.salt);
         checkGeneration(g);
-        const { data, base: loaded } = await decryptRecords(domain, current.revision, current.payload, candidate);
+        const { data, base: loaded } = await decryptRecords(
+          domain,
+          current.revision,
+          current.payload,
+          candidate,
+          {},
+          current.fromCache,
+        );
         checkGeneration(g);
         base = loaded;
         key = candidate;

@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17
@@ -35,5 +35,7 @@ jobs:
       - name: 浏览器测试
         run: |
           pip install playwright
-          playwright install --with-deps chromium
+          playwright install --with-deps chromium webkit
           python tests/browser/run.py
+      - name: 浏览器测试（苹果 Safari 内核）
+        run: BROWSER=webkit python tests/browser/run.py

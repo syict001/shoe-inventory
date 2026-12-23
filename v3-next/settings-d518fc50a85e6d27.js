@@ -157,21 +157,74 @@ function wireInterfaceTextSize(node) {
 }
 
 // settings/backup
-async function downloadEncryptedBackup() {
-  const { archive: backup, photosSkipped } = await V3Cloud.encryptedBackup(),
-    url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" })),
+function saveBackupFile(content, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(content)], { type: "application/json" })),
     link = document.createElement("a");
   link.href = url;
-  link.download = "bailing-v3-encrypted-" + beijingDateKey(new Date()) + "-r" + backup.revision + ".json";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  if (photosSkipped) appAlert("照片太多，这份备份只放了一部分照片。账目是全的，照片仍在云端。");
+}
+
+const backupFileName = (revision, tail = "") =>
+  "bailing-v3-encrypted-" + beijingDateKey(new Date()) + "-r" + revision + tail + ".json";
+
+// 账目和第一批照片放在一个文件里；照片太多时，剩下的由 openPhotoBackup 分批下载
+async function downloadEncryptedBackup() {
+  const { archive, rest, absent } = await V3Cloud.encryptedBackup();
+  saveBackupFile(archive, backupFileName(archive.revision));
+  return { revision: archive.revision, rest, absent };
+}
+
+function openPhotoBackup(revision, ids) {
+  let rest = ids,
+    part = 1;
+  dlg.innerHTML =
+    '<div class="row"><h2>还有照片没下载</h2>' +
+    btn("关闭", "close") +
+    '</div><p>账目已经全部下载。照片比较多，要分成几个文件，请点下面的按钮一份一份下载，和账目文件放在一起保存。</p><p id="photoBackupLeft" role="status"></p><button type="button" id="photoBackupNext">下载下一份照片</button>';
+  const left = dlg.querySelector("#photoBackupLeft"),
+    next = dlg.querySelector("#photoBackupNext"),
+    show = () => {
+      left.textContent = rest.length ? "还有 " + rest.length + " 张照片没下载。" : "照片已经全部下载，备份完整。";
+      next.hidden = !rest.length;
+    };
+  show();
+  next.onclick = async () => {
+    next.disabled = true;
+    left.textContent = "正在读取照片…";
+    try {
+      const pack = await V3Cloud.encryptedPhotos(rest, revision, part + 1);
+      if (!next.isConnected) return;
+      part++;
+      saveBackupFile(pack.archive, backupFileName(revision, "-photos-" + part));
+      rest = pack.rest;
+      show();
+      if (pack.absent) left.textContent += "有 " + pack.absent + " 张云端已经没有了。";
+    } catch (err) {
+      left.textContent = "这一份没有下载：" + (err.message || "连接异常") + " 请再点一次。";
+    } finally {
+      next.disabled = false;
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
+// 从选中的文件里分出账目文件和照片文件，只看开头，不把大文件全读进来
+async function splitBackupFiles(files) {
+  const ledgers = [],
+    photos = [];
+  for (const file of files) {
+    const start = await file.slice(0, 80).text();
+    (start.includes("bailing-photos-encrypted-v1") ? photos : ledgers).push(file);
+  }
+  return { ledgers, photos };
 }
 
 function openFormalBackupPrecheck() {
   if (mode !== "cloud" || !V3Cloud.hasBackupPrecheck() || saving) return;
   dlg.innerHTML =
-    '<h2>核对或恢复备份</h2><p>先核对备份，不会改动账套。核对通过后可以选择恢复。只能恢复本账号自己的备份。</p><form id="formalBackupPrecheck"><label>备份文件<input name="archive" type="file" required accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
+    '<h2>核对或恢复备份</h2><p>先核对备份，不会改动账套。核对通过后可以选择恢复。只能恢复本账号自己的备份。</p><form id="formalBackupPrecheck"><label>备份文件（照片分成几份的，请一起选上）<input name="archive" type="file" required multiple accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
     restorePanel() +
     btn("关闭", "close");
   const form = dlg.querySelector("#formalBackupPrecheck"),
@@ -200,13 +253,13 @@ function openFormalBackupPrecheck() {
     event.preventDefault();
     const send = form.querySelector("button");
     if (cancelled || !current() || send.disabled) return;
-    const file = form.elements.archive.files[0],
+    const files = [...form.elements.archive.files],
       password = form.elements.password.value;
     form.reset();
     out.textContent = "";
     restored = null;
     panel.hidden = true;
-    if (!file || file.size > 256 * 1024 * 1024) {
+    if (!files.length || files.some((file) => file.size > 256 * 1024 * 1024)) {
       out.textContent = "请选择 256 MB 以内的备份文件。";
       return;
     }
@@ -214,7 +267,13 @@ function openFormalBackupPrecheck() {
     out.textContent = "正在本机核对…";
     const valid = () => !cancelled && current();
     try {
-      const { report, data } = await V3Cloud.readBackup(await file.text(), password, valid);
+      const { ledgers, photos } = await splitBackupFiles(files);
+      if (!valid()) return;
+      if (ledgers.length !== 1) {
+        out.textContent = "请选一个账目文件；文件名带 photos 的是照片，要和账目文件一起选。";
+        return;
+      }
+      const { report, data } = await V3Cloud.readBackup(await ledgers[0].text(), password, valid, photos);
       if (!valid()) return;
       out.textContent =
         "核对通过（未恢复）。版本 " +
@@ -234,7 +293,9 @@ function openFormalBackupPrecheck() {
         (report.refunds / 100).toFixed(2) +
         " 元。\n" +
         (report.lostPhotos
-          ? "有 " + report.lostPhotos + " 张照片在备份和云端都找不到，其余照片可以恢复。"
+          ? "有 " +
+            report.lostPhotos +
+            " 张照片没找到。如果备份时照片分成了几份，请把所有文件一起选上再核对；现在恢复会缺这些照片。"
           : "照片齐全。");
       restored = data;
       panel.hidden = false;
@@ -371,6 +432,16 @@ function openLedgerHistory() {
 }
 
 // settings/management
+// 用启动文件名里的校验码当版本号，任何代码改动都会变
+function appVersion() {
+  return (
+    document
+      .querySelector("[data-bailing-loader]")
+      ?.getAttribute("src")
+      ?.match(/loader-([0-9a-f]{7})/)?.[1] || "未知"
+  );
+}
+
 function managementIcon(key) {
   const [color, path] = managementSymbols[key] ?? managementSymbols.receipt;
   return (
@@ -674,7 +745,10 @@ function showTestOwnerManagement(view = "main") {
               managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
               managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
-        )) +
+        ) +
+        '<p class="meta" id="appVersion">版本 ' +
+        e(appVersion()) +
+        "</p>") +
     '<div id="testOwnerUserContent"></div></div>';
   if (!ticketsView) {
     wheelFeedback.setupSound(dlg); // Only the main management page has the sound preference.

@@ -1,8 +1,12 @@
 "use strict";
 
 function recordRows() {
+  const purchaseLines = groupRows(d.purchase_lines, "purchase_id"),
+    saleLines = groupRows(d.sale_lines, "sale_id"),
+    returnLines = groupRows(d.return_lines, "return_id"),
+    shipmentLines = groupRows(d.shipment_lines, "shipment_id");
   const purchaseRow = (p) => {
-      const ls = d.purchase_lines.filter((l) => l.purchase_id === p.id);
+      const ls = purchaseLines(p.id);
       return {
         kind: "purchase",
         type: p.opening ? "期初" : "进货",
@@ -18,7 +22,7 @@ function recordRows() {
       };
     },
     saleRow = (s) => {
-      const ls = d.sale_lines.filter((l) => l.sale_id === s.id);
+      const ls = saleLines(s.id);
       return {
         kind: "sale",
         type: s.opening ? "期初" : "销售",
@@ -34,7 +38,7 @@ function recordRows() {
       };
     },
     returnRow = (r) => {
-      const ls = d.return_lines.filter((l) => l.return_id === r.id),
+      const ls = returnLines(r.id),
         s = get(d, "sales", r.sale_id);
       return {
         kind: "return",
@@ -52,7 +56,7 @@ function recordRows() {
     },
     shipmentRow = (sh) => {
       const s = get(d, "sales", sh.sale_id),
-        sl = d.shipment_lines.filter((l) => l.shipment_id === sh.id),
+        sl = shipmentLines(sh.id),
         ls = sl.map((l) => get(d, "sale_lines", l.sale_line_id));
       return {
         kind: "shipment",

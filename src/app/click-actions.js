@@ -78,8 +78,10 @@
     }
     if (a === "backup") {
       try {
-        await downloadEncryptedBackup();
-        appAlert("已请求下载加密备份。请妥善保管原加密密码。");
+        const { revision, rest, absent } = await downloadEncryptedBackup();
+        if (absent) appAlert("有 " + absent + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。");
+        if (rest.length) openPhotoBackup(revision, rest);
+        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。");
       } catch (err) {
         appAlert(err.message);
       }

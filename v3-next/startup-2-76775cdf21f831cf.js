@@ -45,7 +45,12 @@ const RelationalClient = (() => {
   });
   const utf = new TextEncoder(),
     text = new TextDecoder();
-  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const bytes = (s) => {
+    const raw = atob(s),
+      out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  };
   const b64 = (b) => {
     const pieces = [];
     for (let i = 0; i < b.length; i += 16384) pieces.push(String.fromCharCode(...b.subarray(i, i + 16384)));
@@ -85,12 +90,11 @@ const RelationalClient = (() => {
     );
     return [b64(iv), b64(new Uint8Array(cipher))].join(".");
   }
-  async function open(value, key, additionalData) {
+  const open = async (value, key, additionalData) => JSON.parse(await openText(value, key, additionalData));
+  async function openText(value, key, additionalData) {
     const [i, c, ...extra] = value.split(".");
     insist(i && c && !extra.length, "无效的加密资料");
-    return JSON.parse(
-      text.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(i), additionalData }, key, bytes(c))),
-    );
+    return text.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(i), additionalData }, key, bytes(c)));
   }
 
   function blankFormal() {
@@ -163,12 +167,16 @@ const RelationalClient = (() => {
     return { payload, base: next };
   }
   // 兼容旧的整包格式（version 1）。新格式里没有返回的记录，用本机已核对过的同一版本补上。
-  async function decryptRecords(owner, revision, payload, key, base = {}) {
+  // fromCache：本机留存的旧密文加上变动，里面可能还有已删除的记录，按清单去掉。
+  async function decryptRecords(owner, revision, payload, key, base = {}, fromCache = false) {
     insist(
       [1, 2].includes(payload?.version) && object(payload.rows) && Number.isSafeInteger(revision) && revision >= 1,
       "无效的分表资料",
     );
-    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest"));
+    const manifest = await open(payload.manifest, key, aad(owner, revision, "manifest", "manifest")).catch((err) => {
+      err.wrongKey = true;
+      throw err;
+    });
     insist(object(manifest?.order) && object(manifest.extras), "账套清单不完整");
     const data = { ...manifest.extras },
       next = {};
@@ -181,8 +189,23 @@ const RelationalClient = (() => {
       );
       const rows = new Map(payload.rows[t].map((r) => [r.id, r]));
       insist(rows.size === payload.rows[t].length, "账套记录缺少或重复");
+      if (fromCache) {
+        const listed = new Set(order);
+        for (const x of [...rows.keys()]) if (!listed.has(x)) rows.delete(x);
+        payload.rows[t] = [...rows.values()];
+      }
       data[t] = [];
       next[t] = new Map();
+      // 一次解 400 条，比一条一条等快得多
+      const plains = new Map(),
+        list = order.map((x) => rows.get(x)).filter(Boolean);
+      for (let at = 0; at < list.length; at += 400)
+        await Promise.all(
+          list.slice(at, at + 400).map(async (r) => {
+            insist(object(r.links), "账套记录版本不符");
+            plains.set(r, await openText(r.body, key, aad(owner, r.rev ?? revision, t, r.id, refList(t, r.links))));
+          }),
+        );
       for (const [i, id2] of order.entries()) {
         const record = rows.get(id2),
           rev = revs[i];
@@ -195,14 +218,15 @@ const RelationalClient = (() => {
           continue;
         }
         insist(object(record.links) && (record.rev ?? revision) === rev, "账套记录版本不符");
-        const decoded = await open(record.body, key, aad(owner, rev, t, id2, refList(t, record.links)));
+        const plain = plains.get(record),
+          decoded = JSON.parse(plain);
         insist(
           decoded.id === id2 &&
             JSON.stringify(refList(t, ref(t, decoded))) === JSON.stringify(refList(t, record.links)),
           "账套关联校验失败",
         );
         data[t].push(decoded);
-        next[t].set(id2, { plain: JSON.stringify(decoded), rev });
+        next[t].set(id2, { plain, rev });
       }
       insist(!rows.size, "账套记录缺少或重复");
     }
@@ -271,7 +295,14 @@ const RelationalClient = (() => {
         }
         const candidate = await accountKey(password, current.payload.salt);
         checkGeneration(g);
-        const { data, base: loaded } = await decryptRecords(domain, current.revision, current.payload, candidate);
+        const { data, base: loaded } = await decryptRecords(
+          domain,
+          current.revision,
+          current.payload,
+          candidate,
+          {},
+          current.fromCache,
+        );
         checkGeneration(g);
         base = loaded;
         key = candidate;
@@ -376,6 +407,65 @@ const RelationalClient = (() => {
   }
 
   return secureClient;
+})();
+
+// data/ledger-cache
+// 把云端账套的密文留一份在本机，下次打开只下载变动。
+// 只存服务器给的加密内容，不存密码，也不存解密后的资料；读不到或对不上就照常整本下载。
+const ledgerCache = (() => {
+  const NAME = "bailing-ledger-cache",
+    WAIT = 3000; // 浏览器偶尔会卡住本机存储，最多等 3 秒
+  const limited = (work) =>
+    Promise.race([work.catch(() => null), new Promise((done) => setTimeout(() => done(null), WAIT))]);
+  function openStore() {
+    return new Promise((done, fail) => {
+      const request = indexedDB.open(NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("ledger");
+      request.onsuccess = () => done(request.result);
+      request.onerror = request.onblocked = () => fail(request.error || Error("本机存储不可用"));
+    });
+  }
+  async function run(kind, work) {
+    const store = await openStore();
+    try {
+      return await new Promise((done, fail) => {
+        const task = store.transaction("ledger", kind),
+          request = work(task.objectStore("ledger"));
+        task.oncomplete = () => done(request?.result ?? null);
+        task.onerror = task.onabort = () => fail(task.error || Error("本机存储不可用"));
+      });
+    } finally {
+      store.close();
+    }
+  }
+  return {
+    async read(owner) {
+      const row = await limited(run("readonly", (store) => store.get(owner)));
+      return Number.isSafeInteger(row?.revision) && row.payload?.version === 2 ? row : null;
+    },
+    // 一台设备只留当前账号这一份；存不下就算了，不影响使用
+    write(owner, row) {
+      return run("readwrite", (store) => {
+        store.clear();
+        return store.put(row, owner);
+      }).catch(() => null);
+    },
+    drop: (owner) => limited(run("readwrite", (store) => store.delete(owner))),
+    // 把云端给的变动合到本机这份上。已删除的记录解锁时按清单去掉。
+    merge(saved, fresh) {
+      if (fresh.same) return { row: saved, changes: 0 };
+      if (!(fresh.payload.since > 0) || fresh.payload.since !== saved.revision) return null; // 云端给的是整本
+      const rows = {};
+      let changes = 0;
+      for (const [t, list] of Object.entries(fresh.payload.rows)) {
+        const all = new Map((saved.payload.rows[t] || []).map((r) => [r.id, r]));
+        for (const r of list) all.set(r.id, r);
+        rows[t] = [...all.values()];
+        changes += list.length;
+      }
+      return { row: { ...fresh, payload: { ...fresh.payload, since: 0, rows } }, changes };
+    },
+  };
 })();
 
 // data/backup-validation
@@ -586,8 +676,9 @@ const V3Cloud = (() => {
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
     TABLE = "/__old-vault-disabled",
     IDLE_LIMIT = 3e4, // 连续 30 秒没有任何数据才算断开
-    PHOTO_BACKUP_LIMIT = 6e7, // 照片超过约 60 MB 就不放进备份文件，手机会吃不消
-    BACKUP_LIMIT = 256 * 1024 * 1024;
+    PHOTO_BACKUP_LIMIT = 6e7, // 每个备份文件最多放约 60 MB 照片，再多就分成几个文件，不然手机会吃不消
+    BACKUP_LIMIT = 256 * 1024 * 1024,
+    PHOTO_FORMAT = "bailing-photos-encrypted-v1";
   let session = null,
     key = null,
     salt = null,
@@ -792,8 +883,14 @@ const V3Cloud = (() => {
   // 登录时已经下载过一次，解锁时直接用，不再下第二遍
   async function status() {
     const owner = session?.user?.id,
-      rows = await currentCall("load", { p_revision: null });
-    opening = rows ? { owner, rows } : null;
+      saved = await ledgerCache.read(owner);
+    let rows = await currentCall("load", { p_revision: saved?.revision ?? null }),
+      merged = null;
+    if (saved && rows) {
+      merged = ledgerCache.merge(saved, rows);
+      if (merged) rows = { ...merged.row, fromCache: true };
+    }
+    opening = rows ? { owner, rows, keep: !merged || merged.changes > 200, tries: 0 } : null;
     return !!rows;
   }
   function hasBackupPrecheck() {
@@ -813,15 +910,29 @@ const V3Cloud = (() => {
   async function unlock(pass, confirm) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
-    const data = await activeRelational().unlock(pass, confirm);
+    const first = opening;
+    let data;
+    try {
+      data = await activeRelational().unlock(pass, confirm);
+    } catch (err) {
+      // 密码输错先让人重输；本机留的那份对不上，就整本重新下载
+      if (!first?.rows.fromCache || opening !== first || (err.wrongKey && ++first.tries < 2)) throw err;
+      await ledgerCache.drop(owner);
+      opening = null;
+      data = await activeRelational().unlock(pass, confirm);
+    }
     if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
       throw Error("登录已结束，请重新登录。");
     precheckOwner = owner;
+    if (first && first === opening && first.keep) {
+      const { revision: at, write_id, payload } = first.rows;
+      if (payload.version === 2) void ledgerCache.write(owner, { revision: at, write_id, payload });
+    }
     opening = null; // 打开以后都读最新的
     return data;
   }
   // 解密并核对备份；只读，不写入账套。
-  async function readBackup(file, password, current) {
+  async function readBackup(file, password, current, photoFiles = []) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
     const valid = () => current() && epoch === precheckEpoch && owner === session?.user?.id && hasBackupPrecheck();
@@ -864,10 +975,21 @@ const V3Cloud = (() => {
       if (!valid()) throw Error();
       // 服务器上已经没有的照片，从备份里取出来，保存时会重新上传
       const onServer = new Set(await currentCall("photo_ids", {}));
+      const missing = new Set(data.attachments.map((r) => r.photo_ref).filter((x) => x && !onServer.has(x))),
+        found = {};
+      const collect = (photos) => {
+        for (const [x, body] of Object.entries(photos || {})) if (missing.has(x)) found[x] = body;
+      };
+      collect(archive.photos);
+      for (const extra of photoFiles) {
+        const pack = JSON.parse(await extra.text());
+        if (!valid() || pack?.format !== PHOTO_FORMAT || pack.environment !== "prod") throw Error();
+        collect(pack.photos);
+      }
       let lostPhotos = 0;
       for (const row of data.attachments) {
-        if (!row.photo_ref || onServer.has(row.photo_ref)) continue;
-        const body = archive.photos?.[row.photo_ref];
+        if (!missing.has(row.photo_ref)) continue;
+        const body = found[row.photo_ref];
         if (!body) {
           lostPhotos++;
           continue;
@@ -1001,25 +1123,42 @@ const V3Cloud = (() => {
   async function encryptedBackup() {
     const row = await currentCall("load", { p_revision: null });
     if (!row) throw Error("云端资料不存在");
-    const photos = {},
-      ids = row.payload.rows.attachments.map((x) => x.id);
+    const { photos, rest, absent } = await photoPack(row.payload.rows.attachments.map((x) => x.id));
+    return {
+      archive: {
+        format: "bailing-relational-encrypted-v1",
+        environment: "prod",
+        ...row,
+        photos,
+        photos_elsewhere: rest.length,
+      },
+      rest,
+      absent,
+    };
+  }
+  // 取一个文件放得下的照片（密文）。rest 是还没放进来的，absent 是云端也没有的。
+  async function photoPack(ids) {
+    const photos = {};
     let size = 0,
-      skipped = 0;
-    for (let i = 0; i < ids.length; i += 20) {
-      if (size > PHOTO_BACKUP_LIMIT) {
-        skipped = ids.length - i;
-        break;
-      }
-      const part = await currentCall("photo_get", { p_ids: ids.slice(i, i + 20) });
-      for (const [id, body] of Object.entries(part)) {
-        photos[id] = body;
-        size += body.length;
+      at = 0,
+      absent = 0;
+    for (; at < ids.length && size < PHOTO_BACKUP_LIMIT; at += 20) {
+      const wanted = ids.slice(at, at + 20),
+        part = await currentCall("photo_get", { p_ids: wanted });
+      for (const id of wanted) {
+        if (!part[id]) {
+          absent++;
+          continue;
+        }
+        photos[id] = part[id];
+        size += part[id].length;
       }
     }
-    return {
-      archive: { format: "bailing-relational-encrypted-v1", environment: "prod", ...row, photos },
-      photosSkipped: skipped,
-    };
+    return { photos, rest: ids.slice(at), absent };
+  }
+  async function encryptedPhotos(ids, revision, part) {
+    const { photos, rest, absent } = await photoPack(ids);
+    return { archive: { format: PHOTO_FORMAT, environment: "prod", revision, part, photos }, rest, absent };
   }
   const photo = (id) => activeRelational().photo(id);
   async function visitList(device, limit = 200) {
@@ -1172,6 +1311,7 @@ const V3Cloud = (() => {
     visitList,
     visitBind,
     encryptedBackup,
+    encryptedPhotos,
     photo,
     changeLoginPassword,
     hasBackupPrecheck,
@@ -2455,238 +2595,3 @@ wirePartyPicker = function (form, buy) {
     if (form.isConnected) paint();
   });
 };
-
-// pages/form-events
-const SUPPLIER_ORDER_DEFAULT_FOOTER = "整箱按每箱双数配货；散双按行内双数。";
-
-document.addEventListener(
-  "submit",
-  (ev) => {
-    const more =
-      ev.target.matches?.("form#entry[data-purchase-stage=order]") && ev.target.querySelector(".purchase-more-info");
-    if (
-      more &&
-      (more.querySelector("input[type=file]")?.files?.length ||
-        [...more.querySelectorAll("input,select,textarea")].some((el) => el.willValidate && !el.validity.valid))
-    )
-      more.open = true;
-  },
-  true,
-);
-
-document.addEventListener(
-  "change",
-  (ev) => {
-    if (ev.target.id !== "interfaceLanguage") return;
-    queueMicrotask(() => document.querySelector("[data-purchase-more-summary]")?.paintPurchaseMoreLabel?.());
-  },
-  true,
-);
-
-document.addEventListener(
-  "beforeinput",
-  (ev) => {
-    const input = ev.target;
-    if (input.matches?.("[data-phone-limit]") && ev.inputType?.startsWith("insert"))
-      rejectOverlongPhone(ev, input, ev.data);
-  },
-  true,
-);
-
-document.addEventListener(
-  "paste",
-  (ev) => {
-    const input = ev.target;
-    if (input.matches?.("[data-phone-limit]")) rejectOverlongPhone(ev, input, ev.clipboardData?.getData("text/plain"));
-  },
-  true,
-);
-
-for (const type of ["input", "change", "focusin"])
-  document.addEventListener(type, (ev) => {
-    const input = ev.target;
-    if (!input.matches?.("[data-phone-limit]")) return;
-    syncPhoneDial(input);
-    if (type !== "focusin")
-      input.closest(".phone-dial-field").querySelector("[data-phone-limit-note]").hidden =
-        phoneDigits(input.value) <= MOBILE_PHONE_MAX || input.value === input.dataset.phoneOriginal;
-  });
-
-const paintUnscopedMatrixCustomerPrices = paintMatrixCustomerPrices;
-
-paintMatrixCustomerPrices = function paintExperienceMatrixCustomerPrices(lines) {
-  const form = lines.closest("form"),
-    name = String(form?.elements.party?.value || "").trim();
-  const id = form?.saleCustomerSelection?.name === name ? form.saleCustomerSelection.id : undefined;
-  const identity = JSON.stringify([name, id]);
-  let cache = lines._matrixPriceHistory;
-  if (
-    !cache ||
-    cache.data !== d ||
-    cache.identity !== identity ||
-    cache.customers !== d.customers ||
-    cache.sales !== d.sales ||
-    cache.saleLines !== d.sale_lines ||
-    cache.variants !== d.variants
-  ) {
-    let customer = null,
-      selectionRequired = false;
-    try {
-      if (name) customer = resolveSaleCustomer(d, name, id);
-    } catch {
-      selectionRequired = true;
-    }
-    // The existing history aggregator resolves a name within its customer list.
-    // Pass only the already validated exact customer; never search all same names.
-    const index = customer ? matrixCustomerPriceOrders({ ...d, customers: [customer] }, name) : new Map();
-    lines._matrixPriceHistory = cache = {
-      data: d,
-      name,
-      identity,
-      index,
-      selectionRequired,
-      customers: d.customers,
-      sales: d.sales,
-      saleLines: d.sale_lines,
-      variants: d.variants,
-    };
-  }
-  const hint = form?.querySelector("[data-matrix-history-customer-hint]");
-  if (hint) {
-    const text = cache.selectionRequired ? interfaceLanguage.translate("请选择客户列表中的具体客户后查看成交价。") : "";
-    hint.hidden = !text;
-    if (hint.textContent !== text) hint.textContent = text;
-  }
-  paintUnscopedMatrixCustomerPrices(lines);
-};
-
-document.addEventListener(
-  "invalid",
-  (ev) => {
-    const extra = ev.target.closest?.(".sale-entry-extras");
-    if (extra) extra.open = true;
-  },
-  true,
-);
-
-window.visualViewport?.addEventListener("resize", paintSaleKeyboardFooter);
-
-window.addEventListener("resize", paintSaleKeyboardFooter);
-
-document.addEventListener("focusin", paintSaleKeyboardFooter);
-
-document.addEventListener("focusout", () => queueMicrotask(paintSaleKeyboardFooter));
-
-document.addEventListener("click", (ev) => {
-  const form = ev.target.closest?.("form#entry.sale-entry");
-  if (!form) return;
-  for (const menu of form.querySelectorAll(".sale-row-more[open]"))
-    if (!menu.contains(ev.target) || ev.target.closest("button")) menu.open = false;
-});
-
-document.addEventListener("click", (ev) => {
-  const trigger = ev.target.closest?.("form#entry.sale-entry [data-sku-picker]");
-  if (!trigger) return;
-  const modal = document.getElementById("shoeSelectWheel"),
-    list = document.getElementById("shoeWheelList");
-  if (!modal?.open || !list) return;
-  const full = document.createElement("p");
-  full.className = "sale-sku-full-option";
-  full.setAttribute("aria-live", "polite");
-  full.setAttribute("translate", "no");
-  document.getElementById("shoeWheelHelp")?.before(full);
-  const paint = () => {
-    const value = list.querySelector('[aria-selected="true"] .wheel-face')?.textContent || "";
-    if (full.textContent !== value) full.textContent = value;
-    full.hidden = !value;
-  };
-  const observer = new MutationObserver(paint);
-  observer.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
-  paint();
-  modal.addEventListener(
-    "close",
-    () => {
-      observer.disconnect();
-      full.remove();
-    },
-    { once: true },
-  );
-});
-
-document.addEventListener(
-  "change",
-  (ev) => {
-    const form = ev.target.closest?.("form#entry.sale-entry");
-    if (form)
-      queueMicrotask(() => {
-        if (form.isConnected) paintSaleContactDisclosure(form, ev.target.name === "party");
-      });
-    if (ev.target.id === "interfaceLanguage")
-      queueMicrotask(() => paintSaleContactDisclosure(document.querySelector("form#entry.sale-entry")));
-  },
-  true,
-);
-
-document.addEventListener(
-  "input",
-  (ev) => {
-    const form = ev.target.closest?.("form#entry.sale-entry");
-    if (form)
-      queueMicrotask(() => {
-        if (form.isConnected) paintSaleContactDisclosure(form);
-      });
-  },
-  true,
-);
-
-document.addEventListener(
-  "submit",
-  (ev) => {
-    const details = ev.target.matches?.("form#entry.sale-entry") && ev.target.querySelector(".sale-contact-details");
-    if (details) details.open = true;
-  },
-  true,
-);
-
-document.addEventListener(
-  "invalid",
-  (ev) => {
-    const details = ev.target.closest?.(".sale-contact-details");
-    if (details) details.open = true;
-  },
-  true,
-);
-
-// pages/list-state
-let matrixFacetLedger = null,
-  matrixFacetIndex = new Map();
-
-const matrixField = (row, name) => row.querySelector("[name=" + name + "]");
-
-const matrixScope = (row) =>
-  ["sale_model", "supplier_id", "sale_color", "condition"].map((n) => matrixField(row, n).value);
-
-const matrixOption = (el, value) => {
-  if (value && ![...el.options].some((x) => x.value === value)) el.add(new Option(value, value));
-  el.value = value;
-};
-
-let customerListFilter = "all";
-
-let supplierListFilter = "all";
-
-const customerStarOrderSteps = [3, 10, 25, 50],
-  customerStarAmountSteps = [100000, 500000, 1500000, 5000000];
-
-const partyPageState = { customers: 0, suppliers: 0 };
-
-const WAREHOUSE_PICKING_STAMP = "出库专用章";
-
-const WAREHOUSE_PICKING_FONT = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
-
-let returnView = "pending",
-  returnPageNo = 1;
-
-let filter = "all";
-
-const recordDateKey = beijingDateKey;
