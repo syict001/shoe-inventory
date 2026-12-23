@@ -476,6 +476,12 @@ def test_trial_warns(b, s):
     page.click("#continueNewShop")
     until(page, "mode==='preview'", "进入试用")
     act(page, BUY % 3)
+    page.click("#testOwnerManage")
+    page.click("#warehouseAccountsLine")
+    equal(any("不能建库房账号" in m for m in page.messages), True, "体验里点库房账号有说明")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    equal(page.evaluate("dlg.open"), False, "关掉管理后不会又弹出来")
     page.evaluate("document.getElementById('account').click()")
     until(page, "mode==='gate'", "退出试用")
     if not any("没有保存" in m for m in page.messages):

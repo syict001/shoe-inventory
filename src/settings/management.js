@@ -328,6 +328,7 @@ function showTestOwnerManagement(view = "main") {
           managementLine("客户管理", "customer", 'data-action="customers"') +
             managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
             managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
+            managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
             managementLine("期初账", "receipt", 'id="openOpeningBooks"'),
         ) +
         group("单据", managementLine("账票管理", "receipt", 'id="openTicketSettings"')) +
@@ -346,8 +347,7 @@ function showTestOwnerManagement(view = "main") {
         group(
           "账号",
           (mode === "cloud" && V3Cloud.hasBackupPrecheck()
-            ? managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
-              managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
+            ? managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
               managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
         ) +
@@ -487,7 +487,12 @@ function showTestOwnerManagement(view = "main") {
     };
   }
   const accounts = dlg.querySelector("#warehouseAccountsLine");
-  if (accounts) accounts.onclick = openWarehouseAccounts;
+  if (accounts)
+    accounts.onclick = () => {
+      if (mode === "cloud") return openWarehouseAccounts();
+      managementReturn = null; // 没有离开管理页
+      appAlert("免登录体验里的数据是公开的，不能建库房账号。请先退出，用邮箱登录或注册自己的账号，再到这里新建。");
+    };
   const versions = dlg.querySelector("#ledgerHistory");
   if (versions) versions.onclick = openLedgerHistory;
   const check = dlg.querySelector("#formalBackupCheck");
