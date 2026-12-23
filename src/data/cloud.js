@@ -4,7 +4,8 @@ const V3Cloud = (() => {
   const API = "https://pswtuqtasfkthpahyudq.supabase.co",
     PUBLIC = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
     APP_PAGE = "https://syict001.github.io/shoe-inventory/v3-next/", // 验证邮件和重置邮件点开后回到这里
-    TABLE = "/__old-vault-disabled";
+    TABLE = "/__old-vault-disabled",
+    IDLE_LIMIT = 3e4; // 连续 30 秒没有任何数据才算断开
   let session = null,
     key = null,
     salt = null,
@@ -56,11 +57,32 @@ const V3Cloud = (() => {
               (v == null ? void 0 : v.error_description) ||
               "请求失败 (" + status2 + ")";
   }
+  async function readText(response, alive) {
+    if (!response.body?.getReader) return response.text();
+    const reader = response.body.getReader(),
+      decoder = new TextDecoder();
+    let out = "",
+      size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return out + decoder.decode();
+      alive();
+      out += decoder.decode(value, { stream: true });
+      size += value.length;
+      if (size > 3e5) document.dispatchEvent(new CustomEvent("bailing-download", { detail: size }));
+    }
+  }
   async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
     if (sessionDeadline && Date.now() >= sessionDeadline && bearer && bearer === session?.access_token)
       throw Error("本次登录已满 1 小时，请重新登录。");
-    const ctl = appAbortController(),
-      timer = setTimeout(() => ctl.abort(), 2e4);
+    // 只要还在传数据就不中断；上传看不到进度，按大小给足时间（约每秒 20 KB）。
+    const payload = body === void 0 ? void 0 : JSON.stringify(body),
+      ctl = appAbortController();
+    let timer = setTimeout(() => ctl.abort(), IDLE_LIMIT + (payload ? payload.length / 20 : 0));
+    const alive = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => ctl.abort(), IDLE_LIMIT);
+    };
     try {
       const r = await fetch(API + path2, {
           method,
@@ -72,9 +94,9 @@ const V3Cloud = (() => {
           },
           signal: ctl.signal,
           cache: "no-store",
-          ...(body === void 0 ? {} : { body: JSON.stringify(body) }),
+          ...(payload === void 0 ? {} : { body: payload }),
         }),
-        raw = await r.text();
+        raw = await readText(r, alive);
       let v = null;
       try {
         v = raw ? JSON.parse(raw) : null;
@@ -83,6 +105,10 @@ const V3Cloud = (() => {
       }
       if (!r.ok) throw Error(apiError(r.status, v));
       return v;
+    } catch (err) {
+      if (err?.name === "AbortError") throw Error("网络太慢或已经断开，请换个网络再试。");
+      if (err instanceof TypeError) throw Error("连不上服务器，请检查网络后再试。");
+      throw err;
     } finally {
       clearTimeout(timer);
     }
@@ -127,7 +153,8 @@ const V3Cloud = (() => {
     }
   }
   let relational = null,
-    relOwner = null;
+    relOwner = null,
+    relContext = null;
   const prefix = "/rest/v1/rpc/inventory_v3_inc_prod_";
   let precheckOwner = null,
     precheckEpoch = 0;
@@ -161,6 +188,7 @@ const V3Cloud = (() => {
     if (!relational || relOwner !== owner) {
       relational?.clear();
       relOwner = owner;
+      relContext = context;
       relational = RelationalClient(
         owner,
         {
@@ -270,6 +298,7 @@ const V3Cloud = (() => {
     relational?.clear();
     relational = null;
     relOwner = null;
+    relContext = null;
     session = null;
     sessionDeadline = 0;
   }
@@ -280,6 +309,34 @@ const V3Cloud = (() => {
     const bearer = session?.access_token;
     clear();
     if (bearer) void req("/auth/v1/logout?scope=local", "POST", void 0, bearer).catch(() => {});
+  }
+  // 登录到期只作废这次登录，账套留在内存里；同一账号重新登录后接着用。
+  function pauseLogin() {
+    const bearer = session?.access_token;
+    if (!bearer) return;
+    session = { ...session, access_token: "", refresh_token: "" };
+    void req("/auth/v1/logout?scope=local", "POST", void 0, bearer).catch(() => {});
+  }
+  function resumeLogin(v, owner, epoch) {
+    if (epoch !== precheckEpoch || !session || session.user.id !== owner) throw Error("登录已结束，请重新登录。");
+    if (v?.user?.id !== owner) throw Error("请用刚才的账号登录。");
+    sessionDeadline = 0;
+    setSession(v);
+    if (relContext) relContext.deadline = sessionDeadline;
+  }
+  async function resumeWithPassword(password) {
+    const owner = session?.user?.id,
+      epoch = precheckEpoch;
+    resumeLogin(
+      await req("/auth/v1/token?grant_type=password", "POST", { email: session?.user?.email, password }, ""),
+      owner,
+      epoch,
+    );
+  }
+  async function resumeWithPasskey() {
+    const owner = session?.user?.id,
+      epoch = precheckEpoch;
+    resumeLogin(await passkeySession(), owner, epoch);
   }
   async function logout() {
     expireLogin();
@@ -443,18 +500,21 @@ const V3Cloud = (() => {
     if (!v?.id) throw Error("尚未确认通行密钥已保存。");
     return v;
   }
-  async function passkeySignIn() {
+  async function passkeySession() {
     if (!canUsePasskeys()) throw Error("请在支持通行密钥的 Safari 或 Chrome 中打开。");
     const p = await req("/auth/v1/passkeys/authentication/options", "POST", {}, "");
     const options = passkeyOptions(p.options, false);
     options.userVerification = "required";
     const credential = await navigator.credentials.get({ publicKey: options });
-    const v = await req(
+    return req(
       "/auth/v1/passkeys/authentication/verify",
       "POST",
       { challenge_id: p.challenge_id, credential: passkeyResponse(credential, false) },
       "",
     );
+  }
+  async function passkeySignIn() {
+    const v = await passkeySession();
     clear();
     setSession(v);
     void req("/rest/v1/rpc/inventory_v3_visit_auth_login", "POST", {}, session.access_token).catch(() => {});
@@ -463,6 +523,10 @@ const V3Cloud = (() => {
   return {
     loginDeadline,
     expireLogin,
+    pauseLogin,
+    resumeWithPassword,
+    resumeWithPasskey,
+    accountEmail: () => session?.user?.email || "",
     enrollPasskey,
     passkeySignIn,
     canUsePasskeys,

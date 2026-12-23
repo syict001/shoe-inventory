@@ -383,12 +383,12 @@ function isEditing() {
 async function syncCloud(quiet = !0) {
   var _a, _b;
   if (mode === "warehouse") return syncWarehouse();
-  if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden) return;
+  if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden || loginLocked()) return;
   syncing = !0;
   const activeMode = mode,
     store = mode === "demo" ? V3Demo : V3Cloud;
   try {
-    syncPending = store.sync(!cloudBlocked);
+    syncPending = store.sync(mode === "cloud" || !cloudBlocked); // 正式账套断线后也只补变动
     const x = await syncPending;
     if (mode !== activeMode) return;
     if (x !== null) {
@@ -409,6 +409,10 @@ async function syncCloud(quiet = !0) {
   } finally {
     ((syncPending = null), (syncing = !1));
   }
+}
+
+function previewHasRecords() {
+  return mode === "preview" && !!d && (d.purchases.length > 0 || d.sales.length > 0 || d.customers.length > 0);
 }
 
 function ownerMode() {
@@ -548,7 +552,8 @@ function initTestInterface() {
 // app/warehouse-desk
 // 店主端：把要发的单同步给库房，并把库房已发货的单记入正式账。
 async function warehouseDeskTick() {
-  if (mode !== "cloud" || saving || syncing || cloudBlocked || warehouseDesk.busy || document.hidden) return;
+  if (mode !== "cloud" || saving || syncing || cloudBlocked || warehouseDesk.busy || document.hidden || loginLocked())
+    return;
   const version = V3Cloud.ledgerVersion();
   if (version === warehouseDesk.version && Date.now() - warehouseDesk.checkedAt < 15000) return;
   warehouseDesk.busy = true;

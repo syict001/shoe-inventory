@@ -180,11 +180,4 @@ function mountLoginIssueLink() {
   };
   p.append(link);
   panel.append(p);
-  const todoRow = document.createElement("p"),
-    todo = document.createElement("a");
-  todo.id = "testLoginTodo";
-  todo.href = "../v3-test/todo/";
-  todo.textContent = "待办清单";
-  todoRow.append(todo);
-  panel.append(todoRow);
 }

@@ -1,4 +1,275 @@
 "use strict";
+// app/click-actions
+(dlg.addEventListener("cancel", (ev) => {
+  saving && ev.preventDefault();
+}),
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.go) {
+      if (b.closest("#nav") && b.dataset.go === screen) return;
+      if (b.dataset.go === "ship" && !saving) shipFilterKey = "all";
+      route(b.dataset.go);
+      return;
+    }
+    const a = b.dataset.action;
+    if (!a || ["add", "remove", "add-box", "box-pick"].includes(a)) return;
+    if (mode === "warehouse" && a === "wh-shipment-history") {
+      if (!saving) {
+        shipFilterKey = "已发货";
+        route("ship");
+      }
+      return;
+    }
+    if (
+      mode === "warehouse" &&
+      !["close", "back", "home-stock", "ship-pending", "stock-boxes", "stock-sizes"].includes(a)
+    ) {
+      if (a.startsWith("wh-stock:")) warehouseStockDetail(a.slice(9));
+      else if (a.startsWith("wh-pick:")) warehousePickDetail(a.slice(8));
+      else if (a.startsWith("wh-ship:")) await warehouseShip(a.slice(8), b);
+      return;
+    }
+    if (a === "back") {
+      appBack();
+      return;
+    }
+    if (a === "close") {
+      if (saving) {
+        appAlert("正在保存，请稍候再返回。");
+        return;
+      }
+      dlg.close();
+      return;
+    }
+    if (a === "home-stock") {
+      if (!saving) stockQuery = emptyStockQuery();
+      route("stock");
+      return;
+    }
+    if (a === "return-review") {
+      route("return", false, "review");
+      return;
+    }
+    if (a === "ship-pending") {
+      if (!saving) shipFilterKey = "pending";
+      route("ship");
+      return;
+    }
+    if (a === "stock-boxes") {
+      route("stockboxes");
+      return;
+    }
+    if (a === "stock-sizes") {
+      route("stock");
+      return;
+    }
+    if (a === "login-password") {
+      openPasswordChange();
+      return;
+    }
+    if (a === "enable-cloud") {
+      openEnableCloud();
+      return;
+    }
+    if (a.startsWith("wh-resolve:")) {
+      await resolveWarehouseProblem(a.slice(11));
+      return;
+    }
+    if (a === "backup") {
+      try {
+        await downloadEncryptedBackup();
+        appAlert("已请求下载加密备份。请妥善保管原加密密码。");
+      } catch (err) {
+        appAlert(err.message);
+      }
+      return;
+    }
+    if (a === "finance") {
+      route("finance");
+      return;
+    }
+    if (a === "return-new") {
+      newReturnDialog();
+      return;
+    }
+    if (a === "visit-private") {
+      V3Visit.open();
+      return;
+    }
+    if (a === "customers" || a === "suppliers") {
+      route(a);
+      if (dlg.open && screen === a && !saving) dlg.close();
+      return;
+    }
+    if (a.startsWith("records")) {
+      ((filter = a.split("-")[1] || "all"), route("records"));
+      return;
+    }
+    const [t, x, y] = a.split(":");
+    if (t === "cancel-sale") {
+      cancelSaleDialog(x);
+      return;
+    }
+    if (t === "supplier-work-draft") {
+      if (saving) return;
+      const draft = supplierWorkDrafts(d).find((row) => row.id === x);
+      if (!draft) {
+        appAlert("草稿不存在，请刷新。");
+        return;
+      }
+      const proceed = () => {
+        entry(true, null, draft);
+        window.scrollTo(0, 0);
+      };
+      if (!offerSupplierWorkDraftBeforeLeave(proceed)) proceed();
+      return;
+    }
+    if (t === "supplier-receiving-settings") {
+      openSupplierReceivingSettings();
+      return;
+    }
+    if (t === "saved-supplier-order") {
+      openSavedSupplierOrder(x);
+      return;
+    }
+    if (t === "delete-pending-purchase") {
+      deletePendingPurchase(x);
+      return;
+    }
+    if (t === "pending-purchase") {
+      if (saving || !mayLeaveDraft()) return;
+      const pending = purchaseDrafts(d).find((r) => r.id === x);
+      if (pending) {
+        draftTouched = false;
+        entry(true, pending);
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+    if (t === "supplier-payments") {
+      showSupplierPaymentHistory(x);
+      return;
+    }
+    if (t === "void-purchase") {
+      openVoidPurchase(x);
+      return;
+    }
+    if (t === "edit-purchase-note") {
+      editPurchaseCorrection(x);
+      return;
+    }
+    if (t === "adjust-stock-lot") {
+      openStockAdjustment(x);
+      return;
+    }
+    if (t === "shoe-category") {
+      editShoeCategory(x);
+      return;
+    }
+    if (t === "related-docs") {
+      showRelatedDocumentRows(x, y);
+      return;
+    }
+    if (t === "detail") {
+      b.closest("#records") ? showRecordOverview(x, y) : showDetail(x, y);
+      return;
+    }
+    if (t === "receipt") {
+      showBusinessReceipt(x, y);
+      return;
+    }
+    if (t === "receipt-print") {
+      window.print();
+      return;
+    }
+    if (t === "partynew") {
+      partyEditor(x);
+      return;
+    }
+    if (t === "customer-transactions") {
+      openCustomerOrderHistory("", { customerId: x });
+      return;
+    }
+    if (t === "partyedit") {
+      partyEditor(x, y);
+      return;
+    }
+    if (t === "customer-state") {
+      customerStateDialog(x, y);
+      return;
+    }
+    if (t === "supplier-state") {
+      supplierStateDialog(x, y);
+      return;
+    }
+    if (t === "customer") {
+      partyEditor("customers", x);
+      return;
+    }
+    if (t === "edit-sale") {
+      pendingSaleEditor(x);
+      return;
+    }
+    if (t === "address") {
+      appAlert("请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。");
+      return;
+    }
+    if (t === "notify") {
+      if (!get(d, "sales", x).delivery_address) {
+        appAlert("这张单没有收货地址。请在客户管理补好地址，再取消并重新开单。");
+        return;
+      }
+      warehouseReminder(x);
+      return;
+    }
+    if (t === "ship") {
+      confirmShipment(x);
+      return;
+    }
+    if (t === "return-edit") {
+      newReturnDialog(x);
+      return;
+    }
+    if (t === "return-withdraw") {
+      if (
+        appConfirm(
+          returnActionLabel(
+            "撤回这张退货单？记录会保留，释放可退数量和退款额度，不改变库存或实际退款。",
+            "Withdraw this return? The record will be kept. Return quantity and planned refund allowance will be released; stock and cash will not change.",
+            "この返品を取り消しますか？履歴は残ります。返品可能数と返金可能額は戻り、在庫や実際の返金は変わりません。",
+          ),
+        )
+      )
+        await act(
+          () => withdrawPendingReturn(d, x),
+          null,
+          () => {
+            if (dlg.open) showDetail("return", x);
+          },
+        );
+      return;
+    }
+    if (t === "refund") {
+      refundDialog(x);
+      return;
+    }
+    if (
+      (t === "approve" && appConfirm("确认收到鞋？会回补折价库存，不会登记退款。") && act(() => decide(d, x, !0)),
+      t === "reject" && appConfirm("确认拒绝？") && act(() => decide(d, x, !1)),
+      t === "wechat")
+    ) {
+      warehouseReminder(x);
+      return;
+    }
+    if (t === "shipment-no-copy") {
+      copyShipmentNumber(x, b);
+      return;
+    }
+  }));
+
+if (typeof window.__bailingSplitState === "undefined") authGate();
+
 // tickets/seal-and-types
 const RECEIPT_SHOP_NAME = "百玲鞋业",
   SEAL_ISSUER = "沈阳南塔鞋城百玲鞋业",
@@ -937,57 +1208,54 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     ],
   };
   const helpChinese = {
-    "home":
+    home:
       "刚进来时，可以从这里开始。\n1. 收到新货，点「" +
       purchaseEntryLabel() +
       "」。要卖鞋，点「销售开单」。\n2. 想知道还剩几双，点「库存查询」。需要通知库房或查发货，点「库房发货」。\n3. 想查之前开过的单，点「业务记录」；想查收付款，点「财务对账」。\n想回到这页，点屏幕最下面的「首页」。",
-    "purchase":
+    purchase:
       "按和供货商确认的订货资料填这页，货没到也可以先填。\n1. 点「供货商名称」右边的小箭头，再点供货商的名字。\n2. 按双方确认的订货单填「型号」、鞋名和颜色。「每双进价」填你和供货商谈好的一双鞋多少钱。按每双进价填写时，同一箱各尺码使用同一个单价；如果按每箱金额谈价，点「输入每箱金额」，系统按分分摊，最后一双补齐尾差。例如30双500元，前29双每双16.66元，最后一双16.86元，每箱合计精确500元。直接修改每双进价则恢复单价模式。\n3. 整箱先点「女鞋」或「男鞋」，再选每箱 20 双或 30 双。用减号和加号调箱数，下面每个尺码从 0 双开始滚动填写。合计要与所选的每箱双数一致。比如每双40元，20双一箱就是800元，30双一箱就是1200元。两箱的配码不一样就点「添加整箱」分两行录，单价一样就填同一个价。散双点「添加散双」，再填尺码和双数。\n4. 「实付」默认按应付金额填写。还没付就改成 0，只付了部分就改成实际金额。货到后核对实际收到的颜色、尺码和双数，再点「预览进货」，核对后保存待入库单。货未到可保存为待入库单，重新打开后还能改。货已收到，核对单据后可以直接点「确认入库」，库存才会增加。\n想确认入没入进去，点「历史记录」，找刚才那张采购单。",
-    "sale":
-      "卖出鞋以后，用这页开销售单。\n1. 点「客户名称」右边的小箭头，点客户的名字。\n2. 选择「进货型号」，再点颜色和尺码。客户买过同型号时，单价下方会显示上次售价。有多个颜色或尺码就点「添加一行」分别填。\n3. 填「双数」和「销售单价」。例如3双、每双80元，合计应是240元。\n4. 「收款情况」选「已收齐」「只收一部分」或「还没收」。如果只收到100元，就选「只收一部分」，在「实收」填100。\n5. 核对后点「预览开单」，再核对并点「确认开单」。开单不等于已发货。\n如果点了没有保存，看各个框下的红字，只改标红的地方，不用重新填整张单。",
-    "ship":
-      "已开单、要让库房配货时来这里。\n1. 在「查询」里填客户名称或单号；还没通知库房的，可选「待通知库房」。\n2. 找到单子，核对收货人、电话、地址，以及每个尺码要发几双。\n3. 先点「通知库房」，再点「发送配货单」。在微信里选对库房联系人或群，再手动发送。\n4. 库房说鞋已经发出后，再回系统点「确认发货」。只发了微信，别标成已发货。\n想查已经发过的单，点「发货记录」。",
-    "stock":
+    sale: "卖出鞋以后，用这页开销售单。\n1. 点「客户名称」右边的小箭头，点客户的名字。\n2. 选择「进货型号」，再点颜色和尺码。客户买过同型号时，单价下方会显示上次售价。有多个颜色或尺码就点「添加一行」分别填。\n3. 填「双数」和「销售单价」。例如3双、每双80元，合计应是240元。\n4. 「收款情况」选「已收齐」「只收一部分」或「还没收」。如果只收到100元，就选「只收一部分」，在「实收」填100。\n5. 核对后点「预览开单」，再核对并点「确认开单」。开单不等于已发货。\n如果点了没有保存，看各个框下的红字，只改标红的地方，不用重新填整张单。",
+    ship: "已开单、要让库房配货时来这里。\n1. 在「查询」里填客户名称或单号；还没通知库房的，可选「待通知库房」。\n2. 找到单子，核对收货人、电话、地址，以及每个尺码要发几双。\n3. 先点「通知库房」，再点「发送配货单」。在微信里选对库房联系人或群，再手动发送。\n4. 库房说鞋已经发出后，再回系统点「确认发货」。只发了微信，别标成已发货。\n想查已经发过的单，点「发货记录」。",
+    stock:
       "客人问还有没有货，来这页查。\n1. 在查询框里填鞋盒上的型号。结果太多，再选女鞋/男鞋、供货商、颜色或尺码。\n2. 看「可用」：这是现在还能卖的双数。「锁定」是已开单、留给客户的双数，别再卖给别人。\n3. 想看每箱的配码，点「按箱看」。\n找不到先清掉筛选，再只填型号查一次。",
-    "stockboxes":
+    stockboxes:
       "想看箱子里各个尺码还有多少双，用这页。\n1. 输入型号，或用供货商、颜色、尺码缩小范围。\n2. 找到相应的箱子，看每个尺码剩多少双。\n3. 客人只问某一码还能卖几双时，点「按尺码看」，看该码的「可用」数量。",
-    "return":
+    return:
       "客户把鞋退回来，用这页登记。\n1. 点「新增退货」，选当初已发货的那款鞋。\n2. 填退回的双数和原因。有退款的，核对「计划退款」再点「保存退货」。\n3. 鞋真正到手、验过以后，才点「确认收到鞋」。鞋还在路上不要先点。\n4. 钱真正退给客户以后，再点「登记已退款」。收到鞋和退钱是两件事。\n想找已办完的退货，点「已结束」。",
-    "records":
+    records:
       "想查以前开过的单，用这页。\n1. 在「业务类型」选「采购」「销售」「发货」或「退货」。不确定就选「全部」。\n2. 知道单号，就填在「搜索」框里。也可以按型号、客户或供货商查。\n3. 选日期，找到对应的单，点「详情」核对。\n没找到先把日期改成「全部日期」。页面日期按北京时间显示。",
-    "finance":
+    finance:
       "先分清是要查欠款，还是查已经动过的钱。\n1. 客户还欠多少，点「客户欠款」。我们还欠供货商多少，点「待付货款」。\n2. 想看实际收到、付出或退了多少钱，点「收付流水」。选「开始」「结束」日期，只核对你需要的那段时间。\n3. 要核对今天的实际金额，进「每日对账」，先拿微信、支付宝、现金或银行记录逐笔比。\n发现差额先查对应单据，不要为了凑平重复登记。",
-    "customers":
+    customers:
       "客户是买鞋的人或鞋店。\n1. 在「搜索客户」框填店名。找到了，就点那条资料的「编辑」，别重复新增。\n2. 找不到，点「新增客户」，填名称、收货人、地址和电话。电话暂时不知道可以留空。\n3. 点「保存」。下次开销售单，就可从客户名单里选。",
-    "suppliers":
+    suppliers:
       "供货商是给你供货的人或店。\n1. 先在「搜索供货商」框填店名，找到旧资料就编辑。\n2. 没找到再点「新增供货商」。填名称和已知的联系方式；电话不知道可以留空。\n3. 点「保存」。下次" +
       purchaseEntryLabel() +
       "就能从名单里选。",
-    "guest":
+    guest:
       "第一次进来，直接点「登录」。\n不用输邮箱，不用设密码。这是共享测试版，别填真实姓名、电话和地址，也别传真实单据。\n进去看到「工作台」，可以从「" +
       purchaseEntryLabel() +
       "」或「销售开单」开始练习。",
-    "login":
+    login:
       "1. 点「邮箱」下面的空框，输入注册时用的邮箱。\n2. 点「登录密码」空框，输入密码，再点「登录」。\n3. 如果下一页是「解锁云端资料」，请输入店主设置的账套密码，不是登录密码。\n忘记密码不要反复猜，也不要把密码发到群里。",
-    "signup":
+    signup:
       "1. 输入你能收邮件的邮箱。\n2. 输入登录密码，再在「确认登录密码」框原样输一次。\n3. 点「注册」，然后打开验证邮件，按邮件提示操作。两次密码不一样就改标红的框。",
-    "password":
+    password:
       "1. 填现在的登录密码。\n2. 把想换的新密码输两次，核对一样再保存。\n这里不改邮箱，也不改用来打开账本的账套密码。",
-    "cloud":
+    cloud:
       "正式版账套另有一个密码，用来打开账本。\n1. 第一次启用云端保存，按页面要求设置账套密码，两次输一样。\n2. 下次看到「解锁云端资料」，就用这一个密码。它跟登录密码不是一回事。\n把账套密码记在安全的地方，别发到群里。",
-    "detail":
+    detail:
       "先核对单号和客户或供货商，再核对型号、颜色、尺码和双数。\n想回头找这张单，复制单号，到「业务记录」的「搜索」框里粘贴。鞋盒上的型号不是单号。",
-    "delivery":
+    delivery:
       "在三个框里分别填收货人、联系电话和地址。\n核对好再点「保存」。如果电话框下有红字，只改电话，不用重填其他框。",
-    "attachment":
+    attachment:
       "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。测试版别上传真实单据。",
-    "payment":
+    payment:
       "填写这次实际收到、付出或退给客户的钱。分几次付的，就只填这一次的金额。\n核对金额和方式后再点保存。没实际收付，就不要先登记。",
-    "share":
+    share:
       "先核对收货人、地址、型号和双数；打开微信后，选对负责配货的人或群，再手动点发送。\n发出通知不等于鞋已经发出。",
-    "backup": "备份文件和账套密码都要妥善保管。恢复前先核对文件和账套是不是你要的，别在不确定时覆盖账目。",
-    "box":
-      "左右两列分别选箱型和箱数。手指上下轻轻滑，中间那项就是当前选中的。\n先核对每个尺码一箱几双，再核对总双数。每箱20双、3箱就是60双。确认后回进货页继续填。",
+    backup: "备份文件和账套密码都要妥善保管。恢复前先核对文件和账套是不是你要的，别在不确定时覆盖账目。",
+    box: "左右两列分别选箱型和箱数。手指上下轻轻滑，中间那项就是当前选中的。\n先核对每个尺码一箱几双，再核对总双数。每箱20双、3箱就是60双。确认后回进货页继续填。",
   };
   // CSP fingerprints identify the actual shipped scripts; no manual release date to go stale.
   const helpBuildPolicy = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || "";
@@ -1017,7 +1285,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     const releaseVersion = "V3.20261222.21-next.8",
       buildDate = "2026-12-22";
     const version =
-      T("关于本系统 · 新版候选", "About this system · Preview", "このシステムについて · 候補版") +
+      T("关于本系统", "About this system", "このシステムについて") +
       " · " +
       releaseVersion +
       "\n" +

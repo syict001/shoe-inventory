@@ -108,12 +108,12 @@ function isEditing() {
 async function syncCloud(quiet = !0) {
   var _a, _b;
   if (mode === "warehouse") return syncWarehouse();
-  if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden) return;
+  if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden || loginLocked()) return;
   syncing = !0;
   const activeMode = mode,
     store = mode === "demo" ? V3Demo : V3Cloud;
   try {
-    syncPending = store.sync(!cloudBlocked);
+    syncPending = store.sync(mode === "cloud" || !cloudBlocked); // 正式账套断线后也只补变动
     const x = await syncPending;
     if (mode !== activeMode) return;
     if (x !== null) {
@@ -134,6 +134,10 @@ async function syncCloud(quiet = !0) {
   } finally {
     ((syncPending = null), (syncing = !1));
   }
+}
+
+function previewHasRecords() {
+  return mode === "preview" && !!d && (d.purchases.length > 0 || d.sales.length > 0 || d.customers.length > 0);
 }
 
 function ownerMode() {
