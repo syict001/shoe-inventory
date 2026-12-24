@@ -138,6 +138,8 @@ def open_app(browser, server):
     page.messages = []
     page.on("pageerror", lambda e: server.errors.append(str(e)[:200]))
     page.on("dialog", lambda d: (page.messages.append(d.message), d.accept()))
+    page.expose_function("__said", lambda m: page.messages.append(m))
+    page.add_init_script("document.addEventListener('bailing-message',e=>{__said(e.detail);if(!window.__keepMessages)document.getElementById('appMessage').close()})")
     page.goto(BASE + "v3-next/")
     page.wait_for_selector("#loginForm")
     return page
@@ -1561,6 +1563,57 @@ def test_customer_shop(b, s):
     page.click("[data-checkout]")
     equal(page.input_value("[name=address]"), "沈阳市测试路 1 号", "第二次自动带出收货资料")
     s.errors += shop.errors
+
+
+def test_message_colors(b, s):
+    page = open_app(b, s)
+    tone = lambda sel: page.evaluate("s=>{const x=document.querySelector(s),c=getComputedStyle(x);return [x.dataset.tone,c.color,c.backgroundColor]}", sel)
+    red = ["error", "rgb(163, 32, 26)", "rgb(253, 236, 234)"]
+    login(page, "wrong-pass-9")
+    until(page, "document.getElementById('authMsg').textContent.includes('不正确')", "密码错误")
+    equal(tone("#authMsg"), red, "登录报错是红色")
+    page = enter(b, s)
+    page.evaluate("window.__keepMessages=true")
+    until(page, "!saving&&!syncing", "空闲")
+    act(page, "check(false,'测试报错')")
+    page.wait_for_selector("#appMessage[open]")
+    equal(tone("#appMessage p"), red, "弹出的报错是红色")
+    page.click("#appMessage button")
+    equal(page.evaluate("document.getElementById('appMessage').open"), False, "点知道了关闭")
+    page.evaluate("(()=>{for(const [i,m] of ['已取消的订单不能登记物流','这张待入库单已保存，请返回重新打开。','正在保存…','已保存','微信号已复制'].entries()){const x=document.createElement('p');x.id='tone'+i;document.querySelector('#app').append(x);showMessage(x,m)}})()")
+    equal([tone("#tone%d" % i)[0] for i in range(5)], ["error", "error", "busy", "ok", "ok"], "类别分得对")
+    s.offline = True
+    until(page, "document.getElementById('cloudStatus').dataset.tone==='error'", "断网时顶部变红", 20)
+    s.offline = False
+    until(page, "!document.getElementById('cloudStatus').dataset.tone", "恢复后变回来", 20)
+    page.evaluate("route('records')")
+    page.wait_for_selector("tr[data-doc]")
+    kinds = page.evaluate("[...new Set([...document.querySelectorAll('tr[data-doc]')].map(x=>x.dataset.doc+':'+x.querySelector('.doc-type').textContent))]")
+    if not set(kinds) <= {"purchase:进货", "sale:销售", "shipment:发货", "return:退货", "opening:期初"} or len(kinds) < 1:
+        raise AssertionError(kinds)
+
+
+def test_clear_visits(b, s):
+    rows = [{"opened_at": "2026-12-23T03:00:00Z", "nickname": "店主"}] * 3
+    calls = []
+
+    def visits(route):
+        name = route.request.url.split("visit_")[-1]
+        if route.request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=CORS)
+        calls.append(name)
+        body = {"status": "ok", "deleted": len(rows)} if name == "clear" else {"status": "ok", "times": list(rows)}
+        if name == "clear":
+            rows.clear()
+        route.fulfill(status=200, headers=CORS, content_type="application/json", body=json.dumps(body))
+    page = enter(b, s)
+    page.route("**/rpc/inventory_v3_visit_*", visits)
+    page.evaluate("V3Visit.open()")
+    page.click("[data-visit-refresh]")
+    until(page, "document.querySelector('[data-visit-status]')?.textContent.startsWith('已刷新')", "刷新后有提示")
+    page.click("[data-visit-clear]")
+    until(page, "document.querySelector('[data-visit-status]')?.textContent==='已删除 3 条记录'", "删除后显示条数")
+    equal([calls.count("clear"), page.locator("[data-visit-clear]").count(), "暂无访问记录" in page.inner_text("#detail")], [1, 0, True], "只删一次，列表变空")
 
 
 if __name__ == "__main__":

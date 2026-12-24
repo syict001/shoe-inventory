@@ -62,7 +62,7 @@
     }
     if (a === "close") {
       if (saving) {
-        appAlert("正在保存，请稍候再返回。");
+        appAlert("正在保存，请稍候再返回。", "note");
         return;
       }
       if (returnToManagement()) return;
@@ -106,9 +106,9 @@
     if (a === "backup") {
       try {
         const { revision, rest, absent } = await downloadEncryptedBackup();
-        if (absent) appAlert("有 " + absent + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。");
+        if (absent) appAlert("有 " + absent + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。", "note");
         if (rest.length) openPhotoBackup(revision, rest);
-        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。");
+        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。", "ok");
       } catch (err) {
         appAlert(err.message);
       }
@@ -249,7 +249,7 @@
       return;
     }
     if (t === "address") {
-      appAlert("请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。");
+      appAlert("请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。", "note");
       return;
     }
     if (t === "notify") {

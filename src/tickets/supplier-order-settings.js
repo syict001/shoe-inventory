@@ -207,7 +207,7 @@ async function openTestOrderPaperSettings(host) {
           }),
         );
       } catch (error) {
-        if (current() && revision === draw) status.textContent = error.message;
+        if (current() && revision === draw) showMessage(status, error.message);
       }
     };
     footer.onchange = issuer.onchange = seal.onchange = stylesBox.onchange = () => void refresh();
@@ -217,7 +217,7 @@ async function openTestOrderPaperSettings(host) {
         r.size.value = "0";
         r.showState();
       }
-      status.textContent = "已恢复默认预览，点保存才生效。";
+      showMessage(status, "已恢复默认预览，点保存才生效。");
       void refresh();
     };
     save.onclick = async () => {
@@ -250,10 +250,10 @@ async function openTestOrderPaperSettings(host) {
         );
         if (!ok) throw Error(failure || "订货单模板未保存。");
         base = paper.paperTemplate(d.shops[0]?.test_paper_settings, "supplier_order");
-        status.textContent = "已保存；已签发的订货单不变。";
+        showMessage(status, "已保存；已签发的订货单不变。");
         void refresh();
       } catch (error) {
-        if (current()) status.textContent = error.message;
+        if (current()) showMessage(status, error.message);
       } finally {
         save.disabled = false;
       }

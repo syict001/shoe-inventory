@@ -480,6 +480,9 @@ const V3Cloud = (() => {
   async function visitList(device, limit = 200) {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_list", "POST", { p_device: device, p_limit: limit }));
   }
+  async function visitClear() {
+    return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_clear", "POST", {}));
+  }
   async function visitBind(code, device) {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_bind", "POST", { p_code: code, p_device: device }));
   }
@@ -625,6 +628,7 @@ const V3Cloud = (() => {
     logout,
     clear,
     visitList,
+    visitClear,
     visitBind,
     encryptedBackup,
     encryptedPhotos,

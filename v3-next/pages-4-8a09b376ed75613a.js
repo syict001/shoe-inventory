@@ -259,11 +259,16 @@ function renderCompactRecordRow(x) {
     p = first ? get(d, "products", first.product_id) : null,
     spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
   return (
-    '<tr><td class="record-meta"><small title="' +
+    '<tr data-doc="' +
+    (x.type === "期初" ? "opening" : x.kind) +
+    '"><td class="record-meta"><small title="' +
     e(date + " " + time + " 北京时间") +
     '">' +
     '<span class="record-doc-meta">' +
-    e([x.type, date, time].filter(Boolean).join(" · ")) +
+    '<b class="doc-type">' +
+    e(x.type) +
+    "</b> · " +
+    e([date, time].filter(Boolean).join(" · ")) +
     '</span> <span class="record-doc-number">' +
     e(x.docNo || short(x.id)) +
     "</span>" +
@@ -354,8 +359,7 @@ function returnDifferenceDialog(id) {
       const ok = await act(
         () => addReturnDifference(d, id, form.elements.value.value, form.elements.reason.value),
         (m) => {
-          status.hidden = false;
-          status.textContent = m;
+          showMessage(status, m);
         },
         () => {},
       );
@@ -416,7 +420,8 @@ function returnPage() {
           orderNumber(sale2) +
           " · " +
           qty2 +
-          " 双" +
+          " 双 · 登记 " +
+          beijingDateKey(r.created_at) +
           (f.canRecord ? " · 尚未退 " + fmt(f.due) : !needsReceipt && r.status !== "已拒绝" ? " · " + f.status : "");
       return card(client.name, badge, desc, detail + action);
     })
@@ -606,7 +611,7 @@ function newReturnDialog(editId) {
     for (const k of ["shipment_line_id", "quantity", "refund", "kept", "kept_reason", "resale_price", "reason"])
       values[k] = f.elements[k].value;
     const report = (message) => {
-      ((notice.hidden = !1), (notice.textContent = message));
+      showMessage(notice, message);
     };
     ((save.disabled = !0), (close.disabled = !0), report("正在保存到数据库…"));
     try {
@@ -712,8 +717,7 @@ function openSaleConfirm(form, draft, photo, trial = null) {
     back = dlg.querySelector('[data-action="close"]'),
     note = dlg.querySelector("[data-sale-confirm-status]");
   const report = (msg) => {
-    note.hidden = false;
-    note.textContent = interfaceLanguage.translate(msg);
+    showMessage(note, msg);
   };
   let attemptedId;
   function closeAfterSave() {
@@ -898,8 +902,7 @@ function pendingSaleEditor(id) {
       (total < paid ? " · 低于已收款，不能保存。不会自动退款。" : "");
   };
   const report = (m) => {
-    status.textContent = m;
-    status.hidden = false;
+    showMessage(status, m);
   };
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
@@ -1065,10 +1068,10 @@ function editShoeCategory(variantId) {
       try {
         brand = chosenBrand(f);
       } catch (err) {
-        status.textContent = err.message;
+        showMessage(status, err.message);
         return;
       }
-      ((button.disabled = !0), (cancel.disabled = !0), (status.textContent = "正在保存…"));
+      ((button.disabled = !0), (cancel.disabled = !0), showMessage(status, "正在保存…"));
       try {
         if (syncPending)
           try {
@@ -1084,7 +1087,7 @@ function editShoeCategory(variantId) {
                 brand ? (row.brand = brand) : delete row.brand);
             }),
           (m) => {
-            status.textContent = m;
+            showMessage(status, m);
           },
           () => {},
         )) && showDetail("variant", variantId);
@@ -1666,8 +1669,7 @@ function filterSaleRow(row, calc, changed) {
       note.setAttribute("role", "status");
       noticeRow.append(note);
     }
-    note.hidden = false;
-    note.textContent = message;
+    showMessage(note, message);
     if (goToQty) {
       noticeRow.scrollIntoView({ block: "center" });
       noticeRow.querySelector("[name=qty]").focus({ preventScroll: true });

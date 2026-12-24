@@ -90,7 +90,7 @@ async function bookWarehouseShipments(shipped) {
   warehouseDesk.problems = problems;
   if (booked) {
     warehouseDesk.version = 0;
-    document.getElementById("cloudStatus").textContent = "库房已发货 " + booked + " 单，已入账";
+    showCloudStatus("库房已发货 " + booked + " 单，已入账");
   }
   if ((booked || changed) && !isEditing()) refreshView();
 }

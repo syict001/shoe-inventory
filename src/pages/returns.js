@@ -61,8 +61,7 @@ function returnDifferenceDialog(id) {
       const ok = await act(
         () => addReturnDifference(d, id, form.elements.value.value, form.elements.reason.value),
         (m) => {
-          status.hidden = false;
-          status.textContent = m;
+          showMessage(status, m);
         },
         () => {},
       );
@@ -123,7 +122,8 @@ function returnPage() {
           orderNumber(sale2) +
           " · " +
           qty2 +
-          " 双" +
+          " 双 · 登记 " +
+          beijingDateKey(r.created_at) +
           (f.canRecord ? " · 尚未退 " + fmt(f.due) : !needsReceipt && r.status !== "已拒绝" ? " · " + f.status : "");
       return card(client.name, badge, desc, detail + action);
     })
@@ -313,7 +313,7 @@ function newReturnDialog(editId) {
     for (const k of ["shipment_line_id", "quantity", "refund", "kept", "kept_reason", "resale_price", "reason"])
       values[k] = f.elements[k].value;
     const report = (message) => {
-      ((notice.hidden = !1), (notice.textContent = message));
+      showMessage(notice, message);
     };
     ((save.disabled = !0), (close.disabled = !0), report("正在保存到数据库…"));
     try {

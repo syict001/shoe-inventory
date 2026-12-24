@@ -40,7 +40,7 @@ function acceptWarehouse(x) {
 async function startWarehouse(status) {
   if (warehouseLoading) return;
   warehouseLoading = true;
-  status.textContent = "正在打开库房…";
+  showMessage(status, "正在打开库房…");
   try {
     acceptWarehouse(await warehouseRpc("read", {}));
     V3Cloud.clear();
@@ -54,12 +54,12 @@ async function startWarehouse(status) {
     nav.hidden = false;
     document.getElementById("account").hidden = false;
     document.getElementById("account").textContent = "退出";
-    document.getElementById("cloudStatus").textContent = "库房";
+    showCloudStatus("库房");
     startPersonalAppearance(warehouseAuth.appearanceUid?.() || null, "warehouse");
     render();
     window.scrollTo(0, 0);
   } catch (err) {
-    status.textContent = err.message;
+    showMessage(status, err.message);
   } finally {
     warehouseLoading = false;
   }
@@ -75,13 +75,13 @@ function warehouseLogin() {
     ev.preventDefault();
     if (buttons.some((x) => x.disabled)) return;
     buttons.forEach((x) => (x.disabled = true));
-    note.textContent = "正在登录…";
+    showMessage(note, "正在登录…");
     try {
       await warehouseAuth.login(f.elements.username.value, f.elements.password.value);
       f.reset();
       await startWarehouse(note);
     } catch (err) {
-      note.textContent = err.message;
+      showMessage(note, err.message);
     } finally {
       buttons.forEach((x) => (x.disabled = false));
     }
@@ -102,8 +102,8 @@ async function syncWarehouse() {
     if (!warehouseAuth.active()) {
       authGate();
       warehouseLogin();
-      root.querySelector("[role=status]").textContent = err.message;
-    } else document.getElementById("cloudStatus").textContent = err.message;
+      showMessage(root.querySelector("[role=status]"), err.message);
+    } else showCloudStatus(err.message, true);
   } finally {
     warehouseLoading = false;
   }
@@ -338,12 +338,12 @@ function warehouseShipEvidence(id, button) {
     try {
       logistics = collectWarehouseLogistics(dlg);
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
       return;
     }
     warehouseConfirming = true;
     disable(true);
-    status.textContent = "正在保存…";
+    showMessage(status, "正在保存…");
     try {
       const photoData = await warehousePhotoBase64(photo.files[0]);
       const result = await warehouseRpc("ship_logistics", {
@@ -356,9 +356,10 @@ function warehouseShipEvidence(id, button) {
       if (result.status === "saved") {
         committed = true;
         shoeConfirmMark(go, "已发货");
-        status.textContent = "发货已保存。关闭后刷新一览。";
+        showMessage(status, "发货已保存。关闭后刷新一览。");
       } else
-        status.textContent =
+        showMessage(
+          status,
           {
             already_shipped: "这张单已经发货，本次没有重复保存。",
             invalid_photo: "照片格式不正确，请换一张。",
@@ -368,9 +369,10 @@ function warehouseShipEvidence(id, button) {
             stock_short: "实际库存不足。",
             invalid_logistics: "物流信息格式不正确。",
             invalid_freight: "实际运费请输入非负金额，最多两位小数。",
-          }[result.status] || "发货未保存，已填内容保留，请重试。";
+          }[result.status] || "发货未保存，已填内容保留，请重试。",
+        );
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
     } finally {
       warehouseConfirming = false;
       if (committed) {
@@ -570,12 +572,12 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
   async function job(run, done = "", working = "正在读取账号列表…") {
     if (busy) return;
     lock(true);
-    status.textContent = working;
+    showMessage(status, working);
     try {
       const result = await run();
-      status.textContent = typeof result === "string" ? result : done;
+      showMessage(status, typeof result === "string" ? result : done, "ok");
     } catch (e) {
-      status.textContent = e?.message || "操作暂时无法确认。";
+      showMessage(status, e?.message || "操作暂时无法确认。");
     } finally {
       lock(false);
     }
@@ -590,17 +592,17 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
       operation = editing ? "reset" : "create";
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)) {
       username.focus();
-      status.textContent = "用户名须为 3–32 个字符，使用字母、数字、点、下划线或短横线。";
+      showMessage(status, "用户名须为 3–32 个字符，使用字母、数字、点、下划线或短横线。");
       return;
     }
     if (secret.length < 12 || new TextEncoder().encode(secret).length > 72 || secret.trim() !== secret) {
       password.focus();
-      status.textContent = "密码至少 12 个字符，且首尾不能有空格。";
+      showMessage(status, "密码至少 12 个字符，且首尾不能有空格。");
       return;
     }
     if (operation === "create" && rows.some((a) => a.username === name)) {
       username.focus();
-      status.textContent = "这个用户名已存在，请换一个。";
+      showMessage(status, "这个用户名已存在，请换一个。");
       return;
     }
     const resultText = operation === "create" ? "已创建库房账号：" + name + "。" : "密码已重置，请用新密码登录。";

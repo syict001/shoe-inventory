@@ -104,10 +104,10 @@ function editShoeCategory(variantId) {
       try {
         brand = chosenBrand(f);
       } catch (err) {
-        status.textContent = err.message;
+        showMessage(status, err.message);
         return;
       }
-      ((button.disabled = !0), (cancel.disabled = !0), (status.textContent = "正在保存…"));
+      ((button.disabled = !0), (cancel.disabled = !0), showMessage(status, "正在保存…"));
       try {
         if (syncPending)
           try {
@@ -123,7 +123,7 @@ function editShoeCategory(variantId) {
                 brand ? (row.brand = brand) : delete row.brand);
             }),
           (m) => {
-            status.textContent = m;
+            showMessage(status, m);
           },
           () => {},
         )) && showDetail("variant", variantId);
@@ -705,8 +705,7 @@ function filterSaleRow(row, calc, changed) {
       note.setAttribute("role", "status");
       noticeRow.append(note);
     }
-    note.hidden = false;
-    note.textContent = message;
+    showMessage(note, message);
     if (goToQty) {
       noticeRow.scrollIntoView({ block: "center" });
       noticeRow.querySelector("[name=qty]").focus({ preventScroll: true });

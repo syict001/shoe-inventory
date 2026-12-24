@@ -286,8 +286,7 @@ function mallDialog(title, body, submit) {
     form,
     go,
     report: (message) => {
-      status.hidden = !message;
-      status.textContent = message ? interfaceLanguage.translate(message) : "";
+      showMessage(status, message);
     },
   };
 }

@@ -303,8 +303,7 @@ function syncSaleMatrixScope(row) {
   if (state.signature !== signature) {
     if (state.signature !== null && state.values.size) {
       state.details.open = false;
-      state.status.hidden = false;
-      state.status.textContent = "商品选项已改变，请重新核对尺码和双数。";
+      showMessage(state.status, "商品选项已改变，请重新核对尺码和双数。");
     }
     state.signature = signature;
     state.values.clear();
@@ -445,8 +444,7 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
     }
   const soldOut = [...state.values.keys()].filter((key) => !(state.picks.get(key)?.left > 0));
   if (soldOut.length) {
-    state.status.hidden = false;
-    state.status.textContent = soldOut.join("、") + " 码已无余量，请清除本行筛选后重新录入。";
+    showMessage(state.status, soldOut.join("、") + " 码已无余量，请清除本行筛选后重新录入。");
   }
   const warnings = [...state.values]
     .map(([size, raw]) => saleMatrixQuantityNotice(size, raw, state.picks.get(size)?.left || 0))
@@ -552,10 +550,8 @@ function validateSaleMatrix(host, form) {
     if (!message) continue;
     const note = form.querySelector("#entryStatus"),
       full = "第 " + (i + 1) + " 项：" + message;
-    note.hidden = false;
-    note.textContent = full;
-    state.status.hidden = false;
-    state.status.textContent = full;
+    showMessage(note, full);
+    showMessage(state.status, full);
     (focus || state.status).scrollIntoView({ block: "nearest" });
     return false;
   }
@@ -783,9 +779,8 @@ function confirmShipment(id) {
     status = dlg.querySelector("[data-ship-result]");
   const translate = (key) => interfaceLanguage.translate(key);
   const report = (message, good = false) => {
-    status.hidden = false;
     status.classList.toggle("ship-done", good);
-    status.textContent = message;
+    showMessage(status, message, good ? "ok" : "");
   };
   go.onclick = async () => {
     if (go.disabled || saving || !dlg.open) return;
@@ -1339,18 +1334,20 @@ function shipping() {
     const currentLogisticsView = () => document.getElementById("shipList") === host && logisticsStatus?.isConnected;
     const failedLogistics = () => {
       if (!currentLogisticsView()) return;
-      logisticsStatus.hidden = false;
-      logisticsStatus.textContent = returnActionLabel(
-        "物流信息暂时无法读取，按物流单号等查询结果可能不完整。请切换页面后重试。",
-        "Logistics information is temporarily unavailable. Tracking search results may be incomplete. Reopen this page to retry.",
-        "物流情報を一時的に取得できません。送り状番号等の検索結果が不完全な場合があります。ページを開き直して再試行してください。",
+      showMessage(
+        logisticsStatus,
+        returnActionLabel(
+          "物流信息暂时无法读取，按物流单号等查询结果可能不完整。请切换页面后重试。",
+          "Logistics information is temporarily unavailable. Tracking search results may be incomplete. Reopen this page to retry.",
+          "物流情報を一時的に取得できません。送り状番号等の検索結果が不完全な場合があります。ページを開き直して再試行してください。",
+        ),
       );
     };
     if (logisticsStatus)
-      logisticsStatus.textContent = returnActionLabel(
-        "正在读取物流信息…",
-        "Loading logistics information…",
-        "物流情報を取得中…",
+      showMessage(
+        logisticsStatus,
+        returnActionLabel("正在读取物流信息…", "Loading logistics information…", "物流情報を取得中…"),
+        "busy",
       );
     void (wh ? warehouseRpc("search_logistics", {}) : requestOwnerShipmentLogistics("search_logistics", {}))
       .then((rows) => {
@@ -1361,7 +1358,7 @@ function shipping() {
         }
         tracking = rows;
         logisticsStatus.hidden = true;
-        logisticsStatus.textContent = "";
+        showMessage(logisticsStatus, "");
         draw();
       })
       .catch(failedLogistics);

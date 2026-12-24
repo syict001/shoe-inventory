@@ -47,8 +47,7 @@ function openMonthLockDialog(month) {
     if (send.disabled) return;
     send.disabled = true;
     const report = (message) => {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     };
     try {
       await act(

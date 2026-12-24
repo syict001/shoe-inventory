@@ -105,8 +105,7 @@ async function copyCustomerWechat(button) {
   if (!id || button.disabled) return;
   button.disabled = true;
   const report = (text) => {
-    note.textContent = interfaceLanguage.translate(text);
-    note.hidden = false;
+    showMessage(note, text);
   };
   try {
     if (typeof navigator.clipboard?.writeText !== "function") throw Error("clipboard unavailable");
@@ -303,12 +302,12 @@ function showSupplierOrder() {
     }
     save.disabled = close.disabled = true;
     try {
-      status.textContent = "正在保存…";
+      showMessage(status, "正在保存…");
       if (
         await act(
           () => saveSupplierOrder(d, next),
           (m) => {
-            status.textContent = m;
+            showMessage(status, m);
           },
           null,
           false,
@@ -318,7 +317,7 @@ function showSupplierOrder() {
         render();
       }
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
     } finally {
       save.disabled = close.disabled = false;
     }
@@ -533,8 +532,7 @@ function customerStateDialog(action, id) {
       if (saving || button.disabled) return;
       const close = dlg.querySelector('[data-action="close"]'),
         report = (m) => {
-          message.hidden = false;
-          message.textContent = m;
+          showMessage(message, m);
         };
       button.disabled = close.disabled = true;
       report("正在保存到数据库…");
@@ -593,8 +591,7 @@ function supplierStateDialog(action, id) {
       if (saving || button.disabled) return;
       const close = dlg.querySelector('[data-action="close"]'),
         report = (m) => {
-          message.hidden = false;
-          message.textContent = m;
+          showMessage(message, m);
         };
       button.disabled = close.disabled = true;
       report("正在保存到数据库…");
@@ -643,7 +640,7 @@ function partyEditor(table, id) {
     message = f.querySelector("[data-save-status]"),
     close = dlg.querySelector('[data-action="close"]'),
     report = (value) => {
-      ((message.hidden = !1), (message.textContent = value));
+      showMessage(message, value);
     };
   ((f.onsubmit = async (ev) => {
     if ((ev.preventDefault(), button.disabled)) return;
@@ -665,7 +662,7 @@ function partyEditor(table, id) {
     ((button.disabled = !0), (close.disabled = !0), (button.textContent = "保存中…"), report("正在保存到数据库…"));
     try {
       (await act(() => saveParty(d, table, id, v, expectedParty), report)) &&
-        (dlg.close(), (document.getElementById("cloudStatus").textContent = label2 + "已保存到数据库"));
+        (dlg.close(), showCloudStatus(label2 + "已保存到数据库"));
     } catch (err) {
       report("保存状态未确认，请先核对列表再试。");
     } finally {
@@ -1261,7 +1258,7 @@ function wireMoneyDialog(action, returnId) {
       note = f.elements.note.value,
       date = f.elements.cash_date?.value ?? f.elements.refund_date?.value,
       report = (text) => {
-        ((msg.hidden = !1), (msg.textContent = text));
+        showMessage(msg, text);
       };
     ((b.disabled = !0), (close.disabled = !0), (b.textContent = "保存中…"), report("正在保存到数据库…"));
     try {
@@ -1316,7 +1313,7 @@ function cancelSaleDialog(id) {
     if (
       await act(
         () => cancelSaleWithConfirmedRefundDate(d, id, reason, refund, method, paid, f.elements.refund_date?.value),
-        (m) => (f.querySelector("[role=status]").textContent = m),
+        (m) => showMessage(f.querySelector("[role=status]"), m),
         () => {},
       )
     ) {
@@ -1746,8 +1743,7 @@ async function persistReceiptForm(form, write, done) {
   if (button.disabled || !canWriteReceiptAudit()) return; // 连点和回车不会保存两次。
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     }
   };
   button.disabled = true;
@@ -1981,13 +1977,13 @@ function correctionDialog(title, body, save, kind, id, reasonLabel = "更正原�
     ev.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    status.textContent = "正在保存…";
+    showMessage(status, "正在保存…");
     try {
       if (
         (await act(
           () => save(form.elements),
           (msg) => {
-            status.textContent = msg;
+            showMessage(status, msg);
           },
           () => {},
         )) &&
@@ -2332,8 +2328,7 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     ],
     note = dlg.querySelector("[data-purchase-confirm-status]");
   const report = (msg) => {
-    note.hidden = false;
-    note.textContent = interfaceLanguage.translate(msg);
+    showMessage(note, msg);
   };
   function finish(intake) {
     draftTouched = false;

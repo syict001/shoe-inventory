@@ -105,8 +105,7 @@ async function copyCustomerWechat(button) {
   if (!id || button.disabled) return;
   button.disabled = true;
   const report = (text) => {
-    note.textContent = interfaceLanguage.translate(text);
-    note.hidden = false;
+    showMessage(note, text);
   };
   try {
     if (typeof navigator.clipboard?.writeText !== "function") throw Error("clipboard unavailable");
@@ -303,12 +302,12 @@ function showSupplierOrder() {
     }
     save.disabled = close.disabled = true;
     try {
-      status.textContent = "正在保存…";
+      showMessage(status, "正在保存…");
       if (
         await act(
           () => saveSupplierOrder(d, next),
           (m) => {
-            status.textContent = m;
+            showMessage(status, m);
           },
           null,
           false,
@@ -318,7 +317,7 @@ function showSupplierOrder() {
         render();
       }
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
     } finally {
       save.disabled = close.disabled = false;
     }
@@ -533,8 +532,7 @@ function customerStateDialog(action, id) {
       if (saving || button.disabled) return;
       const close = dlg.querySelector('[data-action="close"]'),
         report = (m) => {
-          message.hidden = false;
-          message.textContent = m;
+          showMessage(message, m);
         };
       button.disabled = close.disabled = true;
       report("正在保存到数据库…");
@@ -593,8 +591,7 @@ function supplierStateDialog(action, id) {
       if (saving || button.disabled) return;
       const close = dlg.querySelector('[data-action="close"]'),
         report = (m) => {
-          message.hidden = false;
-          message.textContent = m;
+          showMessage(message, m);
         };
       button.disabled = close.disabled = true;
       report("正在保存到数据库…");
@@ -643,7 +640,7 @@ function partyEditor(table, id) {
     message = f.querySelector("[data-save-status]"),
     close = dlg.querySelector('[data-action="close"]'),
     report = (value) => {
-      ((message.hidden = !1), (message.textContent = value));
+      showMessage(message, value);
     };
   ((f.onsubmit = async (ev) => {
     if ((ev.preventDefault(), button.disabled)) return;
@@ -665,7 +662,7 @@ function partyEditor(table, id) {
     ((button.disabled = !0), (close.disabled = !0), (button.textContent = "保存中…"), report("正在保存到数据库…"));
     try {
       (await act(() => saveParty(d, table, id, v, expectedParty), report)) &&
-        (dlg.close(), (document.getElementById("cloudStatus").textContent = label2 + "已保存到数据库"));
+        (dlg.close(), showCloudStatus(label2 + "已保存到数据库"));
     } catch (err) {
       report("保存状态未确认，请先核对列表再试。");
     } finally {

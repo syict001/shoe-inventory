@@ -115,7 +115,7 @@ function wireMoneyDialog(action, returnId) {
       note = f.elements.note.value,
       date = f.elements.cash_date?.value ?? f.elements.refund_date?.value,
       report = (text) => {
-        ((msg.hidden = !1), (msg.textContent = text));
+        showMessage(msg, text);
       };
     ((b.disabled = !0), (close.disabled = !0), (b.textContent = "保存中…"), report("正在保存到数据库…"));
     try {
@@ -170,7 +170,7 @@ function cancelSaleDialog(id) {
     if (
       await act(
         () => cancelSaleWithConfirmedRefundDate(d, id, reason, refund, method, paid, f.elements.refund_date?.value),
-        (m) => (f.querySelector("[role=status]").textContent = m),
+        (m) => showMessage(f.querySelector("[role=status]"), m),
         () => {},
       )
     ) {
@@ -600,8 +600,7 @@ async function persistReceiptForm(form, write, done) {
   if (button.disabled || !canWriteReceiptAudit()) return; // 连点和回车不会保存两次。
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     }
   };
   button.disabled = true;

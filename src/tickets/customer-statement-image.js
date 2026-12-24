@@ -110,8 +110,7 @@ function shareCustomerStatement(data, day, isToday) {
   link.href = item.data;
   link.download = item.name;
   const report = () => {
-    status.textContent = interfaceLanguage.translate("无法直接转发，请长按图片保存或发送。");
-    status.hidden = false;
+    showMessage(status, "无法直接转发，请长按图片保存或发送。");
   };
   dlg.querySelector("[data-share-statement]").onclick = async () => {
     try {

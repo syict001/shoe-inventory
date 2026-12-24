@@ -303,8 +303,7 @@ function syncSaleMatrixScope(row) {
   if (state.signature !== signature) {
     if (state.signature !== null && state.values.size) {
       state.details.open = false;
-      state.status.hidden = false;
-      state.status.textContent = "商品选项已改变，请重新核对尺码和双数。";
+      showMessage(state.status, "商品选项已改变，请重新核对尺码和双数。");
     }
     state.signature = signature;
     state.values.clear();
@@ -445,8 +444,7 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
     }
   const soldOut = [...state.values.keys()].filter((key) => !(state.picks.get(key)?.left > 0));
   if (soldOut.length) {
-    state.status.hidden = false;
-    state.status.textContent = soldOut.join("、") + " 码已无余量，请清除本行筛选后重新录入。";
+    showMessage(state.status, soldOut.join("、") + " 码已无余量，请清除本行筛选后重新录入。");
   }
   const warnings = [...state.values]
     .map(([size, raw]) => saleMatrixQuantityNotice(size, raw, state.picks.get(size)?.left || 0))
@@ -552,10 +550,8 @@ function validateSaleMatrix(host, form) {
     if (!message) continue;
     const note = form.querySelector("#entryStatus"),
       full = "第 " + (i + 1) + " 项：" + message;
-    note.hidden = false;
-    note.textContent = full;
-    state.status.hidden = false;
-    state.status.textContent = full;
+    showMessage(note, full);
+    showMessage(state.status, full);
     (focus || state.status).scrollIntoView({ block: "nearest" });
     return false;
   }

@@ -101,7 +101,9 @@ function homeOrderRows(orders) {
           e(customer.name) +
           '</span><span class="home-order-number">' +
           e(number) +
-          '</span><span class="home-order-qty">' +
+          '<small class="home-order-date">开单 ' +
+          e(beijingDateKey(order.created_at).slice(5)) +
+          '</small></span><span class="home-order-qty">' +
           e(qty + " 双") +
           " ›</span></button>"
         );

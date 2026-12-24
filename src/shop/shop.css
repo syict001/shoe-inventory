@@ -55,3 +55,8 @@ label input{margin-top:4px;font-weight:400}
 .badge{padding:2px 10px;border-radius:99px;background:#e6f1ec;color:#14573f;font-size:14px}
 .badge.pending,.badge.accepting{background:#fff3cc;color:#584600}
 .badge.rejected,.badge.cancelled,.badge.expired{background:#eceeed;color:#55625c}
+[data-tone]{padding:10px 12px;border-radius:10px}
+[data-tone=error]{background:#fdecea;color:#a3201a}
+[data-tone=error]::before{content:"⚠ ";content:"⚠ " / ""}
+[data-tone=ok]{background:#e4f4ea;color:#11683c}
+[data-tone=ok]::before{content:"✓ ";content:"✓ " / ""}

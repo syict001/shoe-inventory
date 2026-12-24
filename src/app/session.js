@@ -52,12 +52,12 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
   }
   return (
     lockUI(!0),
-    (document.getElementById("cloudStatus").textContent = "正在保存…"),
+    showCloudStatus("正在保存…"),
     store
       .save(d)
       .then(
         () => (
-          (document.getElementById("cloudStatus").textContent = mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
+          showCloudStatus(mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
           afterSave && afterSave(),
           renderAfter && render(),
           !0
@@ -65,7 +65,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
         (err) => (
           (d = old),
           (cloudBlocked = !0),
-          (document.getElementById("cloudStatus").textContent = "保存未确认，正在自动恢复"),
+          showCloudStatus("保存未确认，正在自动恢复", true),
           feedback
             ? report("保存未确认：" + (err.message || "连接异常") + "。输入已保留，请核对后重试。")
             : appAlert(err.message + "。未确认的操作不会显示为成功，系统会自动重新读取，请核对。"),
@@ -91,8 +91,9 @@ function startWork(next, data) {
     (document.getElementById("account").textContent = next === "preview" ? "退出预览" : "退出"),
     (document.getElementById("account").hidden = !1),
     (nav.hidden = !1),
-    (document.getElementById("cloudStatus").textContent =
-      next === "cloud" ? "云端已连接" : next === "preview" ? "临时试用 · 退出不保留" : "公开体验 · 仅限虚构资料"),
+    showCloudStatus(
+      next === "cloud" ? "云端已连接" : next === "preview" ? "临时试用 · 退出不保留" : "公开体验 · 仅限虚构资料",
+    ),
     render());
   if (ownerMode()) mountTestOwnerManagementButton();
 }
@@ -124,13 +125,10 @@ async function syncCloud(quiet = !0) {
           ((_b = (_a = document.getElementById("entry")) == null ? void 0 : _a.refreshDraftStock) == null ||
             _b.call(_a)));
     }
-    ((cloudBlocked = !1),
-      (document.getElementById("cloudStatus").textContent =
-        mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
+    ((cloudBlocked = !1), showCloudStatus(mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
     pendingRefresh && !isEditing() && ((pendingRefresh = !1), refreshView());
   } catch (err) {
-    mode === activeMode &&
-      ((cloudBlocked = !0), (document.getElementById("cloudStatus").textContent = "连接异常 · 自动重试"));
+    mode === activeMode && ((cloudBlocked = !0), showCloudStatus("连接异常 · 自动重试", true));
   } finally {
     ((syncPending = null), (syncing = !1));
   }

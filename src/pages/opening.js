@@ -169,8 +169,7 @@ function wireOpeningForm(form, tab) {
     f = form.elements,
     sizes = form.querySelector("#openingSizes");
   const report = (message) => {
-    status.hidden = false;
-    status.textContent = message;
+    showMessage(status, message);
   };
   if (sizes) {
     const draw = () => {
@@ -239,8 +238,7 @@ function wireOpeningForm(form, tab) {
       }
       const note = next?.querySelector("[role=status]");
       if (note) {
-        note.hidden = false;
-        note.textContent = "已保存，可以接着录下一笔。";
+        showMessage(note, "已保存，可以接着录下一笔。");
       }
     } finally {
       if (send.isConnected) send.disabled = false;
@@ -268,8 +266,7 @@ function openOpeningReason(title, label, write, done) {
       const ok = await act(
         () => write(form.elements.reason.value),
         (m) => {
-          status.hidden = false;
-          status.textContent = m;
+          showMessage(status, m);
         },
         () => {},
       );

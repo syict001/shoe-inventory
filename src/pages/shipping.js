@@ -17,9 +17,8 @@ function confirmShipment(id) {
     status = dlg.querySelector("[data-ship-result]");
   const translate = (key) => interfaceLanguage.translate(key);
   const report = (message, good = false) => {
-    status.hidden = false;
     status.classList.toggle("ship-done", good);
-    status.textContent = message;
+    showMessage(status, message, good ? "ok" : "");
   };
   go.onclick = async () => {
     if (go.disabled || saving || !dlg.open) return;
@@ -573,18 +572,20 @@ function shipping() {
     const currentLogisticsView = () => document.getElementById("shipList") === host && logisticsStatus?.isConnected;
     const failedLogistics = () => {
       if (!currentLogisticsView()) return;
-      logisticsStatus.hidden = false;
-      logisticsStatus.textContent = returnActionLabel(
-        "物流信息暂时无法读取，按物流单号等查询结果可能不完整。请切换页面后重试。",
-        "Logistics information is temporarily unavailable. Tracking search results may be incomplete. Reopen this page to retry.",
-        "物流情報を一時的に取得できません。送り状番号等の検索結果が不完全な場合があります。ページを開き直して再試行してください。",
+      showMessage(
+        logisticsStatus,
+        returnActionLabel(
+          "物流信息暂时无法读取，按物流单号等查询结果可能不完整。请切换页面后重试。",
+          "Logistics information is temporarily unavailable. Tracking search results may be incomplete. Reopen this page to retry.",
+          "物流情報を一時的に取得できません。送り状番号等の検索結果が不完全な場合があります。ページを開き直して再試行してください。",
+        ),
       );
     };
     if (logisticsStatus)
-      logisticsStatus.textContent = returnActionLabel(
-        "正在读取物流信息…",
-        "Loading logistics information…",
-        "物流情報を取得中…",
+      showMessage(
+        logisticsStatus,
+        returnActionLabel("正在读取物流信息…", "Loading logistics information…", "物流情報を取得中…"),
+        "busy",
       );
     void (wh ? warehouseRpc("search_logistics", {}) : requestOwnerShipmentLogistics("search_logistics", {}))
       .then((rows) => {
@@ -595,7 +596,7 @@ function shipping() {
         }
         tracking = rows;
         logisticsStatus.hidden = true;
-        logisticsStatus.textContent = "";
+        showMessage(logisticsStatus, "");
         draw();
       })
       .catch(failedLogistics);

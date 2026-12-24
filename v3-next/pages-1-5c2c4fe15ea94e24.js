@@ -246,7 +246,7 @@ async function copyShipmentNumber(id, button) {
     fallback = dlg.querySelector(".shipment-copy-fallback");
   if (!status || !fallback || button.disabled) return;
   const report = (message) => {
-    ((status.hidden = !1), (status.textContent = message));
+    showMessage(status, message);
   };
   button.disabled = !0;
   try {
@@ -394,7 +394,11 @@ function showRecordOverview(kind, id) {
   dlg.innerHTML =
     '<section class="record-overview" data-record-overview="' +
     e(kind + ":" + id) +
-    '"><div class="row" data-view-only><h2>业务详情</h2><button type="button" class="secondary record-close" data-action="close" aria-label="关闭">×</button></div>' +
+    '" data-doc="' +
+    (x.type === "期初" ? "opening" : kind) +
+    '"><div class="row" data-view-only><h2>业务详情 <b class="doc-type">' +
+    { purchase: "进货单", sale: "销售单", shipment: "发货单", return: "退货单" }[kind] +
+    '</b></h2><button type="button" class="secondary record-close" data-action="close" aria-label="关闭">×</button></div>' +
     '<div class="row record-party"><h3 translate="no">' +
     e(x.title) +
     '</h3><b class="' +
@@ -1434,8 +1438,7 @@ function entry(buy, pending = null, workDraft = null) {
           );
         } catch (err) {
           const note = f.querySelector("#entryStatus");
-          note.hidden = false;
-          note.textContent = err.message;
+          showMessage(note, err.message);
           if (submit?.isConnected) submit.disabled = false;
           return;
         }
@@ -1542,8 +1545,7 @@ function entry(buy, pending = null, workDraft = null) {
         if (save.disabled) return;
         save.disabled = true;
         const report = (message) => {
-          status.hidden = false;
-          status.textContent = interfaceLanguage.translate(message);
+          showMessage(status, message);
         };
         try {
           if (await saveSupplierWorkForm(f, report)) report("草稿已保存。可在订货草稿中继续填写。");
