@@ -1207,5 +1207,22 @@
  张已结清| settled|件決済済み
 没有符合条件的单。|No matching documents.|該当する伝票がありません。
 已结清的单请点「全部」再找。|To find settled documents, tap All.|決済済みの伝票は「すべて」を押して探してください。
-收的是哪张销售单|Which sale is this for|どの販売伝票の入金ですか
 付的是哪张进货单|Which purchase is this for|どの仕入伝票の支払ですか
+ 笔往来| transactions|件の取引
+本月没有往来|No transactions this month|今月の取引なし
+预收或待退|Prepaid or refund due|前受金または返金予定
+记在哪张单|Apply to|どの伝票に記録しますか
+从最早的单开始自动分|Split automatically, oldest first|古い伝票から自動で割り当て
+金额不能超过这位客户当前共欠的金额|The amount cannot exceed what this customer owes in total|この得意先の未回収合計を超えることはできません
+这位客户的欠款刚刚有变化，请关闭后重新打开再登记|This customer's balance has just changed. Close this and open it again to record|この得意先の未回収額が変わりました。閉じてから開き直して登録してください
+填好金额，这里会显示分到哪几张单。|Enter the amount to see how it will be split.|金額を入力すると、割り当て先の伝票が表示されます。
+金额超过当前共欠的 |The amount is more than the total owed: |未回収合計を超えています：
+ 元，请核对。|. Please check.|元。確認してください。
+=结清|Settled|決済済み
+还欠 |Still owed |残り 
+其余 |The other |ほかの
+ 张单不变，还欠 | documents are unchanged, still owed |件の伝票は変更なし、残り
+登记后共欠 |Total owed afterwards: |登録後の未回収合計：
+客户一次付了 |The customer paid |得意先の一括入金：
+ 元，自动分到 | in one payment, split automatically across | 元、自動割り当て先：
+ 张单。| documents.|件の伝票。

@@ -40,13 +40,18 @@ let d,
   saving = !1,
   cloudBlocked = !1;
 
-// 客户欠款、待付货款两个列表各自的筛选、排序和展开了哪几家
+// 客户欠款、待付货款、按月对账各自的筛选、排序和展开了哪几家
 const debtListState = {
   sale: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
   purchase: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
 };
 
-const monthlyStatementUI = { month: "", side: "customer" };
+const monthlyStatementUI = {
+  month: "",
+  side: "customer",
+  customer: { page: 1, sort: "closing", direction: -1, open: new Set() },
+  supplier: { page: 1, sort: "closing", direction: -1, open: new Set() },
+};
 
 let navSession = "",
   navState = null,

@@ -82,6 +82,8 @@ DAY = """async (rounds)=>{
     ()=>recordCustomerReceipt(d,pick(d.sales).id,cash(1+R(90))),
     ()=>{const l=pick(d.shipment_lines),q=1;requestReturn(d,{shipment_line_id:l.id,qty:q,reason:'尺码不合适',condition:'正品',kept:0})},
     ()=>{const r=pick(d.returns.filter(r=>returnState(r)!=='已收货'));decide(d,r.id,true)},
+    ()=>{const c=pick(d.customers).id,ids=financeBook(d).orders.filter(o=>o.kind==='sale'&&o.partyId===c&&o.balance>0).map(o=>o.id),v=1+R(400);
+      return recordCustomerReceiptAuto(d,ids,{...cash(v),plan:planCustomerReceipt(d,ids,v*100).rows.filter(x=>x.part).map(x=>[x.id,x.part])})},
     ()=>recordFinancePayment(d,'purchase',pick(d.purchases).id,String(1+R(80)),'现金','',today,crypto.randomUUID()),
     ()=>cancelSale(d,pick(d.sales).id,'取消'),
   ];

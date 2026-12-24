@@ -2131,7 +2131,7 @@ function renderTestFinanceReadOnly() {
     const list = root.querySelector("[data-cash-unconfirmed]");
     if (list) list.open = true;
   }); // 保持待核明细展开。
-  wireMonthlyStatement(book, today);
+  wireMonthlyStatement(today);
   wireCustomerStatement(book, today);
   mountFinanceAdaptiveSort(root); // 月份、往来类别及明细入口。
   wireReadOnlyOriginals(); // 初次生成后同样连接已有原单。

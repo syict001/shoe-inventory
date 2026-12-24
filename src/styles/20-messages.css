@@ -45,6 +45,7 @@ body #app .warehouse-picking-list>article:nth-child(even),
 body #app #returnList>article:nth-of-type(even),
 body #app #financePreviewResults>details:nth-of-type(even):not([open]),
 body #app .debt-order:nth-of-type(even),
+body #app .month-event:nth-of-type(even),
 body #app .pending-purchase-card:nth-of-type(even),
 body dialog .record:nth-of-type(even){background:var(--row-alt)!important}
 body #app tbody>tr:nth-child(even):not([data-doc])>:is(td,th),

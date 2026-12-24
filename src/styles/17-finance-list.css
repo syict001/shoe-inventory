@@ -13,8 +13,6 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list t
 html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list th button {min-width:44px;min-height:44px;width:100%;white-space:normal;overflow-wrap:anywhere}
 html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive th:nth-child(2),
 html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive td:nth-child(2) {width:40%}
-html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):first-child {width:24%}
-html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):nth-child(3) {width:auto}
 @media(max-width:960px) {
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list :is(table,thead,tbody) {display:block;width:100%;min-width:0}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list:has(>.finance-adaptive-sort) thead {display:none}
@@ -35,19 +33,12 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
   display:block;color:var(--ui-secondary);font-size:.85em;line-height:1.35;margin-bottom:2px
  }
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list td[data-finance-col="action"] .finance-adaptive-value {display:flex;gap:6px;flex-wrap:wrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive :is(th,td):nth-child(2),
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):first-child {width:auto}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive :is(th,td):nth-child(2) {width:auto}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive thead tr {grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive tbody td[data-finance-col="party"] {grid-column:1/-1;grid-row:1;font-weight:600}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive tbody td[data-finance-col="date"] {grid-column:1;grid-row:2}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive tbody td[data-finance-col="value"] {grid-column:2;grid-row:2}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive tbody td[data-finance-col="action"] {grid-column:3;grid-row:2}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive tfoot {display:block;width:100%;min-width:0}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive tfoot tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ui-line)}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(tbody,tfoot) td[data-finance-col="party"] {grid-column:1/-1;grid-row:1;font-weight:600}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(tbody,tfoot) td[data-finance-col="action"] {grid-column:1/-1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive tfoot td[data-finance-col="action"] {display:none}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive[data-monthly-layout="supplier"] :is(tbody,tfoot) tr {grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list .finance-adaptive-value a {display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 }
 }
@@ -79,4 +70,16 @@ body #app .debt-sort>label{display:flex;flex:1;align-items:center;gap:8px;min-wi
 body #app .debt-sort>label>span:first-child{flex:none}
 body #app .debt-sort :is(select,.wheel-trigger){flex:1;width:auto;min-width:0;min-height:44px;margin:0}
 body #app .debt-sort>button{flex:none;min-height:44px;margin:0}
+body #app .month-events{padding:4px 12px 10px}
+body #app .month-event{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 8px}
+body #app .month-event>div{flex:1;min-width:0;overflow-wrap:anywhere}
+body #app .month-event b{font-weight:500}
+body #app .month-event small{display:block;color:var(--ui-secondary)}
+body #app .month-event strong{white-space:nowrap}
+.receipt-plan{margin:8px 0 12px;padding:8px 10px;border:1px solid #dfe5e2;border-radius:10px;background:#f6f8f7}
+.receipt-plan p{margin:4px 0}
+.receipt-part{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:5px 0}
+.receipt-part span{flex:1;white-space:nowrap}
+.receipt-part small{min-width:82px;text-align:right}
+.receipt-after{font-weight:600}
 }
