@@ -1116,6 +1116,26 @@ def test_big_photo_backup(b, s):
     kept = {k: v for k, v in s.photos.items() if k in using}
     equal(sum(len(json.loads(f.read_text())["photos"]) for f in files), len(kept), "所有文件加起来一张不少")
     page.evaluate("dlg.close()")
+
+    def lose(ids):  # 云端缺了这几张时，备份最后怎么说
+        gone = {k: s.photos.pop(k) for k in ids}
+        page.evaluate("window.__keepMessages=false")
+        with page.expect_download(timeout=60000):
+            page.click('[data-action="backup"]')
+        until(page, "dlg.open", "分批下载")
+        while page.is_visible("#photoBackupNext"):
+            with page.expect_download(timeout=60000):
+                page.click("#photoBackupNext")
+            until(page, "!document.getElementById('photoBackupNext').disabled", "这一份下载完")
+        text = page.inner_text("#photoBackupLeft")
+        page.evaluate("dlg.close()")
+        s.photos.update(gone)
+        return ["备份完整" in text, "备份不完整：有 %d 张" % len(gone) in text]
+
+    order = [x for x in using if x in s.photos]
+    equal(lose(order[:1]), [False, True], "第一份缺照片，最后不说备份完整")
+    equal(lose([order[len(order) // 2]]), [False, True], "中间缺照片，最后不说备份完整")
+    equal(lose([order[0], order[-1]]), [False, True], "前后都缺，张数合在一起")
     s.photos.clear()
 
     def check(chosen):

@@ -769,8 +769,8 @@ const recordDateKey = beijingDateKey;
     if (a === "backup") {
       try {
         const { revision, rest, absent } = await downloadEncryptedBackup();
-        if (absent) appAlert("有 " + absent + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。", "note");
-        if (rest.length) openPhotoBackup(revision, rest);
+        if (rest.length) openPhotoBackup(revision, rest, absent);
+        else if (absent) appAlert(backupLacksPhotos(absent), "error");
         else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。", "ok");
       } catch (err) {
         appAlert(err.message);

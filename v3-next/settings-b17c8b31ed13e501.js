@@ -194,7 +194,11 @@ async function downloadEncryptedBackup() {
   return { revision: archive.revision, rest, absent };
 }
 
-function openPhotoBackup(revision, ids) {
+// 有照片云端已经没有时，不能说备份完整
+const backupLacksPhotos = (n) => "备份不完整：有 " + n + " 张照片云端已经没有了，备份里也没有。其余都已放进备份。";
+
+// lost：前面几份里已经发现缺少的张数，要一直带到最后一份
+function openPhotoBackup(revision, ids, lost = 0) {
   let rest = ids,
     part = 1;
   dlg.innerHTML =
@@ -206,8 +210,12 @@ function openPhotoBackup(revision, ids) {
     show = () => {
       showMessage(
         left,
-        rest.length ? "还有 " + rest.length + " 张照片没下载。" : "照片已经全部下载，备份完整。",
-        rest.length ? "note" : "ok",
+        rest.length
+          ? "还有 " + rest.length + " 张照片没下载。" + (lost ? "已发现 " + lost + " 张云端已经没有了。" : "")
+          : lost
+            ? backupLacksPhotos(lost)
+            : "照片已经全部下载，备份完整。",
+        lost ? "error" : rest.length ? "note" : "ok",
       );
       next.hidden = !rest.length;
     };
@@ -221,8 +229,8 @@ function openPhotoBackup(revision, ids) {
       part++;
       saveBackupFile(pack.archive, backupFileName(revision, "-photos-" + part));
       rest = pack.rest;
+      lost += pack.absent;
       show();
-      if (pack.absent) left.textContent += "有 " + pack.absent + " 张云端已经没有了。";
     } catch (err) {
       showMessage(left, "这一份没有下载：" + (err.message || "连接异常") + " 请再点一次。");
     } finally {

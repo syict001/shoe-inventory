@@ -1178,3 +1178,5 @@
 双售价| pairs have a selling price that |足の販売価格
 双进价| pairs have a cost that |足の仕入価格
 是 0 元。是赠品就点「确定」；漏填了就点「取消」回去修改。|is 0. If they are gifts, tap OK. If not, tap Cancel and correct it.|が0です。贈呈品なら「OK」、入力漏れなら「キャンセル」を押して直してください。
+备份不完整：|Backup is incomplete: |バックアップは不完全です：
+已发现 |Found so far: |確認済み：
