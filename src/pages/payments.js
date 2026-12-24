@@ -252,11 +252,99 @@ function recordCustomerReceipt(data, saleId, input) {
   });
 }
 
-function openCustomerReceipt(id, choices = []) {
+// 客户一次付一笔钱：从开单最早的单开始抵，抵完一张再抵下一张
+function planCustomerReceipt(data, ids, fen) {
+  const wanted = new Set(ids),
+    sales = new Map(data.sales.map((x) => [x.id, x])),
+    orders = financeBook(data)
+      .orders.filter((o) => o.kind === "sale" && wanted.has(o.id) && o.balance > 0)
+      .map((o) => ({ ...o, number: orderNumber(sales.get(o.id)) }))
+      .sort(
+        (a, b) =>
+          String(a.date).localeCompare(String(b.date)) || a.number.localeCompare(b.number, "zh-CN", { numeric: true }),
+      );
+  let rest = fen;
+  const rows = orders.map((o) => {
+    const part = Math.min(rest, o.balance);
+    rest -= part;
+    return { id: o.id, partyId: o.partyId, number: o.number, balance: o.balance, part };
+  });
+  return { rows, over: rest, total: sumFinanceCents(rows, (x) => x.balance) };
+}
+
+// 每张单各记一笔收款，要么全部记上，要么一笔都不记。plan 是店主在画面上看过的分法。
+function recordCustomerReceiptAuto(data, ids, input) {
+  return atomic(data, (draft) => {
+    const text = String(input.value ?? "").trim();
+    check(/^\d{1,10}(?:\.\d{1,2})?$/.test(text), "请输入有效的收款金额，最多两位小数");
+    const fen = cents(Number(text)),
+      done = draft.payments.filter((p) => p.receipt_batch === input.token);
+    check(fen > 0 && typeof input.token === "string" && input.token.length >= 16, "收款金额必须大于零");
+    if (done.length) {
+      check(
+        done.every((p) => !p.voided_at) && sumFinanceCents(done, (p) => cents(p.amount)) === fen,
+        "此收款已处理，请返回刷新核对",
+      );
+      return done.map((p) => p.id); // 同一张表单重复提交，不再记一遍
+    }
+    const { rows, over } = planCustomerReceipt(draft, ids, fen),
+      parts = rows.filter((x) => x.part);
+    check(over === 0, "金额不能超过这位客户当前共欠的金额");
+    check(new Set(rows.map((x) => x.partyId)).size === 1 && rows[0].partyId, "往来单位未核实，请先核对原单");
+    check(
+      JSON.stringify(parts.map((x) => [x.id, x.part])) === JSON.stringify(input.plan),
+      "这位客户的欠款刚刚有变化，请关闭后重新打开再登记",
+    );
+    return parts.map((x, i) => {
+      const id = recordCustomerReceipt(draft, x.id, {
+        ...input,
+        value: String(yuan(x.part)),
+        token: input.token + "-" + (i + 1),
+      });
+      get(draft, "payments", id).receipt_batch = input.token;
+      return id;
+    });
+  });
+}
+
+function receiptPlanText(plan, fen) {
+  if (!fen) return '<p class="meta">填好金额，这里会显示分到哪几张单。</p>';
+  if (plan.over)
+    return '<p data-tone="error">' + "金额超过当前共欠的 " + readOnlyFinanceAmount(plan.total) + " 元，请核对。</p>";
+  const rest = plan.rows.filter((x) => !x.part);
+  return (
+    plan.rows
+      .filter((x) => x.part)
+      .map(
+        (x) =>
+          '<div class="receipt-part"><span translate="no">' +
+          e(x.number) +
+          "</span><b>" +
+          readOnlyFinanceAmount(x.part) +
+          "</b><small>" +
+          (x.part === x.balance ? "结清" : "还欠 " + readOnlyFinanceAmount(x.balance - x.part)) +
+          "</small></div>",
+      )
+      .join("") +
+    (rest.length
+      ? '<p class="meta">其余 ' +
+        rest.length +
+        " 张单不变，还欠 " +
+        readOnlyFinanceAmount(sumFinanceCents(rest, (x) => x.balance)) +
+        "</p>"
+      : "") +
+    '<p class="receipt-after">登记后共欠 ' +
+    readOnlyFinanceAmount(plan.total - fen) +
+    " 元</p>"
+  );
+}
+
+// choices：这位客户还没收齐的单。有几张时默认自动分，也可以改成只记在某一张。
+function openCustomerReceipt(id, choices = [], auto = choices.length > 1) {
   if (mode === "preview" || saving) return; // 离线预览不允许将试算当成实际收款。
   const sale = get(d, "sales", id),
     order = financeBook(d).orders.find((row) => row.kind === "sale" && row.id === id); // 显示当前仍未收金额。
-  if (!order?.partyId || order.balance <= 0 || sale.status === "已取消") {
+  if (!auto && (!order?.partyId || order.balance <= 0 || sale.status === "已取消")) {
     appAlert("这张销售单没有可登记的未收金额。");
     return;
   }
@@ -265,32 +353,51 @@ function openCustomerReceipt(id, choices = []) {
     '<div class="row"><h2>登记收款</h2>' +
     btn("关闭", "close") +
     "</div><p>" +
-    e(order.party + " · " + orderNumber(sale)) +
+    e(order.party) +
+    (auto ? " · " + choices.length + " 张未结单" : " · " + e(orderNumber(sale))) +
     " · 当前未收 " +
-    readOnlyFinanceAmount(order.balance) +
+    readOnlyFinanceAmount(auto ? planCustomerReceipt(d, choices, 0).total : order.balance) +
     ' 元</p><form id="customerReceiptForm">' +
-    debtChoice("sale", id, choices) +
-    '<label>实际收到金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label>实际到账日<input name="date" type="date" value="' +
+    debtChoice("sale", auto ? "auto" : id, choices) +
+    '<label>实际收到金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
+    (auto ? '<div class="receipt-plan" data-receipt-plan aria-live="polite"></div>' : "") +
+    '<label>实际到账日<input name="date" type="date" value="' +
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
     '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
-  const form = dlg.querySelector("#customerReceiptForm"); // 表单不允许脱离销售单保存。
-  wireDebtChoice(form, (x) => openCustomerReceipt(x, choices));
+  const form = dlg.querySelector("#customerReceiptForm"), // 表单不允许脱离销售单保存。
+    amount = form.elements.amount,
+    fen = () => (/^\d{1,10}(?:\.\d{1,2})?$/.test(amount.value.trim()) ? cents(Number(amount.value)) : 0);
+  if (auto) {
+    amount.oninput = () => {
+      form.querySelector("[data-receipt-plan]").innerHTML = receiptPlanText(
+        planCustomerReceipt(d, choices, fen()),
+        fen(),
+      );
+    };
+    amount.oninput();
+  }
+  wireDebtChoice(form, (x) => openCustomerReceipt(x === "auto" ? choices[0] : x, choices, x === "auto"));
   form.onsubmit = (ev) => {
     ev.preventDefault();
     if (!form.reportValidity()) return;
-    const input = {
-      value: form.elements.amount.value,
-      date: form.elements.date.value,
-      method: form.elements.method.value,
-      notes: form.elements.notes.value,
-      token,
-    };
-    if (!sale.opening && !confirmEarlyCash(input.date, beijingDateKey(sale.created_at))) return;
+    const parts = auto ? planCustomerReceipt(d, choices, fen()).rows.filter((x) => x.part) : [],
+      input = {
+        value: amount.value,
+        date: form.elements.date.value,
+        method: form.elements.method.value,
+        notes: form.elements.notes.value,
+        token,
+        plan: parts.map((x) => [x.id, x.part]),
+      },
+      days = (auto ? parts.map((x) => get(d, "sales", x.id)) : [sale])
+        .filter((x) => !x.opening)
+        .map((x) => beijingDateKey(x.created_at));
+    if (days.length && !confirmEarlyCash(input.date, days.sort().at(-1))) return;
     return persistReceiptForm(
       form,
-      () => recordCustomerReceipt(d, id, input),
+      () => (auto ? recordCustomerReceiptAuto(d, choices, input) : recordCustomerReceipt(d, id, input)),
       () => dlg.close(),
     ); // 后端确认成功才退出。
   };
@@ -359,6 +466,18 @@ function receiptAuditAmount(fen) {
   return readOnlyFinanceAmount(fen);
 }
 
+// 自动分开记的收款：写明是哪一笔钱里的
+function receiptBatchText(payment) {
+  const all = payment.receipt_batch ? d.payments.filter((p) => p.receipt_batch === payment.receipt_batch) : [];
+  return all.length > 1
+    ? '<p class="meta">客户一次付了 ' +
+        receiptAuditAmount(sumFinanceCents(all, (p) => cents(p.amount))) +
+        " 元，自动分到 " +
+        all.length +
+        " 张单。</p>"
+    : "";
+}
+
 function showCustomerReceiptHistory(id) {
   if (!canReadReceiptAudit()) return;
   const sale = get(d, "sales", id);
@@ -379,6 +498,7 @@ function showCustomerReceiptHistory(id) {
           " 元 · " +
           e(p.method || "未记录") +
           "</p>" +
+          receiptBatchText(p) +
           (p.voided_at
             ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
             : canWriteReceiptAudit() && canVoidCustomerReceipt(d, p)

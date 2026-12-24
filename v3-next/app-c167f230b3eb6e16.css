@@ -1394,6 +1394,12 @@ body #app .month-event>div{flex:1;min-width:0;overflow-wrap:anywhere}
 body #app .month-event b{font-weight:500}
 body #app .month-event small{display:block;color:var(--ui-secondary)}
 body #app .month-event strong{white-space:nowrap}
+.receipt-plan{margin:8px 0 12px;padding:8px 10px;border:1px solid #dfe5e2;border-radius:10px;background:#f6f8f7}
+.receipt-plan p{margin:4px 0}
+.receipt-part{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:5px 0}
+.receipt-part span{flex:1;white-space:nowrap}
+.receipt-part small{min-width:82px;text-align:right}
+.receipt-after{font-weight:600}
 }
 
 /* 18-entry-layout.css */

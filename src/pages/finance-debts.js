@@ -329,7 +329,7 @@ function wireDebtList(view, book) {
   wire();
 }
 
-// 一家有几张未结单时，登记前先选记在哪一张；每笔钱只记一张单
+// 一家有几张未结单时，收款默认自动分，也可以只记在某一张；付款先选记在哪一张
 function debtChoice(kind, id, choices) {
   if (choices.length < 2) return "";
   const rows = new Map(
@@ -339,8 +339,11 @@ function debtChoice(kind, id, choices) {
   );
   return (
     "<label>" +
-    (kind === "sale" ? "收的是哪张销售单" : "付的是哪张进货单") +
+    (kind === "sale" ? "记在哪张单" : "付的是哪张进货单") +
     '<select name="debtOrder">' +
+    (kind === "sale"
+      ? '<option value="auto"' + (id === "auto" ? " selected" : "") + ">从最早的单开始自动分</option>"
+      : "") +
     choices
       .map((x) => {
         const order = rows.get(x);
@@ -372,5 +375,6 @@ function wireDebtChoice(form, reopen) {
     reopen(select.value);
     const next = dlg.querySelector("form");
     for (const [name, value] of keep) next.elements[name].value = value;
+    next.elements.amount.dispatchEvent(new Event("input", { bubbles: true })); // 重新算分到哪几张
   };
 }
