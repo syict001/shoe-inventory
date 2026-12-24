@@ -1712,6 +1712,26 @@ def test_edge_cases(b, shared):
     equal(act(page, customer("重新登录后")), True, "能保存")
 
 
+def test_alternate_rows(b, s):
+    """一览里相邻两行底色不同，文字都看得清"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    act(page, "[0,1,2].map(i=>purchase(d,{supplier:'隔行厂'+i,paid:0,lines:[{sku:'ROW'+i,name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:3,cost:9}]}),0).length")
+    act(page, "[0,1,2].map(i=>sale(d,{customer:'隔行客'+i,lines:[{variant_id:d.variants.at(-1-i).id,qty:1,price:20}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})).length")
+    for theme in ("light", "dark"):
+        page.evaluate("t=>document.documentElement.dataset.uiTheme=t", theme)
+        for go, rows in (("home", ".home-order-list>.home-order-row"), ("ship", ".warehouse-picking-list>article"), ("records", "tbody>tr"), ("finance", "tbody>tr")):
+            page.evaluate("r=>route(r)", go)
+            page.wait_for_timeout(300)
+            colors = page.evaluate("q=>[...document.querySelectorAll('#app '+q)].slice(0,3).map(x=>getComputedStyle(x).backgroundColor)", rows)
+            equal([len(colors) > 1, colors[0] != colors[1]], [True, True], theme + " " + go)
+        page.screenshot(path="/tmp/rows_%s.png" % theme)
+        page.evaluate("route('ship')")
+        page.screenshot(path="/tmp/rows2_%s.png" % theme)
+        page.evaluate("route('records')")
+        page.screenshot(path="/tmp/rows3_%s.png" % theme)
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

@@ -34,3 +34,21 @@ body .record-overview[data-doc]>.row:first-child .doc-type{background:var(--doc)
 .record-overview[data-doc] h2 .doc-type{margin-left:6px;font-size:.8em;vertical-align:middle}
 .home-order-date{display:block;font-size:.92em}
 .home-order-list .home-order-row .home-order-number{line-height:1.35}
+/* 一览里隔一行换一种底色，看着不串行。业务记录保留单据颜色，只分深浅。打印和发给客户的单据不变。 */
+html{--row-alt:#e6eff9}
+html[data-ui-theme="dark"]{--row-alt:#2b3644}
+html[data-ui-theme="dark"] dialog:not(:has(.ios-management)){--row-alt:#e6eff9}
+@media screen{
+body #app tbody>tr:nth-child(even):not([data-doc]),
+body #app .home-order-list>.home-order-row:nth-child(even),
+body #app .warehouse-picking-list>article:nth-child(even),
+body #app #returnList>article:nth-of-type(even),
+body #app #financePreviewResults>details:nth-of-type(even),
+body #app .pending-purchase-card:nth-of-type(even),
+body dialog .record:nth-of-type(even){background:var(--row-alt)!important}
+body #app tbody>tr:nth-child(even):not([data-doc])>:is(td,th),
+body #app #financePreviewResults>details:nth-of-type(even)>summary{background:transparent!important}
+body #app tr[data-doc]:nth-child(odd){background:color-mix(in srgb,var(--doc-bg) 25%,transparent)!important}
+body #app tr[data-doc]:nth-child(even){background:var(--doc-bg)!important}
+body #app tr[data-doc]:nth-child(even) .doc-type{background:color-mix(in srgb,var(--doc) 16%,transparent)}
+}
