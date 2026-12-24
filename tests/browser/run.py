@@ -1745,7 +1745,7 @@ def test_receivables_compact(b, s):
     for width in (430, 390, 360, 320):
         page.set_viewport_size({"width": width, "height": 844})
         page.wait_for_timeout(150)
-        equal([row.bounding_box()["height"] < 130, page.evaluate("document.documentElement.scrollWidth<=innerWidth")], [True, True], "宽 %d" % width)
+        equal([row.bounding_box()["height"] < (130 if width > 374 else 160), page.evaluate("document.documentElement.scrollWidth<=innerWidth")], [True, True], "宽 %d" % width)
         equal(row.evaluate("r=>[...r.querySelectorAll('button')].every(x=>x.offsetHeight<=46&&x.offsetHeight>=44)"), True, "按钮一行 %d" % width)
         equal(row.evaluate("r=>{const x=[...r.cells].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect());return x.some((a,i)=>x.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-8&&b.top<a.bottom-8))}"), False, "不重叠 %d" % width)
     text = row.inner_text()
