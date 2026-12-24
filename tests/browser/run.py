@@ -1233,6 +1233,29 @@ def test_purchase_keeps_order_contact(b, s):
     equal("未记录" in page.inner_text("dialog[open]"), True, "没有的不乱补")
 
 
+def test_pending_purchase_opens_in_view(b, s):
+    """待入库有好几张时，点「到货入库」要直接看到这张单的表单，不是留在列表上像没反应。"""
+    page = enter(b, s)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    act(page, """(()=>{for(const n of ['一厂','二厂','三厂','四厂','五厂']){const g=[{sku:'待入'+n,name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];
+        savePendingPurchase(d,null,crypto.randomUUID(),{supplier:n,lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false)}})()""")
+    page.evaluate("route('purchase')")
+    cards = page.locator(".pending-purchase-card")
+    equal(cards.count(), 5, "五张都在列表")
+    card = cards.filter(has_text="三厂")
+    card.locator('[data-action^="pending-purchase:"]').click()
+    equal(cards.count(), 0, "办这一张时列表收起")
+    equal([page.input_value("#entry [name=party]"), page.input_value("#entry [name=sku]")], ["三厂", "待入三厂"], "打开的是点的那张")
+    top = page.evaluate("document.querySelector('#entry').getBoundingClientRect().top")
+    equal(0 < top < 400, True, "表单就在眼前 " + str(top))
+    page.click("[data-action=purchase-list]")
+    equal([cards.count(), page.input_value("#entry [name=party]")], [5, ""], "能退回列表")
+    act(page, "(()=>{const p=purchaseDrafts(d).find(p=>p.supplier==='三厂');savePendingPurchase(d,p,p.id,{...p,lines:p.groups},p.groups,'',true)})()")
+    page.evaluate("route('home');route('purchase')")
+    equal([cards.count(), cards.filter(has_text="三厂").count()], [4, 0], "入库后这张从列表消失")
+    act(page, "d.shops[0].purchase_drafts=[]")
+
+
 def test_picking_note(b, s):
     page = enter(b, s)
     act(page, BUY % 5)

@@ -1233,3 +1233,4 @@
 今日结余应退|Due to customer today|本日の返金予定
 当日结余应退|Due to customer at day end|当日の返金予定
 期初作废|Opening balance cancelled|期首の取消
+‹ 返回列表|‹ Back to list|‹ 一覧へ戻る

@@ -531,6 +531,15 @@ function openCustomerOrderHistory(name, options = {}) {
   dlg.scrollTop = options.scroll || 0;
 }
 
+function purchaseEntryBack(pending) {
+  return (
+    '<div class="purchase-entry-back">' +
+    btn("‹ 返回列表", "purchase-list") +
+    (pending ? '<b translate="no">' + e(pending.doc_no + " · " + pending.supplier) + "</b>" : "") +
+    "</div>"
+  );
+}
+
 function pendingPurchaseList() {
   const drafts = purchaseDrafts(d);
   return drafts.length
