@@ -101,7 +101,7 @@ function entry(buy, pending = null, workDraft = null) {
       : btn("＋ 添加一行", "add") + (groupedContact ? "" : deliveryFields())) +
     (buy
       ? ""
-      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况</span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
+      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况<small data-collection-ask>请选一个</small></span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
     (requireCash ? testEntryCashFields(buy) : "") +
     '<div class="fields' +
     (buy ? "" : " sale-payment") +
@@ -127,7 +127,7 @@ function entry(buy, pending = null, workDraft = null) {
     (buy
       ? ""
       : '<label>配货备注（给库房看，别写价格）<input name="pickingNote" maxlength="200" autocomplete="off"></label>') +
-    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">添加照片</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
+    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryCamera"><span class="entry-photo-button">拍照</span><input class="entry-photo-input" id="entryCamera" type="file" accept="image/*" capture="environment" aria-describedby="entryPhotoStatus"></label><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">相册选择</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
   if (!buy && mode === "demo") root.dataset.saleDemoTheme = testSaleLook(root);
@@ -135,6 +135,15 @@ function entry(buy, pending = null, workDraft = null) {
     lines = document.getElementById("lines");
   const photoInput = f.elements.image,
     photoStatus = f.querySelector("#entryPhotoStatus");
+  const camera = f.querySelector("#entryCamera");
+  camera.addEventListener("change", () => {
+    if (!camera.files?.length) return;
+    const taken = new DataTransfer();
+    taken.items.add(camera.files[0]);
+    photoInput.files = taken.files; // 拍的和选的走同一条路，后一张换掉前一张
+    camera.value = "";
+    photoInput.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   photoInput.addEventListener("change", () => {
     const selected = photoInput.files && photoInput.files[0];
     if (selected) {
@@ -215,6 +224,7 @@ function entry(buy, pending = null, workDraft = null) {
       partial = kind === "partial";
     for (const b of f.querySelectorAll("[data-collection-choice]"))
       b.setAttribute("aria-pressed", String(b.dataset.collectionChoice === kind));
+    f.querySelector("[data-collection-ask]").hidden = !!kind;
     ((paidInput.readOnly = !partial),
       (paidInput.required = partial),
       (f.elements.payMethod.disabled = !(kind === "full" || partial)),
@@ -596,6 +606,7 @@ function entry(buy, pending = null, workDraft = null) {
             customer: party2,
             customerId: chosenCustomer?.id,
             customerNew: !chosenCustomer,
+            customerPhone: chosenCustomer ? "" : f.elements.customer_phone.value,
             paid,
             memo,
             pickingNote: f.elements.pickingNote.value,
@@ -607,7 +618,6 @@ function entry(buy, pending = null, workDraft = null) {
               recipient: f.elements.recipient.value,
               phone: f.elements.phone.value,
               delivery_address: f.elements.delivery_address.value,
-              save_default: f.elements.save_default.checked,
             },
           };
       let photo = f.pendingPhoto || "";

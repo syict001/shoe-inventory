@@ -90,7 +90,6 @@ function acceptMallOrder(data, order, { customerId = "", customerName = "", noti
         recipient: order.recipient,
         phone: order.phone,
         delivery_address: order.address,
-        save_default: !chosen,
       },
     });
     const head = get(x, "sales", id);

@@ -216,9 +216,9 @@ function configurePurchaseOrderForm(form) {
     const putLabel = () => {
       const lang = document.documentElement.lang?.split("-")[0] || "zh",
         label = { zh: "更多信息", en: "More information", ja: "その他の情報" }[lang] || "更多信息";
-      const count =
-        ["memo", "supplierArrival", "supplierNote"].filter((name) => String(form.elements[name]?.value || "").trim())
-          .length + Number(!!(form.pendingPhoto || form.elements.image?.files?.length));
+      const count = ["memo", "supplierArrival", "supplierNote"].filter((name) =>
+        String(form.elements[name]?.value || "").trim(),
+      ).length;
       summary.textContent = label + (count ? " · " + count : "");
     };
     summary.paintPurchaseMoreLabel = putLabel;
@@ -227,7 +227,8 @@ function configurePurchaseOrderForm(form) {
     form.addEventListener("change", putLabel);
     form.addEventListener("input", putLabel);
     form.querySelector("#total").before(more);
-    more.append(memo, photo, extras);
+    more.before(photo); // 拍照直接看得到，不藏在「更多信息」里
+    more.append(memo, extras);
     if (onlyPayment) paymentFields.classList.add("purchase-empty-payment-fields");
     // Existing central submit/invalid validation must always be able to focus an
     // optional field and show its error, including a selected image failure.
@@ -248,6 +249,18 @@ function configurePurchaseOrderForm(form) {
 // 店主在「管理」里打开后，进货页才能不订货直接入库。整个账套共用，默认关。
 function directIntakeAllowed(data) {
   return data.shops[0]?.allow_direct_intake === true;
+}
+
+// 店主在「管理」里打开后，销售开单才出现「个别尺码不同价格」。整个账套共用，默认关。
+function sizePricesAllowed(data) {
+  return data.shops[0]?.sale_size_prices === true;
+}
+
+function setSizePrices(data, on) {
+  return atomic(data, (x) => {
+    if (on) x.shops[0].sale_size_prices = true;
+    else delete x.shops[0].sale_size_prices;
+  });
 }
 
 function setDirectIntake(data, on) {
@@ -335,10 +348,14 @@ async function openSavedSupplierOrder(id) {
       originForm = document.getElementById("entry");
     const images = await renderStampedSupplierOrderPaper(pending); // 先完成盖章，再打开同一张可分享图片。
     if (dlg.open || saving || screen !== originScreen || document.getElementById("entry") !== originForm) return; // 加载完不打断其他弹窗或已切走的页面。
+    const files = images.map(pickingImageFile), // 一次打包整份订货单
+      shareable = canShareImages(files);
     dlg.innerHTML =
       '<div class="row"><h2>订货图片预览</h2>' +
       btn("关闭", "close") +
-      '</div><p class="meta">请核对图片，再选择微信好友或群。</p><div class="actions"><button type="button" data-share-order>转发到微信</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
+      "</div>" +
+      imageSendHint(shareable) +
+      '<div class="actions"><button type="button" data-share-order>分享图片</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
     const host = dlg.querySelector("[data-order-image]"),
       status = dlg.querySelector("[data-share-order-status]"),
       share = dlg.querySelector("[data-share-order]"); // Keep sharing errors inside the dialog.
@@ -356,19 +373,14 @@ async function openSavedSupplierOrder(id) {
         const link = card.querySelector("a");
         link.href = item.data;
         link.download = item.name; // Download the existing image.
+        if (inWeChat()) link.parentElement.remove(); // 微信里点保存没有反应，用长按
         host.appendChild(card); // Keep image pages in order.
       }
     }
     displayImages();
+    if (!shareable) share.parentElement.remove(); // 点了也没用的按钮不显示
     share.onclick = async () => {
       try {
-        const files = images.map(pickingImageFile); // 点微信按钮时一次打包整份订货单。
-        if (
-          typeof navigator.share !== "function" ||
-          typeof navigator.canShare !== "function" ||
-          !navigator.canShare({ files })
-        )
-          return report("不能直接分享，请先保存图片，再从微信发送。"); // 不能分享时保留已存订单。
         await navigator.share({ files }); // 需要用户点击并选联系人，不能替用户直接发送。
       } catch (err) {
         if (err.name !== "AbortError") report("分享未完成，请先保存图片，再从微信发送。");

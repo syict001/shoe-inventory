@@ -40,7 +40,7 @@ const warehouseAuth = (() => {
       } catch (e) {
         if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
         if (e.offline) throw e;
-        throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "无法登录，请核对账号和密码。");
+        throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "用户名或密码不正确。可以勾「显示密码」核对。");
       }
       token = bearer;
       appearanceUid = verifiedUid;

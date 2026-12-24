@@ -180,6 +180,7 @@ function boxLine() {
     field("name", "鞋名", "text", "required") +
     field(colorName, "颜色", "text", 'required autocomplete="off" data-carton-color') +
     brandEditField() +
+    '<div class="line-camera"><label class="entry-photo-label" for="entryCamera">拍照</label></div>' +
     "</div>" +
     '<div class="carton-inline"><input type="hidden" name="category" value=""><div class="carton-genders" role="group" aria-label="鞋类"><button type="button" class="secondary" data-carton-gender="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-carton-gender="男鞋" aria-pressed="false">男鞋</button></div>' +
     '<div class="carton-controls"><div class="carton-capacity-choice" role="group" aria-label="每箱规格"><span class="carton-box-label">每箱规格</span><div class="carton-capacity-options"><button type="button" class="secondary" data-carton-capacity-value="20" aria-pressed="true">20 双</button><button type="button" class="secondary" data-carton-capacity-value="30" aria-pressed="false">30 双</button></div><select data-carton-capacity hidden aria-hidden="true" tabindex="-1"><option value="20">20 双</option><option value="30">30 双</option></select></div><div><span class="carton-box-label">箱数</span><div class="carton-stepper" role="group" aria-label="箱数"><button type="button" class="secondary" data-carton-less aria-label="减少一箱">−</button><output data-carton-boxes aria-live="polite">1</output><button type="button" class="secondary" data-carton-more aria-label="增加一箱">+</button></div></div></div>' +
@@ -1979,7 +1980,6 @@ function acceptMallOrder(data, order, { customerId = "", customerName = "", noti
         recipient: order.recipient,
         phone: order.phone,
         delivery_address: order.address,
-        save_default: !chosen,
       },
     });
     const head = get(x, "sales", id);

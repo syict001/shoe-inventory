@@ -100,25 +100,27 @@ function shareCustomerStatement(data, day, isToday) {
     appAlert("无法生成对账单图片，请稍后再试。");
     return;
   }
+  const files = [pickingImageFile(item)],
+    shareable = canShareImages(files);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>客户对账单</h2>' +
     btn("关闭", "close") +
-    '</div><p class="meta">请核对后再发送。微信内可长按图片，发送给客户。</p><div class="actions"><button type="button" data-share-statement>转发到微信</button><a class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
+    "</div>" +
+    imageSendHint(shareable) +
+    '<div class="actions"><button type="button" data-share-statement>分享图片</button><a class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
   dlg.querySelector("img").src = item.data;
   const link = dlg.querySelector("a"),
+    share = dlg.querySelector("[data-share-statement]"),
     status = dlg.querySelector("[role=status]");
+  if (!shareable) share.remove(); // 点了也没用的按钮不显示
+  if (inWeChat()) link.remove(); // 微信里点保存没有反应，用长按
   link.href = item.data;
   link.download = item.name;
-  const report = () => {
-    showMessage(status, "无法直接转发，请长按图片保存或发送。");
-  };
-  dlg.querySelector("[data-share-statement]").onclick = async () => {
+  share.onclick = async () => {
     try {
-      const files = [pickingImageFile(item)];
-      if (!navigator.canShare?.({ files })) return report();
       await navigator.share({ files }); // 发给谁由店主自己选
     } catch (err) {
-      if (err.name !== "AbortError") report();
+      if (err.name !== "AbortError") showMessage(status, "分享没有完成，请长按图片保存或发送。");
     }
   };
   dlg.showModal();
@@ -128,15 +130,48 @@ function shareCustomerStatement(data, day, isToday) {
 // tickets/picking-share
 function pickingImageFile(img) {
   try {
-    const prefix = "data:image/jpeg;base64,";
-    if (!img.data.startsWith(prefix) || typeof File !== "function") return null;
-    const raw = atob(img.data.slice(prefix.length)),
+    const [, type, body] = img.data.match(/^data:(image\/(?:jpeg|png));base64,(.+)$/) || []; // 对账单是 PNG，其余单据是 JPEG
+    if (!body || typeof File !== "function") return null;
+    const raw = atob(body),
       bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    return new File([bytes], img.name, { type: "image/jpeg" });
+    return new File([bytes], img.name, { type });
   } catch (err) {
     return null;
   }
+}
+
+function inWeChat() {
+  return /MicroMessenger/i.test(navigator.userAgent);
+}
+
+/** 能不能弹出手机的分享菜单。不传文件时用一张空图试，决定要不要显示「分享图片」。微信里一律用长按。 */
+function canShareImages(files) {
+  try {
+    const list = files || [new File([new Uint8Array(1)], "test.jpg", { type: "image/jpeg" })];
+    return (
+      !inWeChat() &&
+      list.length > 0 &&
+      list.every(Boolean) &&
+      typeof navigator.share === "function" &&
+      navigator.canShare({ files: list })
+    );
+  } catch (err) {
+    return false;
+  }
+}
+
+/** 图片上方那一句：告诉店主这台手机上怎么发。 */
+function imageSendHint(shareable) {
+  return (
+    '<p class="notice image-send-hint" data-image-send-hint>' +
+    (shareable
+      ? "核对后点「分享图片」，再选微信好友或群。"
+      : inWeChat()
+        ? "核对后长按下面的图片，选择发送给朋友。"
+        : "核对后先保存图片，再从微信发送。") +
+    "</p>"
+  );
 }
 
 // tickets/receipts
@@ -1851,6 +1886,11 @@ function warehouseReminder(id) {
     confirmRow = dlg.querySelector("#pickingWeChatConfirm"),
     sentButton = dlg.querySelector("#pickingSent"),
     close = dlg.querySelector('[data-action="close"]'); // 确认操作与系统直接入队分别处理。
+  if (ticket && !canShareImages()) {
+    share.remove(); // 点了也没用的按钮不显示，改成在图片上方提示
+    copy.classList.remove("secondary");
+    host.insertAdjacentHTML("beforebegin", imageSendHint(false));
+  }
   preview.value = text; // 保留无法调用剪贴板时手动复制的途径。
   const report = (message) => {
     if (status.isConnected) {
@@ -1925,15 +1965,7 @@ function warehouseReminder(id) {
       report("正在生成带章配货单，请稍候。");
       return;
     } // 不排队替用户打开分享，留住手机手势上下文。
-    let canShare = false;
-    try {
-      canShare =
-        files.length > 0 &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files });
-    } catch (err) {}
-    if (!canShare) {
+    if (!canShareImages(files)) {
       confirmRow.hidden = confirmed; // 手动从相册发送后也能确认。
       report(
         images.length

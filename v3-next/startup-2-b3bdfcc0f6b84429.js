@@ -1197,7 +1197,9 @@ const V3Cloud = (() => {
     let fresh,
       installed = false;
     try {
-      fresh = await req("/auth/v1/token?grant_type=password", "POST", { email, password: current }, "");
+      fresh = await req("/auth/v1/token?grant_type=password", "POST", { email, password: current }, "").catch((err) => {
+        throw err.message === API_ERRORS.invalid_credentials ? Error("当前登录密码不正确。") : err;
+      });
       requireSession(context);
       if (!fresh?.access_token || fresh.user?.id !== context.owner) throw Error("账号状态已变化，请重新登录。");
       const updated = await req("/auth/v1/user", "PUT", { password, current_password: current }, fresh.access_token);
@@ -1369,13 +1371,18 @@ const V3Cloud = (() => {
       response,
     };
   }
-  async function enrollPasskey() {
+  // 先向服务器要好资料，点按钮时直接叫出手机的确认窗口；中间隔着慢网络，苹果手机会不肯弹
+  async function preparePasskey() {
     if (!canUsePasskeys()) throw Error("请在支持通行密钥的 Safari 或 Chrome 中打开。");
     await refresh();
     const s = session;
     const p = await req("/auth/v1/passkeys/registration/options", "POST", {}, s.access_token);
     const options = passkeyOptions(p.options, true);
     options.authenticatorSelection = { ...options.authenticatorSelection, userVerification: "required" };
+    return { s, p, options };
+  }
+  async function enrollPasskey({ s, p, options }) {
+    if (session?.user?.id !== s.user.id) throw Error("登录账号已切换，请重新操作。");
     const credential = await navigator.credentials.create({ publicKey: options });
     if (session?.user?.id !== s.user.id) throw Error("登录账号已切换，请重新操作。");
     const v = await req(
@@ -1414,6 +1421,7 @@ const V3Cloud = (() => {
     resumeWithPassword,
     resumeWithPasskey,
     accountEmail: () => session?.user?.email || "",
+    preparePasskey,
     enrollPasskey,
     passkeySignIn,
     canUsePasskeys,
@@ -1775,7 +1783,7 @@ const warehouseAuth = (() => {
       } catch (e) {
         if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
         if (e.offline) throw e;
-        throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "无法登录，请核对账号和密码。");
+        throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "用户名或密码不正确。可以勾「显示密码」核对。");
       }
       token = bearer;
       appearanceUid = verifiedUid;
@@ -2400,6 +2408,8 @@ let syncing = !1,
   dlg.addEventListener("close", () => syncCloud(!0)),
   (document.getElementById("account").onclick = async () => {
     if (!(saving || syncing)) {
+      if (unsavedEntry() && !appConfirm("当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？")) return;
+      const leftDraft = unsavedEntry();
       if (mode === "preview") {
         if (previewHasRecords() && !appConfirm("试用时录的单没有保存，退出后就没有了。确定退出？")) return;
         try {
@@ -2409,7 +2419,15 @@ let syncing = !1,
         return;
       }
       if (mode === "cloud") {
-        if (cloudBlocked && !appConfirm("此次操作尚未确认保存，退出前建议同步。仍要退出？")) return;
+        if (
+          (cloudBlocked || !leftDraft) &&
+          !appConfirm(
+            cloudBlocked
+              ? "此次操作尚未确认保存，退出前建议同步。仍要退出？"
+              : "退出后，要重新输入密码才能进来。确定退出？",
+          )
+        )
+          return;
         try {
           await V3Cloud.logout();
         } catch (e2) {
@@ -2420,7 +2438,7 @@ let syncing = !1,
     }
   }),
   window.addEventListener("beforeunload", (ev) => {
-    (saving || previewHasRecords()) && (ev.preventDefault(), (ev.returnValue = ""));
+    (saving || previewHasRecords() || unsavedEntry()) && (ev.preventDefault(), (ev.returnValue = ""));
   }));
 
 let cartonColorSerial = 0;

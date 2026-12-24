@@ -170,7 +170,6 @@ function pickingGroupMarkup(suppliers) {
               e(product.model) +
               "</b>" +
               (product.product_name ? "<span>" + e(product.product_name) + "</span>" : "") +
-              (product.brand ? "<small>品牌：" + e(product.brand) + "</small>" : "") +
               "</div>" +
               product.colors
                 .map(

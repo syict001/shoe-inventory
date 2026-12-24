@@ -100,25 +100,27 @@ function shareCustomerStatement(data, day, isToday) {
     appAlert("无法生成对账单图片，请稍后再试。");
     return;
   }
+  const files = [pickingImageFile(item)],
+    shareable = canShareImages(files);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>客户对账单</h2>' +
     btn("关闭", "close") +
-    '</div><p class="meta">请核对后再发送。微信内可长按图片，发送给客户。</p><div class="actions"><button type="button" data-share-statement>转发到微信</button><a class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
+    "</div>" +
+    imageSendHint(shareable) +
+    '<div class="actions"><button type="button" data-share-statement>分享图片</button><a class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
   dlg.querySelector("img").src = item.data;
   const link = dlg.querySelector("a"),
+    share = dlg.querySelector("[data-share-statement]"),
     status = dlg.querySelector("[role=status]");
+  if (!shareable) share.remove(); // 点了也没用的按钮不显示
+  if (inWeChat()) link.remove(); // 微信里点保存没有反应，用长按
   link.href = item.data;
   link.download = item.name;
-  const report = () => {
-    showMessage(status, "无法直接转发，请长按图片保存或发送。");
-  };
-  dlg.querySelector("[data-share-statement]").onclick = async () => {
+  share.onclick = async () => {
     try {
-      const files = [pickingImageFile(item)];
-      if (!navigator.canShare?.({ files })) return report();
       await navigator.share({ files }); // 发给谁由店主自己选
     } catch (err) {
-      if (err.name !== "AbortError") report();
+      if (err.name !== "AbortError") showMessage(status, "分享没有完成，请长按图片保存或发送。");
     }
   };
   dlg.showModal();

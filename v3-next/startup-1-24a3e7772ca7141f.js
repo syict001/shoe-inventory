@@ -193,7 +193,6 @@ const interfaceTranslationsA = `演示用户名|Demo username|デモ用ユーザ
 收货资料|Delivery Details|配送先情報
 收货人|Recipient|受取人
 收货地址|Delivery address|配送先住所
-保存为客户常用地址|Save as the customer's usual address|顧客の既定の配送先として保存
 联系电话|Contact phone|連絡先電話番号
 电话|Phone|電話
 地址|Address|住所
@@ -1037,7 +1036,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-0af08aa65dc643f5.txt";
+    const file = "translations-6c59b9682323af5f.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);

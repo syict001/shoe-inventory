@@ -23,7 +23,7 @@ function authGate() {
     (root.innerHTML =
       '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="register">注册账号</button><button type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
-    msg = document.getElementById("authMsg"),
+    msg = (addPasswordToggle(f), document.getElementById("authMsg")),
     busy = async (fn) => {
       f.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
       showMessage(msg, "正在连接…");
@@ -99,7 +99,7 @@ function registerGate(email) {
     e(email) +
     '"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><label>确认登录密码<input name="confirmPassword" type="password" required minlength="8" autocomplete="new-password"></label><button type="submit">注册</button></form><p class="meta" id="signupMsg" role="status"></p><button type="button" class="secondary" id="backLogin">返回登录</button></section>';
   const f = document.getElementById("signupForm"),
-    msg = document.getElementById("signupMsg"),
+    msg = (addPasswordToggle(f), document.getElementById("signupMsg")),
     back = document.getElementById("backLogin");
   ((back.onclick = authGate),
     (f.onsubmit = async (ev) => {
@@ -144,19 +144,44 @@ function forgotPasswordGate(email) {
   };
 }
 
+/** 密码看不见容易输错：每张有密码的表单都能勾「显示密码」核对。 */
+function addPasswordToggle(form) {
+  const fields = [...form.querySelectorAll("input[type=password]")];
+  if (!fields.length || form.querySelector("[data-show-password]")) return;
+  const label = document.createElement("label");
+  label.className = "show-password";
+  label.innerHTML = '<input type="checkbox" data-show-password><span>显示密码</span>';
+  label.firstElementChild.onchange = (ev) => {
+    for (const field of fields) field.type = ev.target.checked ? "text" : "password";
+  };
+  fields.at(-1).closest("label").after(label);
+  for (const field of fields) {
+    field.autocapitalize = "none"; // 显示出来以后，手机键盘也不要自动改大写、改字
+    field.spellcheck = false;
+    field.setAttribute("autocorrect", "off");
+  }
+}
+
 function passwordFormMarkup() {
-  return '<form class="change-login-form"><label>当前登录密码<input name="oldPassword" type="password" required autocomplete="current-password"></label><label>新登录密码<input name="newPassword" type="password" minlength="12" required autocomplete="new-password"></label><label>再次输入新登录密码<input name="confirmPassword" type="password" minlength="12" required autocomplete="new-password"></label><p class="meta" role="status"></p><button type="submit">更改登录密码</button></form>';
+  return '<form class="change-login-form" novalidate><label>当前登录密码<input name="oldPassword" type="password" required autocomplete="current-password"></label><label>新登录密码（至少 12 位）<input name="newPassword" type="password" minlength="12" required autocomplete="new-password"></label><label>再次输入新登录密码<input name="confirmPassword" type="password" minlength="12" required autocomplete="new-password"></label><p class="meta" role="status"></p><button type="submit">更改登录密码</button></form>';
 }
 
 function bindPasswordForm(form) {
   const status = form.querySelector("[role=status]");
+  addPasswordToggle(form);
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     if (saving) return;
     const current = form.elements.oldPassword.value,
       next = form.elements.newPassword.value;
+    if (!current) {
+      showMessage(status, "请输入当前登录密码。");
+      form.elements.oldPassword.focus();
+      return;
+    }
     if (next.length < 12) {
       showMessage(status, "新登录密码至少 12 位。");
+      form.elements.newPassword.focus();
       return;
     }
     if (next !== form.elements.confirmPassword.value) {
@@ -169,11 +194,12 @@ function bindPasswordForm(form) {
     }
     const submit = form.querySelector("button[type=submit]");
     submit.disabled = true;
+    showMessage(status, "正在更改…");
     lockUI(true);
     try {
       await V3Cloud.changeLoginPassword(current, next);
       form.reset();
-      showMessage(status, "登录密码已更改。");
+      showMessage(status, "登录密码已更改，下次用新密码登录。");
     } catch (err) {
       showMessage(status, err.message || "修改未确认，请重试。");
     } finally {
@@ -213,6 +239,7 @@ function enableCloudForm(action) {
 }
 
 function wireEnableCloudForm(form) {
+  addPasswordToggle(form);
   const msg = form.querySelector("[role=status]");
   form.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -284,6 +311,7 @@ function unlockGate(exists) {
     '<button type="submit" style="margin-top:12px">进入云端系统</button></form><p class="meta" id="unlockMsg" role="status"></p><div class="actions"><button class="secondary" id="backAuth">返回登录</button><span id="visitPrivateEntry"></span></div></section>';
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
+  addPasswordToggle(f);
   ((f.onsubmit = async (ev) => {
     var _a, _b;
     ev.preventDefault();

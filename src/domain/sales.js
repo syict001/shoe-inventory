@@ -28,6 +28,7 @@ function sale(
     customer,
     customerId,
     customerNew = false,
+    customerPhone = "",
     lines,
     memo = "",
     pickingNote = "",
@@ -48,7 +49,11 @@ function sale(
       ...pickingNoteField(pickingNote),
       ...deliveryInfo(delivery || c, c.phone),
     });
-    delivery != null && delivery.save_default && Object.assign(c, deliveryInfo(delivery, c.phone));
+    // 开单只给新客户建档。老客户的档案只能在「客户管理」里改，这里填的收货资料只用于本单
+    if (!chosen) {
+      const info = deliveryInfo({ ...delivery, phone: String(customerPhone || "").trim() || delivery?.phone });
+      Object.assign(c, info);
+    }
     let total = 0,
       totalCost = 0;
     const supplierOf = lines.some((r) => r.supplier_id) ? lotSupplierLookup(x) : null;

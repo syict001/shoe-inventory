@@ -457,7 +457,8 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
 
 function paintSaleMatrixPrices(state) {
   const host = state.details.querySelector("[data-matrix-overrides]");
-  state.details.hidden = !state.values.size;
+  // 关着也不藏已经填好的不同价格，免得按看不见的价钱开单
+  state.details.hidden = !state.values.size || !(sizePricesAllowed(d) || state.overrides.size);
   for (const child of [...host.children]) if (!state.values.has(child.dataset.saleMatrixPrice)) child.remove();
   for (const key of state.values.keys()) {
     if ([...host.children].some((c) => c.dataset.saleMatrixPrice === key)) continue;

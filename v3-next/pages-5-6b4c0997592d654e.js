@@ -84,7 +84,7 @@ function editShoeCategory(variantId) {
   const v = get(d, "variants", variantId),
     p = get(d, "products", v.product_id);
   dlg.innerHTML =
-    '<div class="row"><h2>标记鞋类和品牌</h2>' +
+    '<div class="row"><h2>标记鞋类</h2>' +
     btn("取消", "close") +
     "</div><p>" +
     e(p.sku + " · " + p.name) +
@@ -886,7 +886,7 @@ function deliveryFields(info = {}, { heading = true } = {}) {
     phoneField("联系电话", info.phone) +
     '</div><label>收货地址<textarea name="delivery_address" maxlength="500" rows="2">' +
     e(info.delivery_address || "") +
-    '</textarea></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:18px;min-height:18px" name="save_default" checked>保存为客户常用地址</label></div>'
+    '</textarea></label><p class="meta" data-delivery-scope>收货资料只用于本单，不会改客户档案。</p></div>'
   );
 }
 
@@ -898,6 +898,7 @@ function saleEntryContact() {
   return (
     '<section class="sale-entry-contact" aria-labelledby="saleEntryContactTitle"><h3 id="saleEntryContactTitle">客户及收货信息</h3>' +
     partyPicker(false) +
+    '<p class="meta" data-sale-customer-phone hidden></p><label class="sale-new-customer-phone" hidden><span>客户电话</span><input name="customer_phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="新客户，可不填" disabled></label>' +
     '<p class="meta" data-matrix-history-customer-hint role="status" hidden></p><details class="sale-contact-details"><summary><span>收货资料</span><small data-sale-contact-summary translate="no"></small></summary>' +
     deliveryFields({}, { heading: false }) +
     "</details></section>"
@@ -921,7 +922,7 @@ function mountSaleCompactExtras(form) {
   const summary = document.createElement("summary");
   summary.textContent = "更多信息";
   const pickingNote = form.elements.pickingNote?.closest("label");
-  extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo, photo);
+  extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo);
   payment.after(extra);
   const add = form.querySelector(':scope > button[data-action="add"]');
   if (add) {
@@ -929,7 +930,8 @@ function mountSaleCompactExtras(form) {
     actions.className = "sale-secondary-actions";
     extra.before(actions);
     actions.append(add, extra);
-  }
+    actions.after(photo); // 拍照直接看得到，不藏在「更多信息」里
+  } else extra.after(photo);
 
   const footer = document.createElement("div");
   footer.className = "sale-compact-footer";
@@ -952,14 +954,6 @@ function mountSaleCompactExtras(form) {
   mountSaleFacetExperience(form);
   mountSaleLineSummary(form);
   paintSaleKeyboardFooter();
-  // New experience sale defaults to unpaid, as approved. Reuse the existing
-  // collection change handler so amount, visibility and validation stay linked.
-  // Only a blank initial field is set; an explicitly chosen state is untouched.
-  const collection = form.elements.collection_state;
-  if (collection && collection.value === "") {
-    collection.value = "none";
-    collection.dispatchEvent(new Event("change", { bubbles: true }));
-  }
 }
 
 function paintSaleKeyboardFooter() {
@@ -1699,7 +1693,8 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
 
 function paintSaleMatrixPrices(state) {
   const host = state.details.querySelector("[data-matrix-overrides]");
-  state.details.hidden = !state.values.size;
+  // 关着也不藏已经填好的不同价格，免得按看不见的价钱开单
+  state.details.hidden = !state.values.size || !(sizePricesAllowed(d) || state.overrides.size);
   for (const child of [...host.children]) if (!state.values.has(child.dataset.saleMatrixPrice)) child.remove();
   for (const key of state.values.keys()) {
     if ([...host.children].some((c) => c.dataset.saleMatrixPrice === key)) continue;

@@ -19,6 +19,7 @@ class Server:
         self.offline, self.lose_reply, self.errors = None, False, []
         self.password, self.reset = "login-pass-1", None
         self.pages, self.drop_pages = 0, set()
+        self.evidence = {}  # 库房发货时填的物流：销售单 → 内容
         self.photos, self.warehouse, self.published, self.loads = {}, None, None, 0
 
     def snapshot(self, since=0):
@@ -69,11 +70,14 @@ class Server:
             self.reset = (body["email"], url)
             return reply({})
         if url.endswith("/auth/v1/user"):
-            if route.request.headers.get("authorization") != "Bearer mail-token":
+            if route.request.headers.get("authorization") not in ("Bearer mail-token", "Bearer t"):
                 return reply({"code": "bad_jwt", "message": "bad"}, 401)
             if method == "PUT":
                 self.password = body["password"]
             return reply({"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com"})
+        if url.endswith("/auth/v1/passkeys/registration/options"):
+            self.passkey_asks = getattr(self, "passkey_asks", 0) + 1
+            return reply({"challenge_id": "c%d" % self.passkey_asks, "options": {"challenge": "AAAA", "rp": {"id": "syict001.github.io", "name": "x"}, "user": {"id": "AAAA", "name": "t@example.com", "displayName": "t"}, "pubKeyCredParams": [{"type": "public-key", "alg": -7}]}})
         if url.endswith("inc_prod_load"):
             if not self.head:
                 return reply(None)
@@ -105,6 +109,9 @@ class Server:
             self.published = body
             self.warehouse["ledger_rev"] = body["p_ledger"]
             return reply(self.warehouse)
+        if url.endswith("wh_prod_shop_evidence"):
+            value = self.evidence.get(body["p_sale"])
+            return reply({"message": "x"}, 500) if value == "坏" else reply(value)
         if url.endswith("inc_prod_history"):
             return reply([{"revision": r, "saved_at": "2026-12-23T03:00:00Z"} for r in sorted(self.old, reverse=True)])
         if url.endswith("inc_prod_load_past"):
@@ -773,6 +780,57 @@ def test_customer_statement(b, s):
     page.close()
 
 
+SHARE_KINDS = {
+    "能分享": "navigator.canShare=x=>x.files.every(f=>f instanceof File&&f.size>0);navigator.share=async x=>{window.sent=x.files.map(f=>[f.name,f.type,f.size>500])}",
+    "不能分享": "navigator.canShare=undefined;navigator.share=undefined",
+    "微信": "navigator.canShare=()=>true;navigator.share=async()=>{throw Error('x')};Object.defineProperty(navigator,'userAgent',{get:()=>'iPhone MicroMessenger/8.0'})",
+}
+
+
+def test_share_images(b, s):
+    """对账单、订货图片、配货单：能分享才有按钮而且真的发得出文件；不能分享和微信里只写怎么做。"""
+    page = enter(b, s)
+    if page.evaluate("!d.customers.some(x=>x.name==='对账客')"):
+        act(page, STATEMENT)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    act(page, """(()=>{const g=[{sku:'图1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];
+        savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'图厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false);
+        purchase(d,{supplier:'图厂',lines:g,paid:0});
+        window.shareSale=sale(d,{customer:'图客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}})})()""")
+    page.evaluate("window.shareSale=d.sales.at(-1).id")
+    opens = {
+        "对账单": ("(()=>{const t=fdate(new Date());customerStatementUI.id=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客').id;shareCustomerStatement(customerStatementData(financeBook(d),t,t),t,true)})()", "[data-share-statement]", "image/png"),
+        "订货图片": ("openSavedSupplierOrder(purchaseDrafts(d)[0].id)", "[data-share-order]", "image/jpeg"),
+        "配货单": ("warehouseReminder(shareSale)", "#pickingShareImage", "image/jpeg"),
+    }
+    page.set_viewport_size({"width": 390, "height": 844})
+    for kind, setup in SHARE_KINDS.items():
+        page.evaluate("(()=>{for(const k of ['canShare','share'])Object.defineProperty(navigator,k,{writable:true,configurable:true,value:undefined})})()")
+        page.evaluate("(()=>{" + setup + "})()")
+        for name, (go, button, kind_of_file) in opens.items():
+            page.evaluate("window.sent=null")
+            page.evaluate(go)
+            try:
+                page.wait_for_selector("dialog[open] img.picking-image", timeout=8000)
+            except Exception:
+                raise AssertionError(f"{kind} {name} 没有打开图片：" + page.evaluate("dlg.open+' '+dlg.innerText.slice(0,300)") + str(page.messages[-3:] if hasattr(page,'messages') else ''))
+            equal(page.locator(button).count(), 1 if kind == "能分享" else 0, name + "分享按钮 · " + kind)
+            hint = page.locator("[data-image-send-hint]")
+            if kind == "能分享":
+                page.click(button)
+                page.wait_for_function("sent")
+                equal([x[1:] for x in page.evaluate("sent")], [[kind_of_file, True]], name + "真的交出图片")
+            else:
+                equal(("长按" if kind == "微信" else "保存图片") in hint.inner_text(), True, name + "写明怎么发 · " + kind)
+                equal(page.locator("dialog[open] .picking-download").count(), 0 if kind == "微信" or name == "配货单" else 1, name + "保存入口 · " + kind)
+            if os.environ.get("SHOTS"):
+                page.screenshot(path=f"{os.environ['SHOTS']}/{list(SHARE_KINDS).index(kind)}-{list(opens).index(name)}.png")
+            page.evaluate("dlg.close()")
+            page.wait_for_timeout(400)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    page.close()
+
+
 def test_statement_follows_database(b, s):
     read = "(()=>{const t=fdate(new Date()),c=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客');return [c.bought,c.back,c.paid,c.closing]})()"
     first = enter(b, s)
@@ -895,6 +953,196 @@ def test_logistics(b, s):
     equal(page.evaluate("[d.sales.at(-1).logistics.tracking_no,d.attachments.filter(a=>a.business_type==='logistics').length]"), ["SH123", 0], "补单号、去照片")
     page.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
     page.close()
+
+
+def test_shipment_shows_both_logistics(b, s):
+    """发货详情：店主登记的和库房填的都显示；两边都没有才说未填写。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "双物流客").replace("对账厂", "双物流厂").replace("DZ1", "SWL1"))
+    ids = page.evaluate("(()=>{const c=d.customers.find(c=>c.name==='双物流客').id,x=d.shipments.filter(r=>get(d,'sales',r.sale_id).customer_id===c)[0];return [x.id,x.sale_id]})()")
+
+    def shown():
+        page.evaluate("dlg.open&&dlg.close();showDetail('shipment','%s')" % ids[0])
+        until(page, "!dlg.innerText.includes('正在读取物流信息')", "读完")
+        text = page.inner_text("dialog[open]")
+        return [x in text for x in ("店主登记的物流", "四海物流", "库房填写的物流", "顺丰", "未填写物流信息", "暂时无法读取")]
+
+    equal(shown(), [False, False, False, False, True, False], "两边都没有")
+    s.evidence[ids[1]] = {"carrier": "顺丰", "tracking_no": "SF9", "note": "", "photo": None}
+    equal(shown(), [False, False, True, True, False, False], "只有库房填")
+    act(page, "d.sales.find(x=>x.id==='%s').logistics={date:'2026-12-24',carrier:'四海物流',goods_no:'902-2',saved_at:stamp()}" % ids[1])
+    equal(shown(), [True, True, True, True, False, False], "两边都有，都显示")
+    if os.environ.get("SHOTS"):
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator("[data-owner-logistics]").scroll_into_view_if_needed()
+        page.evaluate("dlg.scrollTop=dlg.scrollHeight")
+        page.screenshot(path=os.environ["SHOTS"] + "/wl.png")
+    s.evidence[ids[1]] = None
+    equal(shown(), [True, True, False, False, False, False], "只有店主登记，不再说未填写")
+    s.evidence[ids[1]] = "坏"
+    equal(shown(), [True, True, True, False, False, True], "读不到库房的，店主的照样显示")
+    s.evidence[ids[1]] = {"carrier": "顺丰", "tracking_no": "SF9"}
+    for kind, record in (("sale", ids[1]), ("shipment", ids[0])):
+        page.evaluate("dlg.open&&dlg.close();showRecordOverview('%s','%s')" % (kind, record))
+        until(page, "dlg.innerText.includes('顺丰')&&dlg.innerText.includes('四海物流')", "业务详情也两边都有 " + kind)
+    s.evidence = {}
+    page.close()
+
+
+def test_account_basics(b, _):
+    """改密码、通行密钥、显示密码、退出：店主自己就能办成，办不成也说得出原因。"""
+    s = Server()
+    page = open_app(b, s)
+    page.fill("#loginForm [name=password]", "看得见")
+    page.check("#loginForm [data-show-password]")
+    equal(page.get_attribute("#loginForm [name=password]", "type"), "text", "能显示密码")
+    page.uncheck("#loginForm [data-show-password]")
+    login(page)
+    page.wait_for_selector("#continueNewShop")
+    page.click("#continueNewShop")
+    until(page, "mode==='preview'", "进入试用")
+    page.evaluate("openPasswordChange()")
+    form = ".change-login-form "
+
+    def change(old, new, again=None):
+        page.fill(form + "[name=oldPassword]", old)
+        page.fill(form + "[name=newPassword]", new)
+        page.fill(form + "[name=confirmPassword]", again or new)
+        page.click(form + "[type=submit]")
+        until(page, "!saving", "办完")
+        page.wait_for_timeout(200)
+        return page.inner_text(".change-login-form")
+
+    equal("至少 12 位" in page.inner_text(form), True, "要求写在框旁边")
+    text = change("login-pass-1", "short1")
+    equal("至少" in text and s.password == "login-pass-1", True, "太短说明原因 " + text)
+    text = change("wrong-old-pass", "new-login-pass-2")
+    equal("当前登录密码不正确" in text, True, "旧密码不对说清楚 " + text)
+    equal(["登录密码已更改" in change("login-pass-1", "new-login-pass-2"), s.password], [True, "new-login-pass-2"], "改成功")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    # 通行密钥：资料先要好，点一下马上叫手机；手机没弹成功要说怎么办，还能再试
+    page.evaluate("""(()=>{window.asked=[];window.PublicKeyCredential=window.PublicKeyCredential||function(){};
+        Object.defineProperty(navigator,'credentials',{configurable:true,value:{get:async()=>{},create:async()=>{asked.push(navigator.userActivation?.isActive);throw Object.assign(Error('x'),{name:'NotAllowedError'})}}});openPasskeySetup()})()""")
+    until(page, "!document.getElementById('createPasskey').disabled&&!document.getElementById('passkeySetupStatus').textContent", "资料先准备好")
+    equal(s.passkey_asks, 1, "打开窗口就先要资料")
+    page.click("#createPasskey")
+    until(page, "document.getElementById('passkeySetupStatus').textContent.includes('密码与钥匙串')", "失败说明怎么办")
+    equal(page.evaluate("asked"), [True], "点一下就叫手机")
+    until(page, "!document.getElementById('createPasskey').disabled", "能再试")
+    page.click("#createPasskey")
+    until(page, "asked.length===2", "第二次用新资料")
+    equal(s.passkey_asks >= 2, True, "每次一份新资料")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    boxes = [page.locator(x).bounding_box() for x in ("#testOwnerManage", "#account")]
+    equal(abs(boxes[0]["y"] - boxes[1]["y"]) < 2 and 0 < boxes[1]["x"] - boxes[0]["x"] < 80, True, "退出就在管理旁边")
+    page.click("#account")
+    page.wait_for_selector("#loginForm")
+    page.close()
+
+
+def test_sale_choices(b, s):
+    """收款情况不预选；个别尺码价格默认不出现，在管理里打开；进货和销售都能直接拍照。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'选择厂',lines:[37,38].map(z=>({sku:'XZ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:9,cost:50})),paid:0})")
+    page.evaluate("route('sale')")
+    equal([page.input_value("[name=collection_state]"), page.is_visible("[data-collection-ask]"), page.is_visible("#entry [name=paid]")], ["", True, False], "不预选，提示选一个")
+    page.click("[data-entry-preview]")
+    equal(["请选择收款情况" in page.inner_text("#entry"), page.evaluate("dlg.open")], [True, False], "没选不能开单")
+    page.click("[data-collection-choice=none]")
+    equal([page.is_visible("[data-collection-ask]"), page.is_visible("#entry [name=paid]")], [False, False], "选了就不再提示")
+    page.click("[data-collection-choice=partial]")
+    equal(page.is_visible("#entry [name=paid]"), True, "只收一部分要填金额")
+
+    def size_prices():
+        page.evaluate("draftTouched=false;route('home');route('sale')")
+        page.evaluate("(()=>{const r=document.querySelector('#lines .formline'),st=prepareSaleSizeMatrix(r);st.values.set('37','1');paintSaleMatrixPrices(st)})()")
+        return page.evaluate("document.querySelector('.sale-matrix-prices').hidden")
+
+    equal(size_prices(), True, "默认不显示")
+    page.click("#testOwnerManage")
+    page.click("#sizePricesLine")
+    until(page, "document.querySelector('#sizePricesLine').getAttribute('aria-checked')==='true'&&!saving", "打开并保存")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    equal(size_prices(), False, "打开后显示")
+    act(page, "setSizePrices(d,false)")
+    equal(size_prices(), True, "关掉又不显示")
+    shot = __import__("base64").b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=80;c.getContext('2d').fillRect(0,0,50,50);return c.toDataURL('image/jpeg').split(',')[1]})()"))
+    for where in ("sale", "purchase"):
+        page.evaluate("draftTouched=false;route('home');route('%s')" % where)
+        equal([page.locator(".entry-photo-button").all_inner_texts(), page.locator(".entry-photo").is_visible(), page.get_attribute("#entryCamera", "capture")], [["拍照", "相册选择"], True, "environment"], where + " 直接看得到拍照")
+        page.set_input_files("#entryCamera", {"name": "cam.jpg", "mimeType": "image/jpeg", "buffer": shot})
+        equal([page.inner_text("#entryPhotoStatus"), page.evaluate("document.querySelector('#entry').elements.image.files.length")], ["cam.jpg", 1], where + " 拍的照片进了这张单")
+    page.evaluate("draftTouched=false")
+    page.close()
+
+
+def test_sale_keeps_customer_record(b, s):
+    """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'档案厂',lines:[{sku:'DA1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+    for name, phone, to in (("档案甲", "13800000001", "甲地"), ("档案乙", "13800000002", "乙地")):
+        act(page, "saveParty(d,'customers','',{name:'%s',phone:'%s',recipient:'收%s',delivery_address:'%s'})" % (name, phone, name, to))
+    records = "JSON.stringify(d.customers.filter(c=>c.name.startsWith('档案')).map(c=>[c.name,c.phone,c.recipient,c.delivery_address]))"
+    before = page.evaluate(records)
+    page.evaluate("route('sale')")
+    party = "#entry [name=party]"
+    field = lambda name: page.input_value("#entry [name=%s]" % name)
+
+    def pick(name):
+        page.click("#partyToggle")
+        page.fill("dialog[open] [data-customer-key]", name)
+        page.locator("dialog[open] [data-customer-choice],dialog[open] [data-customer-new]").first.click()
+        page.wait_for_timeout(400)
+
+    pick("档案甲")
+    equal([field("party"), page.evaluate("document.querySelector('#partyInput').readOnly"), page.inner_text("[data-sale-customer-phone]"), page.inner_text("#partyToggle")], ["档案甲", True, "客户电话：13800000001", "换客户"], "老客户名称和电话只读")
+    equal([field("recipient"), field("phone"), field("delivery_address")], ["收档案甲", "13800000001", "甲地"], "收货资料带出来")
+    equal(page.inner_text("[data-sale-contact-summary]"), "甲地", "收起时看得到地址")
+    equal(page.locator("#entry [name=save_default]").count(), 0, "没有会改档案的勾选")
+    pick("档案乙")
+    equal([field("party"), field("delivery_address"), len(page.messages)], ["档案乙", "乙地", 0], "没改过收货资料，直接换")
+    page.evaluate("document.querySelector('.sale-contact-details').open=true")
+    page.fill("#entry [name=recipient]", "临时收货人")
+    page.fill("#entry [name=phone]", "13800000009")
+    # 不同意换：什么都不动
+    page.evaluate("window.__ask=appConfirm;window.appConfirm=m=>{(window.asked=window.asked||[]).push(m);return false};void 0")
+    pick("档案甲")
+    equal([field("party"), field("recipient"), page.evaluate("d.customers.find(c=>c.id===document.querySelector('#entry').saleCustomerSelection.id).name")], ["档案乙", "临时收货人", "档案乙"], "不同意就保持原样")
+    equal(page.evaluate("asked"), ["本单已填的收货资料会换成这位客户的。确定换吗？"], "换客户前先问")
+    equal([page.evaluate("(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})()")], [True], "刷新、关闭网页会拦一下")
+    page.click("#account")
+    page.wait_for_timeout(300)
+    equal([page.evaluate("mode"), "尚未保存" in page.evaluate("asked.at(-1)")], ["cloud", True], "退出先提醒没保存")
+    page.evaluate("window.appConfirm=window.__ask")
+    # 真的开一张单
+    page.evaluate("(()=>{const f=document.querySelector('#entry'),c=d.customers.find(c=>c.name==='档案乙');openSaleConfirm(f,{customer:'档案乙',customerId:c.id,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,collection:'none',delivery:{recipient:f.elements.recipient.value,phone:f.elements.phone.value,delivery_address:f.elements.delivery_address.value}},'')})()")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    equal(page.evaluate(records), before, "预览不改档案")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.some(x=>x.recipient==='临时收货人')", "开单成功，用本单的收货资料")
+    equal(page.evaluate(records), before, "开单不改档案")
+    page.evaluate("dlg.open&&dlg.close()")
+    page.wait_for_timeout(600)
+    page.evaluate("route('sale')")
+    # 新客户：先填收货资料再填名字，不清掉
+    page.evaluate("document.querySelector('.sale-contact-details').open=true")
+    page.fill("#entry [name=recipient]", "新收货人")
+    page.fill(party, "全新客户")
+    page.press(party, "Tab")
+    equal([field("recipient"), page.is_visible("#entry [name=customer_phone]"), page.evaluate("document.querySelector('#partyInput').readOnly")], ["新收货人", True, False], "新客户才能填名称和电话")
+    page.fill("#entry [name=customer_phone]", "13800000008")
+    page.press("#entry [name=customer_phone]", "Tab")
+    equal(field("phone"), "13800000008", "收货电话空着就跟着填")
+    page.evaluate("draftTouched=false")
+    page.close()
+    again = enter(b, s)
+    equal(again.evaluate(records), before, "重新登录，档案还是原来的")
+    again.close()
 
 
 def test_help_page(b, s):
@@ -1379,7 +1627,7 @@ def test_pickers_and_keyboard(b, s):
     act(page, BUY % 1)
     typing = "['INPUT','TEXTAREA'].includes(document.activeElement.tagName)"
     room = 844 - 336
-    for screen, button in (("sale", "#partyToggle"), ("sale", "[data-sku-picker]"), ("sale", "button[aria-label^=供货商]"), ("purchase", "[data-purchase-supplier-other]"), ("purchase", "button[aria-label^=品牌]")):
+    for screen, button in (("sale", "#partyToggle"), ("sale", "[data-sku-picker]"), ("sale", "button[aria-label^=供货商]"), ("purchase", "[data-purchase-supplier-other]")):
         page.evaluate("s=>{draftTouched=false;route(s)}", screen)
         target = page.locator("#entry " + button)
         name = screen + " " + button
@@ -1703,7 +1951,7 @@ def test_edge_cases(b, shared):
     page.evaluate("openCustomerReceipt(d.sales.at(-1).id)")
     page.fill("#customerReceiptForm [name=amount]", "1")
     page.fill("#customerReceiptForm [name=date]", "2020-01-01")
-    page.evaluate("window.__ask=window.confirm;window.confirm=m=>{__said(m);return false}")
+    page.evaluate("window.__ask=window.confirm;window.confirm=m=>{__said(m);return false};void 0")
     page.click("#customerReceiptForm [type=submit]")
     page.wait_for_timeout(500)
     equal([page.evaluate("dlg.open"), "早于单据日期" in page.messages[-1], page.evaluate("d.payments.filter(p=>p.sale_id===d.sales.at(-1).id).length")], [True, True, 0], "点取消就不登记")

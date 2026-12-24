@@ -461,6 +461,11 @@ function warehouseReminder(id) {
     confirmRow = dlg.querySelector("#pickingWeChatConfirm"),
     sentButton = dlg.querySelector("#pickingSent"),
     close = dlg.querySelector('[data-action="close"]'); // 确认操作与系统直接入队分别处理。
+  if (ticket && !canShareImages()) {
+    share.remove(); // 点了也没用的按钮不显示，改成在图片上方提示
+    copy.classList.remove("secondary");
+    host.insertAdjacentHTML("beforebegin", imageSendHint(false));
+  }
   preview.value = text; // 保留无法调用剪贴板时手动复制的途径。
   const report = (message) => {
     if (status.isConnected) {
@@ -535,15 +540,7 @@ function warehouseReminder(id) {
       report("正在生成带章配货单，请稍候。");
       return;
     } // 不排队替用户打开分享，留住手机手势上下文。
-    let canShare = false;
-    try {
-      canShare =
-        files.length > 0 &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files });
-    } catch (err) {}
-    if (!canShare) {
+    if (!canShareImages(files)) {
       confirmRow.hidden = confirmed; // 手动从相册发送后也能确认。
       report(
         images.length

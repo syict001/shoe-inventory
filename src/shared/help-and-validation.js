@@ -149,7 +149,12 @@
         "This supplier is inactive. Reactivate them in Suppliers before buying.",
         "この仕入先は停止中です。仕入先管理で利用を再開してください。",
       );
-    const pairs = { confirmPassword: "password", repeatPassword: "nextPassword", key2: "key1", confirmPass: "pass" };
+    const pairs = {
+      confirmPassword: f.elements.namedItem("newPassword") ? "newPassword" : "password", // 改密码和注册的框名不同
+      repeatPassword: "nextPassword",
+      key2: "key1",
+      confirmPass: "pass",
+    };
     if (pairs[n] && v && v !== f.elements.namedItem(pairs[n])?.value)
       return T("两次输入不一致，请重新确认。", "The two entries do not match.", "2回の入力が一致しません。");
     if (n === "paid" && f.elements.namedItem("collection_state")?.value === "partial" && (!v || val.customError))

@@ -360,7 +360,11 @@ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-i
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input label {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:6px;margin:0;min-width:0;flex:1}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input label input {margin:0;min-width:0}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact .phone-dial-input a:not([hidden]) {min-height:44px;max-width:60px;min-width:44px;padding:4px;overflow-wrap:anywhere}
-html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-contact label:has(>input[name=save_default]) {min-height:34px}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-new-customer-phone:not([hidden]) {display:grid;grid-template-columns:minmax(64px,.7fr) minmax(0,2.3fr);align-items:center;gap:6px;margin:4px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .sale-new-customer-phone>input {margin:0;min-height:44px}
+html[data-ui-shell="1"] #app>#entry.sale-entry [data-sale-customer-phone] {margin:4px 0}
+html[data-ui-shell="1"] #app>#entry.sale-entry .party-input>input[readonly]+#partyToggle {flex:0 0 auto;padding:0 8px;white-space:nowrap;font-size:calc(13px * var(--ui-font-scale))}
+html[data-ui-shell="1"] #app>#entry.sale-entry .party-input>input[readonly] {background:var(--ui-control);color:var(--ui-ink,inherit)}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters {display:flex;flex-wrap:wrap;gap:5px 8px}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters>.sale-chip-line {display:flex;flex:1 1 145px;min-width:0;gap:4px;margin:0}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-compact-filters .sale-chip-row {min-width:0;flex:1;display:flex;flex-wrap:wrap;gap:3px}
@@ -432,8 +436,8 @@ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-trigger,
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-intake-trigger {min-height:44px}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {padding:3px;background:transparent}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment {margin-top:3px!important}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) :is(.sale-paid-fields,.sale-method-field) {display:none}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) .sale-payment {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) :is(.sale-paid-fields,.sale-method-field) {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) .sale-payment {display:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras {margin:3px 0;border-top:1px solid var(--ui-line)}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary {min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--ui-accent-ink);font-weight:500;list-style:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary::after {content:"›";font-size:18px}

@@ -310,8 +310,7 @@ def drill_shopkeeper(b, _):
         if wheel.get_attribute("aria-valuenow") != str(qty):
             raise AssertionError("双数没选上：" + str(wheel.get_attribute("aria-valuenow")))
         page.fill("#lines [name=price]", str(price))
-        if collected:
-            tap("[data-collection-choice=full]")
+        tap("[data-collection-choice=%s]" % ("full" if collected else "none"))
         tap("[data-entry-preview]")
         tap("[data-sale-confirm-submit]")
         saved("d.sales.length===%d" % (count + 1), "开单")

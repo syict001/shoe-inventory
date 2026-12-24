@@ -69,7 +69,7 @@ function warehouseLogin() {
   root.innerHTML =
     '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseBack">返回店主登录</button></div><p class="meta" role="status"></p></form></section>';
   const f = root.querySelector("form"),
-    note = f.querySelector("[role=status]"),
+    note = (addPasswordToggle(f), f.querySelector("[role=status]")),
     buttons = [...f.querySelectorAll("button")];
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -194,7 +194,7 @@ function warehouseEvidencePreview(host, value) {
     return typeof field === "string" && field ? [[label, field]] : [];
   });
   if (!rows.length && !value?.note && !value?.photo) {
-    host.textContent = "未填写物流信息。";
+    host.textContent = "库房未填写物流信息。";
     return;
   }
   host.insertAdjacentHTML("beforeend", rows.map(([label, field]) => warehouseDetailField(label, field)).join(""));
@@ -235,9 +235,21 @@ async function loadWarehouseEvidence(host, sale, owner = false) {
       warehouseEvidencePreview(host, await warehouseRpc("evidence", { p_sale: sale }));
       return;
     }
-    warehouseEvidencePreview(host, await requestOwnerShipmentLogistics("evidence", { p_sale: sale }));
+    const value = await requestOwnerShipmentLogistics("evidence", { p_sale: sale }),
+      registered = !!d.sales.find((s) => s.id === sale)?.logistics,
+      empty = !value || !Object.values(value).some((x) => x !== null && x !== "");
+    if (empty) {
+      // 店主已登记的不再说「未填写」；两边都没有才说
+      if (registered || host.hidden) host.remove();
+      else host.textContent = "未填写物流信息。";
+      return;
+    }
+    host.hidden = false;
+    warehouseEvidencePreview(host, value);
+    host.insertAdjacentHTML("afterbegin", "<h3>库房填写的物流</h3>");
   } catch {
-    if (host.isConnected) host.textContent = "暂时无法读取物流信息。";
+    host.hidden = false;
+    if (host.isConnected) host.textContent = owner ? "暂时无法读取库房填写的物流信息。" : "暂时无法读取物流信息。";
   }
 }
 
@@ -522,6 +534,7 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
   form.append(nameLabel, passLabel, save, cancel, status);
   section.append(title, hint, form, refresh, list);
   root.replaceChildren(section);
+  addPasswordToggle(form);
   function lock(flag) {
     busy = flag;
     for (const b of section.querySelectorAll("button,input")) b.disabled = flag || (b === username && editing !== null);

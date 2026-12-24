@@ -113,13 +113,10 @@ html[data-ui-shell="1"] body>header>#nav button{min-height:44px;min-width:44px;f
 html[data-ui-shell="1"] body>header>#nav button:focus-visible{outline-offset:-3px}
 html[data-ui-shell="1"] body>header>#nav button.active{font-weight:600}
 }
-/* A single management entry retains all settings and the original exit action.
-   The existing session button stays in DOM for auth/state logic, but is not
-   a second visible action when management is available. */
+/* 「管理」旁边就是「退出」 */
 @media screen {
-html[data-ui-shell="1"] body>header:has(#account:not([hidden])):has(#testOwnerManage,#sessionPreferences) #account{display:none!important}
 html[data-ui-shell="1"] body>header:has(#account:not([hidden])){padding-top:0;min-height:44px}
-html[data-ui-shell="1"] body>header:has(#account:not([hidden]))>.actions>button:is(#testOwnerManage,#sessionPreferences){min-width:44px;min-height:44px}
+html[data-ui-shell="1"] body>header:has(#account:not([hidden]))>.actions>button:is(#testOwnerManage,#sessionPreferences,#account){min-width:44px;min-height:44px}
 html[data-ui-shell="1"] #detail [data-session-exit] .ios-settings-label{color:var(--ui-error)}
 }/* Common non-entry business surfaces. Explicit test-page scope preserves the
    confirmed purchase/sale controls, auth, home and all paper/dialog content. */

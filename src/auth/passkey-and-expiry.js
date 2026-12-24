@@ -19,24 +19,54 @@ function openPasskeySetup() {
   dlg.innerHTML =
     '<div class="row"><h2>开通通行密钥</h2>' +
     btn("关闭", "close") +
-    '</div><p class="meta">使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。</p><button id="createPasskey" type="button">开通通行密钥</button><p id="passkeySetupStatus" role="status"></p>';
+    '</div><p class="meta">使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。不开通也能一直用密码登录。</p><button id="createPasskey" type="button" disabled>开通通行密钥</button><p id="passkeySetupStatus" role="status"></p>';
   const b = dlg.querySelector("#createPasskey"),
     status = dlg.querySelector("#passkeySetupStatus");
+  let ready = null;
+  const prepare = async () => {
+    b.disabled = true;
+    ready = null;
+    try {
+      ready = await V3Cloud.preparePasskey();
+      return true;
+    } catch (err) {
+      if (status.isConnected) showMessage(status, passkeyFriendlyError(err));
+      return false;
+    } finally {
+      b.disabled = false;
+    }
+  };
   b.onclick = async () => {
+    if (!ready) {
+      showMessage(status, "正在准备…");
+      if (await prepare()) showMessage(status, "已准备好，请再点一次「开通通行密钥」。", "note");
+      return;
+    }
+    const request = ready;
+    ready = null; // 每份资料只能用一次
     b.disabled = true;
     showMessage(status, "请在手机上确认…");
     try {
-      await V3Cloud.enrollPasskey();
+      await V3Cloud.enrollPasskey(request);
       if (!status.isConnected) return;
       showMessage(status, "已开通。下次可以用通行密钥登录。");
       b.hidden = true;
     } catch (err) {
-      if (status.isConnected) showMessage(status, passkeyFriendlyError(err));
+      if (!status.isConnected) return;
+      showMessage(
+        status,
+        err?.name === "NotAllowedError" || err?.name === "AbortError"
+          ? "手机没有完成开通。苹果手机请先在「设置」里打开 iCloud「密码与钥匙串」，再试一次。也可以继续用密码登录。"
+          : passkeyFriendlyError(err),
+      );
+      void prepare();
     } finally {
       b.disabled = false;
     }
   };
   dlg.open || dlg.showModal();
+  showMessage(status, "正在准备…");
+  void prepare().then((ok) => ok && status.isConnected && showMessage(status, ""));
 }
 
 function cancelLoginDeadlineTimer() {
