@@ -44,11 +44,11 @@ function appDialogCompat(id) {
 // 提示分四类：error 报错（默认）、busy 处理中、ok 完成、note 需要注意。颜色在 20-messages.css。
 function messageTone(message) {
   if (/(…|\.\.\.)$/.test(message)) return "busy";
-  return /^(已保存|已开通|已提交注册|已恢复|已创建|已开启|已关闭|已刷新|草稿已保存|登录密码已|密码已重置|发货已保存|发货成功|[^，。]{0,10}已复制)/.test(
+  return /^(已保存|已开通|已提交注册|已恢复|已创建|已开启|已关闭|已刷新|草稿已保存|登录密码已|密码已重置|发货已保存|发货成功|系统已通知库房|[^，。]{0,10}已复制)/.test(
     message,
   )
     ? "ok"
-    : /^已选中|请使用手机菜单复制|请用手机的复制菜单/.test(message)
+    : /^已选中|^请在微信群确认|请使用手机菜单复制|请用手机的复制菜单/.test(message)
       ? "note"
       : "error";
 }

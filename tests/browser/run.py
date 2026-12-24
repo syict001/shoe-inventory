@@ -773,6 +773,57 @@ def test_customer_statement(b, s):
     page.close()
 
 
+SHARE_KINDS = {
+    "能分享": "navigator.canShare=x=>x.files.every(f=>f instanceof File&&f.size>0);navigator.share=async x=>{window.sent=x.files.map(f=>[f.name,f.type,f.size>500])}",
+    "不能分享": "navigator.canShare=undefined;navigator.share=undefined",
+    "微信": "navigator.canShare=()=>true;navigator.share=async()=>{throw Error('x')};Object.defineProperty(navigator,'userAgent',{get:()=>'iPhone MicroMessenger/8.0'})",
+}
+
+
+def test_share_images(b, s):
+    """对账单、订货图片、配货单：能分享才有按钮而且真的发得出文件；不能分享和微信里只写怎么做。"""
+    page = enter(b, s)
+    if page.evaluate("!d.customers.some(x=>x.name==='对账客')"):
+        act(page, STATEMENT)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    act(page, """(()=>{const g=[{sku:'图1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];
+        savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'图厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false);
+        purchase(d,{supplier:'图厂',lines:g,paid:0});
+        window.shareSale=sale(d,{customer:'图客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}})})()""")
+    page.evaluate("window.shareSale=d.sales.at(-1).id")
+    opens = {
+        "对账单": ("(()=>{const t=fdate(new Date());customerStatementUI.id=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客').id;shareCustomerStatement(customerStatementData(financeBook(d),t,t),t,true)})()", "[data-share-statement]", "image/png"),
+        "订货图片": ("openSavedSupplierOrder(purchaseDrafts(d)[0].id)", "[data-share-order]", "image/jpeg"),
+        "配货单": ("warehouseReminder(shareSale)", "#pickingShareImage", "image/jpeg"),
+    }
+    page.set_viewport_size({"width": 390, "height": 844})
+    for kind, setup in SHARE_KINDS.items():
+        page.evaluate("(()=>{for(const k of ['canShare','share'])Object.defineProperty(navigator,k,{writable:true,configurable:true,value:undefined})})()")
+        page.evaluate("(()=>{" + setup + "})()")
+        for name, (go, button, kind_of_file) in opens.items():
+            page.evaluate("window.sent=null")
+            page.evaluate(go)
+            try:
+                page.wait_for_selector("dialog[open] img.picking-image", timeout=8000)
+            except Exception:
+                raise AssertionError(f"{kind} {name} 没有打开图片：" + page.evaluate("dlg.open+' '+dlg.innerText.slice(0,300)") + str(page.messages[-3:] if hasattr(page,'messages') else ''))
+            equal(page.locator(button).count(), 1 if kind == "能分享" else 0, name + "分享按钮 · " + kind)
+            hint = page.locator("[data-image-send-hint]")
+            if kind == "能分享":
+                page.click(button)
+                page.wait_for_function("sent")
+                equal([x[1:] for x in page.evaluate("sent")], [[kind_of_file, True]], name + "真的交出图片")
+            else:
+                equal(("长按" if kind == "微信" else "保存图片") in hint.inner_text(), True, name + "写明怎么发 · " + kind)
+                equal(page.locator("dialog[open] .picking-download").count(), 0 if kind == "微信" or name == "配货单" else 1, name + "保存入口 · " + kind)
+            if os.environ.get("SHOTS"):
+                page.screenshot(path=f"{os.environ['SHOTS']}/{list(SHARE_KINDS).index(kind)}-{list(opens).index(name)}.png")
+            page.evaluate("dlg.close()")
+            page.wait_for_timeout(400)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    page.close()
+
+
 def test_statement_follows_database(b, s):
     read = "(()=>{const t=fdate(new Date()),c=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客');return [c.bought,c.back,c.paid,c.closing]})()"
     first = enter(b, s)

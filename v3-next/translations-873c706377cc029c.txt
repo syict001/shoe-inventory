@@ -1021,8 +1021,6 @@
 选择收款的销售单|Choose an order to record receipt|入金する伝票を選択
 客户对账单|Customer statement|顧客照合書
 客户对账单图片|Customer statement image|顧客照合書の画像
-请核对后再发送。微信内可长按图片，发送给客户。|Check it before sending. In WeChat, long-press the image to send it.|確認してから送信してください。WeChat では画像を長押しして送れます。
-无法直接转发，请长按图片保存或发送。|Cannot share directly. Long-press the image to save or send it.|直接共有できません。画像を長押しして保存または送信してください。
 无法生成对账单图片，请稍后再试。|Could not create the statement image. Try again later.|照合書の画像を作成できません。後でもう一度お試しください。
 选择日期|Choose a date|日付を選択
 无法生成图片|Could not create the image|画像を作成できません
@@ -1234,3 +1232,8 @@
 当日结余应退|Due to customer at day end|当日の返金予定
 期初作废|Opening balance cancelled|期首の取消
 ‹ 返回列表|‹ Back to list|‹ 一覧へ戻る
+分享图片|Share image|画像を共有
+核对后点「分享图片」，再选微信好友或群。|Check it, tap "Share image", then choose a WeChat contact or group.|確認後「画像を共有」を押し、WeChat の友だちかグループを選んでください。
+核对后长按下面的图片，选择发送给朋友。|Check it, then press and hold the image below and choose Send to a friend.|確認後、下の画像を長押しして友だちに送信してください。
+核对后先保存图片，再从微信发送。|Check it, save the image, then send it from WeChat.|確認後、画像を保存してから WeChat で送信してください。
+分享没有完成，请长按图片保存或发送。|Sharing was not completed. Press and hold the image to save or send it.|共有が完了していません。画像を長押しして保存または送信してください。
