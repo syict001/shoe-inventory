@@ -1145,6 +1145,123 @@ def test_sale_keeps_customer_record(b, s):
     again.close()
 
 
+def test_unsaved_dialogs(b, s):
+    """要填写的窗口：填了没保存就关，先问一句；没填、已保存的不打扰。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "提醒客").replace("对账厂", "提醒厂").replace("DZ1", "TX1"))
+    page.evaluate("window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return window.yes};void 0")
+    find = "const c=d.customers.find(x=>x.name==='提醒客'),p=d.suppliers.find(x=>x.name==='提醒厂'),q=d.purchases.find(x=>x.supplier_id===p.id),v=d.variants.find(v=>d.products.find(x=>x.id===v.product_id).sku==='TX1');"
+    act(page, "(()=>{" + find + "sale(d,{customer:'提醒客',lines:[{variant_id:v.id,qty:1,price:100}],paid:0,memo:'改我'})})()")
+    text = "input:not([type=file],[type=hidden],[type=date],[type=radio],[type=checkbox],[type=search])"
+    forms = {
+        "客户资料": ("partyEditor('customers',c.id)", "[name=phone]", "13900000000"),
+        "供货商资料": ("partyEditor('suppliers',p.id)", "[name=phone]", "13900000000"),
+        "改销售单": ("pendingSaleEditor(d.sales.find(x=>x.notes==='改我').id)", "[data-reopen-qty]", "2"),
+        "物流": ("openLogistics(d.sales.find(x=>x.customer_id===c.id).id)", "form " + text, "顺丰"),
+        "期初": ("openOpeningBooks('stock')", "[name=sku]", "QC1"),
+    }
+    closed = lambda: page.wait_for_timeout(350)
+    for name, (go, field, value) in forms.items():
+        page.evaluate("asked.length=0;yes=false;(()=>{" + find + go + "})()")
+        page.keyboard.press("Escape")
+        closed()
+        equal(page.evaluate("[dlg.open,asked.length]"), [False, 0], name + "没填就不问")
+        page.evaluate("(()=>{" + find + go + "})()")
+        box = page.locator("dialog[open] " + field).first
+        box.fill(value)
+        for leave in ("Escape", "close", "back"):
+            page.evaluate("asked.length=0")
+            if leave == "Escape":
+                page.keyboard.press("Escape")
+            elif leave == "close":
+                page.locator("dialog[open] [data-action=close]").first.click()
+            else:
+                page.evaluate("history.back()")
+            closed()
+            equal(page.evaluate("[dlg.open,asked.length]"), [True, 1], name + "填过先问 · " + leave)
+            equal(box.input_value(), value, name + "不同意就留着内容 · " + leave)
+        page.evaluate("asked.length=0;yes=true;void 0")
+        page.locator("dialog[open] [data-action=close]").first.click()
+        closed()
+        equal(page.evaluate("[dlg.open,asked.length]"), [False, 1], name + "同意就关，只问一次")
+    page.evaluate("asked.length=0;yes=false;(()=>{" + find + forms["改销售单"][0] + "})()")
+    page.click("[data-reopen-add]")
+    page.keyboard.press("Escape")
+    closed()
+    equal(page.evaluate("[dlg.open,asked.length]"), [True, 1], "只增减明细也要问")
+    page.evaluate("dlg.close()")
+    closed()
+    page.evaluate("asked.length=0;openOpeningBooks('stock')")
+    page.fill("dialog[open] [name=sku]", "QC9")
+    page.locator("[data-opening-tab]").nth(1).click()
+    equal([page.input_value("dialog[open] [name=sku]"), page.evaluate("asked.length")], ["QC9", 1], "期初换栏目先问")
+    page.evaluate("dlg.close()")
+    closed()
+    page.evaluate("asked.length=0;(()=>{" + find + "partyEditor('customers',c.id)})()")
+    page.fill("dialog[open] [name=contact]", "新联系人")
+    page.click("dialog[open] [type=submit]")
+    until(page, "!dlg.open&&!saving&&d.customers.find(x=>x.name==='提醒客').contact==='新联系人'", "保存后自动关")
+    equal(page.evaluate("asked.length"), 0, "保存成功不问")
+    page.close()
+
+
+def test_small_state_fixes(b, s):
+    """重复点付款方式、增减明细、换鞋类、发货状态滚轮、手输未来日期、历史订单返回、库房按箱看。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "小修客").replace("对账厂", "小修厂").replace("DZ1", "XX1"))
+    page.evaluate("window.asked=[];window.appConfirm=m=>{asked.push(m);return false};void 0")
+    act(page, "d.shops[0].purchase_drafts=[]")
+    act(page, "(()=>{const g=[{sku:'XX1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'小修厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false)})()")
+    page.evaluate("route('purchase')")
+    page.locator('[data-action^="pending-purchase:"]').click()
+    part = page.locator("[data-purchase-payment=partial]")
+    part.click()
+    page.fill("#entry [name=paid]", "31.23")
+    part.click()
+    equal(page.input_value("#entry [name=paid]"), "31.23", "再点一次部分付款，金额还在")
+    page.evaluate("draftTouched=false")
+    page.locator("#entry [data-action=add]").click()
+    page.click("[data-action=purchase-list]")
+    equal([page.evaluate("asked.length"), page.locator("#entry .formline").count()], [1, 2], "加过明细，返回列表先问")
+    order = page.evaluate("(()=>{const o=supplierOrderData(purchaseDrafts(d)[0]);return [o.rows[0].cost,o.rows[0].amount,o.fen]})()")
+    equal(order, [5000, 10000, 10000], "订货图片有进价、小计和总额")
+    equal(page.evaluate("(()=>{const p=structuredClone(purchaseDrafts(d)[0]);p.groups.push({...p.groups[0],cost:''});return supplierOrderData(p).fen})()"), None, "有一款没填进价就不写总额")
+    page.evaluate("asked.length=0;draftTouched=false;route('home');route('purchase')")
+    page.locator("[data-carton-gender=女鞋]").first.click()
+    page.locator("#lines [data-box-size]").nth(2).focus()
+    page.keyboard.press("ArrowDown")
+    page.wait_for_timeout(300)
+    page.locator("[data-carton-gender=男鞋]").first.click()
+    equal([page.evaluate("asked.length"), page.get_attribute("[data-carton-gender=女鞋]", "aria-pressed")], [1, "true"], "换鞋类先问，不同意就不换")
+    page.evaluate("draftTouched=false;route('ship')")
+    page.locator(".wheel-trigger[aria-label^=状态]").click()
+    page.locator("#shoeSelectWheel [role=option]", has_text="已发货").last.click()
+    page.wait_for_timeout(400)
+    if page.locator("#shoeSelectWheel[open]").count():
+        page.locator("#shoeSelectWheel button", has_text="确定").click()
+    page.wait_for_timeout(900)
+    equal(page.evaluate("[document.querySelector('#shipFilter').value,shipFilterKey]"), ["已发货", "已发货"], "滚轮选的状态留住")
+    page.evaluate("window.told=[];window.appAlert=m=>{told.push(m)};readOnlyFinanceState.tab='flows';readOnlyFinanceState.pick=true;route('finance')")
+    page.evaluate("(()=>{const x=document.getElementById('financePreviewTo');x.value='2099-01-01';x.dispatchEvent(new Event('change'))})()")
+    equal([page.evaluate("told.length"), page.evaluate("document.getElementById('financePreviewTo').value<'2098'")], [1, True], "不能选未来")
+    page.evaluate("route('sale')")
+    page.fill("#entry [name=party]", "小修客")
+    page.press("#entry [name=party]", "Tab")
+    page.click("[data-open-customer-history]")
+    page.fill("[data-sale-history-search]", "XX1")
+    page.locator("[data-customer-tx-sale]").first.click()
+    page.click("[data-history-back]")
+    equal([page.input_value("[data-sale-history-search]"), page.inner_text("dialog[open] h2")], ["XX1", "历史订单"], "返回后查询条件还在")
+    page.evaluate("dlg.close();draftTouched=false")
+    page.wait_for_timeout(400)
+    page.evaluate("""()=>{const v=buildWarehouseView(d);acceptWarehouse({revision:5,stock:v.stock.map(x=>({by_supplier:[],...x,available:x.physical-x.reserved})),orders:[]});mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen='stock';resetNavigation();render()}""")
+    page.locator("[data-action=stock-boxes]").click()
+    equal(page.evaluate("screen"), "stockboxes", "库房按箱看能打开")
+    page.locator("[data-action=stock-sizes]").click()
+    equal(page.evaluate("screen"), "stock", "也能回来")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

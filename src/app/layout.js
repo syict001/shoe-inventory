@@ -70,7 +70,7 @@ function card(title, status, sub, actions) {
 }
 
 function route(s, fromHistory = false, returnFilter = "pending") {
-  if (mode === "warehouse" && !["home", "ship", "stock"].includes(s)) return;
+  if (mode === "warehouse" && !["home", "ship", "stock", "stockboxes"].includes(s)) return;
   if (saving && !fromHistory) {
     appAlert("正在保存，请稍候再返回。", "note");
     return;

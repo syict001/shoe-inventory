@@ -1306,7 +1306,8 @@ function supplierOrderData(pending) {
       .replace(/[\r\n\t]+/g, " ")
       .trim(); // 原文字按字段处理，禁止换行打乱布局。
   let pairs = 0,
-    cartons = 0; // 对外单只保留箱数和双数，价格由内部采购表保存。
+    cartons = 0,
+    fen = 0;
   const rows = pending.groups.map((row) => {
     const boxes = row.box?.boxes ?? 0; // 散双不假装成整箱。
     const sizes = row.box
@@ -1315,8 +1316,11 @@ function supplierOrderData(pending) {
     const each = sizes.reduce((sum, item) => sum + item.qty, 0),
       qty = each * (boxes || 1); // 配码是每箱，数量列是所有箱合计。
     pairs += qty;
-    cartons += boxes; // 与价格无关，供货商按双数和箱数配货。
-    return { model: clean(row.sku), color: clean(row.color), boxes, each, sizes, qty }; // 不向对外渲染器传入内部单价和金额。
+    cartons += boxes;
+    const cost = Number(row.cost) > 0 ? Math.round(Number(row.cost) * 100) : 0,
+      amount = cost * qty;
+    fen = cost && fen !== null ? fen + amount : null; // 有一款没填进价，就不写总额
+    return { model: clean(row.sku), color: clean(row.color), boxes, each, sizes, qty, cost, amount };
   });
   check(rows.length > 0, "请添加一条订货明细。");
   return {
@@ -1331,6 +1335,7 @@ function supplierOrderData(pending) {
     rows,
     pairs,
     cartons,
+    fen,
   };
 }
 
@@ -1691,9 +1696,9 @@ async function openSavedSupplierOrder(id) {
 
 function openCustomerOrderHistory(name, options = {}) {
   if (dlg.open && !options.restore) return;
-  const fromManagement = !!options.customerId;
+  const fromManagement = !!options.customerId && !options.fromSale;
   const customer = d.customers.find((c) =>
-    fromManagement
+    options.customerId
       ? c.id === options.customerId
       : options.saleCustomerId
         ? c.id === options.saleCustomerId && c.name === String(name || "").trim()
@@ -1797,9 +1802,9 @@ function openCustomerOrderHistory(name, options = {}) {
                     "</small>",
                 )
                 .join("") +
-              (fromManagement
-                ? '<button class="secondary" type="button" data-customer-tx-sale="' + e(s.id) + '">查看订单</button>'
-                : btn("查看订单", "detail:sale:" + s.id)) +
+              '<button class="secondary" type="button" data-customer-tx-sale="' +
+              e(s.id) +
+              '">查看订单</button>' +
               "</div>"
             );
           })
@@ -1818,22 +1823,11 @@ function openCustomerOrderHistory(name, options = {}) {
     cap += 20;
     draw();
   };
-  if (fromManagement)
-    list.onclick = (ev) => {
-      const button = ev.target.closest("[data-customer-tx-sale]");
-      if (!button || !saleIds.has(button.dataset.customerTxSale)) return;
-      const previous = { customerId: customer.id, restore: true, query: q.value, cap, scroll: dlg.scrollTop };
-      showDetail("sale", button.dataset.customerTxSale);
-      const header = dlg.querySelector(".detail-head");
-      if (header) {
-        const back = document.createElement("button");
-        back.type = "button";
-        back.className = "secondary";
-        back.textContent = tr("返回交易记录");
-        back.onclick = () => openCustomerOrderHistory("", previous);
-        header.after(back);
-      }
-    };
+  if (!fromManagement) list.dataset.fromSale = "1"; // 看完原单要回到这里，查询条件和位置都留着
+  list.onclick = (ev) => {
+    const button = ev.target.closest("[data-customer-tx-sale]");
+    if (button && saleIds.has(button.dataset.customerTxSale)) showDetail("sale", button.dataset.customerTxSale);
+  };
   draw();
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = options.scroll || 0;

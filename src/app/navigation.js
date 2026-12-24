@@ -106,6 +106,7 @@ function appBack() {
     zoom.close();
     return;
   }
+  if (!mayLeaveDialog()) return;
   if (dlg.open) {
     dlg.close();
     return;

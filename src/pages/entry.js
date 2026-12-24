@@ -416,6 +416,7 @@ function entry(buy, pending = null, workDraft = null) {
       const purchasePayment = ev.target.closest("[data-purchase-payment]");
       if (buy && requireCash && purchasePayment) {
         const state = purchasePayment.dataset.purchasePayment;
+        if (f.elements.payment_state.value === state) return; // 再点一次已选的，不动已填的金额
         draftTouched = true;
         f.elements.payment_state.value = state;
         if (state === "partial") paidInput.value = "";
@@ -487,6 +488,7 @@ function entry(buy, pending = null, workDraft = null) {
         return;
       }
       const a = ev.target.dataset.action;
+      if (["add", "add-box", "remove"].includes(a)) draftTouched = true; // 增减明细也算改过
       if (a === "add-box") {
         lines.insertAdjacentHTML("beforeend", boxLine());
         wireCartonRow(lines.lastElementChild, calc);

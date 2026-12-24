@@ -663,6 +663,8 @@ let filter = "all";
 const recordDateKey = beijingDateKey;
 
 // app/click-actions
+watchDialogEdits(); // 要排在下面这些关闭动作的前面
+
 // 只是看看的窗口（原单、详情、收款记录等，标了 data-view-only），点其他地方就关，等于点「关闭」。
 // 要填写或确认的窗口没有这个标记，免得误触丢内容。
 {

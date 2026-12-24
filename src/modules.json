@@ -1,6 +1,7 @@
 {
   "functions": [
     "app/layout",
+    "app/dialog-guard",
     "app/navigation",
     "app/session",
     "app/start",

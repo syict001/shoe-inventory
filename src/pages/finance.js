@@ -486,6 +486,11 @@ function renderTestFinanceReadOnly() {
     if (input)
       input.onchange = () => {
         if (!isCashDate(input.value)) return;
+        if (input.value > input.max) {
+          input.value = input.defaultValue; // 手输能绕过日历的限制
+          appAlert("不能选今天以后的日期。", "note");
+          return;
+        }
         readOnlyFinanceState[key] = input.value;
         const other = key === "from" ? "to" : "from";
         const shown = document.getElementById(other === "from" ? "financePreviewFrom" : "financePreviewTo")?.value;

@@ -118,6 +118,7 @@ function pendingSaleEditor(id) {
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
   f.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-reopen-remove],[data-reopen-add]")) f.dataset.changed = "1"; // 增减明细也算改过
     if (ev.target.closest("[data-reopen-add]")) {
       holder.insertAdjacentHTML("beforeend", lineMarkup(null));
       refresh();

@@ -2301,6 +2301,7 @@ function openMallItem(key) {
     } catch (err) {
       report(err.message);
     }
+    form.elements.photo.value = ""; // 移除后能再选同一张
     go.disabled = false;
   };
   form.onsubmit = async (ev) => {
