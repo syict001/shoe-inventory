@@ -93,7 +93,7 @@ window.addEventListener("popstate", (ev) => {
   }
   if (saving || (!pending && target.screen !== screen && !mayLeaveDraft())) {
     navWrite(previous || navSnapshot());
-    if (saving) appAlert("正在保存，请稍候再返回。");
+    if (saving) appAlert("正在保存，请稍候再返回。", "note");
     return;
   }
   navState = target;

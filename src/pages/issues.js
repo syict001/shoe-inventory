@@ -119,13 +119,13 @@ function showTestIssueList() {
     const button = target.querySelector('button[type="submit"]'),
       status = target.querySelector("[role=status]");
     button.disabled = true;
-    status.textContent = "正在保存…";
+    showMessage(status, "正在保存…");
     try {
-      status.textContent = await work();
+      showMessage(status, await work(), "ok");
       target.reset();
       await refresh().catch(() => {});
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
     } finally {
       button.disabled = false;
     }

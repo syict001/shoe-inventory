@@ -82,8 +82,7 @@ function openSaleConfirm(form, draft, photo, trial = null) {
     back = dlg.querySelector('[data-action="close"]'),
     note = dlg.querySelector("[data-sale-confirm-status]");
   const report = (msg) => {
-    note.hidden = false;
-    note.textContent = interfaceLanguage.translate(msg);
+    showMessage(note, msg);
   };
   let attemptedId;
   function closeAfterSave() {

@@ -88,7 +88,34 @@ const V3Visit = (() => {
     const area = (_a = dlg.querySelector) == null ? void 0 : _a.call(dlg, "#visitPrivateBody");
     area && ((area.textContent = ""), dlg.open && dlg.close());
   }
-  async function show(area) {
+  function wire(area) {
+    const refresh = area.querySelector("[data-visit-refresh]"),
+      clear = area.querySelector("[data-visit-clear]"),
+      status = area.querySelector("[data-visit-status]");
+    const lock = (on) => [refresh, clear].forEach((b) => b && (b.disabled = on));
+    refresh.onclick = () => {
+      lock(true);
+      showMessage(status, "正在刷新…");
+      void show(area, "已刷新 " + beijingClock(new Date()).toISOString().slice(11, 19));
+    };
+    if (clear)
+      clear.onclick = async () => {
+        if (!appConfirm("清空全部访问记录？删除后不能恢复，账目不受影响。")) return;
+        lock(true);
+        showMessage(status, "正在删除…");
+        try {
+          const result = await V3Cloud.visitClear();
+          check(result?.status === "ok", "没有删除：只有开发者账号可以清空");
+          await show(area, "已删除 " + result.deleted + " 条记录");
+        } catch (err) {
+          if (!status.isConnected) return;
+          showMessage(status, err.message || "没有删除，请稍后再试");
+          lock(false);
+        }
+      };
+  }
+  // done：刚做完的事，画完列表后显示在上面
+  async function show(area, done) {
     try {
       const response = await V3Cloud.visitList(null);
       if (!area.isConnected || !dlg.open) return;
@@ -105,7 +132,9 @@ const V3Visit = (() => {
           country: typeof row.country_code === "string" ? row.country_code : "",
         }));
       ((area.innerHTML =
-        '<p class="meta">仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。</p><div class="actions"><button type="button" class="secondary" data-visit-refresh>刷新记录</button></div>' +
+        '<p class="meta">仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。</p><div class="actions"><button type="button" class="secondary" data-visit-refresh>刷新记录</button>' +
+        (times.length ? '<button type="button" class="danger" data-visit-clear>清空记录</button>' : "") +
+        '</div><p role="status" data-visit-status hidden></p>' +
         (times.length
           ? '<ol class="visit-times">' +
             times
@@ -127,9 +156,8 @@ const V3Visit = (() => {
               .join("") +
             "</ol>"
           : '<p class="empty">暂无访问记录</p>')),
-        (area.querySelector("[data-visit-refresh]").onclick = () => {
-          ((area.querySelector("[data-visit-refresh]").disabled = !0), show(area));
-        }));
+        wire(area));
+      if (done) showMessage(area.querySelector("[data-visit-status]"), done, "ok");
     } catch (e2) {
       if (!area.isConnected || !dlg.open) return;
       area.innerHTML = '<p class="meta">暂时读不到访问记录，请关闭后重试。</p>';

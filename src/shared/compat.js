@@ -41,8 +41,60 @@ function appDialogCompat(id) {
     }));
 }
 
-function appAlert(message) {
-  return alert(interfaceLanguage.translate(message, !0));
+// 提示分四类：error 报错（默认）、busy 处理中、ok 完成、note 需要注意。颜色在 20-messages.css。
+function messageTone(message) {
+  if (/(…|\.\.\.)$/.test(message)) return "busy";
+  return /^(已保存|已开通|已提交注册|已恢复|已创建|已开启|已关闭|已刷新|草稿已保存|登录密码已|密码已重置|发货已保存|发货成功|[^，。]{0,10}已复制)/.test(
+    message,
+  )
+    ? "ok"
+    : /^已选中|请使用手机菜单复制|请用手机的复制菜单/.test(message)
+      ? "note"
+      : "error";
+}
+
+function showMessage(el, message, tone = "") {
+  const text = String(message ?? "");
+  el.hidden = !text;
+  el.textContent = text && interfaceLanguage.translate(text);
+  if (text) el.dataset.tone = tone || messageTone(text);
+  else delete el.dataset.tone;
+}
+
+// 页面最上面的小字
+function showCloudStatus(text, bad = false) {
+  const el = document.getElementById("cloudStatus");
+  el.textContent = text;
+  if (bad) el.dataset.tone = "error";
+  else delete el.dataset.tone;
+}
+
+// 页面里的提示窗，代替浏览器自带的（自带的改不了颜色）
+function appAlert(message, tone = "error") {
+  const text = interfaceLanguage.translate(String(message ?? ""), !0);
+  let box = document.getElementById("appMessage");
+  if (!box) {
+    box = document.createElement("dialog");
+    box.id = "appMessage";
+    box.setAttribute("aria-label", interfaceLanguage.translate("提示"));
+    document.body.append(box);
+  }
+  if (typeof box.showModal != "function") return alert(text);
+  const line = document.createElement("p");
+  line.dataset.tone = tone;
+  line.setAttribute("role", "alert");
+  line.textContent = text;
+  if (box.open) box.querySelector("p:last-of-type").after(line);
+  else {
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.autofocus = true;
+    ok.textContent = interfaceLanguage.translate("知道了");
+    ok.onclick = () => box.close();
+    box.replaceChildren(line, ok);
+    box.showModal();
+  }
+  document.dispatchEvent(new CustomEvent("bailing-message", { detail: text }));
 }
 
 function appConfirm(message) {

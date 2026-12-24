@@ -106,8 +106,7 @@ function openWarehousePickingAmountSettings(goBack) {
   /** @param {string} message 设置保存进度；@returns {void} 仅更新当前窗。 */
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     }
   }; // 已关闭时不重开弹窗。
   save.onclick = async () => {
@@ -465,8 +464,7 @@ function warehouseReminder(id) {
   preview.value = text; // 保留无法调用剪贴板时手动复制的途径。
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = tr(message);
+      showMessage(status, message);
     }
   }; // 记录完成前不显示成功。
   if (!copyAvailable) {

@@ -208,10 +208,11 @@
     '<div class="top"><h2 tabindex="-1" autofocus>' +
     name +
     '</h2><button type="button" class="plain" data-close>关闭</button></div>';
-  const say = (text) => {
+  const say = (text, tone = "error") => {
     const el = box.querySelector("[role=status]");
     if (el) {
       el.textContent = text;
+      el.dataset.tone = tone;
       el.hidden = !text;
       if (text) el.scrollIntoView({ block: "nearest" });
     }
@@ -477,7 +478,7 @@
     try {
       const { status } = await call("cancel", { p_token: token(), p_order: button.dataset.cancel });
       await openMine();
-      say(status === "cancelled" ? "订单已取消" : "店主已处理这张订单，不能取消。如需取消请联系店主");
+      status === "cancelled" ? say("订单已取消", "ok") : say("店主已处理这张订单，不能取消。如需取消请联系店主");
       void quietly();
     } catch (err) {
       say(err.message);

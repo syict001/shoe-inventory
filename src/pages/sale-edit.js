@@ -113,8 +113,7 @@ function pendingSaleEditor(id) {
       (total < paid ? " · 低于已收款，不能保存。不会自动退款。" : "");
   };
   const report = (m) => {
-    status.textContent = m;
-    status.hidden = false;
+    showMessage(status, m);
   };
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);

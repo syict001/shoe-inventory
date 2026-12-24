@@ -24,14 +24,14 @@ function openPasskeySetup() {
     status = dlg.querySelector("#passkeySetupStatus");
   b.onclick = async () => {
     b.disabled = true;
-    status.textContent = "请在手机上确认…";
+    showMessage(status, "请在手机上确认…");
     try {
       await V3Cloud.enrollPasskey();
       if (!status.isConnected) return;
-      status.textContent = "已开通。下次可以用通行密钥登录。";
+      showMessage(status, "已开通。下次可以用通行密钥登录。");
       b.hidden = true;
     } catch (err) {
-      if (status.isConnected) status.textContent = passkeyFriendlyError(err);
+      if (status.isConnected) showMessage(status, passkeyFriendlyError(err));
     } finally {
       b.disabled = false;
     }
@@ -63,12 +63,11 @@ function checkLoginDeadline() {
     V3Cloud.expireLogin();
     authGate();
     const status = document.getElementById("authMsg");
-    if (status) status.textContent = "本次登录已满 1 小时，请重新登录。";
+    if (status) showMessage(status, "本次登录已满 1 小时，请重新登录。");
     return;
   }
   if (remaining <= 120000 && note) {
-    note.hidden = false;
-    note.textContent = "登录即将到期，到时输入登录密码就能接着用。";
+    showMessage(note, "登录即将到期，到时输入登录密码就能接着用。", "note");
   }
   loginDeadlineTimer = setTimeout(checkLoginDeadline, Math.max(1, remaining > 120000 ? remaining - 120000 : remaining));
 }
@@ -111,14 +110,14 @@ function lockLogin() {
   async function resume(login) {
     if (buttons[0].disabled) return;
     buttons.forEach((b) => (b.disabled = true));
-    status.textContent = "正在登录…";
+    showMessage(status, "正在登录…");
     try {
       await login();
       close();
       checkLoginDeadline();
       void syncCloud();
     } catch (err) {
-      status.textContent = interfaceLanguage.translate(err.message || "登录失败，请重试。");
+      showMessage(status, err.message || "登录失败，请重试。");
       buttons.forEach((b) => (b.disabled = false));
     }
   }

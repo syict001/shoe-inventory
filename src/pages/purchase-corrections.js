@@ -44,13 +44,13 @@ function correctionDialog(title, body, save, kind, id, reasonLabel = "更正原�
     ev.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    status.textContent = "正在保存…";
+    showMessage(status, "正在保存…");
     try {
       if (
         (await act(
           () => save(form.elements),
           (msg) => {
-            status.textContent = msg;
+            showMessage(status, msg);
           },
           () => {},
         )) &&

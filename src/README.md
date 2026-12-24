@@ -56,4 +56,6 @@ node --test              # 检查业务规则，以及成品和源码是否一�
 - 上线顺序：执行 `supabase/004_shoe_prod_warehouse.sql` → 部署 `supabase/functions/warehouse-accounts`（关闭网关 JWT 校验，函数自己核实登录）→ 发布 `v3-next`。
 - `tests/db/run.sh` 用空的 Postgres 测数据库规则，GitHub 会自动跑。
 
+`010` 给访问一览加「清空记录」，只有开发者账号能用，**要先执行再发布网页**。提示的颜色统一在 `styles/20-messages.css`，显示提示一律用 `showMessage`，报错是默认类别。
+
 `009` 是客户商城，只建在测试区。账本加密后服务器算不了库存，所以由店主的设备在每次保存后把可订双数发上来（`pages/mall.js` 的 `mallSettle`）；接单分两步：先锁定客户订单，账本存好销售单、发布新库存后再完成，中途断线会自动补完。正式账套开放前，还要把客户资料放到国内服务器，并给店主函数加上登录检查。

@@ -108,8 +108,7 @@ function openLogistics(saleId = "") {
     removed = [],
     photos = [];
   const report = (message) => {
-    status.hidden = !message;
-    status.textContent = message ? interfaceLanguage.translate(message) : "";
+    showMessage(status, message);
   };
   const drawPhotos = () => {
     const kept = old.filter((a) => !removed.includes(a.id));
@@ -1192,7 +1191,9 @@ function homeOrderRows(orders) {
           e(customer.name) +
           '</span><span class="home-order-number">' +
           e(number) +
-          '</span><span class="home-order-qty">' +
+          '<small class="home-order-date">开单 ' +
+          e(beijingDateKey(order.created_at).slice(5)) +
+          '</small></span><span class="home-order-qty">' +
           e(qty + " 双") +
           " ›</span></button>"
         );
@@ -1322,13 +1323,13 @@ function showTestIssueList() {
     const button = target.querySelector('button[type="submit"]'),
       status = target.querySelector("[role=status]");
     button.disabled = true;
-    status.textContent = "正在保存…";
+    showMessage(status, "正在保存…");
     try {
-      status.textContent = await work();
+      showMessage(status, await work(), "ok");
       target.reset();
       await refresh().catch(() => {});
     } catch (err) {
-      status.textContent = err.message;
+      showMessage(status, err.message);
     } finally {
       button.disabled = false;
     }
@@ -1685,8 +1686,7 @@ function mallDialog(title, body, submit) {
     form,
     go,
     report: (message) => {
-      status.hidden = !message;
-      status.textContent = message ? interfaceLanguage.translate(message) : "";
+      showMessage(status, message);
     },
   };
 }
@@ -1980,8 +1980,7 @@ function openMonthLockDialog(month) {
     if (send.disabled) return;
     send.disabled = true;
     const report = (message) => {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     };
     try {
       await act(
@@ -2173,8 +2172,7 @@ function wireOpeningForm(form, tab) {
     f = form.elements,
     sizes = form.querySelector("#openingSizes");
   const report = (message) => {
-    status.hidden = false;
-    status.textContent = message;
+    showMessage(status, message);
   };
   if (sizes) {
     const draw = () => {
@@ -2243,8 +2241,7 @@ function wireOpeningForm(form, tab) {
       }
       const note = next?.querySelector("[role=status]");
       if (note) {
-        note.hidden = false;
-        note.textContent = "已保存，可以接着录下一笔。";
+        showMessage(note, "已保存，可以接着录下一笔。");
       }
     } finally {
       if (send.isConnected) send.disabled = false;
@@ -2272,8 +2269,7 @@ function openOpeningReason(title, label, write, done) {
       const ok = await act(
         () => write(form.elements.reason.value),
         (m) => {
-          status.hidden = false;
-          status.textContent = m;
+          showMessage(status, m);
         },
         () => {},
       );

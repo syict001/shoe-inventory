@@ -93,7 +93,7 @@ function appBack() {
     return;
   }
   if (saving) {
-    appAlert("正在保存，请稍候再返回。");
+    appAlert("正在保存，请稍候再返回。", "note");
     return;
   }
   const wheel = document.getElementById("shoeSelectWheel");

@@ -204,13 +204,17 @@ function openPhotoBackup(revision, ids) {
   const left = dlg.querySelector("#photoBackupLeft"),
     next = dlg.querySelector("#photoBackupNext"),
     show = () => {
-      left.textContent = rest.length ? "还有 " + rest.length + " 张照片没下载。" : "照片已经全部下载，备份完整。";
+      showMessage(
+        left,
+        rest.length ? "还有 " + rest.length + " 张照片没下载。" : "照片已经全部下载，备份完整。",
+        rest.length ? "note" : "ok",
+      );
       next.hidden = !rest.length;
     };
   show();
   next.onclick = async () => {
     next.disabled = true;
-    left.textContent = "正在读取照片…";
+    showMessage(left, "正在读取照片…");
     try {
       const pack = await V3Cloud.encryptedPhotos(rest, revision, part + 1);
       if (!next.isConnected) return;
@@ -220,7 +224,7 @@ function openPhotoBackup(revision, ids) {
       show();
       if (pack.absent) left.textContent += "有 " + pack.absent + " 张云端已经没有了。";
     } catch (err) {
-      left.textContent = "这一份没有下载：" + (err.message || "连接异常") + " 请再点一次。";
+      showMessage(left, "这一份没有下载：" + (err.message || "连接异常") + " 请再点一次。");
     } finally {
       next.disabled = false;
     }
@@ -258,7 +262,7 @@ function openFormalBackupPrecheck() {
     cancelled = true;
     restored = null;
     form.reset();
-    out.textContent = "";
+    showMessage(out, "");
     observer.disconnect();
     dlg.removeEventListener("close", stop);
     document.removeEventListener("bailing-backup-session-end", stop);
@@ -274,21 +278,21 @@ function openFormalBackupPrecheck() {
     const files = [...form.elements.archive.files],
       password = form.elements.password.value;
     form.reset();
-    out.textContent = "";
+    showMessage(out, "");
     restored = null;
     panel.hidden = true;
     if (!files.length || files.some((file) => file.size > 256 * 1024 * 1024)) {
-      out.textContent = "请选择 256 MB 以内的备份文件。";
+      showMessage(out, "请选择 256 MB 以内的备份文件。");
       return;
     }
     send.disabled = true;
-    out.textContent = "正在本机核对…";
+    showMessage(out, "正在本机核对…");
     const valid = () => !cancelled && current();
     try {
       const { ledgers, photos } = await splitBackupFiles(files);
       if (!valid()) return;
       if (ledgers.length !== 1) {
-        out.textContent = "请选一个账目文件；文件名带 photos 的是照片，要和账目文件一起选。";
+        showMessage(out, "请选一个账目文件；文件名带 photos 的是照片，要和账目文件一起选。");
         return;
       }
       const { report, data } = await V3Cloud.readBackup(await ledgers[0].text(), password, valid, photos);
@@ -318,7 +322,7 @@ function openFormalBackupPrecheck() {
       restored = data;
       panel.hidden = false;
     } catch {
-      if (valid()) out.textContent = "备份核对失败。请重新选择文件并确认原账套密码。";
+      if (valid()) showMessage(out, "备份核对失败。请重新选择文件并确认原账套密码。");
     } finally {
       if (valid()) send.disabled = false;
     }
@@ -336,8 +340,7 @@ function wireRestore(panel, getData) {
     const send = event.currentTarget,
       status = panel.querySelector("[role=status]"),
       report = (message) => {
-        status.hidden = false;
-        status.textContent = message;
+        showMessage(status, message);
       };
     if (!getData() || send.disabled) return;
     if (panel.querySelector("[name=confirmRestore]").value.trim() !== "恢复") return report("请先输入“恢复”两个字。");
@@ -357,7 +360,7 @@ function wireRestore(panel, getData) {
         true,
         { allowClosedMonths: true },
       );
-      if (done) appAlert("已恢复。请核对库存和往来金额。");
+      if (done) appAlert("已恢复。请核对库存和往来金额。", "ok");
     } catch (err) {
       report("没有恢复：" + (err.message || "连接异常"));
     } finally {
@@ -412,14 +415,14 @@ function openLedgerHistory() {
         reset = () => {
           chosen = null;
           panel.hidden = true;
-          out.textContent = "";
+          showMessage(out, "");
         };
       select.onchange = reset;
       view.onclick = async () => {
         const version = Number(select.value);
         reset();
         view.disabled = true;
-        out.textContent = "正在读取…";
+        showMessage(out, "正在读取…");
         try {
           const { report, data } = await V3Cloud.readVersion(version);
           if (!current() || Number(select.value) !== version) return;
@@ -438,7 +441,7 @@ function openLedgerHistory() {
           chosen = data;
           panel.hidden = false;
         } catch (err) {
-          if (current()) out.textContent = err.message || "这一版暂时无法读取。";
+          if (current()) showMessage(out, err.message || "这一版暂时无法读取。");
         } finally {
           view.disabled = false;
         }

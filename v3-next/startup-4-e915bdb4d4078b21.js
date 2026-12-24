@@ -807,10 +807,14 @@
   button.addEventListener("click", () => {
     if (!target) return;
     if ((typeof saving !== "undefined" && saving) || document.querySelector("dialog[open]")) {
-      message.textContent = t(
-        "先完成保存并关闭弹窗，再点更新。",
-        "Finish saving and close open dialogs before updating.",
-        "保存を終え、ダイアログを閉じてから更新してください。",
+      showMessage(
+        message,
+        t(
+          "先完成保存并关闭弹窗，再点更新。",
+          "Finish saving and close open dialogs before updating.",
+          "保存を終え、ダイアログを閉じてから更新してください。",
+        ),
+        "note",
       );
       return;
     }
@@ -873,10 +877,14 @@
         navigate();
         return;
       }
-      message.textContent = t(
-        "有新版。请先保存正在填的内容，再更新。",
-        "An update is available. Save your work first.",
-        "新版があります。入力を保存してから更新してください。",
+      showMessage(
+        message,
+        t(
+          "有新版。请先保存正在填的内容，再更新。",
+          "An update is available. Save your work first.",
+          "新版があります。入力を保存してから更新してください。",
+        ),
+        "note",
       );
       button.textContent = t("打开最新版", "Open latest version", "最新版を開く");
       nudge.hidden = false;

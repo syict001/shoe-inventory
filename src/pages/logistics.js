@@ -108,8 +108,7 @@ function openLogistics(saleId = "") {
     removed = [],
     photos = [];
   const report = (message) => {
-    status.hidden = !message;
-    status.textContent = message ? interfaceLanguage.translate(message) : "";
+    showMessage(status, message);
   };
   const drawPhotos = () => {
     const kept = old.filter((a) => !removed.includes(a.id));

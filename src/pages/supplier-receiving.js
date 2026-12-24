@@ -136,9 +136,8 @@ function openSupplierReceivingSettings() {
     '</div><p class="meta">只有一个地址时自动带入；多个地址时先用默认，也可单次切换。</p><div data-receiving-book></div><p class="meta" data-receiving-settings-status role="status" hidden></p>';
   const host = dlg.querySelector("[data-receiving-book]"),
     status = dlg.querySelector("[data-receiving-settings-status]");
-  const report = (message) => {
-    status.textContent = interfaceLanguage.translate(message);
-    status.hidden = false;
+  const report = (message, tone) => {
+    showMessage(status, message, tone);
   };
   function redraw(editId = null) {
     const book = supplierReceivingBook(d),
@@ -197,7 +196,7 @@ function openSupplierReceivingSettings() {
         if (ok && host.isConnected) {
           paintSupplierReceivingSummary(document.getElementById("entry"));
           redraw();
-          report(success);
+          report(success, "ok");
         }
       } catch (err) {
         report(err.message);

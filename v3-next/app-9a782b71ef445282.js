@@ -72,7 +72,7 @@ function card(title, status, sub, actions) {
 function route(s, fromHistory = false, returnFilter = "pending") {
   if (mode === "warehouse" && !["home", "ship", "stock"].includes(s)) return;
   if (saving && !fromHistory) {
-    appAlert("正在保存，请稍候再返回。");
+    appAlert("正在保存，请稍候再返回。", "note");
     return;
   }
   if (!fromHistory && s !== screen && offerSupplierWorkDraftBeforeLeave(() => route(s, false, returnFilter))) return;
@@ -252,7 +252,7 @@ function appBack() {
     return;
   }
   if (saving) {
-    appAlert("正在保存，请稍候再返回。");
+    appAlert("正在保存，请稍候再返回。", "note");
     return;
   }
   const wheel = document.getElementById("shoeSelectWheel");
@@ -330,12 +330,12 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
   }
   return (
     lockUI(!0),
-    (document.getElementById("cloudStatus").textContent = "正在保存…"),
+    showCloudStatus("正在保存…"),
     store
       .save(d)
       .then(
         () => (
-          (document.getElementById("cloudStatus").textContent = mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
+          showCloudStatus(mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
           afterSave && afterSave(),
           renderAfter && render(),
           !0
@@ -343,7 +343,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
         (err) => (
           (d = old),
           (cloudBlocked = !0),
-          (document.getElementById("cloudStatus").textContent = "保存未确认，正在自动恢复"),
+          showCloudStatus("保存未确认，正在自动恢复", true),
           feedback
             ? report("保存未确认：" + (err.message || "连接异常") + "。输入已保留，请核对后重试。")
             : appAlert(err.message + "。未确认的操作不会显示为成功，系统会自动重新读取，请核对。"),
@@ -369,8 +369,9 @@ function startWork(next, data) {
     (document.getElementById("account").textContent = next === "preview" ? "退出预览" : "退出"),
     (document.getElementById("account").hidden = !1),
     (nav.hidden = !1),
-    (document.getElementById("cloudStatus").textContent =
-      next === "cloud" ? "云端已连接" : next === "preview" ? "临时试用 · 退出不保留" : "公开体验 · 仅限虚构资料"),
+    showCloudStatus(
+      next === "cloud" ? "云端已连接" : next === "preview" ? "临时试用 · 退出不保留" : "公开体验 · 仅限虚构资料",
+    ),
     render());
   if (ownerMode()) mountTestOwnerManagementButton();
 }
@@ -402,13 +403,10 @@ async function syncCloud(quiet = !0) {
           ((_b = (_a = document.getElementById("entry")) == null ? void 0 : _a.refreshDraftStock) == null ||
             _b.call(_a)));
     }
-    ((cloudBlocked = !1),
-      (document.getElementById("cloudStatus").textContent =
-        mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
+    ((cloudBlocked = !1), showCloudStatus(mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
     pendingRefresh && !isEditing() && ((pendingRefresh = !1), refreshView());
   } catch (err) {
-    mode === activeMode &&
-      ((cloudBlocked = !0), (document.getElementById("cloudStatus").textContent = "连接异常 · 自动重试"));
+    mode === activeMode && ((cloudBlocked = !0), showCloudStatus("连接异常 · 自动重试", true));
   } finally {
     ((syncPending = null), (syncing = !1));
   }
@@ -460,28 +458,31 @@ function initShoeInstall() {
       wx = /MicroMessenger/i.test(ua),
       ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (wx)
-      alert(
+      appAlert(
         t(
           "请点微信右上角菜单，选择在浏览器打开，再添加到主屏幕。苹果用 Safari，安卓用 Chrome 或系统浏览器。",
           "Open the WeChat menu and choose Open in Browser, then add to your home screen. Use Safari on iPhone or Chrome on Android.",
           "WeChat の右上メニューからブラウザで開き、ホーム画面へ追加してください。",
         ),
+        "note",
       );
     else if (ios)
-      alert(
+      appAlert(
         t(
           "在 Safari 点分享按钮 → 添加到主屏幕 → 添加。以后点桌面图标直接打开，没有浏览器的网址栏。第一次从图标打开要重新登录。",
           "In Safari, tap Share → Add to Home Screen → Add. Sign in again the first time you open it from the icon.",
           "Safari の共有 → ホーム画面に追加 → 追加。アイコンから初めて開くときは、もう一度ログインしてください。",
         ),
+        "note",
       );
     else
-      alert(
+      appAlert(
         t(
           "安卓 Chrome：点右上角 ⋮ → 安装应用 或 添加到主屏幕。电脑 Chrome/Edge：打开浏览器菜单，选择安装应用（如支持）。",
           "Android Chrome: menu ⋮ → Install app or Add to Home screen. Desktop Chrome/Edge: use the browser’s Install option if available.",
           "Android Chrome：メニュー ⋮ → アプリをインストール、またはホーム画面に追加。",
         ),
+        "note",
       );
   });
 }
@@ -495,7 +496,7 @@ async function passwordRecovery() {
   const f = document.getElementById("recoveryForm"),
     msg = document.getElementById("recoveryMsg");
   if (!token) {
-    msg.textContent = "邮件链接已失效，请重新申请。";
+    showMessage(msg, "邮件链接已失效，请重新申请。");
     return;
   }
   let account;
@@ -504,10 +505,10 @@ async function passwordRecovery() {
     account = user.id;
     f.querySelector("[data-recovery-email]").textContent = user.email;
   } catch (_) {
-    msg.textContent = "无法验证邮件链接，请重新申请。";
+    showMessage(msg, "无法验证邮件链接，请重新申请。");
     return;
   }
-  msg.textContent = "请设置至少 12 位的新登录密码。";
+  showMessage(msg, "请设置至少 12 位的新登录密码。", "note");
   f.hidden = false;
   const button = f.querySelector("button");
   f.onsubmit = async (ev) => {
@@ -515,7 +516,7 @@ async function passwordRecovery() {
     if (button.disabled) return;
     const pwd = f.elements.nextPassword.value;
     if (pwd.length < 12 || pwd !== f.elements.repeatPassword.value) {
-      msg.textContent = "两次密码必须一致，且至少 12 位。";
+      showMessage(msg, "两次密码必须一致，且至少 12 位。");
       return;
     }
     button.disabled = true;
@@ -524,9 +525,9 @@ async function passwordRecovery() {
       token = "";
       f.reset();
       f.hidden = true;
-      msg.textContent = "登录密码已重置，请返回登录。数据加密密码没有改变。";
+      showMessage(msg, "登录密码已重置，请返回登录。数据加密密码没有改变。");
     } catch (_) {
-      msg.textContent = "没能保存新密码，请稍后再试；如果链接已失效，请重新申请。";
+      showMessage(msg, "没能保存新密码，请稍后再试；如果链接已失效，请重新申请。");
     } finally {
       button.disabled = false;
     }
@@ -543,7 +544,7 @@ function initTestInterface() {
     // 过期或用过的邮件链接会带着错误回到登录页
     history.replaceState(null, "", location.pathname);
     const msg = document.getElementById("authMsg");
-    if (msg) msg.textContent = "邮件链接已失效，请重新申请。";
+    if (msg) showMessage(msg, "邮件链接已失效，请重新申请。");
   }
   (interfaceLanguage.init(() => d), initShoeWheel(), initShoeInstall());
   watchCloudPhotos();
@@ -644,7 +645,7 @@ async function bookWarehouseShipments(shipped) {
   warehouseDesk.problems = problems;
   if (booked) {
     warehouseDesk.version = 0;
-    document.getElementById("cloudStatus").textContent = "库房已发货 " + booked + " 单，已入账";
+    showCloudStatus("库房已发货 " + booked + " 单，已入账");
   }
   if ((booked || changed) && !isEditing()) refreshView();
 }

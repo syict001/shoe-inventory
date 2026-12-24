@@ -1138,3 +1138,16 @@
 请填写对外售价，最多两位小数|Enter a customer price, up to two decimals|販売価格を小数点以下2桁までで入力してください
 测试区最多展示 100 款|The demo area lists up to 100 shoes|体験エリアで公開できるのは100点までです
 测试中|In testing|試験中
+知道了|OK|OK
+=提示|Message|お知らせ
+清空记录|Clear records|記録を消去
+清空全部访问记录？删除后不能恢复，账目不受影响。|Clear all visit records? This cannot be undone. Your ledger is not affected.|訪問記録をすべて消去しますか？元に戻せません。帳簿には影響しません。
+正在刷新…|Refreshing…|更新中…
+正在删除…|Deleting…|削除中…
+已刷新|Refreshed|更新しました
+已删除|Deleted|削除しました
+没有删除：只有开发者账号可以清空|Not deleted: only the developer account can clear records|削除できません：開発者アカウントのみ消去できます
+没有删除，请稍后再试|Not deleted. Try again later|削除できませんでした。後でもう一度お試しください
+=开单|Sold|販売
+订货：|Ordered: |発注：
+希望到货：|Wanted by: |希望納期：

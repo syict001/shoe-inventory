@@ -259,11 +259,16 @@ function renderCompactRecordRow(x) {
     p = first ? get(d, "products", first.product_id) : null,
     spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
   return (
-    '<tr><td class="record-meta"><small title="' +
+    '<tr data-doc="' +
+    (x.type === "期初" ? "opening" : x.kind) +
+    '"><td class="record-meta"><small title="' +
     e(date + " " + time + " 北京时间") +
     '">' +
     '<span class="record-doc-meta">' +
-    e([x.type, date, time].filter(Boolean).join(" · ")) +
+    '<b class="doc-type">' +
+    e(x.type) +
+    "</b> · " +
+    e([date, time].filter(Boolean).join(" · ")) +
     '</span> <span class="record-doc-number">' +
     e(x.docNo || short(x.id)) +
     "</span>" +

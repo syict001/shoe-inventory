@@ -582,8 +582,7 @@ function entry(buy, pending = null, workDraft = null) {
           );
         } catch (err) {
           const note = f.querySelector("#entryStatus");
-          note.hidden = false;
-          note.textContent = err.message;
+          showMessage(note, err.message);
           if (submit?.isConnected) submit.disabled = false;
           return;
         }
@@ -690,8 +689,7 @@ function entry(buy, pending = null, workDraft = null) {
         if (save.disabled) return;
         save.disabled = true;
         const report = (message) => {
-          status.hidden = false;
-          status.textContent = interfaceLanguage.translate(message);
+          showMessage(status, message);
         };
         try {
           if (await saveSupplierWorkForm(f, report)) report("草稿已保存。可在订货草稿中继续填写。");

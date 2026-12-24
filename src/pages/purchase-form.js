@@ -252,8 +252,7 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     ],
     note = dlg.querySelector("[data-purchase-confirm-status]");
   const report = (msg) => {
-    note.hidden = false;
-    note.textContent = interfaceLanguage.translate(msg);
+    showMessage(note, msg);
   };
   function finish(intake) {
     draftTouched = false;

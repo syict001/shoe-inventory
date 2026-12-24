@@ -24,14 +24,14 @@ function openPasskeySetup() {
     status = dlg.querySelector("#passkeySetupStatus");
   b.onclick = async () => {
     b.disabled = true;
-    status.textContent = "请在手机上确认…";
+    showMessage(status, "请在手机上确认…");
     try {
       await V3Cloud.enrollPasskey();
       if (!status.isConnected) return;
-      status.textContent = "已开通。下次可以用通行密钥登录。";
+      showMessage(status, "已开通。下次可以用通行密钥登录。");
       b.hidden = true;
     } catch (err) {
-      if (status.isConnected) status.textContent = passkeyFriendlyError(err);
+      if (status.isConnected) showMessage(status, passkeyFriendlyError(err));
     } finally {
       b.disabled = false;
     }
@@ -63,12 +63,11 @@ function checkLoginDeadline() {
     V3Cloud.expireLogin();
     authGate();
     const status = document.getElementById("authMsg");
-    if (status) status.textContent = "本次登录已满 1 小时，请重新登录。";
+    if (status) showMessage(status, "本次登录已满 1 小时，请重新登录。");
     return;
   }
   if (remaining <= 120000 && note) {
-    note.hidden = false;
-    note.textContent = "登录即将到期，到时输入登录密码就能接着用。";
+    showMessage(note, "登录即将到期，到时输入登录密码就能接着用。", "note");
   }
   loginDeadlineTimer = setTimeout(checkLoginDeadline, Math.max(1, remaining > 120000 ? remaining - 120000 : remaining));
 }
@@ -111,14 +110,14 @@ function lockLogin() {
   async function resume(login) {
     if (buttons[0].disabled) return;
     buttons.forEach((b) => (b.disabled = true));
-    status.textContent = "正在登录…";
+    showMessage(status, "正在登录…");
     try {
       await login();
       close();
       checkLoginDeadline();
       void syncCloud();
     } catch (err) {
-      status.textContent = interfaceLanguage.translate(err.message || "登录失败，请重试。");
+      showMessage(status, err.message || "登录失败，请重试。");
       buttons.forEach((b) => (b.disabled = false));
     }
   }
@@ -173,7 +172,7 @@ function authGate() {
     (d = null),
     (nav.hidden = !0),
     (document.getElementById("account").hidden = !0),
-    (document.getElementById("cloudStatus").textContent = ""),
+    showCloudStatus(""),
     V3Demo.clear(),
     (root.innerHTML =
       '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="register">注册账号</button><button type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
@@ -181,13 +180,13 @@ function authGate() {
     msg = document.getElementById("authMsg"),
     busy = async (fn) => {
       f.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
-      msg.textContent = "正在连接…";
-      const progress = (event) => (msg.textContent = downloadText(event));
+      showMessage(msg, "正在连接…");
+      const progress = (event) => showMessage(msg, downloadText(event));
       document.addEventListener("bailing-download", progress);
       try {
         await fn();
       } catch (e2) {
-        msg.textContent = e2.message;
+        showMessage(msg, e2.message);
       } finally {
         document.removeEventListener("bailing-download", progress);
         f.querySelectorAll("button,input").forEach((x) => (x.disabled = !1));
@@ -259,15 +258,15 @@ function registerGate(email) {
   ((back.onclick = authGate),
     (f.onsubmit = async (ev) => {
       if ((ev.preventDefault(), f.elements.password.value !== f.elements.confirmPassword.value)) {
-        msg.textContent = "两次密码不一致";
+        showMessage(msg, "两次密码不一致");
         return;
       }
       ((ev.submitter.disabled = !0), (back.disabled = !0));
       try {
         (await V3Cloud.signUp(f.elements.email.value.trim(), f.elements.password.value),
-          (msg.textContent = "已提交注册，请查收验证邮件。验证后返回 V3 登录。"));
+          showMessage(msg, "已提交注册，请查收验证邮件。验证后返回 V3 登录。"));
       } catch (e2) {
-        msg.textContent = e2.message;
+        showMessage(msg, e2.message);
       } finally {
         ((ev.submitter.disabled = !1), (back.disabled = !1));
       }
@@ -287,12 +286,12 @@ function forgotPasswordGate(email) {
     ev.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    msg.textContent = "正在连接…";
+    showMessage(msg, "正在连接…");
     try {
       await V3Cloud.requestPasswordReset(f.elements.email.value.trim());
-      msg.textContent = "如果这个邮箱注册过，很快会收到重置邮件。请点邮件里的链接设置新密码。"; // 不透露邮箱是否注册过
+      showMessage(msg, "如果这个邮箱注册过，很快会收到重置邮件。请点邮件里的链接设置新密码。", "note"); // 不透露邮箱是否注册过
     } catch (err) {
-      msg.textContent = err.message || "请求失败，请稍后重试。";
+      showMessage(msg, err.message || "请求失败，请稍后重试。");
     } finally {
       submit.disabled = false;
     }
@@ -311,15 +310,15 @@ function bindPasswordForm(form) {
     const current = form.elements.oldPassword.value,
       next = form.elements.newPassword.value;
     if (next.length < 12) {
-      status.textContent = "新登录密码至少 12 位。";
+      showMessage(status, "新登录密码至少 12 位。");
       return;
     }
     if (next !== form.elements.confirmPassword.value) {
-      status.textContent = "两次输入的新登录密码不一致。";
+      showMessage(status, "两次输入的新登录密码不一致。");
       return;
     }
     if (next === current) {
-      status.textContent = "新旧登录密码不能相同。";
+      showMessage(status, "新旧登录密码不能相同。");
       return;
     }
     const submit = form.querySelector("button[type=submit]");
@@ -328,9 +327,9 @@ function bindPasswordForm(form) {
     try {
       await V3Cloud.changeLoginPassword(current, next);
       form.reset();
-      status.textContent = "登录密码已更改。";
+      showMessage(status, "登录密码已更改。");
     } catch (err) {
-      status.textContent = err.message || "修改未确认，请重试。";
+      showMessage(status, err.message || "修改未确认，请重试。");
     } finally {
       submit.disabled = false;
       lockUI(false);
@@ -373,15 +372,15 @@ function wireEnableCloudForm(form) {
     ev.preventDefault();
     if (saving) return;
     if (form.elements.key1.value.length < 12 || form.elements.key1.value !== form.elements.key2.value) {
-      msg.textContent = "加密密码至少 12 位，且两次输入须一致。";
+      showMessage(msg, "加密密码至少 12 位，且两次输入须一致。");
       return;
     }
     if (!form.elements.kept.checked) {
-      msg.textContent = "请先把加密密码抄下来，再打勾。";
+      showMessage(msg, "请先把加密密码抄下来，再打勾。");
       return;
     }
     lockUI(true);
-    msg.textContent = "正在保存到数据库…";
+    showMessage(msg, "正在保存到数据库…");
     try {
       if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
       const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
@@ -389,7 +388,7 @@ function wireEnableCloudForm(form) {
       if (dlg.open) dlg.close();
       startWork("cloud", data);
     } catch (err) {
-      msg.textContent = err.message || "尚未启用云端保存。";
+      showMessage(msg, err.message || "尚未启用云端保存。");
     } finally {
       lockUI(false);
     }
@@ -443,8 +442,8 @@ function unlockGate(exists) {
     var _a, _b;
     ev.preventDefault();
     const b = ev.submitter;
-    ((b.disabled = !0), (document.getElementById("backAuth").disabled = !0), (msg.textContent = "正在读取并解密…"));
-    const progress = (event) => (msg.textContent = downloadText(event));
+    ((b.disabled = !0), (document.getElementById("backAuth").disabled = !0), showMessage(msg, "正在读取并解密…"));
+    const progress = (event) => showMessage(msg, downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
       const data = await V3Cloud.unlock(
@@ -455,7 +454,8 @@ function unlockGate(exists) {
       startWork("cloud", data);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
-      msg.textContent = interfaceLanguage.translate(
+      showMessage(
+        msg,
         !reason || e2?.name === "OperationError" || e2?.name === "DataError"
           ? "无法解密资料，请核对数据加密密码。"
           : reason,

@@ -162,8 +162,7 @@ function offerSupplierWorkDraftBeforeLeave(proceed) {
     status = dialog.querySelector("[data-work-leave-status]"),
     buttons = [...dialog.querySelectorAll("button")];
   const report = (msg) => {
-    status.textContent = interfaceLanguage.translate(msg);
-    status.hidden = false;
+    showMessage(status, msg);
   };
   const finish = () => {
     draftTouched = false;
@@ -243,8 +242,7 @@ function configurePurchaseOrderForm(form) {
   paintSupplierReceivingSummary(form);
   form.querySelector("[data-entry-preview]").textContent = interfaceLanguage.translate("预览订货"); // Make the action explicit.
   const status = form.querySelector("#entryStatus"); // Explain where to finish without adding another form.
-  status.hidden = false;
-  status.textContent = interfaceLanguage.translate("选好鞋码和双数，保存后生成订货单，可转发微信。"); // No operation has posted yet.
+  showMessage(status, "选好鞋码和双数，保存后生成订货单，可转发微信。", "note"); // No operation has posted yet.
 }
 
 // 店主在「管理」里打开后，进货页才能不订货直接入库。整个账套共用，默认关。
@@ -285,9 +283,10 @@ function mountPurchaseModeSwitch(form, payment, calc) {
       direct ? "预览直接入库" : "预览订货",
     );
     const status = form.querySelector("#entryStatus");
-    status.hidden = false;
-    status.textContent = interfaceLanguage.translate(
+    showMessage(
+      status,
       direct ? "确认后马上增加库存，不生成订货单。" : "选好鞋码和双数，保存后生成订货单，可转发微信。",
+      "note",
     );
     calc();
   };
@@ -344,8 +343,7 @@ async function openSavedSupplierOrder(id) {
       status = dlg.querySelector("[data-share-order-status]"),
       share = dlg.querySelector("[data-share-order]"); // Keep sharing errors inside the dialog.
     const report = (msg) => {
-      status.textContent = interfaceLanguage.translate(msg);
-      status.hidden = false;
+      showMessage(status, msg);
     }; // Indicate failed sharing clearly.
     function displayImages() {
       host.replaceChildren(); // 补录后替换预览和可下载图片，不留旧图入口。
@@ -548,7 +546,10 @@ function pendingPurchaseList() {
               e(p.doc_no) +
               " · " +
               e(p.supplier) +
-              '</b><div class="actions pending-purchase-actions">' +
+              '</b><p class="meta" data-pending-dates>订货：' +
+              e(beijingDateKey(p.created_at)) +
+              (p.arrival ? " · 希望到货：" + e(p.arrival) : "") +
+              '</p><div class="actions pending-purchase-actions">' +
               btn("到货入库", "pending-purchase:" + p.id) +
               btn("订货图片", "saved-supplier-order:" + p.id) +
               btn("删除", "delete-pending-purchase:" + p.id, "danger") +

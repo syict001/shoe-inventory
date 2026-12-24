@@ -2063,3 +2063,41 @@ html[data-ui-shell="1"] #app>#entry .supplier-picker-shared :is(button,.supplier
 .mall-file input{position:absolute;inset:0;opacity:0}
 .mall-check{display:flex;align-items:center;gap:10px;min-height:44px}
 .mall-check input{width:22px;height:22px;margin:0;flex:none}
+
+/* 20-messages.css */
+/* 提示的四种颜色：报错红、处理中灰、完成绿、注意黄。文字前有符号，不只靠颜色。 */
+html{--msg-error:#a3201a;--msg-error-bg:#fdecea;--msg-ok:#11683c;--msg-ok-bg:#e4f4ea;--msg-note:#6b4a00;--msg-note-bg:#fff4d6;--msg-busy:#4d555c;--msg-busy-bg:#eceef0;
+--doc-purchase:#1c5595;--doc-purchase-bg:#e6effa;--doc-sale:#11683c;--doc-sale-bg:#e4f4ea;--doc-shipment:#6b3fa0;--doc-shipment-bg:#f1eafa;--doc-return:#9a4300;--doc-return-bg:#fdebdc;--doc-opening:#4d555c;--doc-opening-bg:#eceef0}
+html[data-ui-theme="dark"]{--msg-error:#ffb4ab;--msg-error-bg:#4d2421;--msg-ok:#8fe0b3;--msg-ok-bg:#1f3d2d;--msg-note:#ffd185;--msg-note-bg:#403727;--msg-busy:#c6cad0;--msg-busy-bg:#33363b;
+--doc-purchase:#a9cdfa;--doc-purchase-bg:#22354d;--doc-sale:#8fe0b3;--doc-sale-bg:#1f3d2d;--doc-shipment:#d6bcf5;--doc-shipment-bg:#3a2a4d;--doc-return:#ffc08f;--doc-return-bg:#4a2f1b;--doc-opening:#c6cad0;--doc-opening-bg:#33363b}
+/* 深色外观里，普通弹窗仍是浅色 */
+html[data-ui-theme="dark"] dialog:not(:has(.ios-management)){--msg-error:#a3201a;--msg-error-bg:#fdecea;--msg-ok:#11683c;--msg-ok-bg:#e4f4ea;--msg-note:#6b4a00;--msg-note-bg:#fff4d6;--msg-busy:#4d555c;--msg-busy-bg:#eceef0;
+--doc-purchase:#1c5595;--doc-purchase-bg:#e6effa;--doc-sale:#11683c;--doc-sale-bg:#e4f4ea;--doc-shipment:#6b3fa0;--doc-shipment-bg:#f1eafa;--doc-return:#9a4300;--doc-return-bg:#fdebdc;--doc-opening:#4d555c;--doc-opening-bg:#eceef0}
+body [data-tone]:not(#cloudStatus):not([hidden]){padding:9px 12px!important;border-radius:10px;font-weight:500;overflow-wrap:anywhere}
+body [data-tone="error"]:not(#cloudStatus){color:var(--msg-error)!important;background:var(--msg-error-bg)!important}
+body [data-tone="ok"]{color:var(--msg-ok)!important;background:var(--msg-ok-bg)!important}
+body [data-tone="note"]{color:var(--msg-note)!important;background:var(--msg-note-bg)!important}
+body [data-tone="busy"]{color:var(--msg-busy)!important;background:var(--msg-busy-bg)!important}
+body [data-tone="error"]:not(#cloudStatus)::before{content:"⚠ ";content:"⚠ " / ""}
+body [data-tone="ok"]::before{content:"✓ ";content:"✓ " / ""}
+body header #cloudStatus[data-tone="error"]{color:var(--msg-error)!important;font-weight:700}
+.shoe-field-error{color:var(--msg-error)!important;font-weight:600}
+#appMessage{width:min(420px,calc(100vw - 32px));padding:18px;border:0;border-radius:16px}
+#appMessage::backdrop{background:#0008}
+#appMessage p{margin:0 0 12px;font-size:16px;line-height:1.55;white-space:pre-line}
+#appMessage button{width:100%;min-height:46px}
+/* 单据颜色：进货蓝、销售绿、发货紫、退货橙、期初灰。只用在屏幕上，不影响打印和发给客户的单据。 */
+[data-doc="purchase"]{--doc:var(--doc-purchase);--doc-bg:var(--doc-purchase-bg)}
+[data-doc="sale"]{--doc:var(--doc-sale);--doc-bg:var(--doc-sale-bg)}
+[data-doc="shipment"]{--doc:var(--doc-shipment);--doc-bg:var(--doc-shipment-bg)}
+[data-doc="return"]{--doc:var(--doc-return);--doc-bg:var(--doc-return-bg)}
+[data-doc="opening"]{--doc:var(--doc-opening);--doc-bg:var(--doc-opening-bg)}
+body [data-doc] .doc-type{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--doc-bg);color:var(--doc)!important;font-weight:700}
+body #app tr[data-doc]{background:var(--doc-bg)!important;background:color-mix(in srgb,var(--doc-bg) 45%,transparent)!important;box-shadow:inset 5px 0 0 var(--doc);padding-left:12px!important}
+body #app tr[data-doc]>td{background:transparent!important}
+body #app tr[data-doc] .doc-type{margin-left:0}
+body .record-overview[data-doc]>.row:first-child{padding:8px 8px 8px 14px!important;border:0!important;border-radius:10px;background:var(--doc-bg);box-shadow:inset 5px 0 0 var(--doc)}
+body .record-overview[data-doc]>.row:first-child .doc-type{background:var(--doc);color:var(--doc-bg)!important}
+.record-overview[data-doc] h2 .doc-type{margin-left:6px;font-size:.8em;vertical-align:middle}
+.home-order-date{display:block;font-size:.92em}
+.home-order-list .home-order-row .home-order-number{line-height:1.35}

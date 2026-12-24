@@ -110,8 +110,7 @@ function shareCustomerStatement(data, day, isToday) {
   link.href = item.data;
   link.download = item.name;
   const report = () => {
-    status.textContent = interfaceLanguage.translate("无法直接转发，请长按图片保存或发送。");
-    status.hidden = false;
+    showMessage(status, "无法直接转发，请长按图片保存或发送。");
   };
   dlg.querySelector("[data-share-statement]").onclick = async () => {
     try {
@@ -1557,7 +1556,7 @@ async function openTestOrderPaperSettings(host) {
           }),
         );
       } catch (error) {
-        if (current() && revision === draw) status.textContent = error.message;
+        if (current() && revision === draw) showMessage(status, error.message);
       }
     };
     footer.onchange = issuer.onchange = seal.onchange = stylesBox.onchange = () => void refresh();
@@ -1567,7 +1566,7 @@ async function openTestOrderPaperSettings(host) {
         r.size.value = "0";
         r.showState();
       }
-      status.textContent = "已恢复默认预览，点保存才生效。";
+      showMessage(status, "已恢复默认预览，点保存才生效。");
       void refresh();
     };
     save.onclick = async () => {
@@ -1600,10 +1599,10 @@ async function openTestOrderPaperSettings(host) {
         );
         if (!ok) throw Error(failure || "订货单模板未保存。");
         base = paper.paperTemplate(d.shops[0]?.test_paper_settings, "supplier_order");
-        status.textContent = "已保存；已签发的订货单不变。";
+        showMessage(status, "已保存；已签发的订货单不变。");
         void refresh();
       } catch (error) {
-        if (current()) status.textContent = error.message;
+        if (current()) showMessage(status, error.message);
       } finally {
         save.disabled = false;
       }
@@ -1721,8 +1720,7 @@ function openWarehousePickingAmountSettings(goBack) {
   /** @param {string} message 设置保存进度；@returns {void} 仅更新当前窗。 */
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = message;
+      showMessage(status, message);
     }
   }; // 已关闭时不重开弹窗。
   save.onclick = async () => {
@@ -2080,8 +2078,7 @@ function warehouseReminder(id) {
   preview.value = text; // 保留无法调用剪贴板时手动复制的途径。
   const report = (message) => {
     if (status.isConnected) {
-      status.hidden = false;
-      status.textContent = tr(message);
+      showMessage(status, message);
     }
   }; // 记录完成前不显示成功。
   if (!copyAvailable) {
