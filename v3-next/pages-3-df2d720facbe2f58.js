@@ -1,4 +1,680 @@
 "use strict";
+// pages/parties
+function customerRegionEditor(c) {
+  const r = customerRegion(c);
+  return (
+    '<div class="customer-region-edit">' +
+    customerRegionKeys
+      .map((k) => field(k, customerRegionLabels[k], "text", 'maxlength="40" value="' + e(r[k]) + '"'))
+      .join("") +
+    "</div>"
+  );
+}
+
+function wireCustomerRegionFilters(box, rows, onChange) {
+  const selected = {};
+  const draw = () => {
+    box.innerHTML = customerRegionKeys
+      .map((k, i) => {
+        const options = i && !selected[customerRegionKeys[i - 1]] ? [] : customerRegionOptions(rows, k, selected);
+        return options.length
+          ? "<details><summary>" +
+              customerRegionLabels[k] +
+              "：" +
+              e(selected[k] || interfaceLanguage.translate("全部")) +
+              '</summary><div class="customer-region-choices">' +
+              ["", ...options]
+                .map(
+                  (value) =>
+                    '<button type="button" class="secondary" data-region-key="' +
+                    k +
+                    '" data-region-value="' +
+                    e(value) +
+                    '" aria-pressed="' +
+                    String((selected[k] || "") === value) +
+                    '">' +
+                    e(value || interfaceLanguage.translate("全部")) +
+                    "</button>",
+                )
+                .join("") +
+              "</div></details>"
+          : "";
+      })
+      .join("");
+  };
+  box.onclick = (ev) => {
+    const b = ev.target.closest("button[data-region-key]");
+    if (!b) return;
+    const { regionKey: k, regionValue: value } = b.dataset,
+      index = customerRegionKeys.indexOf(k);
+    if (index < 0) return;
+    if ((selected[k] || "") !== value) {
+      selected[k] = value;
+      for (const after of customerRegionKeys.slice(index + 1)) delete selected[after];
+    }
+    draw();
+    onChange();
+    box.querySelectorAll("summary")[index]?.focus();
+  };
+  draw();
+  return selected;
+}
+
+function customerWechatFields(c) {
+  return (
+    '<div class="fields customer-wechat-fields">' +
+    field(
+      "wechat_id",
+      "微信号",
+      "text",
+      'maxlength="64" autocapitalize="none" spellcheck="false" autocomplete="off" value="' + e(c.wechat_id || "") + '"',
+    ) +
+    field(
+      "wechat_nickname",
+      "微信昵称",
+      "text",
+      'maxlength="64" autocomplete="off" value="' + e(c.wechat_nickname || "") + '"',
+    ) +
+    "</div>" +
+    (mode === "demo" ? '<p class="meta">测试版是公开共享的，请勿填写真实微信号或昵称。</p>' : "")
+  );
+}
+
+function customerWechatDisplay(c) {
+  const id = String(c.wechat_id || "").trim(),
+    nickname = String(c.wechat_nickname || "").trim();
+  return (
+    (nickname ? '<small>微信昵称：<span translate="no">' + e(nickname) + "</span></small>" : "") +
+    (id
+      ? '<div class="customer-wechat-id"><small>微信号：<span translate="no">' +
+        e(id) +
+        '</span></small><button type="button" class="secondary" data-copy-customer-wechat="' +
+        e(c.id) +
+        '">复制微信号</button><span class="meta" data-copy-wechat-status role="status" hidden></span><input readonly data-copy-wechat-fallback aria-label="微信号" value="' +
+        e(id) +
+        '" hidden></div>'
+      : "")
+  );
+}
+
+async function copyCustomerWechat(button) {
+  const id = String(d.customers.find((c) => c.id === button.dataset.copyCustomerWechat)?.wechat_id || "").trim();
+  const box = button.closest(".customer-wechat-id"),
+    note = box.querySelector("[data-copy-wechat-status]"),
+    fallback = box.querySelector("[data-copy-wechat-fallback]");
+  if (!id || button.disabled) return;
+  button.disabled = true;
+  const report = (text) => {
+    note.textContent = interfaceLanguage.translate(text);
+    note.hidden = false;
+  };
+  try {
+    if (typeof navigator.clipboard?.writeText !== "function") throw Error("clipboard unavailable");
+    await navigator.clipboard.writeText(id);
+    fallback.hidden = true;
+    report("微信号已复制");
+  } catch (err) {
+    if (!box.isConnected) return;
+    fallback.value = id;
+    fallback.hidden = false;
+    fallback.focus({ preventScroll: true });
+    fallback.select();
+    let copied = false;
+    try {
+      copied = typeof document.execCommand === "function" && document.execCommand("copy");
+    } catch (_) {}
+    if (copied) {
+      fallback.hidden = true;
+      report("微信号已复制");
+    } else report("已选中微信号，请用手机的复制菜单。");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function buildCustomerRatings(data) {
+  const shipped = new Map(
+    data.sales.filter((s) => s.status === "已发货").map((s) => [s.id, { customer: s.customer_id, pairs: 0, total: 0 }]),
+  );
+  const received = new Set(data.returns.filter((r) => r.status === "已收货").map((r) => r.id));
+  const shipmentLines = new Map(data.shipment_lines.map((l) => [l.id, l.sale_line_id])),
+    returnedPairs = new Map();
+  for (const line of data.return_lines) {
+    if (!received.has(line.return_id)) continue;
+    const saleLine = shipmentLines.get(line.shipment_line_id);
+    if (saleLine) returnedPairs.set(saleLine, (returnedPairs.get(saleLine) || 0) + Number(line.qty || 0));
+  }
+  for (const line of data.sale_lines) {
+    const order = shipped.get(line.sale_id);
+    if (!order) continue;
+    const pairs = Math.max(0, Number(line.qty) - Math.max(0, returnedPairs.get(line.id) || 0));
+    order.pairs += pairs;
+    order.total += pairs * cents(line.unit_price);
+  }
+  const ratings = new Map();
+  for (const o of shipped.values()) {
+    if (!(o.pairs > 0)) continue;
+    const r = ratings.get(o.customer) || { count: 0, total: 0, stars: 0 };
+    r.count++;
+    r.total += o.total;
+    ratings.set(o.customer, r);
+  }
+  for (const r of ratings.values()) {
+    const countScore = customerStarOrderSteps.filter((v) => r.count >= v).length;
+    const amountScore = customerStarAmountSteps.filter((v) => r.total >= v).length;
+    r.stars = 1 + Math.floor((countScore + amountScore) / 2);
+  }
+  return ratings;
+}
+
+function customerRatingBadge(r) {
+  const tr = (key) => interfaceLanguage.translate(key);
+  if (!r || !r.stars) return '<small class="customer-rating-empty">' + e(tr("暂无成交")) + "</small>";
+  const title = tr("客户星级：{n} / 5").replace("{n}", String(r.stars));
+  const meta = tr("成交 {n} 单 · 净额 {amount}")
+    .replace("{n}", String(r.count))
+    .replace("{amount}", fmt(yuan(r.total)));
+  return (
+    '<small class="customer-rating-stars" role="img" aria-label="' +
+    e(title) +
+    '" title="' +
+    e(title) +
+    '"><span aria-hidden="true">' +
+    "★".repeat(r.stars) +
+    '</span><span aria-hidden="true" class="customer-rating-unfilled">' +
+    "☆".repeat(5 - r.stars) +
+    '</span></small><small class="customer-rating-meta">' +
+    e(meta) +
+    "</small>"
+  );
+}
+
+function customerRatingHelp() {
+  return '<details class="customer-rating-help"><summary>星级怎么算</summary><p class="meta">只算已发货的单，已收货的退货按原售价扣减；全退的单不计。成交单数和成交净额各占一半，最高五星。</p><p class="meta">有成交先记一星。单数档位：3、10、25、50 单。净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。</p></details>';
+}
+
+function supplierRowActions(supplier, used) {
+  const action = supplier.inactive_at ? "restore" : used ? "disable" : "";
+  return (
+    (action ? btn(action === "restore" ? "恢复使用" : "停用", "supplier-state:" + action + ":" + supplier.id) : "") +
+    btn("删除", "supplier-state:delete:" + supplier.id, used ? "secondary" : "danger")
+  );
+}
+
+function orderedSuppliers(rows) {
+  const rank = (s) =>
+    Number.isSafeInteger(s.display_order) && s.display_order >= 0 ? s.display_order : Number.MAX_SAFE_INTEGER;
+  return rows.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "zh-CN"));
+}
+
+function saveSupplierOrder(data, ids) {
+  const rows = new Map(data.suppliers.map((s) => [String(s.id), s]));
+  if (ids.length !== rows.size || new Set(ids).size !== rows.size || ids.some((id) => !rows.has(id)))
+    throw Error("供货商名单已更新，请关闭后重新排序。");
+  ids.forEach((id, i) => {
+    rows.get(id).display_order = i;
+  });
+}
+
+function showSupplierOrder() {
+  const rows = orderedSuppliers(d.suppliers),
+    ids = rows.map((s) => String(s.id));
+  if (ids.length < 2) {
+    appAlert("至少需要两家供货商才能排序。");
+    return;
+  }
+  dlg.innerHTML =
+    '<div class="row"><h2>供货商排序</h2>' +
+    btn("关闭", "close") +
+    '</div><p>拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。</p><div class="supplier-order-list" data-supplier-order-list></div><p class="meta" data-supplier-order-status role="status"></p><button type="button" data-supplier-order-save>保存顺序</button>';
+  const list = dlg.querySelector("[data-supplier-order-list]"),
+    status = dlg.querySelector("[data-supplier-order-status]"),
+    save = dlg.querySelector("[data-supplier-order-save]"),
+    close = dlg.querySelector('[data-action="close"]');
+  list.innerHTML = rows
+    .map(
+      (s) =>
+        '<div class="supplier-order-row" data-sort-id="' +
+        e(s.id) +
+        '"><span class="supplier-sort-grip" data-sort-grip aria-hidden="true">⠿</span><span>' +
+        e(s.name) +
+        (s.inactive_at ? "（已停用）" : "") +
+        '</span><button type="button" class="secondary" data-sort-step="-1" aria-label="上移">↑</button><button type="button" class="secondary" data-sort-step="1" aria-label="下移">↓</button></div>',
+    )
+    .join("");
+  function boundaries() {
+    [...list.children].forEach((row, i) => {
+      row.querySelector('[data-sort-step="-1"]').disabled = i === 0;
+      row.querySelector('[data-sort-step="1"]').disabled = i === ids.length - 1;
+    });
+  }
+  let drag = null;
+  list.onclick = (ev) => {
+    const button = ev.target.closest("[data-sort-step]");
+    if (!button || save.disabled) return;
+    const row = button.closest("[data-sort-id]"),
+      adjacent = Number(button.dataset.sortStep) < 0 ? row.previousElementSibling : row.nextElementSibling;
+    if (!adjacent) return;
+    if (adjacent === row.previousElementSibling) list.insertBefore(row, adjacent);
+    else list.insertBefore(adjacent, row);
+    boundaries();
+    (button.disabled ? row.querySelector("button:not([disabled])") : button)?.focus();
+  };
+  list.onpointerdown = (ev) => {
+    if (save.disabled || drag || ev.button !== 0 || !ev.target.closest("[data-sort-grip]")) return;
+    ev.preventDefault();
+    drag = { row: ev.target.closest("[data-sort-id]"), id: ev.pointerId, y: ev.clientY };
+    list.setPointerCapture(ev.pointerId);
+    drag.row.classList.add("sorting");
+  };
+  list.onpointermove = (ev) => {
+    if (!drag || drag.id !== ev.pointerId) return;
+    drag.y = ev.clientY;
+    const hover = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-sort-id]");
+    if (!hover || hover === drag.row || hover.parentNode !== list) return;
+    const rect = hover.getBoundingClientRect();
+    list.insertBefore(drag.row, ev.clientY < rect.top + rect.height / 2 ? hover : hover.nextElementSibling);
+  };
+  const timer = setInterval(() => {
+    if (!dlg.open || !list.isConnected) {
+      clearInterval(timer);
+      return;
+    }
+    if (!drag) return;
+    const rect = list.getBoundingClientRect();
+    if (drag.y < rect.top + 22) list.scrollTop -= 10;
+    else if (drag.y > rect.bottom - 22) list.scrollTop += 10;
+  }, 35);
+  list.onpointerup =
+    list.onpointercancel =
+    list.onlostpointercapture =
+      (ev) => {
+        if (!drag || drag.id !== ev.pointerId) return;
+        drag.row.classList.remove("sorting");
+        drag = null;
+        boundaries();
+      };
+  save.onclick = async () => {
+    if (drag || save.disabled) return;
+    const next = [...list.children].map((row) => row.dataset.sortId);
+    if (next.every((id, i) => id === ids[i])) {
+      dlg.close();
+      return;
+    }
+    save.disabled = close.disabled = true;
+    try {
+      status.textContent = "正在保存…";
+      if (
+        await act(
+          () => saveSupplierOrder(d, next),
+          (m) => {
+            status.textContent = m;
+          },
+          null,
+          false,
+        )
+      ) {
+        dlg.close();
+        render();
+      }
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      save.disabled = close.disabled = false;
+    }
+  };
+  boundaries();
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function partiesPage(table) {
+  const customer = table === "customers",
+    label2 = customer ? "客户" : "供货商",
+    ratings = customer ? buildCustomerRatings(d) : null;
+  root.innerHTML =
+    head(
+      label2 + "管理",
+      (customer ? "" : '<button type="button" class="secondary" data-open-supplier-order>排序</button>') +
+        btn("新增" + label2, "partynew:" + table, ""),
+    ) +
+    '<div class="actions" style="margin:0 0 12px">' +
+    btn("客户管理", "customers", customer ? "" : "secondary") +
+    btn("供货商管理", "suppliers", customer ? "secondary" : "") +
+    '</div><div class="panel record-filters"><label>搜索' +
+    label2 +
+    '<input id="partySearch" placeholder="' +
+    (customer ? "名称、联系人、电话、地址或微信" : "名称、联系人、电话或地址") +
+    '"></label>' +
+    '<label>状态<select id="' +
+    (customer ? "customerListFilter" : "supplierListFilter") +
+    '"><option value="all">全部</option><option value="active">正常</option><option value="inactive">已停用</option></select></label>' +
+    (customer ? '<div id="customerRegionFilters" class="customer-region-filters"></div>' : "") +
+    '</div><div id="partyList"></div>';
+  if (!customer) root.querySelector("[data-open-supplier-order]").onclick = showSupplierOrder;
+  if (customer) root.querySelector(".record-filters").insertAdjacentHTML("beforeend", customerRatingHelp());
+  const search = document.getElementById("partySearch"),
+    state = document.getElementById(customer ? "customerListFilter" : "supplierListFilter"),
+    list = document.getElementById("partyList");
+  if (state) state.value = customer ? customerListFilter : supplierListFilter;
+  let page = partyPageState[table] || 0;
+  const pageSize = 50;
+  const regionSelection = customer
+    ? wireCustomerRegionFilters(document.getElementById("customerRegionFilters"), d.customers, () => {
+        page = 0;
+        draw();
+      })
+    : {};
+  const draw = () => {
+    const key = search.value.trim().toLowerCase(),
+      phoneKey = key.replace(/[\s()+\-]/g, ""),
+      byPhone = /^[0-9]{2,}$/.test(phoneKey),
+      linked = customer ? new Set(d.sales.map((o) => o.customer_id)) : supplierReferences(d),
+      listFilter = customer ? customerListFilter : supplierListFilter;
+    const rows = (customer ? d[table] : orderedSuppliers(d[table])).filter(
+      (c) =>
+        (!customer || customerRegionMatches(c, regionSelection)) &&
+        (listFilter === "all" || (listFilter === "inactive" ? !!c.inactive_at : !c.inactive_at)) &&
+        ([
+          c.name,
+          c.contact,
+          c.phone,
+          c.recipient,
+          c.delivery_address,
+          c.address,
+          c.notes,
+          ...(customer ? [c.wechat_id, c.wechat_nickname] : []),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(key) ||
+          (customer && byPhone && (c.phone || "").replace(/[^0-9]/g, "").includes(phoneKey))),
+    );
+    if (customer)
+      rows.sort(
+        (a, b) =>
+          (ratings.get(b.id)?.stars || 0) - (ratings.get(a.id)?.stars || 0) || a.name.localeCompare(b.name, "zh-CN"),
+      );
+    const ordered = businessListSorted(table, rows, {
+        name: (c) => c.name,
+        contact: (c) => c.contact || c.recipient || c.phone,
+        address: (c) => (customer ? c.delivery_address : c.address),
+      }),
+      pageCount = Math.max(1, Math.ceil(ordered.length / pageSize));
+    page = Math.min(page, pageCount - 1);
+    partyPageState[table] = page;
+    const visible = ordered.slice(page * pageSize, (page + 1) * pageSize),
+      pager =
+        pageCount > 1
+          ? '<div class="row" style="justify-content:space-between;gap:6px;margin:8px 0"><button type="button" class="secondary" data-party-page="prev" ' +
+            (page === 0 ? "disabled" : "") +
+            '>上一页</button><span class="meta">第 ' +
+            (page + 1) +
+            " / " +
+            pageCount +
+            ' 页</span><button type="button" class="secondary" data-party-page="next" ' +
+            (page + 1 >= pageCount ? "disabled" : "") +
+            ">下一页</button></div>"
+          : "";
+    list.innerHTML =
+      '<div class="record-count">共 ' +
+      rows.length +
+      " 条</div>" +
+      pager +
+      (rows.length
+        ? '<div class="record-list"><table><thead><tr>' +
+          businessListHead(table, "name", "名称") +
+          businessListHead(table, "contact", "联系人/电话") +
+          businessListHead(table, "address", "地址") +
+          "<th>操作</th></tr></thead><tbody>" +
+          visible
+            .map((c) => {
+              const used = linked?.has(c.id),
+                action = c.inactive_at ? "restore" : used ? "disable" : "delete",
+                actionLabel = action === "restore" ? "恢复使用" : action === "disable" ? "停用" : "删除";
+              const actions = customer
+                ? btn(
+                    actionLabel,
+                    "customer-state:" + action + ":" + c.id,
+                    action === "delete" ? "danger" : "secondary",
+                  )
+                : supplierRowActions(c, used);
+              return (
+                "<tr><td><b>" +
+                e(c.name) +
+                "</b>" +
+                (c.inactive_at ? "<small>已停用</small>" : "") +
+                (customer ? customerRatingBadge(ratings.get(c.id)) : "") +
+                "</td><td>" +
+                e(c.contact || c.recipient || "—") +
+                "<small>" +
+                phoneDialDisplay(c.phone) +
+                "</small>" +
+                (customer ? customerWechatDisplay(c) : "") +
+                "</td><td>" +
+                e((customer ? c.delivery_address : c.address) || "未填写") +
+                "</td><td>" +
+                (customer ? btn("交易记录", "customer-transactions:" + c.id) : "") +
+                btn("编辑", "partyedit:" + table + ":" + c.id) +
+                actions +
+                "</td></tr>"
+              );
+            })
+            .join("") +
+          "</tbody></table></div>" +
+          pager
+        : '<div class="empty">暂无匹配资料</div>');
+    wireBusinessListSort(list, table, () => {
+      page = 0;
+      draw();
+    }); // 客户、供货商各自记住所选列。
+  };
+  if (customer)
+    list.addEventListener("click", (ev) => {
+      const button = ev.target.closest("[data-copy-customer-wechat]");
+      if (button) copyCustomerWechat(button);
+    });
+  list.addEventListener("click", (ev) => {
+    const button = ev.target.closest("[data-party-page]");
+    if (!button || button.disabled) return;
+    ev.stopPropagation();
+    page = Math.max(0, page + (button.dataset.partyPage === "next" ? 1 : -1));
+    draw();
+  });
+  search.oninput = () => {
+    page = 0;
+    draw();
+  };
+  if (state)
+    state.onchange = () => {
+      if (customer) customerListFilter = state.value;
+      else supplierListFilter = state.value;
+      page = 0;
+      draw();
+    };
+  draw();
+}
+
+function customerStateDialog(action, id) {
+  if (saving || !["delete", "disable", "restore"].includes(action)) return;
+  const customer = get(d, "customers", id),
+    label2 = action === "delete" ? "删除" : action === "disable" ? "停用" : "恢复使用";
+  const pending = action === "disable" && d.sales.some((s) => s.customer_id === id && s.status === "待发货");
+  const warning =
+    action === "delete"
+      ? "此客户没有销售单。删除后，这条客户资料不能恢复。"
+      : action === "disable"
+        ? pending
+          ? "这个客户还有未发货订单，请先发货或取消该订单，再停用客户。"
+          : "停用后不能再为这个客户开新单。历史销售、发货、退货和对账仍可查看。"
+        : "恢复后，可以再次为这个客户开单。";
+  dlg.innerHTML =
+    '<div class="row"><h2>' +
+    label2 +
+    "客户</h2>" +
+    btn("关闭", "close") +
+    "</div><p><strong>" +
+    e(customer.name) +
+    "</strong></p><p>" +
+    e(warning) +
+    "</p>" +
+    (pending
+      ? ""
+      : '<button type="button" data-customer-confirm class="' +
+        (action === "delete" ? "danger" : "") +
+        '">' +
+        label2 +
+        "</button>") +
+    '<p role="status" class="meta" data-customer-status hidden></p>';
+  const button = dlg.querySelector("[data-customer-confirm]"),
+    message = dlg.querySelector("[data-customer-status]");
+  if (button)
+    button.onclick = async () => {
+      if (saving || button.disabled) return;
+      const close = dlg.querySelector('[data-action="close"]'),
+        report = (m) => {
+          message.hidden = false;
+          message.textContent = m;
+        };
+      button.disabled = close.disabled = true;
+      report("正在保存到数据库…");
+      try {
+        if (syncPending)
+          try {
+            await syncPending;
+          } catch (err) {}
+        if (!button.isConnected || !dlg.open) return;
+        if (await act(() => customerStateChange(d, id, action), report)) dlg.close();
+      } catch (err) {
+        report(err.message);
+      } finally {
+        button.disabled = close.disabled = false;
+      }
+    };
+  dlg.open || dlg.showModal();
+}
+
+function supplierStateDialog(action, id) {
+  if (saving || !["delete", "disable", "restore"].includes(action)) return;
+  const supplier = get(d, "suppliers", id),
+    blocked = action === "delete" && supplierReferences(d).has(id);
+  const title = action === "delete" ? "删除供货商" : action === "disable" ? "停用供货商" : "恢复供货商";
+  const buttonText = action === "delete" ? "删除" : action === "disable" ? "停用" : "恢复使用";
+  const warning =
+    action === "delete"
+      ? blocked
+        ? "这家供货商已有采购单，不能删除。请使用「停用」保留历史单据。"
+        : "此供货商没有历史采购单。删除后，这条资料不能恢复。"
+      : action === "disable"
+        ? "停用后不能再向此供货商新开采购单。已有库存可照常销售，历史单据和对账记录仍可查看。"
+        : "恢复后，进货时可以再次选择这个供货商。";
+  dlg.innerHTML =
+    '<div class="row"><h2>' +
+    title +
+    "</h2>" +
+    btn("关闭", "close") +
+    "</div><p><strong>" +
+    e(supplier.name) +
+    "</strong></p><p>" +
+    e(warning) +
+    "</p>" +
+    (blocked
+      ? ""
+      : '<button type="button" data-supplier-confirm class="' +
+        (action === "delete" ? "danger" : "") +
+        '">' +
+        buttonText +
+        "</button>") +
+    '<p role="status" class="meta" data-supplier-status hidden></p>';
+  const button = dlg.querySelector("[data-supplier-confirm]"),
+    message = dlg.querySelector("[data-supplier-status]");
+  if (button)
+    button.onclick = async () => {
+      if (saving || button.disabled) return;
+      const close = dlg.querySelector('[data-action="close"]'),
+        report = (m) => {
+          message.hidden = false;
+          message.textContent = m;
+        };
+      button.disabled = close.disabled = true;
+      report("正在保存到数据库…");
+      try {
+        if (syncPending)
+          try {
+            await syncPending;
+          } catch (err) {}
+        if (!button.isConnected || !dlg.open) return;
+        if (await act(() => supplierStateChange(d, id, action), report)) dlg.close();
+      } catch (err) {
+        report(err.message);
+      } finally {
+        button.disabled = close.disabled = false;
+      }
+    };
+  dlg.open || dlg.showModal();
+}
+
+function partyEditor(table, id) {
+  const c = id ? get(d, table, id) : {},
+    customer = table === "customers",
+    label2 = customer ? "客户" : "供货商",
+    expectedParty = id ? partyEditToken(table, c) : null;
+  dlg.innerHTML =
+    '<div class="row"><h2>' +
+    (id ? "编辑" : "新增") +
+    label2 +
+    "</h2>" +
+    btn("关闭", "close") +
+    '</div><form id="partyForm">' +
+    field("name", label2 + "名称", "text", 'required maxlength="120" value="' + e(c.name || "") + '"') +
+    field("contact", "联系人", "text", 'maxlength="120" value="' + e(c.contact || "") + '"') +
+    (customer ? field("recipient", "收货人", "text", 'maxlength="120" value="' + e(c.recipient || "") + '"') : "") +
+    phoneField("电话", c.phone) +
+    (customer ? customerWechatFields(c) + customerRegionEditor(c) : "") +
+    '<label>地址<textarea name="' +
+    (customer ? "delivery_address" : "address") +
+    '" maxlength="500" rows="3">' +
+    e((customer ? c.delivery_address : c.address) || "") +
+    '</textarea></label><label>备注<textarea name="notes" maxlength="300" rows="2">' +
+    e(c.notes || "") +
+    '</textarea></label><button type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
+  const f = dlg.querySelector("form"),
+    button = f.querySelector("button"),
+    message = f.querySelector("[data-save-status]"),
+    close = dlg.querySelector('[data-action="close"]'),
+    report = (value) => {
+      ((message.hidden = !1), (message.textContent = value));
+    };
+  ((f.onsubmit = async (ev) => {
+    if ((ev.preventDefault(), button.disabled)) return;
+    const v = {};
+    for (const key of [
+      "name",
+      "contact",
+      "recipient",
+      "phone",
+      "address",
+      "delivery_address",
+      "notes",
+      ...customerRegionKeys,
+      ...customerWechatKeys,
+    ]) {
+      const input = f.elements.namedItem(key);
+      input && (v[key] = input.value);
+    }
+    ((button.disabled = !0), (close.disabled = !0), (button.textContent = "保存中…"), report("正在保存到数据库…"));
+    try {
+      (await act(() => saveParty(d, table, id, v, expectedParty), report)) &&
+        (dlg.close(), (document.getElementById("cloudStatus").textContent = label2 + "已保存到数据库"));
+    } catch (err) {
+      report("保存状态未确认，请先核对列表再试。");
+    } finally {
+      ((button.disabled = !1), (close.disabled = !1), (button.textContent = "保存"));
+    }
+  }),
+    dlg.open || dlg.showModal());
+}
+
 // pages/party-picker
 function partyPicker(buy) {
   const label2 = buy ? "供货商" : "客户";
@@ -1717,791 +2393,6 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
         if (button.isConnected) buttons.forEach((x) => (x.disabled = false));
       }
     };
-  dlg.showModal();
-  dlg.scrollTop = 0;
-}
-
-// pages/records
-function recordRows() {
-  const purchaseLines = groupRows(d.purchase_lines, "purchase_id"),
-    saleLines = groupRows(d.sale_lines, "sale_id"),
-    returnLines = groupRows(d.return_lines, "return_id"),
-    shipmentLines = groupRows(d.shipment_lines, "shipment_id");
-  const purchaseRow = (p) => {
-      const ls = purchaseLines(p.id);
-      return {
-        kind: "purchase",
-        type: p.opening ? "期初" : "进货",
-        id: p.id,
-        docNo: orderNumber(p),
-        date: p.created_at,
-        title: get(d, "suppliers", p.supplier_id).name,
-        status: p.voided_at ? "已作废" : p.opening ? "期初" : "已入库",
-        memo: p.notes,
-        lines: ls,
-        qty: ls.reduce((n, l) => n + l.qty, 0),
-        amount: p.opening === "debt" ? p.opening_amount : ls.reduce((n, l) => n + l.qty * l.unit_cost, 0),
-      };
-    },
-    saleRow = (s) => {
-      const ls = saleLines(s.id);
-      return {
-        kind: "sale",
-        type: s.opening ? "期初" : "销售",
-        id: s.id,
-        docNo: orderNumber(s),
-        date: s.created_at,
-        title: get(d, "customers", s.customer_id).name,
-        status: s.opening && s.status === "已取消" ? "已作废" : saleState(s),
-        memo: s.notes,
-        lines: ls,
-        qty: ls.reduce((n, l) => n + l.qty, 0),
-        amount: s.opening ? s.opening_amount : ls.reduce((n, l) => n + l.qty * l.unit_price, 0),
-      };
-    },
-    returnRow = (r) => {
-      const ls = returnLines(r.id),
-        s = get(d, "sales", r.sale_id);
-      return {
-        kind: "return",
-        type: "退货",
-        id: r.id,
-        sourceNo: orderLookupText(s),
-        date: r.created_at,
-        title: get(d, "customers", s.customer_id).name,
-        status: returnState(r),
-        memo: r.reason,
-        lines: ls.map((l) => get(d, "sale_lines", get(d, "shipment_lines", l.shipment_line_id).sale_line_id)),
-        qty: ls.reduce((n, l) => n + l.qty, 0),
-        amount: ls.reduce((n, l) => n + l.refund_amount, 0),
-      };
-    },
-    shipmentRow = (sh) => {
-      const s = get(d, "sales", sh.sale_id),
-        sl = shipmentLines(sh.id),
-        ls = sl.map((l) => get(d, "sale_lines", l.sale_line_id));
-      return {
-        kind: "shipment",
-        type: "发货",
-        id: sh.id,
-        docNo: orderNumber(sh),
-        sourceNo: orderLookupText(s),
-        date: sh.shipped_at || sh.created_at,
-        title: get(d, "customers", s.customer_id).name,
-        status: sh.status,
-        memo: s.delivery_address || "",
-        lines: ls,
-        qty: sl.reduce((n, l) => n + l.qty, 0),
-        amount: sl.reduce((n, l) => n + l.qty * get(d, "sale_lines", l.sale_line_id).unit_price, 0),
-      };
-    };
-  return [
-    ...d.purchases.map(purchaseRow),
-    ...d.sales.map(saleRow),
-    ...d.shipments.map(shipmentRow),
-    ...d.returns.map(returnRow),
-  ].map((x) => ({ ...x, products: [...new Set(x.lines.map((l) => label(d, get(d, "variants", l.variant_id))))] }));
-}
-
-function recordDateRange(mode2, day, month, from, to, now = new Date()) {
-  const today = recordDateKey(now),
-    t = beijingClock(now),
-    y = t.getUTCFullYear(),
-    m = t.getUTCMonth(),
-    key = (year, month2, date) => new Date(Date.UTC(year, month2, date)).toISOString().slice(0, 10);
-  if (mode2 === "today") return [today, today];
-  if (mode2 === "yesterday") {
-    const d2 = key(y, m, t.getUTCDate() - 1);
-    return [d2, d2];
-  }
-  if (mode2 === "week") return [key(y, m, t.getUTCDate() - ((t.getUTCDay() + 6) % 7)), today];
-  if (mode2 === "month") return [key(y, m, 1), key(y, m + 1, 0)];
-  if (mode2 === "lastmonth") return [key(y, m - 1, 1), key(y, m, 0)];
-  if (mode2 === "year") return [y + "-01-01", y + "-12-31"];
-  if (mode2 === "day") return [day, day];
-  if (mode2 === "pickmonth" && /^\d{4}-\d{2}$/.test(month)) {
-    const [yy, mm] = month.split("-").map(Number);
-    if (mm >= 1 && mm <= 12) return [month + "-01", key(yy, mm, 0)];
-  }
-  return mode2 === "custom" ? [from, to] : ["", ""];
-}
-
-function records() {
-  if (mode === "warehouse" || mode === "gate") return;
-  root.innerHTML =
-    compactMainTitle("业务记录") +
-    '<div class="panel record-filters record-filters-compact"><label>业务类型<select id="recordType"><option value="all">全部</option><option value="purchase">采购</option><option value="sale">销售</option><option value="shipment">发货</option><option value="return">退货</option></select></label><label>状态<select id="recordStatus"><option value="all">全部</option></select></label><label title="北京时间">日期范围<select id="recordPeriod"><option value="all">全部日期</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="week">本周</option><option value="month">本月</option><option value="lastmonth">上月</option><option value="year">本年</option><option value="day">指定日期</option><option value="pickmonth">指定月份</option><option value="custom">自定义范围</option></select></label><label style="grid-column:1/-1">搜索<input id="recordSearch" placeholder="型号、客户、供应商或单号"></label><div id="recordSupplierField" style="grid-column:1/-1" hidden><label>供货商<select id="recordSupplier">' +
-    saleSupplierOptions() +
-    '</select></label></div><div id="recordDates" style="grid-column:1/-1" hidden><div id="pickDay" hidden><label>日期<input type="date" id="recordDay"></label></div><div id="pickMonth" hidden><label>月份<input type="month" id="recordMonth"></label></div><div id="pickRange" class="fields" hidden><label>开始日期<input type="date" id="recordFrom"></label><label>结束日期<input type="date" id="recordTo"></label></div></div></div><div id="records"></div>';
-  const f = document.getElementById("recordType"),
-    search = document.getElementById("recordSearch"),
-    status = document.getElementById("recordStatus"),
-    supplier = document.getElementById("recordSupplier"),
-    supplierField = document.getElementById("recordSupplierField"),
-    matchesSupplier = shipmentSupplierMatcher(d),
-    host = document.getElementById("records");
-  f.value = filter;
-  status.innerHTML += [
-    ...new Set([
-      "已入库",
-      "待通知库房",
-      "待发货",
-      "已发货",
-      "已取消",
-      "待收货审核",
-      "已拒绝",
-      "已收货",
-      "已撤回",
-      ...recordRows().map((x) => x.status),
-    ]),
-  ]
-    .map((s) => "<option>" + e(s) + "</option>")
-    .join("");
-  let pageNo = 1;
-  const limit = 15,
-    period = document.getElementById("recordPeriod"),
-    day = document.getElementById("recordDay"),
-    month = document.getElementById("recordMonth"),
-    from = document.getElementById("recordFrom"),
-    to = document.getElementById("recordTo"),
-    today = recordDateKey(new Date());
-  ((day.value = today),
-    (month.value = today.slice(0, 7)),
-    (from.value = today.slice(0, 7) + "-01"),
-    (to.value = today));
-  const draw = () => {
-      filter = f.value;
-      supplierField.hidden = filter !== "shipment";
-      const key = search.value.trim().toLowerCase(),
-        [start, end] = recordDateRange(period.value, day.value, month.value, from.value, to.value);
-      if (start && end && start > end) {
-        host.innerHTML = '<div class="empty">开始日期不能晚于结束日期</div>';
-        return;
-      }
-      const all = recordRows();
-      const arr = businessListSorted(
-          "records",
-          all
-            .filter((x) => {
-              const k = recordDateKey(x.date);
-              return (
-                (!start || k >= start) &&
-                (!end || k <= end) &&
-                (filter === "all" || filter === x.kind) &&
-                (status.value === "all" || x.status === status.value) &&
-                (filter !== "shipment" || matchesSupplier(x.lines, supplier.value)) &&
-                [x.title, x.memo, x.id, x.docNo || short(x.id), x.sourceNo, x.products.join(" "), x.status, x.type]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(key)
-              );
-            })
-            .sort((a, b) => b.date.localeCompare(a.date)),
-          {
-            date: (x) => x.date,
-            party: (x) => x.title,
-            qty: (x) => x.qty,
-            amount: (x) => x.amount,
-            status: (x) => x.status,
-          },
-        ),
-        pages = Math.max(1, Math.ceil(arr.length / limit));
-      pageNo = Math.min(pageNo, pages);
-      const rows = arr
-        .slice((pageNo - 1) * limit, pageNo * limit)
-        .map(renderCompactRecordRow)
-        .join("");
-      host.innerHTML =
-        '<div class="record-count record-count-compact"><span>共 ' +
-        arr.length +
-        ' 条记录</span><span class="record-date-sort">' +
-        businessListHead("records", "date", "日期排序").replace(/^<th[^>]*>|<\/th>$/g, "") +
-        "</span></div>" +
-        (arr.length
-          ? '<div class="record-list records-compact"><table><colgroup><col style="width:18%"><col style="width:29%"><col style="width:11%"><col style="width:20%"><col style="width:22%"></colgroup><thead aria-label="列表排序"><tr>' +
-            businessListHead("records", "date", "类型/日期") +
-            businessListHead("records", "party", "往来单位") +
-            businessListHead("records", "qty", "双数") +
-            businessListHead("records", "amount", "金额") +
-            businessListHead("records", "status", "状态") +
-            "</tr></thead><tbody>" +
-            rows +
-            "</tbody></table></div>"
-          : '<div class="empty">暂无匹配记录</div>') +
-        (pages > 1
-          ? '<div class="row record-paging"><button type="button" class="secondary" id="prevPage" ' +
-            (pageNo === 1 ? "disabled" : "") +
-            ">上一页</button><small>" +
-            pageNo +
-            " / " +
-            pages +
-            '</small><button type="button" class="secondary" id="nextPage" ' +
-            (pageNo === pages ? "disabled" : "") +
-            ">下一页</button></div>"
-          : "");
-      wireBusinessListSort(host, "records", () => {
-        pageNo = 1;
-        draw();
-      });
-      const prev = document.getElementById("prevPage"),
-        next = document.getElementById("nextPage");
-      (prev &&
-        (prev.onclick = () => {
-          (pageNo--, draw());
-        }),
-        next &&
-          (next.onclick = () => {
-            (pageNo++, draw());
-          }));
-    },
-    reset = () => {
-      ((pageNo = 1), draw());
-    };
-  ((f.onchange = reset),
-    (search.oninput = reset),
-    (supplier.onchange = reset),
-    (status.onchange = reset),
-    (period.onchange = () => {
-      const mode2 = period.value;
-      ((document.getElementById("recordDates").hidden = !["day", "pickmonth", "custom"].includes(mode2)),
-        (document.getElementById("pickDay").hidden = mode2 !== "day"),
-        (document.getElementById("pickMonth").hidden = mode2 !== "pickmonth"),
-        (document.getElementById("pickRange").hidden = mode2 !== "custom"),
-        reset());
-    }));
-  for (const input of [day, month, from, to]) input.onchange = reset;
-  draw();
-}
-
-function renderCompactRecordRow(x) {
-  const date = recordDateKey(x.date),
-    t = beijingClock(x.date),
-    time = Number.isFinite(+t) ? t.toISOString().slice(11, 16) : "",
-    first = x.lines[0] ? get(d, "variants", x.lines[0].variant_id) : null,
-    p = first ? get(d, "products", first.product_id) : null,
-    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
-  return (
-    '<tr><td class="record-meta"><small title="' +
-    e(date + " " + time + " 北京时间") +
-    '">' +
-    '<span class="record-doc-meta">' +
-    e([x.type, date, time].filter(Boolean).join(" · ")) +
-    '</span> <span class="record-doc-number">' +
-    e(x.docNo || short(x.id)) +
-    "</span>" +
-    '</small></td><td class="record-party"><b>' +
-    e(x.title) +
-    '</b><small title="' +
-    e(x.products.join("；")) +
-    '">' +
-    e(spec) +
-    (x.products.length > 1 ? " · 共" + x.products.length + "个规格" : "") +
-    '</small></td><td class="numeric record-qty">' +
-    x.qty +
-    ' 双</td><td class="numeric record-amount">' +
-    (x.kind === "return" ? "<small>退款</small>" : "") +
-    e(fmt(x.amount)) +
-    '</td><td class="record-actions"><small class="record-status ' +
-    (x.status.startsWith("待") ? "record-pending" : "") +
-    '">' +
-    e(x.status) +
-    "</small>" +
-    btn("详情", "detail:" + x.kind + ":" + x.id).replace(
-      ">详情</button>",
-      '><span class="record-detail-chip">详情</span></button>',
-    ) +
-    "</td></tr>"
-  );
-}
-
-// pages/returns
-function pendingReturnActions(data, r) {
-  if (r.status !== "待收货审核") return "";
-  let draft;
-  try {
-    draft = pendingReturnDraft(data, r.id);
-  } catch {
-    return "";
-  }
-  return (
-    (draft.lines.length === 1 ? btn("编辑", "return-edit:" + r.id) : "") +
-    btn("撤回", "return-withdraw:" + r.id, "danger")
-  );
-}
-
-function returnActionLabel(zh, en, ja) {
-  return document.documentElement.lang.startsWith("en") ? en : document.documentElement.lang.startsWith("ja") ? ja : zh;
-}
-
-function returnDifferenceRows(r, fieldRow) {
-  return returnDifferences(r)
-    .map((x) => fieldRow("退货差额（不退的钱）", fmt(x.amount) + " · " + x.reason))
-    .join("");
-}
-
-function returnDifferenceActions(r, f) {
-  if (r.status !== "已收货") return "";
-  return (
-    btn(f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
-    (returnDifferences(r).some((x) => !x.planned) ? btn("撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
-  );
-}
-
-function returnDifferenceDialog(id) {
-  const f = returnRefundInfo(d, id);
-  dlg.innerHTML =
-    '<div class="row"><h2>退货差额</h2>' +
-    btn("关闭", "close") +
-    "</div><p>" +
-    (f.canRecord
-      ? "还有 " + fmt(f.due) + " 没退。商量好不退的部分记在这里，就不再显示待退。"
-      : "鞋已经退回，但商量好客户仍要付一部分钱，记在这里，会算进客户欠款。") +
-    '</p><p class="meta">这笔钱算店里收入，不算进毛利。</p><form id="returnDifference">' +
-    field(
-      "value",
-      f.canRecord ? "不退多少（元）" : "客户仍要付多少（元）",
-      "number",
-      'inputmode="decimal" required step=".01" min=".01"' + (f.canRecord ? ' value="' + f.due + '"' : ""),
-    ) +
-    field("reason", "差额原因", "text", 'required maxlength="120"') +
-    '<button type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
-  const form = dlg.querySelector("form"),
-    send = form.querySelector("button"),
-    status = form.querySelector("[role=status]");
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (send.disabled || saving) return;
-    send.disabled = true;
-    try {
-      const ok = await act(
-        () => addReturnDifference(d, id, form.elements.value.value, form.elements.reason.value),
-        (m) => {
-          status.hidden = false;
-          status.textContent = m;
-        },
-        () => {},
-      );
-      if (ok) showDetail("return", id);
-    } finally {
-      if (send.isConnected) send.disabled = false;
-    }
-  };
-  dlg.open || dlg.showModal();
-}
-
-function returnPage() {
-  if (mode === "warehouse" || mode === "gate") return;
-  const records2 = d.returns
-      .slice()
-      .reverse()
-      .map((r) => {
-        const sale2 = get(d, "sales", r.sale_id),
-          client = get(d, "customers", sale2.customer_id),
-          f = returnRefundInfo(d, r.id),
-          qty2 = d.return_lines.filter((l) => l.return_id === r.id).reduce((n, l) => n + l.qty, 0);
-        return { r, sale: sale2, client, f, qty: qty2, pending: r.status === "待收货审核" || f.canRecord };
-      }),
-    awaiting = records2.filter((x) => x.pending),
-    done = records2.filter((x) => !x.pending),
-    filters = [
-      ["pending", "待处理", awaiting],
-      ["review", "待审核", records2.filter((x) => x.r.status === "待收货审核")],
-      ["all", "全部", records2],
-      ["done", "已结束", done],
-    ],
-    by = filters.find((x) => x[0] === returnView) || filters[0],
-    size = 15,
-    pages = Math.max(1, Math.ceil(by[2].length / size));
-  returnPageNo = Math.min(returnPageNo, pages);
-  const rows = businessListSorted("return-cards", by[2], {
-    date: (x) => x.r.created_at,
-    customer: (x) => x.client.name,
-    qty: (x) => x.qty,
-    due: (x) => x.f.due,
-  })
-    .slice((returnPageNo - 1) * size, returnPageNo * size)
-    .map(({ r, sale: sale2, client, f, qty: qty2 }) => {
-      const needsReceipt = r.status === "待收货审核",
-        badge = needsReceipt ? "待收货审核" : f.canRecord ? f.status : returnState(r),
-        detail = btn("详情", "detail:return:" + r.id),
-        action = needsReceipt
-          ? btn("确认收到鞋", "approve:" + r.id, "") +
-            btn("拒绝", "reject:" + r.id, "danger") +
-            pendingReturnActions(d, r)
-          : f.canRecord
-            ? btn("登记已退款", "refund:" + r.id, "") + btn("剩下的不退了", "return-keep:" + r.id)
-            : "",
-        desc =
-          "退货单号 " +
-          short(r.id) +
-          " · 销售单号 " +
-          orderNumber(sale2) +
-          " · " +
-          qty2 +
-          " 双" +
-          (f.canRecord ? " · 尚未退 " + fmt(f.due) : !needsReceipt && r.status !== "已拒绝" ? " · " + f.status : "");
-      return card(client.name, badge, desc, detail + action);
-    })
-    .join("");
-
-  ((root.innerHTML =
-    compactMainTitle("退货管理") +
-    '<div class="return-list-tools">' +
-    '<div class="actions return-tabs" role="group" aria-label="筛选退货">' +
-    filters
-      .map(
-        ([key, label2, rows2]) =>
-          '<button type="button" data-return-filter="' +
-          key +
-          '" aria-pressed="' +
-          (key === returnView) +
-          '" class="' +
-          (key === returnView ? "" : "secondary") +
-          '">' +
-          label2 +
-          " · " +
-          rows2.length +
-          "</button>",
-      )
-      .join("") +
-    "</div>" +
-    (btn("新增退货", "return-new", "return-create") + "</div>") +
-    businessCardSortBar("return-cards", [
-      ["date", "日期"],
-      ["customer", "客户"],
-      ["qty", "双数"],
-      ["due", "待退款"],
-    ]) +
-    '<div id="returnList">' +
-    (rows || '<div class="empty">' + (returnView === "pending" ? "没有待处理退货" : "暂无退货记录") + "</div>") +
-    "</div>" +
-    (pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" id="returnPrev" ' +
-        (returnPageNo <= 1 ? "disabled" : "") +
-        ">上一页</button><small>" +
-        returnPageNo +
-        " / " +
-        pages +
-        '</small><button type="button" class="secondary" id="returnNext" ' +
-        (returnPageNo >= pages ? "disabled" : "") +
-        ">下一页</button></div>"
-      : "")),
-    root.querySelectorAll("[data-return-filter]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          var _a;
-          ((returnView = b.dataset.returnFilter),
-            (returnPageNo = 1),
-            rememberScreen(),
-            returnPage(),
-            (_a = root.querySelector('[data-return-filter="' + returnView + '"]')) == null || _a.focus());
-        }),
-    ));
-  wireBusinessListSort(root, "return-cards", () => {
-    returnPageNo = 1;
-    returnPage();
-  });
-  const prev = document.getElementById("returnPrev"),
-    next = document.getElementById("returnNext");
-  (prev &&
-    (prev.onclick = () => {
-      (returnPageNo--, returnPage());
-    }),
-    next &&
-      (next.onclick = () => {
-        (returnPageNo++, returnPage());
-      }));
-}
-
-function newReturnDialog(editId) {
-  let draft, line, expected;
-  if (editId) {
-    try {
-      draft = pendingReturnDraft(d, editId);
-      check(draft.lines.length === 1, "这张退货单包含多条明细，不能在此修改");
-      line = draft.lines[0];
-      expected = returnDraftToken(draft.r, line);
-    } catch (err) {
-      appAlert(err.message);
-      return;
-    }
-  }
-  const available = d.shipment_lines
-      .filter((sl) => !line || sl.id === line.shipment_line_id)
-      .map((sl) => ({ sl, remaining: sl.qty - returned(d, sl.id, editId) }))
-      .filter((x) => x.remaining > 0),
-    title =
-      '<div class="row"><h2>' +
-      (editId ? returnActionLabel("编辑退货", "Edit return", "返品を編集") : "新增退货") +
-      "</h2>" +
-      btn("关闭", "close") +
-      "</div>";
-  if (!available.length) {
-    ((dlg.innerHTML = title + '<p class="meta">没有可退的已发货商品。请先确认原销售单已发货。</p>'),
-      dlg.open || dlg.showModal(),
-      (dlg.scrollTop = 0));
-    return;
-  }
-  const options = available
-    .map(({ sl, remaining }) => {
-      const l = get(d, "sale_lines", sl.sale_line_id),
-        s = get(d, "sales", l.sale_id),
-        c = get(d, "customers", s.customer_id);
-      return (
-        '<option value="' +
-        e(sl.id) +
-        '" data-return-max="' +
-        remaining +
-        '">' +
-        e(orderNumber(s) + " · " + c.name + " · " + label(d, get(d, "variants", l.variant_id))) +
-        " · 可退 " +
-        remaining +
-        " 双</option>"
-      );
-    })
-    .join("");
-  dlg.innerHTML =
-    title +
-    '<form id="returnForm"><label>原发货明细<select name="shipment_line_id" required><option value="">选原销售型号</option>' +
-    options +
-    '</select></label><div class="fields">' +
-    field("quantity", "退货双数", "number", 'inputmode="numeric" min="1" step="1" required') +
-    field("refund", "计划退款（元）", "number", 'inputmode="decimal" min="0" step=".01" value="0" required') +
-    field("kept", "退货差额（商量好不退的钱，可不填）", "number", 'inputmode="decimal" min="0" step=".01"') +
-    "<div data-kept-reason hidden>" +
-    field("kept_reason", "差额原因", "text", 'maxlength="120"') +
-    "</div>" +
-    field("resale_price", "折价再售单价", "number", 'inputmode="decimal" min="0" step=".01" required') +
-    field("reason", "退货原因", "text", 'required maxlength="120"') +
-    '</div><div class="actions"><button type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
-  const f = dlg.querySelector("form"),
-    save = f.querySelector('[type="submit"]'),
-    close = dlg.querySelector('[data-action="close"]'),
-    notice = f.querySelector("[data-return-save-status]"),
-    item = f.elements.shipment_line_id,
-    amount2 = f.elements.quantity;
-  if (line) {
-    item.value = line.shipment_line_id;
-    item.disabled = true;
-    amount2.value = line.qty;
-    f.elements.refund.value = line.refund_amount;
-    f.elements.resale_price.value = line.resale_price;
-    f.elements.reason.value = draft.r.reason;
-    const kept = returnDifferences(draft.r)[0];
-    if (kept) {
-      f.elements.kept.value = kept.amount;
-      f.elements.kept_reason.value = kept.reason;
-    }
-  }
-  // 应退多少按原单已收的钱自动算；改差额或改退款，另一个跟着变
-  const expected0 = (fen) => {
-      const n = Number(amount2.value);
-      return item.value && Number.isInteger(n) && n > 0 ? expectedReturnRefund(d, item.value, n, fen, editId) : 0;
-    },
-    fenOf = (el) => (Number(el.value) > 0 ? Math.round(Number(el.value) * 100) : 0),
-    showKeptReason = () => {
-      f.querySelector("[data-kept-reason]").hidden = !fenOf(f.elements.kept);
-      f.elements.kept_reason.required = fenOf(f.elements.kept) > 0;
-    },
-    fillRefund = () => {
-      f.elements.refund.value = yuan(expected0(fenOf(f.elements.kept)));
-      showKeptReason();
-    };
-  amount2.addEventListener("input", fillRefund);
-  f.elements.kept.addEventListener("input", fillRefund);
-  f.elements.refund.addEventListener("input", () => {
-    const due = expected0(0);
-    if (due > 0) f.elements.kept.value = due > fenOf(f.elements.refund) ? yuan(due - fenOf(f.elements.refund)) : "";
-    showKeptReason();
-  });
-  showKeptReason();
-  item.onchange = () => {
-    var _a;
-    const max = (_a = item.options[item.selectedIndex]) == null ? void 0 : _a.dataset.returnMax;
-    max ? (amount2.max = max) : amount2.removeAttribute("max");
-  };
-  item.onchange();
-  item.addEventListener("change", fillRefund);
-  ((f.onsubmit = async (ev) => {
-    if ((ev.preventDefault(), save.disabled)) return;
-    const values = {};
-    for (const k of ["shipment_line_id", "quantity", "refund", "kept", "kept_reason", "resale_price", "reason"])
-      values[k] = f.elements[k].value;
-    const report = (message) => {
-      ((notice.hidden = !1), (notice.textContent = message));
-    };
-    ((save.disabled = !0), (close.disabled = !0), report("正在保存到数据库…"));
-    try {
-      await act(
-        () => (editId ? editPendingReturn(d, editId, values, expected) : requestReturn(d, values)),
-        report,
-        () => {
-          if (!editId) {
-            returnView = "pending";
-            returnPageNo = 1;
-          }
-          dlg.close();
-        },
-      );
-    } finally {
-      ((save.disabled = !1), (close.disabled = !1));
-    }
-  }),
-    dlg.open || dlg.showModal(),
-    (dlg.scrollTop = 0));
-}
-
-// pages/sale-confirm
-function sameSaleSelection(a, b) {
-  return (
-    !!a?.variant_id &&
-    a.variant_id === b.variant_id &&
-    (a.supplier_id || "") === (b.supplier_id || "") &&
-    (a.condition || "正品") === (b.condition || "正品")
-  );
-}
-
-function existingSaleSelection(lines, index, candidate) {
-  return lines.findIndex((line, i) => i !== index && sameSaleSelection(candidate, line));
-}
-
-function saleDuplicateLines(lines) {
-  return lines.flatMap((line, index) => {
-    const first = lines.findIndex((earlier, i) => i < index && sameSaleSelection(line, earlier));
-    return first < 0 ? [] : [{ first, index }];
-  });
-}
-
-function saleDuplicateMessage({ first }) {
-  return "这款鞋已在第 " + (first + 1) + " 行，同款同码只开一行。请回第 " + (first + 1) + " 行增加双数。";
-}
-
-function saleWithExtras(data, draft, photo) {
-  const duplicate = saleDuplicateLines(draft.lines)[0];
-  if (duplicate) throw Error(saleDuplicateMessage(duplicate));
-  const actual = Number(draft.paid) > 0 && draft.cashState ? confirmedCashDate(draft.occurredOn) : null; // 在任何写入前核实实际日期。
-  const id = sale(data, draft);
-  if (Number(draft.paid) > 0) {
-    const cash = data.payments.find((p) => p.sale_id === id);
-    if (cash) {
-      cash.method = draft.method || "未记录";
-      if (actual) Object.assign(cash, actual);
-    }
-  }
-  if (photo) add(data, "attachments", { business_type: "sale", business_id: id, storage_path: "local-preview", photo });
-  return id;
-}
-
-function saleSupplierSignature(data, saleId) {
-  const source = lotSupplierLookup(data),
-    allocated = new Map();
-  for (const l of data.sale_lines)
-    if (l.sale_id === saleId) {
-      const k = JSON.stringify([l.variant_id, l.condition || "正品", cents(l.unit_price), source(l.lot_id)]);
-      allocated.set(k, (allocated.get(k) || 0) + l.qty);
-    }
-  return JSON.stringify([...allocated].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function openSaleConfirm(form, draft, photo, trial = null) {
-  if (dlg.open || saving || !form.isConnected) return;
-  if (!trial && hasSharedSaleTicketSettings()) {
-    void launchSharedSaleTicketReview(form, draft, photo, openSaleConfirm);
-    return;
-  }
-  const copy = appCloneData(d),
-    sampleId = saleWithExtras(copy, draft, photo),
-    supplierSignature = saleSupplierSignature(copy, sampleId);
-  let trialPreview = null;
-  if (trial) {
-    const sample = get(copy, "sales", sampleId);
-    trialPreview = trial.ticket.prepareSharedDemoTicket(trial.state, sample.receipt_snapshot);
-    if (trialPreview) sample.receipt_snapshot = trialPreview.preview;
-  }
-
-  // 测试版按同一套纸单模板预览；确认、金额校验和附件通用，正式版保留原预览。
-  const review = salesThermalDraftMarkup(copy, sampleId);
-  const paidDateLabel = "填写的收款日期：";
-  dlg.innerHTML =
-    '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
-    btn("返回修改", "close") +
-    '</div><p class="meta">请核对，确认后才会生成销售单。</p>' +
-    (draft.occurredOn ? '<p class="meta">' + paidDateLabel + e(draft.occurredOn) + "</p>" : "") +
-    review +
-    (photo ? '<img class="sale-review-photo" alt="附件照片" src="' + e(photo) + '">' : "") +
-    '<div class="sale-review-foot"><p class="meta" data-sale-confirm-status role="status" hidden></p><button type="button" data-sale-confirm-submit>确认开单</button></div></section>';
-  const confirm = dlg.querySelector("[data-sale-confirm-submit]"),
-    back = dlg.querySelector('[data-action="close"]'),
-    note = dlg.querySelector("[data-sale-confirm-status]");
-  const report = (msg) => {
-    note.hidden = false;
-    note.textContent = interfaceLanguage.translate(msg);
-  };
-  let attemptedId;
-  function closeAfterSave() {
-    draftTouched = false;
-    const waitBack = navState?.layer === "detail" && history.state?.shoeNav === navSession;
-    if (waitBack) {
-      let done = false;
-      const proceed = () => {
-        if (done) return;
-        done = true;
-        window.removeEventListener("popstate", proceed);
-        if (screen === "sale" && form.isConnected) route("ship");
-      };
-      window.addEventListener("popstate", proceed, { once: true });
-      setTimeout(proceed, 450);
-      dlg.close();
-    } else {
-      dlg.close();
-      route("ship");
-    }
-  }
-  confirm.onclick = async () => {
-    if (saving || confirm.disabled || !dlg.open || !form.isConnected) return;
-    confirm.disabled = back.disabled = true;
-    report("正在保存到数据库…");
-    if (syncPending)
-      try {
-        await syncPending;
-      } catch (err) {}
-    if (!confirm.isConnected || !dlg.open || !form.isConnected) return;
-    try {
-      const checked = trial ? appCloneData(readSharedSaleTicketSettings()) : null;
-      if (!confirm.isConnected || !dlg.open || !form.isConnected || (trial && !ownerMode())) return;
-      const ok =
-        (attemptedId && d.sales.some((s) => s.id === attemptedId)) ||
-        (await act(
-          () => {
-            const savedId = saleWithExtras(d, draft, photo);
-            check(saleSupplierSignature(d, savedId) === supplierSignature, "供货来源已变化，请返回修改，再预览确认。");
-            if (trial) {
-              const order = get(d, "sales", savedId);
-              order.receipt_snapshot = trial.ticket.confirmSharedDemoTicket(
-                checked,
-                trialPreview,
-                order.receipt_snapshot,
-              );
-            }
-            attemptedId = savedId;
-          },
-          report,
-          () => {},
-          false,
-        ));
-      if (ok && confirm.isConnected && dlg.open) {
-        // 测试版可以在同一次保存确认后打开原单；正式版未配置时走原来的发货跳转。
-        if (!showTestSaleAfterSave(attemptedId)) closeAfterSave();
-      } else if (confirm.isConnected) {
-        confirm.disabled = back.disabled = false;
-      }
-    } catch (err) {
-      if (confirm.isConnected) {
-        report(err.message);
-        confirm.disabled = back.disabled = false;
-      }
-    }
-  };
   dlg.showModal();
   dlg.scrollTop = 0;
 }

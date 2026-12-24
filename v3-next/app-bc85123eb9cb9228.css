@@ -2039,3 +2039,27 @@ html[data-ui-shell="1"] #app>#entry .supplier-picker-shared :is(button,.supplier
 #entry .purchase-order-only{display:none!important}
 #entry [data-purchase-mode]{margin-bottom:10px}
 #entry[data-purchase-stage=direct] [data-entry-preview]{grid-column:1/-1;width:100%!important}
+
+/* 19-mall.css */
+/* 客户商城（店主这边） */
+.home-summary-strip+.mall-home{width:100%;min-height:54px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between}
+.mall-share .actions{align-items:center}
+.mall-open{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:#17633e;font-weight:600}
+.mall-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.mall-tabs button{min-height:46px;white-space:normal}
+.mall-lines{margin:8px 0;padding:0;list-style:none}
+.mall-lines li{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:6px 0;border-bottom:1px solid #edf0ee}
+.mall-lines span:first-child{overflow-wrap:anywhere}
+.mall-total{text-align:right;margin:8px 0}
+.mall-items{display:grid;gap:6px;margin-top:8px}
+.mall-item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:8px 12px;border:1px solid #dde4e0;background:#fff;color:inherit;text-align:left}
+.mall-item-row[hidden]{display:none}
+.mall-item-row b,.mall-item-row small{display:block;overflow-wrap:anywhere}
+.mall-item-row small{color:#55625c;font-weight:400}
+.mall-item-row .status{flex:none}
+.mall-off{background:#eceeed;color:#55625c}
+.mall-photo img{display:block;max-width:100%;max-height:240px;margin:8px auto;border-radius:10px}
+.mall-file{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;padding:0 16px;border-radius:10px;background:#e6f1ec;color:#14573f;font-weight:600}
+.mall-file input{position:absolute;inset:0;opacity:0}
+.mall-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.mall-check input{width:22px;height:22px;margin:0;flex:none}

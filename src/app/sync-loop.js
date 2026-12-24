@@ -9,6 +9,7 @@ let syncing = !1,
 
 (setInterval(() => syncCloud(!0), 5e3),
   setInterval(() => void warehouseDeskTick(), 2e3),
+  setInterval(() => void mallTick(), 3e3),
   document.addEventListener("visibilitychange", () => {
     document.hidden || syncCloud(!0);
   }),

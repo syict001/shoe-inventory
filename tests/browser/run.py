@@ -1441,6 +1441,128 @@ def test_new_version_and_desktop_icon(b, s):
     until(page, "!!document.querySelector('.shoe-release-notice:not([hidden])')||location.search.includes('__shoe_update')||performance.getEntriesByType('navigation')[0].name.includes('__shoe_update')", "发现新版")
 
 
+class Mall(Server):
+    """免登录体验 + 客户商城的简单替身，只为走通页面；占用、超时、抢单等规则由 tests/db/mall.mjs 在真数据库里检查。"""
+
+    def __init__(self):
+        super().__init__()
+        self.book, self.items, self.orders, self.stock = None, [], [], []
+
+    def rpc(self, name, b):
+        if name == "guest_read":
+            return self.book
+        if name == "guest_write":
+            if b["p_expected"] != self.book["revision"]:
+                return {"status": "conflict"}
+            self.book = {"revision": b["p_expected"] + 1, "write_id": b["p_write_id"], "payload": b["p_payload"]}
+            return {"status": "saved", "revision": self.book["revision"]}
+        if name == "mall_admin_read":
+            return {"revision": 0, "items": [{k: v for k, v in i.items() if k != "photo"} for i in self.items], "orders": self.orders}
+        if name == "mall_admin_item":
+            i = b["p_item"]
+            self.items = [{**i, "id": "11111111-1111-4111-8111-111111111111", "photo_version": 1 if i.get("photo") else 0}]
+            return {"status": "saved"}
+        if name == "mall_admin_publish":
+            self.stock = b["p_stock"]
+            for x in b["p_progress"]:
+                next(o for o in self.orders if o["id"] == x["id"])["progress"] = x["progress"]
+            return {"status": "saved"}
+        if name == "mall_list":
+            return [{**{k: i[k] for k in ("id", "brand", "sku", "name", "color", "category", "price_fen", "orderable")}, "photo": i["photo_version"], "sizes": [{"size": x["size"], "level": "ok"} if x["qty"] > 3 else {"size": x["size"], "level": "few", "left": x["qty"]} for x in self.stock]} for i in self.items if i["listed"]]
+        if name in ("mall_photo", "mall_admin_photo"):
+            return self.items[0].get("photo")
+        if name == "mall_place":
+            if not any(o["write_id"] == b["p_write_id"] for o in self.orders):
+                o, i = b["p_order"], self.items[0]
+                lines = [{**x, "sku": i["sku"], "brand": i["brand"], "name": i["name"], "color": i["color"], "variant_id": next(y["variant_id"] for y in self.stock if y["size"] == x["size"])} for x in o["lines"]]
+                self.orders.append({**o, "lines": lines, "id": "o%d" % len(self.orders), "no": "KD-%03d" % (len(self.orders) + 1), "write_id": b["p_write_id"], "token": b["p_token"], "status": "pending", "reason": "", "progress": {}, "total_fen": sum(x["qty"] * x["price_fen"] for x in lines), "created_at": "2026-12-24T01:00:00Z", "expires_at": "2099-01-01T00:00:00Z"})
+            return {"status": "saved", "no": self.orders[-1]["no"]}
+        if name == "mall_mine":
+            return [o for o in self.orders if o["token"] == b["p_token"]]
+        order = next(o for o in self.orders if o["id"] == b["p_order"])
+        order["status"] = {"mall_admin_claim": "accepting", "mall_admin_finish": "accepted", "mall_admin_reject": "rejected", "mall_cancel": "cancelled"}[name]
+        order["reason"] = b.get("p_reason", "")
+        return {"status": order["status"]}
+
+    def handle(self, route):
+        name = route.request.url.split("/rpc/inventory_v3_")[-1]
+        if self.offline or not name.startswith(("mall_", "guest_read", "guest_write")):
+            return super().handle(route)
+        if route.request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=CORS)
+        reply = self.rpc(name, json.loads(route.request.post_data or "{}"))
+        if self.lose_reply and name == "mall_place":
+            self.lose_reply = False
+            return route.abort()
+        route.fulfill(status=200, headers=CORS, content_type="application/json", body=json.dumps(reply))
+
+
+def test_customer_shop(b, s):
+    shop = Mall()
+    owner = open_app(b, shop)
+    shop.book = {"revision": 1, "write_id": None, "payload": owner.evaluate("(()=>{const x=empty();x.shops.push({id:SHOP,name:'测试',environment:'demo'});purchase(x,{supplier:'厂',lines:[36,37].map((n,i)=>({sku:'A1',name:'短靴',brand:'百玲',color:'黑色',category:'女鞋',size:String(n),qty:i?8:2,cost:50})),paid:0});return x})()")}
+    owner.click("#guestEntry")
+    owner.click(".mall-home", timeout=20000)
+    owner.click('[data-action="mall-tab:items"]')
+    owner.locator(".mall-item-row", has_text="A1").click()
+    owner.fill(".mall-form [name=price]", "128")
+    owner.set_input_files(".mall-form [name=photo]", ROOT / "src/assets/shoe-icon-192.png")
+    owner.wait_for_selector(".mall-photo img")
+    owner.click(".mall-form [type=submit]")
+    until(owner, "!dlg.open&&mallDesk.items.length===1", "设为展示商品")
+    equal([sorted(x) for x in shop.stock], [["item", "qty", "size", "variant_id"]] * 2, "只发出尺码和可订双数")
+
+    def customer():
+        page = b.new_context(viewport={"width": 390, "height": 844}, locale="zh-CN").new_page()
+        page.route("**/*", shop.handle)
+        page.on("pageerror", lambda e: shop.errors.append(str(e)[:200]))
+        page.goto(BASE + "v3-next/shop.html")
+        page.wait_for_selector(".card")
+        return page
+
+    page = customer()
+    page.wait_for_selector(".card img")
+    page.click(".card")
+    for _ in range(3):
+        page.click(".size[data-size='36'] [data-step='1']")
+    equal(page.input_value(".size[data-size='36'] input"), "2", "不能超过剩余双数")
+    page.fill(".size[data-size='37'] input", "3")
+    page.click("[data-checkout]")
+    page.fill("[name=customer]", "测试客户")
+    page.fill("[name=phone]", "123")
+    page.click("form [type=submit]")
+    page.locator("form [role=status]", has_text="11 位手机号").wait_for()
+    for name, value in {"phone": "13800000000", "recipient": "收货人", "address": "沈阳市测试路 1 号"}.items():
+        page.fill(f"[name={name}]", value)
+    shop.lose_reply = True
+    page.click("form [type=submit]")
+    page.locator("form [role=status]", has_text="重试不会重复下单").wait_for()
+    page.click("form [type=submit]")
+    page.click("[data-mine]")
+    page.locator(".order", has_text="待接单").wait_for()
+    equal(len(shop.orders), 1, "断网重试只有一张单")
+    other = customer()
+    other.click("#mine")
+    other.get_by_text("还没有订单").wait_for()
+
+    until(owner, "mallPending()===1", "店主看到新订单", 40)
+    owner.click('[data-action="mall-tab:orders"]')
+    owner.click("[data-action^='mall-accept']")
+    owner.click(".mall-form [type=submit]")
+    owner.locator("#detail", has_text="已生成销售单").wait_for()
+    equal(owner.evaluate("[d.sales.length,d.sales[0].status,!!d.sales[0].warehouse_notified_at,inventory(d).reduce((n,v)=>n+v.available,0)]"), [1, "待发货", True, 5], "销售单、待发货任务和库存都在账本里")
+    equal([shop.orders[0]["status"], shop.orders[0]["progress"]["stage"], sorted(x["qty"] for x in shop.stock)], ["accepted", "待发货", [0, 5]], "客户那边同步更新")
+    page.click("#box [data-close]")
+    page.click("#mine")
+    page.locator(".order", has_text="未付款").wait_for()
+    page.click("#box [data-close]")
+    page.click(".card")
+    page.click(".size[data-size='37'] [data-step='1']")
+    page.click("[data-checkout]")
+    equal(page.input_value("[name=address]"), "沈阳市测试路 1 号", "第二次自动带出收货资料")
+    s.errors += shop.errors
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

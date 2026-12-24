@@ -1078,3 +1078,63 @@
 照片最多|Photos: at most|写真は最大
 请至少填写物流公司、货号、物流单号，或添加照片|Enter the carrier, consignment no. or tracking no., or add a photo|運送会社・貨物番号・送り状番号のいずれかを入力するか、写真を追加してください
 物流：|Shipping: |配送：
+客户商城正在测试区试用，正式账套还没有开放。请退出后点「免登录体验」试用。|The customer shop is being tried out in the demo area and is not open for real ledgers yet. Sign out and choose the demo to try it.|顧客ショップは体験エリアで試験中です。正式な帳簿ではまだ使えません。ログアウトして体験版でお試しください。
+还没有客户订单。把客户链接发给客户就能下单。|No customer orders yet. Send customers the link so they can order.|顧客注文はまだありません。リンクを送ると注文を受けられます。
+点一款鞋，设定售价、照片和是否展示。没有选中的鞋，客户看不到。|Tap a shoe to set its price, photo and visibility. Customers cannot see shoes you have not selected.|靴を選び、価格・写真・公開の有無を設定します。選んでいない靴は顧客に表示されません。
+测试区：所有人都能看到这里的订单，请勿填写真实姓名、电话和地址。订单 7 天后自动删除。|Demo area: everyone can see these orders. Do not enter real names, phone numbers or addresses. Orders are deleted after 7 days.|体験エリア：注文は誰でも見られます。実在の氏名・電話・住所は入力しないでください。注文は7日後に自動削除されます。
+有姓名或电话相同的客户，请核对是不是同一位。|A customer with the same name or phone exists. Check whether it is the same person.|同じ氏名または電話の顧客がいます。同じ方か確認してください。
+接单后生成销售单，占用库存。收款照旧在对账里登记。|Accepting creates a sale and reserves stock. Record payments in Accounts as usual.|受注すると売上伝票を作成し在庫を確保します。入金は従来どおり照合で登録します。
+客户那边的状态稍后自动更新。|The customer’s status will update shortly.|顧客側の表示はまもなく更新されます。
+不接单后，这些鞋会重新对外展示可订。客户能看到您填写的原因。|These shoes become available again. The customer can see your reason.|これらの靴は再び注文可能になります。理由は顧客にも表示されます。
+客户商城|Customer shop|顧客ショップ
+正在读取客户商城…|Loading the customer shop…|顧客ショップを読み込み中…
+复制客户链接|Copy customer link|顧客用リンクをコピー
+打开客户页面|Open customer page|顧客ページを開く
+已复制，可发给客户|Copied. Send it to customers|コピーしました。顧客に送れます
+请长按复制客户链接|Press and hold to copy the customer link|長押しして顧客用リンクをコピー
+客户订单（待接单|Customer orders (waiting|顧客注文（受注待ち
+展示商品（|Listed shoes (|公開商品（
+查找型号、品牌或颜色|Find by model, brand or color|型番・ブランド・色で検索
+没有找到有库存的鞋|No shoes in stock found|在庫のある靴はありません
+展示中 · 暂停订货|Listed · ordering paused|公開中・注文停止
+展示中|Listed|公開中
+未展示|Not listed|未公開
+已下架|Unlisted|公開終了
+没有照片|No photo|写真なし
+接单未完成|Acceptance unfinished|受注処理が未完了
+待接单|Waiting|受注待ち
+已接单|Accepted|受注済み
+未接单原因：|Reason not accepted: |お断りの理由：
+未接单|Not accepted|お断り済み
+客户已取消、已超时，或其他设备已处理这张订单。请关闭后重新核对|The customer cancelled, the order expired, or another device handled it. Close and check again|顧客の取消、期限切れ、または別の端末で処理済みです。閉じて確認してください
+客户已取消|Cancelled by customer|顧客が取消
+超时已释放|Expired and released|期限切れで解放
+库存保留还剩约|Stock held for about|在庫確保の残り約
+客户备注：|Customer note: |顧客の備考：
+确认不接单|Confirm not accepting|お断りを確定
+不接单|Do not accept|受注しない
+确认接单|Confirm order|受注を確定
+=接单|Accept order|受注する
+查看销售单|View sale|売上伝票を見る
+登记到哪位客户|Record under customer|登録する顧客
+新客户名称|New customer name|新しい顧客名
+同时通知库房配货|Also ask the warehouse to pick|倉庫へ出荷準備も依頼
+已生成销售单|Sale created|売上伝票を作成しました
+原因（可不填）|Reason (optional)|理由（任意）
+这张客户订单已生成销售单，请勿重复接单|This customer order already has a sale. Do not accept it again|この顧客注文は売上伝票を作成済みです
+已有同名客户。请选择已有客户，或改一个能区分的客户名称|A customer with this name exists. Choose that customer or use a different name|同名の顧客がいます。既存の顧客を選ぶか、区別できる名前にしてください
+没有保存，请稍后再试|Not saved. Try again later|保存できませんでした。後でもう一度お試しください
+这张订单已被处理，请关闭后重新核对|This order was already handled. Close and check again|この注文は処理済みです。閉じて確認してください
+修改展示商品|Edit listed shoe|公開商品を編集
+设为展示商品|List this shoe|この靴を公開
+选择照片|Choose photo|写真を選ぶ
+去掉照片|Remove photo|写真を外す
+对外售价（元）|Customer price (yuan)|販売価格（元）
+对客户展示|Show to customers|顧客に公開
+允许客户下单|Allow orders|注文を受け付ける
+还没有照片|No photo yet|写真はまだありません
+照片暂时打不开|Photo unavailable right now|写真を開けません
+正在处理照片…|Processing photo…|写真を処理中…
+请填写对外售价，最多两位小数|Enter a customer price, up to two decimals|販売価格を小数点以下2桁までで入力してください
+测试区最多展示 100 款|The demo area lists up to 100 shoes|体験エリアで公開できるのは100点までです
+测试中|In testing|試験中

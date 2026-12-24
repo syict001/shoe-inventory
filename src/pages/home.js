@@ -71,7 +71,9 @@ function home() {
         "</div>") +
     '<div class="tiles home-summary-strip">' +
     homeOwnerStats() +
-    '</div><div class="row home-pending-head"><h2>待发货订单</h2>' +
+    "</div>" +
+    mallTile() +
+    '<div class="row home-pending-head"><h2>待发货订单</h2>' +
     btn("更多", "ship-pending") +
     "</div>" +
     homeOrderRows(
