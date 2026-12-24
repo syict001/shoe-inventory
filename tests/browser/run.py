@@ -19,6 +19,7 @@ class Server:
         self.offline, self.lose_reply, self.errors = None, False, []
         self.password, self.reset = "login-pass-1", None
         self.pages, self.drop_pages = 0, set()
+        self.evidence = {}  # 库房发货时填的物流：销售单 → 内容
         self.photos, self.warehouse, self.published, self.loads = {}, None, None, 0
 
     def snapshot(self, since=0):
@@ -105,6 +106,9 @@ class Server:
             self.published = body
             self.warehouse["ledger_rev"] = body["p_ledger"]
             return reply(self.warehouse)
+        if url.endswith("wh_prod_shop_evidence"):
+            value = self.evidence.get(body["p_sale"])
+            return reply({"message": "x"}, 500) if value == "坏" else reply(value)
         if url.endswith("inc_prod_history"):
             return reply([{"revision": r, "saved_at": "2026-12-23T03:00:00Z"} for r in sorted(self.old, reverse=True)])
         if url.endswith("inc_prod_load_past"):
@@ -945,6 +949,40 @@ def test_logistics(b, s):
     until(page, "!dlg.open&&!saving", "修改已保存")
     equal(page.evaluate("[d.sales.at(-1).logistics.tracking_no,d.attachments.filter(a=>a.business_type==='logistics').length]"), ["SH123", 0], "补单号、去照片")
     page.evaluate("backupValidation.inspectBackupRecords(d,[],'production')")
+    page.close()
+
+
+def test_shipment_shows_both_logistics(b, s):
+    """发货详情：店主登记的和库房填的都显示；两边都没有才说未填写。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "双物流客").replace("对账厂", "双物流厂").replace("DZ1", "SWL1"))
+    ids = page.evaluate("(()=>{const c=d.customers.find(c=>c.name==='双物流客').id,x=d.shipments.filter(r=>get(d,'sales',r.sale_id).customer_id===c)[0];return [x.id,x.sale_id]})()")
+
+    def shown():
+        page.evaluate("dlg.open&&dlg.close();showDetail('shipment','%s')" % ids[0])
+        until(page, "!dlg.innerText.includes('正在读取物流信息')", "读完")
+        text = page.inner_text("dialog[open]")
+        return [x in text for x in ("店主登记的物流", "四海物流", "库房填写的物流", "顺丰", "未填写物流信息", "暂时无法读取")]
+
+    equal(shown(), [False, False, False, False, True, False], "两边都没有")
+    s.evidence[ids[1]] = {"carrier": "顺丰", "tracking_no": "SF9", "note": "", "photo": None}
+    equal(shown(), [False, False, True, True, False, False], "只有库房填")
+    act(page, "d.sales.find(x=>x.id==='%s').logistics={date:'2026-12-24',carrier:'四海物流',goods_no:'902-2',saved_at:stamp()}" % ids[1])
+    equal(shown(), [True, True, True, True, False, False], "两边都有，都显示")
+    if os.environ.get("SHOTS"):
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator("[data-owner-logistics]").scroll_into_view_if_needed()
+        page.evaluate("dlg.scrollTop=dlg.scrollHeight")
+        page.screenshot(path=os.environ["SHOTS"] + "/wl.png")
+    s.evidence[ids[1]] = None
+    equal(shown(), [True, True, False, False, False, False], "只有店主登记，不再说未填写")
+    s.evidence[ids[1]] = "坏"
+    equal(shown(), [True, True, True, False, False, True], "读不到库房的，店主的照样显示")
+    s.evidence[ids[1]] = {"carrier": "顺丰", "tracking_no": "SF9"}
+    for kind, record in (("sale", ids[1]), ("shipment", ids[0])):
+        page.evaluate("dlg.open&&dlg.close();showRecordOverview('%s','%s')" % (kind, record))
+        until(page, "dlg.innerText.includes('顺丰')&&dlg.innerText.includes('四海物流')", "业务详情也两边都有 " + kind)
+    s.evidence = {}
     page.close()
 
 

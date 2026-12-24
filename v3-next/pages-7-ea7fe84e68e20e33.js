@@ -194,7 +194,7 @@ function warehouseEvidencePreview(host, value) {
     return typeof field === "string" && field ? [[label, field]] : [];
   });
   if (!rows.length && !value?.note && !value?.photo) {
-    host.textContent = "未填写物流信息。";
+    host.textContent = "库房未填写物流信息。";
     return;
   }
   host.insertAdjacentHTML("beforeend", rows.map(([label, field]) => warehouseDetailField(label, field)).join(""));
@@ -235,9 +235,21 @@ async function loadWarehouseEvidence(host, sale, owner = false) {
       warehouseEvidencePreview(host, await warehouseRpc("evidence", { p_sale: sale }));
       return;
     }
-    warehouseEvidencePreview(host, await requestOwnerShipmentLogistics("evidence", { p_sale: sale }));
+    const value = await requestOwnerShipmentLogistics("evidence", { p_sale: sale }),
+      registered = !!d.sales.find((s) => s.id === sale)?.logistics,
+      empty = !value || !Object.values(value).some((x) => x !== null && x !== "");
+    if (empty) {
+      // 店主已登记的不再说「未填写」；两边都没有才说
+      if (registered || host.hidden) host.remove();
+      else host.textContent = "未填写物流信息。";
+      return;
+    }
+    host.hidden = false;
+    warehouseEvidencePreview(host, value);
+    host.insertAdjacentHTML("afterbegin", "<h3>库房填写的物流</h3>");
   } catch {
-    if (host.isConnected) host.textContent = "暂时无法读取物流信息。";
+    host.hidden = false;
+    if (host.isConnected) host.textContent = owner ? "暂时无法读取库房填写的物流信息。" : "暂时无法读取物流信息。";
   }
 }
 

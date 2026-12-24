@@ -1237,3 +1237,7 @@
 核对后长按下面的图片，选择发送给朋友。|Check it, then press and hold the image below and choose Send to a friend.|確認後、下の画像を長押しして友だちに送信してください。
 核对后先保存图片，再从微信发送。|Check it, save the image, then send it from WeChat.|確認後、画像を保存してから WeChat で送信してください。
 分享没有完成，请长按图片保存或发送。|Sharing was not completed. Press and hold the image to save or send it.|共有が完了していません。画像を長押しして保存または送信してください。
+店主登记的物流|Shipping details entered by the shop|店側が登録した配送情報
+库房填写的物流|Shipping details entered by the warehouse|倉庫が入力した配送情報
+库房未填写物流信息。|The warehouse has not entered shipping details.|倉庫は配送情報を入力していません。
+暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。

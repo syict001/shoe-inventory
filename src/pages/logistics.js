@@ -38,6 +38,22 @@ function logisticsRows(row) {
   ].filter(([, value]) => value);
 }
 
+/** 发货单里显示店主在「物流登记」填的内容；库房填的另外读取。 */
+function ownerLogisticsFields(saleId) {
+  const row = get(d, "sales", saleId).logistics;
+  if (!row) return "";
+  return (
+    "<section data-owner-logistics><h3>店主登记的物流</h3>" +
+    logisticsRows(row)
+      .map(([label, value]) => warehouseDetailField(label, value))
+      .join("") +
+    attachmentPhotos(d, "logistics", saleId)
+      .map((a) => attachmentPhotoTag(a, "photo"))
+      .join("") +
+    "</section>"
+  );
+}
+
 function openLogistics(saleId = "") {
   if (!ownerMode() || saving) return;
   const sale = d.sales.find((s) => s.id === saleId),

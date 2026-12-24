@@ -388,6 +388,9 @@ function showRecordOverview(kind, id) {
       "<div><dt>" + label + '</dt><dd translate="no" class="' + color + '">' + e(value) + "</dd></div>",
     waiting = /^待/.test(x.status),
     sale = kind === "sale" ? get(d, "sales", id) : null,
+    shipment = d.shipments.find((r) => (kind === "sale" ? r.sale_id : kind === "shipment" && r.id) === id),
+    shippedSale = shipment && ["cloud", "demo"].includes(mode) ? shipment.sale_id : "",
+    registered = sale || (shipment && get(d, "sales", shipment.sale_id)),
     notify = sale && !sale.opening && x.status === "待通知库房" ? btn("通知库房", "notify:" + id) : "",
     canEdit = sale && !sale.opening && canEditPendingSale(d, sale),
     canCancel = sale && !sale.opening && sale.status === "待发货" && !d.shipments.some((r) => r.sale_id === id);
@@ -433,16 +436,17 @@ function showRecordOverview(kind, id) {
       .map((line) => row(...line))
       .join("") +
     "</dl>" +
-    (sale?.logistics
+    (registered?.logistics
       ? "<dl data-record-logistics><div><dt><b>物流信息</b></dt></div>" +
-        logisticsRows(sale.logistics)
+        logisticsRows(registered.logistics)
           .map((line) => row(...line))
           .join("") +
         "</dl>" +
-        attachmentPhotos(d, "logistics", id)
+        attachmentPhotos(d, "logistics", registered.id)
           .map((a) => attachmentPhotoTag(a, "photo"))
           .join("")
       : "") +
+    (shippedSale ? "<div data-owner-wh-evidence hidden></div>" : "") +
     '<div class="record-actions">' +
     btn(kind === "sale" ? "查看原单" : "查看详情", "detail:" + kind + ":" + id) +
     relatedDocumentAction(kind, id) +
@@ -456,6 +460,7 @@ function showRecordOverview(kind, id) {
     dlg.showModal();
   }
   dlg.scrollTop = 0;
+  if (shippedSale) void loadWarehouseEvidence(dlg.querySelector("[data-owner-wh-evidence]"), shippedSale, true);
 }
 
 function showRelatedDocumentRows(kind, id) {
@@ -765,6 +770,7 @@ function showDetail(kind, id) {
           },
         ),
       ) +
+      ownerLogisticsFields(get(d, "shipments", id).sale_id) +
       (ownerEvidence ? "<div data-owner-wh-evidence>正在读取物流信息…</div>" : "");
   }
   if (kind === "return") {
