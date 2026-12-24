@@ -1352,12 +1352,6 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list .finance-adaptive-label {
   display:block;color:var(--ui-secondary);font-size:.85em;line-height:1.35;margin-bottom:2px
  }
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="party"] {grid-row:1;grid-column:1/-1;font-weight:600}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="date"] {grid-row:2;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] {grid-row:2;grid-column:2/4}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="shipment"] {grid-row:3;grid-column:1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="collection"] {grid-row:3;grid-column:2/4}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-column:1/-1}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list td[data-finance-col="action"] .finance-adaptive-value {display:flex;gap:6px;flex-wrap:wrap}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-flow-adaptive :is(th,td):nth-child(2),
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive :is(th,td):first-child {width:auto}
@@ -1373,8 +1367,34 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive tfoot td[data-finance-col="action"] {display:none}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive[data-monthly-layout="supplier"] :is(tbody,tfoot) tr {grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list .finance-adaptive-value a {display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+ /* 客户欠款：手机上一张单占三行。客户和未收金额在最上面，日期单号居中，实收和按钮在下面。 */
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody tr {grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:9px 10px 6px}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody td {padding:0}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody td .finance-adaptive-label {display:none}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="party"] {grid-row:1;grid-column:1/4;font-weight:700;font-size:1.1em}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="remaining"] {grid-row:1;grid-column:4;text-align:right;font-weight:700;font-size:1.1em;white-space:nowrap}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="date"] {grid-row:2;grid-column:1;color:var(--ui-secondary);font-size:.92em;white-space:nowrap}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] {grid-row:2;grid-column:2;font-size:.92em}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] a {margin-block:-7px;color:var(--ui-accent-ink)}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="shipment"] {grid-row:2;grid-column:3;color:var(--ui-secondary);font-size:.92em;white-space:nowrap}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="collection"] {grid-row:2;grid-column:4;text-align:right;font-size:.92em;font-weight:600;white-space:nowrap}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="paid"] {grid-row:3;grid-column:1/2;white-space:nowrap;color:var(--ui-secondary)}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-row:3;grid-column:2/5}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] button {white-space:nowrap;padding-inline:10px}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] .finance-adaptive-value {justify-content:flex-end;flex-wrap:nowrap}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="debt"] {grid-row:4;grid-column:1/-1;text-align:left}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="debt"]:not(:has([data-differs])) {display:none}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td:is([data-finance-col="paid"],[data-finance-col="remaining"],[data-finance-col="debt"])>* {display:inline;margin:0}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td:is([data-finance-col="paid"],[data-finance-col="remaining"],[data-finance-col="debt"])>.finance-adaptive-label {display:inline;margin-right:5px;font-size:13px;font-weight:400}
+}
+@media(max-width:374px) {
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody tr {column-gap:7px}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="party"] {grid-column:1/3}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="shipment"] {grid-row:1;grid-column:3}
+ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] {grid-column:2/4}
 }
 }
+
 /* 18-entry-layout.css */
 
 /* Shared current purchase and sales entry layout and controls; screen only. */

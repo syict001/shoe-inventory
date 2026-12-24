@@ -1465,7 +1465,9 @@ function customerReceiptList(view, book, query = "") {
         e(row.review ? "待核" : row.collection),
         readOnlyFinanceAmount(row.paid),
         readOnlyFinanceAmount(row.remaining, row.remaining > 0),
-        readOnlyFinanceAmount(row.debt, row.debt > 0),
+        row.debt === row.remaining // 手机上和未收一样就不重复显示
+          ? readOnlyFinanceAmount(row.debt, row.debt > 0)
+          : "<span data-differs>" + readOnlyFinanceAmount(row.debt, row.debt > 0) + "</span>",
         action,
       ];
       return financeAdaptiveRow(fields, values, (i) => i >= 5 && i <= 7, true); // 同一销售单、原字段、排序和操作。

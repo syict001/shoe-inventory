@@ -1732,6 +1732,28 @@ def test_alternate_rows(b, s):
         page.screenshot(path="/tmp/rows3_%s.png" % theme)
 
 
+def test_receivables_compact(b, s):
+    """手机上客户欠款一张单只占三行，按钮不折行、不撑宽"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    act(page, "purchase(d,{supplier:'欠款厂',paid:0,lines:[{sku:'OWE',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:9}]})")
+    act(page, "sale(d,{customer:'欠款客',lines:[{variant_id:d.variants.at(-1).id,qty:2,price:12345.67}],paid:20,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="receivables"]')
+    row = page.locator("#financePreviewResults tbody tr", has_text="欠款客").first
+    for width in (430, 390, 360, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.wait_for_timeout(150)
+        equal([row.bounding_box()["height"] < 130, page.evaluate("document.documentElement.scrollWidth<=innerWidth")], [True, True], "宽 %d" % width)
+        equal(row.evaluate("r=>[...r.querySelectorAll('button')].every(x=>x.offsetHeight<=46&&x.offsetHeight>=44)"), True, "按钮一行 %d" % width)
+        equal(row.evaluate("r=>{const x=[...r.cells].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect());return x.some((a,i)=>x.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-8&&b.top<a.bottom-8))}"), False, "不重叠 %d" % width)
+    text = row.inner_text()
+    equal(["24671.34" in text, "20.00" in text, "计入欠款" in text], [True, True, False], "未收、实收都在，不重复写欠款")
+    page.set_viewport_size({"width": 390, "height": 844})
+    row.locator("[data-record-receipt]").click()
+    equal(page.locator("#customerReceiptForm").count(), 1, "登记收款照常打开")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:
