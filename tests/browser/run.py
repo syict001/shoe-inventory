@@ -1740,6 +1740,7 @@ def test_receivables_compact(b, s):
     act(page, "sale(d,{customer:'欠款客',lines:[{variant_id:d.variants.at(-1).id,qty:2,price:12345.67}],paid:20,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})")
     page.evaluate("route('finance')")
     page.click('[data-ro-tab="receivables"]')
+    page.fill("#financePreviewSearch", "欠款客")  # 别的测试留下的单多，不搜可能在第二页
     row = page.locator("#financePreviewResults tbody tr", has_text="欠款客").first
     for width in (430, 390, 360, 320):
         page.set_viewport_size({"width": width, "height": 844})
