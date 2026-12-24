@@ -350,6 +350,7 @@ def drill_shopkeeper(b, _):
 
     day(2)
     tap("nav button", "对账")
+    tap(".debt-party summary")
     tap("[data-record-receipt]")
     page.fill("#customerReceiptForm [name=amount]", "100")
     tap("#customerReceiptForm [type=submit]")

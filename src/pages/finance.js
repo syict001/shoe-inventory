@@ -1,6 +1,6 @@
 "use strict";
 
-function financeAdaptiveRow(fields, values, numeric, receipt = false) {
+function financeAdaptiveRow(fields, values, numeric) {
   return (
     '<tr role="row">' +
     values
@@ -11,7 +11,6 @@ function financeAdaptiveRow(fields, values, numeric, receipt = false) {
           '<td role="cell" data-finance-col="' +
           e(key) +
           '"' +
-          (receipt ? ' data-receipt-col="' + e(key) + '"' : "") +
           (numeric(i) ? ' class="profit-number"' : "") +
           ">" +
           (field ? '<span class="finance-adaptive-label">' + e(field[1]) + "</span>" : "") +
@@ -97,18 +96,18 @@ function readOnlyOriginalButton(kind, id, label) {
   ); // 一律转义数据值。
 }
 
-function readOnlyPartyRows(groups, query = "") {
-  const needle = query.trim().toLowerCase(); // 保留原型用名字或单号查找的方式。
+// 待退款：按客户列出，点开看原销售单
+function readOnlyRefundRows(groups, query = "") {
+  const needle = query.trim().toLowerCase();
   const matched = groups
     .map((group) => ({
       ...group,
       orders: group.orders.filter((row) => {
-        const docs = row.kind === "purchase" ? d.purchases : d.sales; // 在已有业务单据里取用户熟悉的显示单号。
-        const doc = docs.find((item) => item.id === row.id); // 查不到时保留原 ID 作匹配，不补造单号。
-        return (String(group.party) + " " + (doc ? orderNumber(doc) : row.id)).toLowerCase().includes(needle); // 姓名和原单号都可以搜索。
+        const sale = d.sales.find((item) => item.id === row.id);
+        return (group.party + " " + (sale ? orderNumber(sale) : row.id)).toLowerCase().includes(needle); // 姓名和单号都可以搜
       }),
     }))
-    .filter((group) => group.orders.length); // 搜索只影响显示，不改上方金额。
+    .filter((group) => group.orders.length); // 搜索只影响显示，不改上方金额
   if (!matched.length)
     return '<p class="finance-preview-empty">' + (needle ? "没有符合条件的未结单。" : "目前没有待结记录。") + "</p>";
   return matched
@@ -125,34 +124,20 @@ function readOnlyPartyRows(groups, query = "") {
         ) +
         "</strong></div></summary><div>" +
         group.orders
-          .map((row) => {
-            const purchase = row.kind === "purchase" ? d.purchases.find((p) => p.id === row.id) : null;
-            const payable =
-              purchase &&
-              row.amount > 0 &&
-              canWriteReceiptAudit() &&
-              !!group.partyId &&
-              purchase.supplier_id === group.partyId &&
-              d.suppliers.some((s) => s.id === group.partyId);
-            return (
+          .map(
+            (row) =>
               '<div class="finance-preview-line finance-preview-record"><span>' +
               readOnlyFinanceAmount(row.amount, true) +
-              "<br><small data-order-date>" +
-              e(purchase ? "进货 " : "开单 ") +
-              e(beijingDateKey((purchase || d.sales.find((s) => s.id === row.id))?.created_at) || "日期未记录") +
+              "<br><small data-order-date>开单 " +
+              e(beijingDateKey(d.sales.find((s) => s.id === row.id)?.created_at) || "日期未记录") +
               '</small></span><div class="actions">' +
-              readOnlyOriginalButton(row.kind, row.id, purchase ? "进货单 " + orderNumber(purchase) : undefined) +
-              (payable ? '<button type="button" data-record-payable="' + e(row.id) + '">登记付款</button>' : "") +
-              (purchase && d.payments.some((p) => p.purchase_id === row.id)
-                ? '<button type="button" class="secondary" data-payable-history="' + e(row.id) + '">付款记录</button>'
-                : "") +
-              "</div></div>"
-            );
-          })
+              readOnlyOriginalButton(row.kind, row.id) +
+              "</div></div>",
+          )
           .join("") +
         "</div></details>",
     )
-    .join(""); // 付款只允许明确供应商、原单和已确认待付金额。
+    .join("");
 }
 
 function readOnlyCashRows(rows, group = "cash-confirmed") {
@@ -197,19 +182,21 @@ function readOnlyCashRows(rows, group = "cash-confirmed") {
 
 function readOnlyFinanceContent(view, book, state, today) {
   if (["receivables", "payables", "refunds"].includes(state.tab)) {
+    const kind = { receivables: "sale", payables: "purchase" }[state.tab],
+      query = state.search ?? "";
     return (
       '<div class="finance-preview-title"><h2>' +
       e(readOnlyFinanceTabs[state.tab]) +
       "</h2><small>" +
-      (state.tab === "receivables" ? "按未收金额统计，不区分是否发货" : "只看尚未结清的单") +
-      '</small></div><input class="finance-preview-search" id="financePreviewSearch" type="search" placeholder="搜姓名或单号" value="' +
-      e(state.search ?? "") +
+      (kind ? DEBT_WORDS[kind].title : "只看尚未结清的单") +
+      '</small></div><input class="finance-preview-search" id="financePreviewSearch" type="search" placeholder="' +
+      (kind ? DEBT_WORDS[kind].search : "搜姓名或单号") +
+      '" value="' +
+      e(query) +
       '"><div id="financePreviewResults">' +
-      (state.tab === "receivables"
-        ? customerReceiptList(view, book, state.search ?? "")
-        : readOnlyPartyRows(view[state.tab], state.search ?? "")) +
+      (kind ? debtList(kind, view, book, query) : readOnlyRefundRows(view.refunds, query)) +
       "</div>"
-    ); // 恢复原型的明细标题和搜索。
+    );
   }
   if (state.tab === "monthly") return renderMonthlyStatement(book, today, view.unconfirmed); // 当前月对到今天，不等待月底。
   if (state.tab === "unconfirmed") {
@@ -507,17 +494,14 @@ function renderTestFinanceReadOnly() {
         renderTestFinanceReadOnly();
       }; // 录入反向区间时把另一端调到同一天。
   }
-  const search = document.getElementById("financePreviewSearch"); // 交易对象只读搜索。
-  if (search && readOnlyFinanceState.tab !== "receivables")
+  const search = document.getElementById("financePreviewSearch");
+  if (search && readOnlyFinanceState.tab === "refunds")
     search.oninput = () => {
       readOnlyFinanceState.search = search.value;
-      document.getElementById("financePreviewResults").innerHTML = readOnlyPartyRows(
-        view[readOnlyFinanceState.tab],
-        search.value,
-      );
+      document.getElementById("financePreviewResults").innerHTML = readOnlyRefundRows(view.refunds, search.value);
       wireReadOnlyOriginals();
-    }; // 其它往来明细仍按既有规则搜索。
-  wireCustomerReceiptList(view, book); // 客户一览自己处理排序、筛选和收款入口。
+    };
+  wireDebtList(view, book); // 客户欠款、待付货款自己处理排序、筛选和展开。
   wireProfit();
   wireBusinessListSort(root, "cash-confirmed", renderTestFinanceReadOnly); // 正常流水排序不影响待核表。
   wireBusinessListSort(root, "cash-unconfirmed", () => {
@@ -545,7 +529,11 @@ function wireReadOnlyOriginals() {
   ); // 用已存在的盖章原单处理程序。
   root
     .querySelectorAll("[data-record-payable]")
-    .forEach((control) => (control.onclick = () => openSupplierPayment(control.dataset.recordPayable)));
+    .forEach(
+      (control) =>
+        (control.onclick = () =>
+          openSupplierPayment(control.dataset.recordPayable, control.dataset.recordChoices.split(","))),
+    );
   root
     .querySelectorAll("[data-payable-history]")
     .forEach((control) => (control.onclick = () => showSupplierPaymentHistory(control.dataset.payableHistory)));

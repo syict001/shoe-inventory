@@ -252,190 +252,7 @@ function recordCustomerReceipt(data, saleId, input) {
   });
 }
 
-function customerReceiptList(view, book, query = "") {
-  const ids = new Map(d.sales.map((s) => [s.id, s])); // 通过销售单 ID 精确回原单。
-  const confirmed = new Map(view.receivables.flatMap((group) => group.orders.map((row) => [row.id, row.amount]))); // 确认欠款和顶部汇总使用同一余额。
-  const review = new Set((view.unconfirmed || []).map((row) => row.saleId)); // 异常订单不提供快速记账。
-  const needle = String(query).trim().toLowerCase(); // 搜索客户或单号。
-  const matching = book.orders
-    .filter((order) => order.kind === "sale" && ids.has(order.id))
-    .map((order) => {
-      const sale = ids.get(order.id),
-        remaining = Math.max(0, order.balance),
-        paid = Math.max(0, order.paid); // 按净收款和已收货退货计算当前未收。
-      const collection =
-        sale.status === "已取消"
-          ? "已取消"
-          : remaining === 0
-            ? paid > 0
-              ? "已收"
-              : "已结清"
-            : paid > 0
-              ? "部分已收"
-              : "未收"; // 从金额推导，不提供人工改状态开关。
-      return {
-        order,
-        sale,
-        number: orderNumber(sale),
-        collection,
-        remaining,
-        paid,
-        debt: confirmed.get(order.id) || 0,
-        review: review.has(order.id),
-      };
-    })
-    .filter(
-      (row) =>
-        (!needle || (row.order.party + " " + row.number).toLowerCase().includes(needle)) &&
-        (receiptListState.filter === "all" ||
-          (receiptListState.filter === "open"
-            ? row.remaining > 0 && row.collection !== "已取消"
-            : row.remaining === 0 && row.collection !== "已取消")),
-    ); // 关闭筛选不会删除已收款订单。
-  const group = "customer-receipts"; // 一览的排序和毛利互不影响。
-  const rows = businessListSorted(group, matching, {
-    date: (r) => r.order.date,
-    number: (r) => r.number,
-    party: (r) => r.order.party,
-    shipment: (r) => r.sale.status,
-    collection: (r) => r.collection,
-    paid: (r) => r.paid,
-    remaining: (r) => r.remaining,
-    debt: (r) => r.debt,
-  }); // 排序完整结果后才分页。
-  const size = 25,
-    pages = Math.max(1, Math.ceil(rows.length / size));
-  receiptListState.page = Math.min(receiptListState.page, pages); // 搜索后保证页码有效。
-  const fields = [
-    ["date", "日期"],
-    ["number", "销售单"],
-    ["party", "客户"],
-    ["shipment", "发货"],
-    ["collection", "收款状态"],
-    ["paid", "实收"],
-    ["remaining", "未收"],
-    ["debt", "计入欠款"],
-  ]; // 与数据单元格保持同序。
-  const cells = rows
-    .slice((receiptListState.page - 1) * size, receiptListState.page * size)
-    .map((row) => {
-      const canRecord =
-        mode !== "preview" && row.collection !== "已取消" && row.remaining > 0 && !!row.order.partyId && !row.review; // 测试离线预览和异常单不能登记。
-      const action =
-        (canRecord
-          ? '<button type="button" class="secondary" data-record-receipt="' + e(row.sale.id) + '">登记收款</button>'
-          : "") +
-        '<button type="button" class="secondary" data-receipt-history="' +
-        e(row.sale.id) +
-        '">收款记录</button>'; // 已收后仍可回看历史并撤销误记。
-      // The same cells and amounts drive both wide-table and narrow-record views.
-      const values = [
-        e(fdate(row.order.date)),
-        readOnlyProfitLink("sale", row.sale, row.number),
-        e(row.order.party),
-        e(row.sale.status),
-        e(row.review ? "待核" : row.collection),
-        readOnlyFinanceAmount(row.paid),
-        readOnlyFinanceAmount(row.remaining, row.remaining > 0),
-        readOnlyFinanceAmount(row.debt, row.debt > 0),
-        action,
-      ];
-      return financeAdaptiveRow(fields, values, (i) => i >= 5 && i <= 7, true); // 同一销售单、原字段、排序和操作。
-    })
-    .join("");
-  const filters =
-    '<div class="actions">' +
-    [
-      ["all", "全部"],
-      ["open", "未收齐"],
-      ["settled", "已结清"],
-    ]
-      .map(
-        ([key, label]) =>
-          '<button type="button" class="secondary" data-receipt-filter="' +
-          key +
-          '" aria-pressed="' +
-          (receiptListState.filter === key) +
-          '">' +
-          e(label) +
-          "</button>",
-      )
-      .join("") +
-    "</div>"; // 切换筛选也不写账。
-  const pager =
-    pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" data-receipt-page="-1" ' +
-        (receiptListState.page === 1 ? "disabled" : "") +
-        ">上一页</button><small>" +
-        receiptListState.page +
-        " / " +
-        pages +
-        '</small><button type="button" class="secondary" data-receipt-page="1" ' +
-        (receiptListState.page === pages ? "disabled" : "") +
-        ">下一页</button></div>"
-      : ""; // 保留完整历史，手机只显示当前页。
-  return (
-    filters +
-    (cells
-      ? '<div class="finance-profit-scroll finance-adaptive-list finance-receipts-adaptive" role="region" aria-label="客户收款一览" tabindex="0"><table class="finance-profit-table" role="table"><thead role="rowgroup"><tr role="row">' +
-        fields.map(([key, label]) => businessListHead(group, key, label)).join("") +
-        '<th scope="col">操作</th></tr></thead><tbody role="rowgroup">' +
-        cells +
-        "</tbody></table></div>"
-      : '<p class="finance-preview-empty">没有符合条件的销售单。</p>') +
-    pager
-  ); // 同一张表展示发货和收款。
-}
-
-function wireCustomerReceiptList(view, book) {
-  const list = document.getElementById("financePreviewResults"),
-    search = document.getElementById("financePreviewSearch"); // 使用既有的客户搜索。
-  if (!list || !search || readOnlyFinanceState.tab !== "receivables") return; // 其它财务栏目用既有行为。
-  const draw = () => {
-    const left = list.querySelector(".finance-profit-scroll")?.scrollLeft || 0; // 重绘后仍留在当前列。
-    list.innerHTML = customerReceiptList(view, book, search.value);
-    const scroller = list.querySelector(".finance-profit-scroll");
-    if (scroller) scroller.scrollLeft = left;
-    wire();
-    wireReadOnlyOriginals(); // 重新连上本轮原单链接。
-  };
-  const wire = () => {
-    wireBusinessListSort(list, "customer-receipts", () => {
-      receiptListState.page = 1;
-      draw();
-    });
-    mountFinanceAdaptiveSort(list); // 先排序再分页。
-    list.querySelectorAll("[data-receipt-page]").forEach(
-      (x) =>
-        (x.onclick = () => {
-          receiptListState.page += Number(x.dataset.receiptPage);
-          draw();
-        }),
-    );
-    list.querySelectorAll("[data-receipt-filter]").forEach(
-      (x) =>
-        (x.onclick = () => {
-          receiptListState.filter = x.dataset.receiptFilter;
-          receiptListState.page = 1;
-          draw();
-        }),
-    );
-    list
-      .querySelectorAll("[data-record-receipt]")
-      .forEach((x) => (x.onclick = () => openCustomerReceipt(x.dataset.recordReceipt)));
-    list
-      .querySelectorAll("[data-receipt-history]")
-      .forEach((x) => (x.onclick = () => showCustomerReceiptHistory(x.dataset.receiptHistory)));
-  };
-  search.oninput = () => {
-    readOnlyFinanceState.search = search.value;
-    receiptListState.page = 1;
-    draw();
-  }; // 搜索不会改变原记录。
-  wire();
-}
-
-function openCustomerReceipt(id) {
+function openCustomerReceipt(id, choices = []) {
   if (mode === "preview" || saving) return; // 离线预览不允许将试算当成实际收款。
   const sale = get(d, "sales", id),
     order = financeBook(d).orders.find((row) => row.kind === "sale" && row.id === id); // 显示当前仍未收金额。
@@ -451,12 +268,15 @@ function openCustomerReceipt(id) {
     e(order.party + " · " + orderNumber(sale)) +
     " · 当前未收 " +
     readOnlyFinanceAmount(order.balance) +
-    ' 元</p><form id="customerReceiptForm"><label>实际收到金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label>实际到账日<input name="date" type="date" value="' +
+    ' 元</p><form id="customerReceiptForm">' +
+    debtChoice("sale", id, choices) +
+    '<label>实际收到金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label>实际到账日<input name="date" type="date" value="' +
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
     '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
   const form = dlg.querySelector("#customerReceiptForm"); // 表单不允许脱离销售单保存。
+  wireDebtChoice(form, (x) => openCustomerReceipt(x, choices));
   form.onsubmit = (ev) => {
     ev.preventDefault();
     if (!form.reportValidity()) return;
@@ -477,7 +297,7 @@ function openCustomerReceipt(id) {
   dlg.open || dlg.showModal();
 }
 
-function openSupplierPayment(id) {
+function openSupplierPayment(id, choices = []) {
   if (!canWriteReceiptAudit() || saving) return;
   const purchase = d.purchases.find((p) => p.id === id),
     order = financeBook(d).orders.find((o) => o.kind === "purchase" && o.id === id);
@@ -494,7 +314,9 @@ function openSupplierPayment(id) {
     e(order.party + " · " + orderNumber(purchase)) +
     " · 当前待付 " +
     readOnlyFinanceAmount(order.balance) +
-    ' 元</p><form id="supplierPaymentForm"><label>实际付出金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" max="' +
+    ' 元</p><form id="supplierPaymentForm">' +
+    debtChoice("purchase", id, choices) +
+    '<label>实际付出金额（元）<input name="amount" type="number" inputmode="decimal" min="0.01" max="' +
     yuan(order.balance) +
     '" step="0.01" required></label><label>实际付款日期<input name="date" type="date" value="' +
     e(fdate(new Date())) +
@@ -504,6 +326,7 @@ function openSupplierPayment(id) {
     paymentMethods() +
     '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认付款并登记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#supplierPaymentForm");
+  wireDebtChoice(form, (x) => openSupplierPayment(x, choices));
   form.onsubmit = (ev) => {
     ev.preventDefault();
     if (!form.reportValidity()) return;
