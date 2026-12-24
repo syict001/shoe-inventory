@@ -47,9 +47,9 @@ function initShoeInstall() {
     else if (ios)
       alert(
         t(
-          "在 Safari 点分享按钮 → 添加到主屏幕 → 添加。以后点桌面图标直接打开。",
-          "In Safari, tap Share → Add to Home Screen → Add.",
-          "Safari の共有 → ホーム画面に追加 → 追加。",
+          "在 Safari 点分享按钮 → 添加到主屏幕 → 添加。以后点桌面图标直接打开，没有浏览器的网址栏。第一次从图标打开要重新登录。",
+          "In Safari, tap Share → Add to Home Screen → Add. Sign in again the first time you open it from the icon.",
+          "Safari の共有 → ホーム画面に追加 → 追加。アイコンから初めて開くときは、もう一度ログインしてください。",
         ),
       );
     else

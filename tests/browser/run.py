@@ -1391,6 +1391,56 @@ def test_large_ledger_opens_in_pages(b, s):
     s.errors += big.errors
 
 
+def test_old_page_reopens_itself(b, s):
+    html = (ROOT / "v3-next/index.html").read_text()
+    loader = next((ROOT / "v3-next").glob("loader-*.js"))
+    url = BASE + "v3-next/"
+
+    def visit(broken, always=False):
+        """broken：旧页面要找的、已被新版换掉的文件。"""
+        page = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+        opened = []
+        page.route("**/*", s.handle)
+
+        def entry(route):
+            opened.append(route.request.url)
+            old = always or len(opened) == 1
+            route.fulfill(content_type="text/html", body=html.replace(loader.name, "loader-0000.js") if old and broken == "loader" else html)
+        page.route(lambda u: u.split("?")[0] == url, entry)
+        page.route("**/loader-0000.js", lambda r: r.fulfill(status=404))
+        if broken == "file":
+            page.route("**/v3-next/pages-1-*.js", lambda r: r.fulfill(status=404) if always or len(opened) == 1 else r.fallback())
+        page.goto(url + "#keep=1")
+        return page, opened
+
+    for broken in ("loader", "file"):
+        page, opened = visit(broken)
+        page.wait_for_selector("#loginForm", timeout=20000)
+        until(page, "window.__bailingSplitState==='ready'", broken + " 缺失时自动重开后能用")
+        equal([len(opened), "__shoe_update=" in opened[1], page.url.endswith("#keep=1")], [2, True, True], "只重开一次，地址后面的内容不丢")
+        page, opened = visit(broken, always=True)
+        page.get_by_text("系统文件没有完整加载").first.wait_for(timeout=20000)
+        page.wait_for_timeout(1500)
+        equal(len(opened), 2, "不会反复重开")
+
+
+def test_new_version_and_desktop_icon(b, s):
+    page = open_app(b, s)
+    page.wait_for_selector("form")
+    equal(page.locator("#installShoeApp").is_visible(), True, "登录页有添加桌面图标")
+    info = page.evaluate("(async()=>{const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();const sizes=[];for(const i of m.icons){const im=new Image();im.src=new URL(i.src,location.href);await im.decode();sizes.push(im.naturalWidth+'x'+im.naturalHeight===i.sizes)}return [m.display,m.start_url,sizes.every(Boolean)]})()")
+    equal(info, ["standalone", "./", True], "桌面应用资料和图标齐全")
+    page.click("#installShoeApp")
+    equal(len(page.messages), 1, "点了有说明")
+    login(page)
+    until(page, "document.body.dataset.uiShellPage!=='auth'||!!document.querySelector('#unlockForm,[name=key1]')", "登录后")
+    # 换成另一个版本的入口页，回到页面时应自动换新或提示
+    fresh = (ROOT / "v3-next/index.html").read_text().replace("sha256-", "sha256-A", 1)
+    page.route("**/index.html?__shoe_probe=*", lambda r: r.fulfill(content_type="text/html", body=fresh))
+    page.evaluate("(()=>{const n=Date.now;Date.now=()=>n()+120000;dispatchEvent(new Event('focus'))})()")
+    until(page, "!!document.querySelector('.shoe-release-notice:not([hidden])')||location.search.includes('__shoe_update')||performance.getEntriesByType('navigation')[0].name.includes('__shoe_update')", "发现新版")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

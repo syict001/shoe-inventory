@@ -9,8 +9,10 @@
  body.inert=true;
  function lock(e){if(!done){e.preventDefault();e.stopImmediatePropagation();}}
  for(const event of ["click","submit","keydown","touchstart","pointerdown"])document.addEventListener(event,lock,true);
- function fail(message){failed=true;done=false;window.__bailingSplitState="failed";body.inert=true;
+ function fail(message){if(failed)return;failed=true;done=false;window.__bailingSplitState="failed";body.inert=true;
  delete window.__bailingStartTestApp;
+ // 手机里留着旧页面时，旧文件已被新版换掉：换个地址重开一次，仍失败才提示。
+ if(typeof window.__bailingReopen==="function"&&window.__bailingReopen())return;
  const app=document.getElementById("app");if(app&&!text())app.textContent="";
  for(const id of ["nav","account"]){const node=document.getElementById(id);if(node)node.hidden=true;}
  let banner=document.getElementById("releaseLoadingError");
