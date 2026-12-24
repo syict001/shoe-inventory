@@ -1665,8 +1665,10 @@ function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPe
   for (const line of data.purchase_lines)
     bind(models.get(variants.get(line.variant_id)), purchases.get(line.purchase_id));
   for (const row of pending) for (const group of row.groups || []) bind(word(group.sku), pendingKey(row));
+  const byKey = new Map(); // 写法不同的同一型号合起来看；以前已经分开录的，仍按原来的写法各看各的
+  for (const [sku, names] of assigned) byKey.set(skuKey(sku), new Set([...(byKey.get(skuKey(sku)) || []), ...names]));
   for (const sku of new Set(lines.map((row) => word(row.sku)))) {
-    const bound = assigned.get(sku);
+    const bound = assigned.get(sku) || byKey.get(skuKey(sku));
     if (!bound) continue;
     check(bound.size === 1, "型号 " + sku + " 的历史采购或待入库单存在供货商冲突，请先核对，原单未改动。");
     check(bound.has(key(supplierId, supplierName)), "型号 " + sku + " 已绑定其他供货商，不能换供货商订货或入库。");
@@ -1828,8 +1830,25 @@ function party(d2, t, name) {
   return ((name = word(name)), d2[t].find((x) => x.name === name) || add(d2, t, { name, contact: "", notes: "" }));
 }
 
+// 型号不分大小写、全角半角，A1、a1、Ａ１ 是同一款；显示时保留第一次录的写法
+function skuKey(v) {
+  return word(v).normalize("NFKC").toUpperCase();
+}
+
+function productBySku(data, sku) {
+  const exact = word(sku),
+    key = skuKey(sku);
+  return data.products.find((x) => x.sku === exact) || data.products.find((x) => skuKey(x.sku) === key);
+}
+
+function shoeSize(raw) {
+  const size = normalizedCartonSize(raw);
+  check(size !== null && size >= 15 && size <= 55 && Number.isInteger(size * 2), "尺码请填 15 到 55，可以有半码");
+  return String(size);
+}
+
 function variant(d2, r) {
-  let p = d2.products.find((x) => x.sku === word(r.sku));
+  let p = productBySku(d2, r.sku);
   if (
     (p || (p = add(d2, "products", { sku: word(r.sku), name: word(r.name) })),
     r.category &&
@@ -1844,11 +1863,11 @@ function variant(d2, r) {
       (p.brand = p.brand || brand));
   }
   const color = word(r.color),
-    size = word(r.size);
-  return (
-    d2.variants.find((x) => x.product_id === p.id && x.color === color && x.size === size) ||
-    add(d2, "variants", { product_id: p.id, color, size })
-  );
+    known = (size) => d2.variants.find((x) => x.product_id === p.id && x.color === color && x.size === size),
+    old = known(word(r.size)); // 以前录过的尺码照旧能用
+  if (old) return old;
+  const size = shoeSize(r.size);
+  return known(size) || add(d2, "variants", { product_id: p.id, color, size });
 }
 
 function label(d2, v) {

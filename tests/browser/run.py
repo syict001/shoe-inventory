@@ -3,6 +3,7 @@
 运行：pip install playwright && playwright install chromium && python tests/browser/run.py
 """
 import json, mimetypes, os, sys, tempfile
+from email.utils import formatdate
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -49,6 +50,8 @@ class Server:
             if not path.is_file():
                 self.errors.append("缺少文件 " + str(path.relative_to(ROOT)))
                 return route.fulfill(status=404)
+            if method == "HEAD":  # 核对手机时间用
+                return route.fulfill(status=200, headers={"Date": formatdate(usegmt=True)})
             return route.fulfill(body=path.read_bytes(), content_type=mimetypes.guess_type(path.name)[0] or "text/plain")
         if url.startswith("blob:"):
             print("说明：测试环境拦下了图片临时地址")  # 只有苹果内核会走到这里
@@ -1113,6 +1116,26 @@ def test_big_photo_backup(b, s):
     kept = {k: v for k, v in s.photos.items() if k in using}
     equal(sum(len(json.loads(f.read_text())["photos"]) for f in files), len(kept), "所有文件加起来一张不少")
     page.evaluate("dlg.close()")
+
+    def lose(ids):  # 云端缺了这几张时，备份最后怎么说
+        gone = {k: s.photos.pop(k) for k in ids}
+        page.evaluate("window.__keepMessages=false")
+        with page.expect_download(timeout=60000):
+            page.click('[data-action="backup"]')
+        until(page, "dlg.open", "分批下载")
+        while page.is_visible("#photoBackupNext"):
+            with page.expect_download(timeout=60000):
+                page.click("#photoBackupNext")
+            until(page, "!document.getElementById('photoBackupNext').disabled", "这一份下载完")
+        text = page.inner_text("#photoBackupLeft")
+        page.evaluate("dlg.close()")
+        s.photos.update(gone)
+        return ["备份完整" in text, "备份不完整：有 %d 张" % len(gone) in text]
+
+    order = [x for x in using if x in s.photos]
+    equal(lose(order[:1]), [False, True], "第一份缺照片，最后不说备份完整")
+    equal(lose([order[len(order) // 2]]), [False, True], "中间缺照片，最后不说备份完整")
+    equal(lose([order[0], order[-1]]), [False, True], "前后都缺，张数合在一起")
     s.photos.clear()
 
     def check(chosen):
@@ -1631,6 +1654,62 @@ def test_clear_visits(b, s):
     page.click("[data-visit-clear]")
     until(page, "document.querySelector('[data-visit-status]')?.textContent==='已删除 3 条记录'", "删除后显示条数")
     equal([calls.count("clear"), page.locator("[data-visit-clear]").count(), "暂无访问记录" in page.inner_text("#detail")], [1, 0, True], "只删一次，列表变空")
+
+
+def test_edge_cases(b, shared):
+    s = Server()  # 单独的账套：别的测试锁过月份，2020 年的收款会被拦下
+    s.errors = shared.errors
+    test_login_and_ledger(b, s)
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    # 手机时间：差几分钟只提醒，差一天以上不让保存，调好后恢复
+    page.evaluate("(()=>{const r=Date.now.bind(Date);window.__off=600000;Date.now=()=>r()+window.__off;return checkClock()})()")
+    until(page, "document.getElementById('clockWarning').textContent.includes('快 10 分钟')||document.getElementById('clockWarning').textContent.includes('快 9 分钟')", "快十分钟有提醒")
+    equal(act(page, customer("快十分钟")), True, "差几分钟还能保存")
+    page.evaluate("noteServerTime(Date.now()+3*864e5+1000)")
+    before = s.head["revision"]
+    equal(act(page, customer("慢三天")), None, "差三天不保存")
+    equal([s.head["revision"], "慢 3 天" in page.messages[-1]], [before, True], "没有写入，有说明")
+    page.evaluate("window.__off=0;checkClock()")
+    until(page, "document.getElementById('clockWarning').hidden", "调好后提醒消失")
+    # 售价 0 和过早的收款日期都要确认
+    equal(page.evaluate("[confirmZeroPrice([{price:0,qty:2},{price:5,qty:1}],'price','售价'),confirmZeroPrice([{price:5,qty:1}],'price','售价')]"), [True, True], "零价确认")
+    equal(any("有 2 双售价是 0 元" in m for m in page.messages), True, "零价提示双数")
+    sale = "sale(d,{customer:'早收客',lines:[{variant_id:d.variants[0].id,qty:1,price:1234567.89}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'测试地址1号'}})"
+    equal(act(page, "purchase(d,{supplier:'边界厂',lines:[{sku:'EDGE',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37.5',qty:4,cost:50}],paid:0});" .rstrip(";") + "," + sale.replace("variants[0]", "variants.at(-1)")), True, "开单")
+    page.evaluate("openCustomerReceipt(d.sales.at(-1).id)")
+    page.fill("#customerReceiptForm [name=amount]", "1")
+    page.fill("#customerReceiptForm [name=date]", "2020-01-01")
+    page.evaluate("window.__ask=window.confirm;window.confirm=m=>{__said(m);return false}")
+    page.click("#customerReceiptForm [type=submit]")
+    page.wait_for_timeout(500)
+    equal([page.evaluate("dlg.open"), "早于单据日期" in page.messages[-1], page.evaluate("d.payments.filter(p=>p.sale_id===d.sales.at(-1).id).length")], [True, True, 0], "点取消就不登记")
+    page.evaluate("window.confirm=window.__ask")
+    page.click("#customerReceiptForm [type=submit]")
+    until(page, "!dlg.open", "点确定照常登记")
+    # 七位数金额不撑出卡片
+    page.evaluate("route('finance')")
+    page.click("[data-ro-tab=monthly]")
+    for width in (390, 360, 320):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.wait_for_timeout(150)
+        equal(page.evaluate("[...document.querySelectorAll('[data-monthly-totals] .tile,.finance-preview-tiles button')].filter(x=>x.scrollWidth>x.clientWidth+1||x.getBoundingClientRect().right>innerWidth).length"), 0, "金额在卡片内 %d" % width)
+    page.screenshot(path="/tmp/e_big.png")
+    # 用着时登录失效：盖住页面、保留输入、重新登录后能存
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('sale')")
+    page.fill("#app [name=party]", "登录失效时在填")
+    lost = [True]
+    page.route("**/rest/v1/rpc/inventory_v3_inc_prod_*", lambda r: r.fulfill(status=401, headers=CORS, content_type="application/json", body='{"code":"PGRST301","message":"JWT expired"}') if lost[0] and r.request.method != "OPTIONS" else r.fallback())
+    page.wait_for_selector("#loginLock", timeout=20000)
+    equal(["需要重新登录" in page.inner_text("#loginLock"), "JWT" in page.inner_text("body")], [True, False], "提示重新登录")
+    lost[0] = False
+    page.fill("#loginLock [name=password]", "login-pass-1")
+    page.click("#loginLock [type=submit]")
+    until(page, "!document.getElementById('loginLock')", "重新登录")
+    equal(page.input_value("#app [name=party]"), "登录失效时在填", "输入还在")
+    until(page, "!saving&&!syncing&&!cloudBlocked", "恢复")
+    equal(act(page, customer("重新登录后")), True, "能保存")
 
 
 if __name__ == "__main__":

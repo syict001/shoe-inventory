@@ -18,6 +18,10 @@ const V3Demo = (() => {
       if (!r.ok)
         throw Error(r.status === 429 ? "访问太频繁，请稍后再试" : "体验数据库暂时无法连接（" + r.status + "）");
       return await r.json();
+    } catch (err) {
+      if (err?.name === "AbortError") throw Error("网络太慢或已经断开，请换个网络再试。");
+      if (err instanceof TypeError || err instanceof SyntaxError) throw Error("连不上服务器，请检查网络后再试。");
+      throw err;
     } finally {
       clearTimeout(timer);
     }

@@ -88,6 +88,7 @@
     "data/warehouse-auth",
     "settings/appearance-store",
     "settings/setup",
+    "app/clock-check",
     "app/sync-loop",
     "shared/wheel-sound",
     "pages/purchase-party-picker",

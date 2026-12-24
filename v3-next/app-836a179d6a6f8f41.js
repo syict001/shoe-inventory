@@ -314,6 +314,12 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
     (report("正在重新连接数据库，请稍后再试"), syncCloud(!0));
     return;
   }
+  const wrongClock = clockBlock();
+  if (wrongClock) {
+    report(wrongClock);
+    void checkClock();
+    return;
+  }
   let old;
   const store = mode === "demo" ? V3Demo : V3Cloud;
   try {
@@ -345,9 +351,14 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
           (cloudBlocked = !0),
           showCloudStatus("保存未确认，正在自动恢复", true),
           feedback
-            ? report("保存未确认：" + (err.message || "连接异常") + "。输入已保留，请核对后重试。")
-            : appAlert(err.message + "。未确认的操作不会显示为成功，系统会自动重新读取，请核对。"),
+            ? report(
+                "保存未确认：" + String(err.message || "连接异常").replace(/。$/, "") + "。输入已保留，请核对后重试。",
+              )
+            : appAlert(
+                String(err.message).replace(/。$/, "") + "。未确认的操作不会显示为成功，系统会自动重新读取，请核对。",
+              ),
           afterSave || render(),
+          err.loginLost && mode === "cloud" && lockLogin(true),
           !1
         ),
       )
@@ -406,7 +417,11 @@ async function syncCloud(quiet = !0) {
     ((cloudBlocked = !1), showCloudStatus(mode === "demo" ? "共享体验 · 自动更新" : "云端 · 自动更新"));
     pendingRefresh && !isEditing() && ((pendingRefresh = !1), refreshView());
   } catch (err) {
-    mode === activeMode && ((cloudBlocked = !0), showCloudStatus("连接异常 · 自动重试", true));
+    if (mode === activeMode) {
+      cloudBlocked = !0;
+      showCloudStatus("连接异常 · 自动重试", true);
+      if (err?.loginLost && mode === "cloud") lockLogin(true);
+    }
   } finally {
     ((syncPending = null), (syncing = !1));
   }

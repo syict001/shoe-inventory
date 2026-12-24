@@ -11,8 +11,10 @@ let syncing = !1,
   setInterval(() => void warehouseDeskTick(), 2e3),
   setInterval(() => void mallTick(), 3e3),
   document.addEventListener("visibilitychange", () => {
-    document.hidden || syncCloud(!0);
+    document.hidden || (syncCloud(!0), checkClock());
   }),
+  void checkClock(),
+  setInterval(() => document.hidden || checkClock(), 30 * 60e3),
   window.addEventListener("online", () => syncCloud(!0)),
   dlg.addEventListener("close", () => syncCloud(!0)),
   (document.getElementById("account").onclick = async () => {

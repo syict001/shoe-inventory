@@ -14,6 +14,8 @@ const warehouseAuth = (() => {
         },
         body: JSON.stringify(body),
         cache: "no-store",
+      }).catch(() => {
+        throw Object.assign(Error("连不上服务器，请检查网络后再试。"), { offline: true });
       });
       if (!response.ok) throw Object.assign(new Error("库房请求未通过"), { status: response.status });
       return response.status === 204 ? null : response.json();
@@ -37,6 +39,7 @@ const warehouseAuth = (() => {
           throw Error("denied");
       } catch (e) {
         if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
+        if (e.offline) throw e;
         throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "无法登录，请核对账号和密码。");
       }
       token = bearer;

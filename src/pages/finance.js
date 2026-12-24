@@ -403,7 +403,9 @@ function renderTestFinanceReadOnly() {
         (readOnlyFinanceState.tab === key) +
         '">' +
         e(readOnlyFinanceTabs[key]) +
-        "<strong>" +
+        '<strong style="white-space:nowrap;font-size:min(1em,calc((100vw - 100px) / ' + // 金额太长就缩小，不拆成两行
+        (3 * 0.62 * Math.max(8, ff(total).length)).toFixed(1) +
+        '))">' +
         readOnlyFinanceAmount(total, true) +
         "</strong><span>" +
         count +

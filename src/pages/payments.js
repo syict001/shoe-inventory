@@ -117,6 +117,7 @@ function wireMoneyDialog(action, returnId) {
       report = (text) => {
         showMessage(msg, text);
       };
+    if (returnId && !confirmEarlyCash(date, beijingDateKey(get(d, "returns", returnId).created_at))) return;
     ((b.disabled = !0), (close.disabled = !0), (b.textContent = "保存中…"), report("正在保存到数据库…"));
     try {
       if (syncPending)
@@ -466,6 +467,7 @@ function openCustomerReceipt(id) {
       notes: form.elements.notes.value,
       token,
     };
+    if (!sale.opening && !confirmEarlyCash(input.date, beijingDateKey(sale.created_at))) return;
     return persistReceiptForm(
       form,
       () => recordCustomerReceipt(d, id, input),
@@ -507,6 +509,8 @@ function openSupplierPayment(id) {
     if (!form.reportValidity()) return;
     const { amount, date, method, notes } = form.elements,
       input = { value: amount.value, date: date.value, method: method.value, notes: notes.value };
+    if (!purchase.opening && !confirmEarlyCash(input.date, beijingDateKey(purchase.ordered_at || purchase.created_at)))
+      return;
     return persistReceiptForm(
       form,
       () => {
@@ -591,6 +595,29 @@ function openVoidCustomerReceipt(saleId, paymentId) {
       () => showCustomerReceiptHistory(saleId),
     );
   };
+}
+
+// 收付日期早于开单日，多半是选错；也可能真是提前付的订金，所以只确认，不拦
+function confirmEarlyCash(date, since) {
+  if (!isCashDate(date) || !since) return true;
+  return (
+    date >= since ||
+    appConfirm(
+      "实际收付日期 " +
+        date +
+        " 早于单据日期 " +
+        since +
+        "。如果是提前付的订金，点「确定」；如果选错了，点「取消」回去修改。",
+    )
+  );
+}
+
+// 售价或进价填 0：可能是赠品，也可能是漏填
+function confirmZeroPrice(lines, key, name) {
+  const pairs = lines.filter((l) => cents(l[key]) === 0).reduce((n, l) => n + Number(l.qty || 0), 0);
+  return (
+    !pairs || appConfirm("有 " + pairs + " 双" + name + "是 0 元。是赠品就点「确定」；漏填了就点「取消」回去修改。")
+  );
 }
 
 async function persistReceiptForm(form, write, done) {

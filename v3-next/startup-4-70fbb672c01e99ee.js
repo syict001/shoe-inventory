@@ -171,6 +171,16 @@
       } catch (err) {
         return interfaceLanguage.translate(err.message);
       }
+    if (n === "size" && el.tagName === "INPUT" && f.dataset.purchaseStage && v)
+      try {
+        shoeSize(v);
+      } catch (err) {
+        return T(
+          err.message + "。",
+          "Enter a size from 15 to 55. Half sizes are fine.",
+          "サイズは15〜55で入力してください（0.5刻み可）。",
+        );
+      }
     if (val.typeMismatch && el.type === "email")
       return T(
         "邮箱格式不对，请检查 @ 和后面的地址。",

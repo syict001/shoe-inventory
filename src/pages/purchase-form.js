@@ -286,6 +286,8 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     button.onclick = async () => {
       if (saving || button.disabled || !dlg.open || !form.isConnected) return;
       const intake = button.hasAttribute("data-purchase-confirm-submit");
+      if (!confirmZeroPrice(draft.lines, "cost", "进价")) return;
+      if (intake && Number(draft.paid) > 0 && !confirmEarlyCash(draft.occurredOn, fdate(new Date()))) return;
       buttons.forEach((x) => (x.disabled = true));
       report("正在保存到数据库…");
       if (syncPending)
