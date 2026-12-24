@@ -347,6 +347,7 @@ function openMallAccept(id) {
     };
     try {
       if (syncPending) await syncPending.catch(() => {});
+      check(!clockBlock(), clockBlock());
       acceptMallOrder(appCloneData(d), order, choice); // 先试算：库存不够或客户重名，就不锁客户的订单
       await mallExclusive(async () => {
         const claim = await mallCall("claim", { p_order: id });

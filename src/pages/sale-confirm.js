@@ -106,6 +106,8 @@ function openSaleConfirm(form, draft, photo, trial = null) {
   }
   confirm.onclick = async () => {
     if (saving || confirm.disabled || !dlg.open || !form.isConnected) return;
+    if (!attemptedId && !confirmZeroPrice(draft.lines, "price", "售价")) return;
+    if (!attemptedId && Number(draft.paid) > 0 && !confirmEarlyCash(draft.occurredOn, fdate(new Date()))) return;
     confirm.disabled = back.disabled = true;
     report("正在保存到数据库…");
     if (syncPending)

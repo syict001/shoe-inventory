@@ -77,14 +77,20 @@ function loginLocked() {
 }
 
 // 登录到期时盖住整个页面，不丢正在填的单；同一账号重新登录后回到原处。
-function lockLogin() {
+function lockLogin(lost = false) {
   if (loginLocked()) return;
   V3Cloud.pauseLogin();
   const lock = document.createElement("dialog");
   lock.id = "loginLock";
   lock.style.cssText = "width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;border-radius:0";
   lock.innerHTML =
-    '<form class="panel" style="max-width:440px;margin:15vh auto 0"><h1>登录已到期</h1><p>已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。</p><p class="meta">' +
+    '<form class="panel" style="max-width:440px;margin:15vh auto 0"><h1>' +
+    (lost ? "需要重新登录" : "登录已到期") +
+    "</h1><p>" +
+    (lost
+      ? "这次登录已失效，可能是改过密码，或在别处退出了。输入登录密码就能接着用，正在填的内容还在。"
+      : "已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。") +
+    '</p><p class="meta">' +
     e(V3Cloud.accountEmail()) +
     '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button type="submit">继续使用</button>' +
     (V3Cloud.canUsePasskeys()

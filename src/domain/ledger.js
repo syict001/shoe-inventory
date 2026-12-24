@@ -61,8 +61,25 @@ function party(d2, t, name) {
   return ((name = word(name)), d2[t].find((x) => x.name === name) || add(d2, t, { name, contact: "", notes: "" }));
 }
 
+// 型号不分大小写、全角半角，A1、a1、Ａ１ 是同一款；显示时保留第一次录的写法
+function skuKey(v) {
+  return word(v).normalize("NFKC").toUpperCase();
+}
+
+function productBySku(data, sku) {
+  const exact = word(sku),
+    key = skuKey(sku);
+  return data.products.find((x) => x.sku === exact) || data.products.find((x) => skuKey(x.sku) === key);
+}
+
+function shoeSize(raw) {
+  const size = normalizedCartonSize(raw);
+  check(size !== null && size >= 15 && size <= 55 && Number.isInteger(size * 2), "尺码请填 15 到 55，可以有半码");
+  return String(size);
+}
+
 function variant(d2, r) {
-  let p = d2.products.find((x) => x.sku === word(r.sku));
+  let p = productBySku(d2, r.sku);
   if (
     (p || (p = add(d2, "products", { sku: word(r.sku), name: word(r.name) })),
     r.category &&
@@ -77,11 +94,11 @@ function variant(d2, r) {
       (p.brand = p.brand || brand));
   }
   const color = word(r.color),
-    size = word(r.size);
-  return (
-    d2.variants.find((x) => x.product_id === p.id && x.color === color && x.size === size) ||
-    add(d2, "variants", { product_id: p.id, color, size })
-  );
+    known = (size) => d2.variants.find((x) => x.product_id === p.id && x.color === color && x.size === size),
+    old = known(word(r.size)); // 以前录过的尺码照旧能用
+  if (old) return old;
+  const size = shoeSize(r.size);
+  return known(size) || add(d2, "variants", { product_id: p.id, color, size });
 }
 
 function label(d2, v) {

@@ -12,20 +12,40 @@ const V3Cloud = (() => {
     revision = 0,
     sessionDeadline = 0;
 
+  const LOGIN_LOST = "登录已失效，请重新登录。",
+    API_ERRORS = {
+      invalid_credentials: "邮箱或登录密码不正确",
+      email_not_confirmed: "请先验证邮箱",
+      email_address_not_authorized: "系统还没有开通对外发邮件，请联系管理员。",
+      over_email_send_rate_limit: "邮件发送太频繁，请过一小时再试。",
+      user_already_exists: "这个邮箱已经注册过，请直接登录。",
+      email_exists: "这个邮箱已经注册过，请直接登录。",
+      email_address_invalid: "这个邮箱地址不能用，请检查后再试。",
+      signup_disabled: "现在不开放注册，请联系管理员。",
+      user_banned: "这个账号已停用，请联系管理员。",
+      weak_password: "登录密码太简单，请换一个更长的。",
+      same_password: "新旧登录密码不能相同。",
+      otp_expired: "邮件链接已失效，请重新申请。",
+      bad_jwt: LOGIN_LOST,
+      session_not_found: LOGIN_LOST,
+      refresh_token_not_found: LOGIN_LOST,
+      PGRST301: LOGIN_LOST,
+      22023: "服务器没有接受这次的内容，请刷新页面后再试；还不行请联系管理员。",
+      25006: "数据库暂时只能看、不能存，请联系管理员。",
+      42501: "这个账号没有权限做这项操作，请核对登录的账号。",
+      53100: "数据库空间已满，请联系管理员。",
+      57014: "服务器处理太慢，请稍后再试。",
+    };
+  // 服务器给的英文说明店主看不懂，都换成中文；认不出的带上编号，方便查原因
   function apiError(status2, v) {
-    const c = (v == null ? void 0 : v.error_code) || (v == null ? void 0 : v.code) || "";
-    return c === "invalid_credentials"
-      ? "邮箱或登录密码不正确"
-      : c === "email_not_confirmed"
-        ? "请先验证邮箱"
-        : c === "email_address_not_authorized"
-          ? "系统还没有开通对外发邮件，请联系管理员。"
-          : status2 === 429
-            ? "请求过于频繁，请稍后重试"
-            : (v == null ? void 0 : v.msg) ||
-              (v == null ? void 0 : v.message) ||
-              (v == null ? void 0 : v.error_description) ||
-              "请求失败 (" + status2 + ")";
+    const code = String(v?.error_code || v?.code || ""),
+      text = v?.msg || v?.message || v?.error_description || "";
+    if (/[\u4e00-\u9fff]/.test(text)) return text;
+    if (Object.hasOwn(API_ERRORS, code)) return API_ERRORS[code];
+    if (status2 === 429) return "请求过于频繁，请稍后重试";
+    if (status2 === 401) return LOGIN_LOST;
+    if (status2 === 540) return "数据库已暂停，请联系管理员恢复。";
+    return "服务器暂时出错，请稍后再试（" + (code || status2) + "）";
   }
   async function readText(response, alive) {
     if (!response.body?.getReader) return response.text();
@@ -70,9 +90,12 @@ const V3Cloud = (() => {
       try {
         v = raw ? JSON.parse(raw) : null;
       } catch (e2) {
-        throw Error("服务器响应异常");
+        if (r.ok) throw Error("服务器响应异常");
       }
-      if (!r.ok) throw Error(apiError(r.status, v));
+      if (!r.ok) {
+        const message = apiError(r.status, v);
+        throw Object.assign(Error(message), { loginLost: message === LOGIN_LOST && !!session });
+      }
       return v;
     } catch (err) {
       if (err?.name === "AbortError") throw Error("网络太慢或已经断开，请换个网络再试。");
@@ -86,6 +109,7 @@ const V3Cloud = (() => {
     var _a;
     if (!(v != null && v.access_token) || !((_a = v == null ? void 0 : v.user) != null && _a.id))
       throw Error("登录响应异常");
+    if (v.expires_at && v.expires_in) noteServerTime((v.expires_at - v.expires_in) * 1000); // 登录回应里有服务器时间
     if (!sessionDeadline) sessionDeadline = Date.now() + 3600000;
     session = { ...v, expires_at: Date.now() / 1e3 + Number(v.expires_in || 3600) };
   }

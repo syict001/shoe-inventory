@@ -931,9 +931,11 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
     .join(""); // 保留原排序与逐笔明细。
   // 合计放最上面，不用翻完名单才看到；余额排第一个。
   const totals =
-    '<div class="finance-grid" data-monthly-totals style="grid-template-columns:repeat(' +
-    (isCustomer ? 3 : 2) +
-    ',minmax(0,1fr))">' +
+    '<div class="finance-grid" data-monthly-totals style="grid-template-columns:repeat(auto-fit,minmax(min(100%,max(' +
+    (isCustomer ? 26 : 40) + // 平时一排三个或两个，金额长了自动少排一个，不让数字撑出卡片
+    "%,calc(" +
+    Math.max(...fields.filter(([key]) => key !== "party").map(([key]) => readOnlyFinanceAmount(side[key]).length)) +
+    '*11.5px*var(--bailing-ui-scale,1) + 22px))),1fr))">' +
     readOnlyFinanceTile(isCustomer ? "客户余额合计" : "待付合计", side.closing, side.closing !== 0) +
     fields
       .filter(([key]) => key !== "party" && key !== "closing")
@@ -1747,6 +1749,7 @@ function openMallAccept(id) {
     };
     try {
       if (syncPending) await syncPending.catch(() => {});
+      check(!clockBlock(), clockBlock());
       acceptMallOrder(appCloneData(d), order, choice); // 先试算：库存不够或客户重名，就不锁客户的订单
       await mallExclusive(async () => {
         const claim = await mallCall("claim", { p_order: id });
@@ -2220,6 +2223,8 @@ function wireOpeningForm(form, tab) {
         input.sizes.push({ size: String(extra), qty: f.extraQty.value });
       }
       if (!input.supplierUnknown && !input.supplier.trim()) return report("请填供货商，不记得就打勾。");
+      const priced = input.sizes.filter((s) => Number(s.qty)).map((s) => ({ qty: s.qty, cost: input.cost }));
+      if (input.cost !== "" && !confirmZeroPrice(priced, "cost", "进价")) return;
     }
     send.disabled = true;
     try {

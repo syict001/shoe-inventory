@@ -217,6 +217,8 @@ function wireOpeningForm(form, tab) {
         input.sizes.push({ size: String(extra), qty: f.extraQty.value });
       }
       if (!input.supplierUnknown && !input.supplier.trim()) return report("请填供货商，不记得就打勾。");
+      const priced = input.sizes.filter((s) => Number(s.qty)).map((s) => ({ qty: s.qty, cost: input.cost }));
+      if (input.cost !== "" && !confirmZeroPrice(priced, "cost", "进价")) return;
     }
     send.disabled = true;
     try {

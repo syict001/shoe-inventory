@@ -91,8 +91,10 @@ function purchaseSupplierGuard(data, lines, supplierId, supplierName, excludedPe
   for (const line of data.purchase_lines)
     bind(models.get(variants.get(line.variant_id)), purchases.get(line.purchase_id));
   for (const row of pending) for (const group of row.groups || []) bind(word(group.sku), pendingKey(row));
+  const byKey = new Map(); // 写法不同的同一型号合起来看；以前已经分开录的，仍按原来的写法各看各的
+  for (const [sku, names] of assigned) byKey.set(skuKey(sku), new Set([...(byKey.get(skuKey(sku)) || []), ...names]));
   for (const sku of new Set(lines.map((row) => word(row.sku)))) {
-    const bound = assigned.get(sku);
+    const bound = assigned.get(sku) || byKey.get(skuKey(sku));
     if (!bound) continue;
     check(bound.size === 1, "型号 " + sku + " 的历史采购或待入库单存在供货商冲突，请先核对，原单未改动。");
     check(bound.has(key(supplierId, supplierName)), "型号 " + sku + " 已绑定其他供货商，不能换供货商订货或入库。");

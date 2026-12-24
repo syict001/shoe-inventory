@@ -144,6 +144,7 @@ function pendingSaleEditor(id) {
       pickingNote: f.elements.pickingNote.value,
       lines: getLines(),
     };
+    if (!confirmZeroPrice(draft.lines, "price", "售价")) return;
     const controls = [...f.querySelectorAll("input,select,textarea,button"), back].map((control) => [
       control,
       control.disabled,

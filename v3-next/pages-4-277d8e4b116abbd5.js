@@ -741,6 +741,8 @@ function openSaleConfirm(form, draft, photo, trial = null) {
   }
   confirm.onclick = async () => {
     if (saving || confirm.disabled || !dlg.open || !form.isConnected) return;
+    if (!attemptedId && !confirmZeroPrice(draft.lines, "price", "售价")) return;
+    if (!attemptedId && Number(draft.paid) > 0 && !confirmEarlyCash(draft.occurredOn, fdate(new Date()))) return;
     confirm.disabled = back.disabled = true;
     report("正在保存到数据库…");
     if (syncPending)
@@ -933,6 +935,7 @@ function pendingSaleEditor(id) {
       pickingNote: f.elements.pickingNote.value,
       lines: getLines(),
     };
+    if (!confirmZeroPrice(draft.lines, "price", "售价")) return;
     const controls = [...f.querySelectorAll("input,select,textarea,button"), back].map((control) => [
       control,
       control.disabled,

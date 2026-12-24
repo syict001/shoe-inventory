@@ -1151,3 +1151,30 @@
 =开单|Sold|販売
 订货：|Ordered: |発注：
 希望到货：|Wanted by: |希望納期：
+手机时间比实际时间快|This phone's clock is ahead by|端末の時計が進んでいます：
+手机时间比实际时间慢|This phone's clock is behind by|端末の時計が遅れています：
+，单据日期会记错，没有保存。请到手机「设置」打开自动设置时间，再回到这里。|, so document dates would be wrong. Not saved. Turn on automatic time in your phone settings, then come back.|。伝票の日付が誤るため保存していません。端末の設定で時刻の自動設定をオンにして戻ってください。
+。请到手机「设置」打开自动设置时间，不然单据日期会记错。|. Turn on automatic time in your phone settings, or document dates will be wrong.|。端末の設定で時刻の自動設定をオンにしないと、伝票の日付が誤ります。
+登录已失效，请重新登录。|You have been signed out. Sign in again.|ログインが無効になりました。もう一度ログインしてください。
+需要重新登录|Sign in again|再ログインが必要です
+这次登录已失效，可能是改过密码，或在别处退出了。输入登录密码就能接着用，正在填的内容还在。|This sign-in is no longer valid. The password may have changed, or you signed out elsewhere. Enter your password to continue. What you were filling in is still here.|このログインは無効になりました。パスワードの変更や別の場所でのログアウトが考えられます。パスワードを入力すれば続けられます。入力中の内容は残っています。
+邮件发送太频繁，请过一小时再试。|Too many emails sent. Try again in an hour.|メールの送信が多すぎます。1時間後にもう一度お試しください。
+这个邮箱已经注册过，请直接登录。|This email is already registered. Sign in instead.|このメールアドレスは登録済みです。ログインしてください。
+这个邮箱地址不能用，请检查后再试。|This email address cannot be used. Check it and try again.|このメールアドレスは使えません。確認してもう一度お試しください。
+现在不开放注册，请联系管理员。|Registration is closed. Contact the administrator.|現在は新規登録できません。管理者に連絡してください。
+这个账号已停用，请联系管理员。|This account is disabled. Contact the administrator.|このアカウントは停止中です。管理者に連絡してください。
+登录密码太简单，请换一个更长的。|This password is too weak. Use a longer one.|パスワードが簡単すぎます。より長いものにしてください。
+服务器没有接受这次的内容，请刷新页面后再试；还不行请联系管理员。|The server did not accept this. Refresh the page and try again. If it still fails, contact the administrator.|サーバーが内容を受け付けませんでした。ページを更新して再度お試しください。解決しない場合は管理者に連絡してください。
+数据库暂时只能看、不能存，请联系管理员。|The database is read-only for now. Contact the administrator.|データベースは現在閲覧のみです。管理者に連絡してください。
+这个账号没有权限做这项操作，请核对登录的账号。|This account is not allowed to do this. Check which account you signed in with.|このアカウントには権限がありません。ログイン中のアカウントを確認してください。
+数据库空间已满，请联系管理员。|The database is full. Contact the administrator.|データベースの容量がいっぱいです。管理者に連絡してください。
+服务器处理太慢，请稍后再试。|The server took too long. Try again later.|サーバーの処理に時間がかかっています。後でもう一度お試しください。
+数据库已暂停，请联系管理员恢复。|The database is paused. Ask the administrator to restore it.|データベースは停止中です。管理者に再開を依頼してください。
+服务器暂时出错，请稍后再试（|The server had a problem. Try again later (|サーバーでエラーが起きました。後でもう一度お試しください（
+尺码请填 15 到 55，可以有半码|Enter a size from 15 to 55. Half sizes are fine|サイズは15〜55で入力してください（0.5刻み可）
+实际收付日期 |The payment date |実際の入出金日 
+ 早于单据日期 | is earlier than the document date | は伝票の日付より前です：
+。如果是提前付的订金，点「确定」；如果选错了，点「取消」回去修改。|. If it was a deposit paid in advance, tap OK. If it is a mistake, tap Cancel and correct it.|。前払いの手付金なら「OK」、選び間違いなら「キャンセル」を押して直してください。
+双售价| pairs have a selling price that |足の販売価格
+双进价| pairs have a cost that |足の仕入価格
+是 0 元。是赠品就点「确定」；漏填了就点「取消」回去修改。|is 0. If they are gifts, tap OK. If not, tap Cancel and correct it.|が0です。贈呈品なら「OK」、入力漏れなら「キャンセル」を押して直してください。
