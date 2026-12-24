@@ -615,6 +615,19 @@ function wireCartonRow(row, calc) {
   for (const chip of row.querySelectorAll("[data-carton-gender]"))
     chip.onclick = () => {
       if (category.value !== chip.dataset.cartonGender) {
+        const filled = (drafts[category.value]?.counts || []).reduce((n, c) => n + (Number(c) || 0), 0);
+        if (
+          filled &&
+          !appConfirm(
+            interfaceLanguage.translate("换鞋类后，这一箱已填的双数不计入。确定换吗？") +
+              "（" +
+              interfaceLanguage.translate(category.value) +
+              " " +
+              filled +
+              " 双）",
+          )
+        )
+          return;
         draftTouched = true;
         select(chip.dataset.cartonGender);
       }

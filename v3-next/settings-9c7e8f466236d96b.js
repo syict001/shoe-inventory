@@ -788,7 +788,7 @@ function showTestOwnerManagement(view = "main") {
           "基础资料",
           managementLine("客户管理", "customer", 'data-action="customers"') +
             managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
-            managementLine("客户商城", "customer", 'data-action="mall"', mode === "demo" ? "arrow" : "测试中") +
+            (mode === "demo" && mallOpen(d) ? managementLine("客户商城", "customer", 'data-action="mall"') : "") +
             managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
             managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
             managementLine("期初账", "receipt", 'id="openOpeningBooks"'),
@@ -810,7 +810,15 @@ function showTestOwnerManagement(view = "main") {
               "receipt",
               'id="sizePricesLine" role="switch" aria-checked="' + sizePricesAllowed(d) + '"',
               "switch",
-            ),
+            ) +
+            (mode === "demo"
+              ? managementLine(
+                  "启用客户商城",
+                  "customer",
+                  'id="mallOpenLine" role="switch" aria-checked="' + mallOpen(d) + '"',
+                  "switch",
+                )
+              : ""),
         ) +
         group(
           "账号",
@@ -829,7 +837,7 @@ function showTestOwnerManagement(view = "main") {
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
-    const wireShopSwitch = (selector, isOn, set) => {
+    const wireShopSwitch = (selector, isOn, set, after = () => {}) => {
       const line = dlg.querySelector(selector);
       line.onclick = async () => {
         if (saving || line.disabled) return;
@@ -846,10 +854,19 @@ function showTestOwnerManagement(view = "main") {
         if (!line.isConnected) return;
         line.setAttribute("aria-checked", String(isOn(d)));
         line.disabled = false;
+        after();
       };
     };
     wireShopSwitch("#directIntakeLine", directIntakeAllowed, setDirectIntake);
     wireShopSwitch("#sizePricesLine", sizePricesAllowed, setSizePrices);
+    if (mode === "demo")
+      wireShopSwitch("#mallOpenLine", mallOpen, setMallOpen, () => {
+        void mallTick(); // 马上告诉客户页面
+        if (["home", "mall"].includes(screen)) refreshView();
+        const top = dlg.scrollTop;
+        showTestOwnerManagement();
+        dlg.scrollTop = top;
+      });
     dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {

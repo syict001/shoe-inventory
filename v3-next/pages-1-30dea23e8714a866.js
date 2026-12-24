@@ -556,6 +556,7 @@ function showTapSaleTicket(id) {
       dlg.open && historySearch && historyButtons.some((b) => b.dataset.customerTxSale === id)
         ? {
             customerId: row.customer_id,
+            fromSale: historyList.dataset.fromSale === "1",
             restore: true,
             query: historySearch.value,
             cap: historyButtons.length,
@@ -567,9 +568,17 @@ function showTapSaleTicket(id) {
     : '<p class="meta">' +
       e(orderNumber(row) + " · " + (row.status === "已取消" ? "已取消，单据无效" : "此单暂无可查看的小票")) +
       "</p>";
-  const tools = order
-    ? '<div class="row receipt-controls" data-tap-sale-command>' + btn("打印 / 存 PDF", "receipt-print", "") + "</div>"
-    : "";
+  const tools =
+    order || previousHistory
+      ? '<div class="row receipt-controls" data-tap-sale-command>' +
+        (previousHistory
+          ? '<button type="button" class="secondary" data-history-back>‹ ' +
+            interfaceLanguage.translate(previousHistory.fromSale ? "返回历史订单" : "返回交易记录") +
+            "</button>"
+          : "") +
+        (order ? btn("打印 / 存 PDF", "receipt-print", "") : "") +
+        "</div>"
+      : "";
   dlg.innerHTML =
     '<div data-tap-sale-ticket tabindex="0" role="document" aria-label="销售单；轻点关闭，亦可按 Escape">' +
     tools +
@@ -582,6 +591,8 @@ function showTapSaleTicket(id) {
         .find((b) => b.dataset.customerTxSale === id)
         ?.focus({ preventScroll: true });
     };
+  const historyBack = dlg.querySelector("[data-history-back]");
+  if (historyBack) historyBack.onclick = () => dlg.firstElementChild._returnCustomerHistory();
   if (!dlg.dataset.tapSaleBound) {
     dlg.dataset.tapSaleBound = "1";
     let start = null,
@@ -1277,6 +1288,7 @@ function entry(buy, pending = null, workDraft = null) {
       const purchasePayment = ev.target.closest("[data-purchase-payment]");
       if (buy && requireCash && purchasePayment) {
         const state = purchasePayment.dataset.purchasePayment;
+        if (f.elements.payment_state.value === state) return; // 再点一次已选的，不动已填的金额
         draftTouched = true;
         f.elements.payment_state.value = state;
         if (state === "partial") paidInput.value = "";
@@ -1348,6 +1360,7 @@ function entry(buy, pending = null, workDraft = null) {
         return;
       }
       const a = ev.target.dataset.action;
+      if (["add", "add-box", "remove"].includes(a)) draftTouched = true; // 增减明细也算改过
       if (a === "add-box") {
         lines.insertAdjacentHTML("beforeend", boxLine());
         wireCartonRow(lines.lastElementChild, calc);
@@ -2127,6 +2140,11 @@ function renderTestFinanceReadOnly() {
     if (input)
       input.onchange = () => {
         if (!isCashDate(input.value)) return;
+        if (input.value > input.max) {
+          input.value = input.defaultValue; // 手输能绕过日历的限制
+          appAlert("不能选今天以后的日期。", "note");
+          return;
+        }
         readOnlyFinanceState[key] = input.value;
         const other = key === "from" ? "to" : "from";
         const shown = document.getElementById(other === "from" ? "financePreviewFrom" : "financePreviewTo")?.value;

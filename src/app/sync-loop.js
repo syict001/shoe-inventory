@@ -49,7 +49,8 @@ let syncing = !1,
     }
   }),
   window.addEventListener("beforeunload", (ev) => {
-    (saving || previewHasRecords() || unsavedEntry()) && (ev.preventDefault(), (ev.returnValue = ""));
+    (saving || previewHasRecords() || unsavedEntry() || (mode !== "gate" && dialogUnsaved())) &&
+      (ev.preventDefault(), (ev.returnValue = ""));
   }));
 
 let cartonColorSerial = 0;

@@ -127,7 +127,9 @@ function openOpeningBooks(tab = "stock") {
       ? '<button type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
       : '<button type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
     "</div>";
-  dlg.querySelectorAll("[data-opening-tab]").forEach((b) => (b.onclick = () => openOpeningBooks(b.dataset.openingTab)));
+  dlg
+    .querySelectorAll("[data-opening-tab]")
+    .forEach((b) => (b.onclick = () => mayLeaveDialog() && openOpeningBooks(b.dataset.openingTab)));
   dlg.querySelectorAll("[data-opening-detail]").forEach(
     (b) =>
       (b.onclick = () => {

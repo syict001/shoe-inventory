@@ -615,6 +615,19 @@ function wireCartonRow(row, calc) {
   for (const chip of row.querySelectorAll("[data-carton-gender]"))
     chip.onclick = () => {
       if (category.value !== chip.dataset.cartonGender) {
+        const filled = (drafts[category.value]?.counts || []).reduce((n, c) => n + (Number(c) || 0), 0);
+        if (
+          filled &&
+          !appConfirm(
+            interfaceLanguage.translate("换鞋类后，这一箱已填的双数不计入。确定换吗？") +
+              "（" +
+              interfaceLanguage.translate(category.value) +
+              " " +
+              filled +
+              " 双）",
+          )
+        )
+          return;
         draftTouched = true;
         select(chip.dataset.cartonGender);
       }
@@ -1926,6 +1939,18 @@ function mallStockRows(data, items) {
   return items.flatMap((item) =>
     (colors.get(item.product_id + "\n" + item.color)?.sizes || []).map((s) => ({ item: item.id, ...s })),
   );
+}
+
+// 店主在「管理」里打开后才有客户商城。整个账套共用，默认关。
+function mallOpen(data) {
+  return data.shops[0]?.customer_mall === true;
+}
+
+function setMallOpen(data, on) {
+  return atomic(data, (x) => {
+    if (on) x.shops[0].customer_mall = true;
+    else delete x.shops[0].customer_mall;
+  });
 }
 
 function mallSaleOf(data, orderId) {

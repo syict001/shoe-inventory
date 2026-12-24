@@ -556,6 +556,7 @@ function showTapSaleTicket(id) {
       dlg.open && historySearch && historyButtons.some((b) => b.dataset.customerTxSale === id)
         ? {
             customerId: row.customer_id,
+            fromSale: historyList.dataset.fromSale === "1",
             restore: true,
             query: historySearch.value,
             cap: historyButtons.length,
@@ -567,9 +568,17 @@ function showTapSaleTicket(id) {
     : '<p class="meta">' +
       e(orderNumber(row) + " · " + (row.status === "已取消" ? "已取消，单据无效" : "此单暂无可查看的小票")) +
       "</p>";
-  const tools = order
-    ? '<div class="row receipt-controls" data-tap-sale-command>' + btn("打印 / 存 PDF", "receipt-print", "") + "</div>"
-    : "";
+  const tools =
+    order || previousHistory
+      ? '<div class="row receipt-controls" data-tap-sale-command>' +
+        (previousHistory
+          ? '<button type="button" class="secondary" data-history-back>‹ ' +
+            interfaceLanguage.translate(previousHistory.fromSale ? "返回历史订单" : "返回交易记录") +
+            "</button>"
+          : "") +
+        (order ? btn("打印 / 存 PDF", "receipt-print", "") : "") +
+        "</div>"
+      : "";
   dlg.innerHTML =
     '<div data-tap-sale-ticket tabindex="0" role="document" aria-label="销售单；轻点关闭，亦可按 Escape">' +
     tools +
@@ -582,6 +591,8 @@ function showTapSaleTicket(id) {
         .find((b) => b.dataset.customerTxSale === id)
         ?.focus({ preventScroll: true });
     };
+  const historyBack = dlg.querySelector("[data-history-back]");
+  if (historyBack) historyBack.onclick = () => dlg.firstElementChild._returnCustomerHistory();
   if (!dlg.dataset.tapSaleBound) {
     dlg.dataset.tapSaleBound = "1";
     let start = null,

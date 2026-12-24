@@ -874,8 +874,9 @@ function renderSupplierOrderPaper(order, sealImage = null, preview = false) {
       (sum, v) => sum + Math.max(...v.map((lines) => lines.length), 1) * itemStep,
       0,
     );
-    const height = Math.max(variantHeight, ...labels.map((x) => x.length * itemStep), itemStep);
-    return { labels, variants, height };
+    const body = Math.max(variantHeight, ...labels.map((x) => x.length * itemStep), itemStep);
+    const price = row.cost ? "每双进价 " + fmt(row.cost / 100) + " · 小计 " + fmt(row.amount / 100) : "";
+    return { labels, variants, body, price, height: body + (price ? itemStep : 0) };
   });
   const sealSize = 198; // 右下角章与备注分区，不盖内容。
   const noteDesign = design("supplier_note", detail, "left", soft),
@@ -1024,6 +1025,12 @@ function renderSupplierOrderPaper(order, sealImage = null, preview = false) {
           g.stroke();
         }
       }
+      if (item.price) {
+        rule(y + item.body);
+        g.fillStyle = "#fff"; // 金额占一整行，盖掉这一行里的竖线
+        g.fillRect(left + 2, y + item.body + 2, right - left - 4, itemStep - 4);
+        text(item.price, right - 12, y + item.body + itemStep - 13, detail, ink, "right");
+      }
       y += item.height;
       rule(y);
     }
@@ -1034,13 +1041,17 @@ function renderSupplierOrderPaper(order, sealImage = null, preview = false) {
     if (last) {
       const sumShift = Math.max(0, sumDesign.size - 32);
       text(
-        "合计 " + (order.cartons ? order.cartons + " 箱 · " : "") + order.pairs + " 双",
+        "合计 " +
+          (order.cartons ? order.cartons + " 箱 · " : "") +
+          order.pairs +
+          " 双" +
+          (order.fen ? " · " + fmt(order.fen / 100) : ""),
         xpos(sumDesign.align, left + 10, noteRight),
         y + 54 + sumShift,
         sumDesign.font,
         sumDesign.ink,
         sumDesign.align,
-      ); // 补单、分享、下载均不输出任何价格。
+      );
       if (!order.paper?.footerDefined)
         text(SUPPLIER_ORDER_DEFAULT_FOOTER, left + 10, y + 86 + sumShift, "22px " + font, soft);
       notes.forEach((line, i) =>

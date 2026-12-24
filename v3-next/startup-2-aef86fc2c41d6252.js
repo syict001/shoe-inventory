@@ -1651,6 +1651,10 @@ window.addEventListener("popstate", (ev) => {
     if (saving) appAlert("正在保存，请稍候再返回。", "note");
     return;
   }
+  if (!pending && dlg.open && !["detail", "zoom", "wheel"].includes(target.layer) && !mayLeaveDialog()) {
+    navWrite(previous || navSnapshot("detail"));
+    return;
+  }
   navState = target;
   const wheel = document.getElementById("shoeSelectWheel");
   if (wheel?.open && target.layer !== "wheel") wheel.close();
@@ -1690,8 +1694,12 @@ window.addEventListener("popstate", (ev) => {
       render();
     }
   } else if (screen === "ship" && (target.shipFilter || "all") !== shipFilterKey) {
-    shipFilterKey = target.shipFilter || "all";
-    render();
+    // 滚轮关闭也会走到这里，要留住刚选的状态
+    if (pending === "wheel") navWrite({ ...target, shipFilter: shipFilterKey }, true);
+    else {
+      shipFilterKey = target.shipFilter || "all";
+      render();
+    }
   } else if (screen === "return" && (target.returnFilter || "pending") !== returnView) {
     returnView = target.returnFilter || "pending";
     returnPageNo = 1;
@@ -1733,6 +1741,7 @@ const mallDesk = {
   seen: "",
   readAt: 0,
   revision: 0,
+  sentOpen: null, // 上次告诉客户页面的是开还是关
   items: [],
   orders: [],
   tab: "orders",
@@ -2438,7 +2447,8 @@ let syncing = !1,
     }
   }),
   window.addEventListener("beforeunload", (ev) => {
-    (saving || previewHasRecords() || unsavedEntry()) && (ev.preventDefault(), (ev.returnValue = ""));
+    (saving || previewHasRecords() || unsavedEntry() || (mode !== "gate" && dialogUnsaved())) &&
+      (ev.preventDefault(), (ev.returnValue = ""));
   }));
 
 let cartonColorSerial = 0;

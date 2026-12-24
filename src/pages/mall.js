@@ -14,7 +14,8 @@ function mallPending() {
 }
 
 function mallTile() {
-  return mode !== "demo" || !mallDesk.loaded
+  // 关了以后，还没处理的客户订单仍要看得到
+  return mode !== "demo" || !mallDesk.loaded || !(mallOpen(d) || mallPending())
     ? ""
     : '<button type="button" class="tile home-stat mall-home" data-action="mall"><span>客户商城</span><strong>待接单 ' +
         mallPending() +
@@ -43,14 +44,16 @@ async function mallSettle(force = false) {
   const revision = V3Demo.revision();
   if (!revision || !mallDesk.loaded) return false;
   if (!mallDesk.items.length && !mallDesk.orders.length) return true;
-  if (force || mallDesk.revision !== revision) {
+  const open = mallOpen(d);
+  if (force || mallDesk.revision !== revision || mallDesk.sentOpen !== open) {
     const result = await mallCall("publish", {
       p_revision: revision,
-      p_stock: mallStockRows(d, mallDesk.items),
+      p_stock: open ? mallStockRows(d, mallDesk.items) : [], // 关了就没有可订双数，客户下不了新单
       p_progress: mallProgress(d, mallDesk.orders),
     });
     if (result.status !== "saved") return false;
     mallDesk.revision = revision;
+    mallDesk.sentOpen = open;
   }
   let finished = false;
   for (const order of mallDesk.orders.filter((o) => o.status === "accepting")) {
@@ -71,7 +74,10 @@ async function mallTick() {
   if (mode !== "demo" || document.hidden || saving || syncing || mallDesk.busy || !d) return;
   const watching = ["home", "mall"].includes(screen),
     due = !mallDesk.loaded || (watching && Date.now() - mallDesk.readAt > 15e3),
-    changed = mallDesk.loaded && V3Demo.revision() && V3Demo.revision() !== mallDesk.revision;
+    changed =
+      mallDesk.loaded &&
+      V3Demo.revision() &&
+      (V3Demo.revision() !== mallDesk.revision || mallDesk.sentOpen !== mallOpen(d));
   if (!due && !changed) return;
   mallDesk.busy = true;
   try {
@@ -194,6 +200,11 @@ function mallPage() {
       ) +
       "</p>";
     void mallTick();
+    return;
+  }
+  if (!mallOpen(d) && !mallPending()) {
+    root.innerHTML =
+      head("客户商城") + '<p class="notice" role="status">客户商城已关闭。要用时，请在「管理」里打开。</p>';
     return;
   }
   const items = new Map(mallDesk.items.map((i) => [i.product_id + "\n" + i.color, i])),
@@ -481,6 +492,7 @@ function openMallItem(key) {
     } catch (err) {
       report(err.message);
     }
+    form.elements.photo.value = ""; // 移除后能再选同一张
     go.disabled = false;
   };
   form.onsubmit = async (ev) => {
