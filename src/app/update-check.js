@@ -11,7 +11,7 @@
     !me ||
     !("fetch" in window) ||
     !/^https?:$/.test(location.protocol) ||
-    !/(?:\/v3(?:-test)?\/(?:index\.html)?)$/.test(location.pathname)
+    !/(?:\/v3(?:-test|-next)?\/(?:index\.html)?)$/.test(location.pathname)
   )
     return;
   // Authentication callbacks should finish without a redirect.

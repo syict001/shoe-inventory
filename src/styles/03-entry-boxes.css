@@ -1,4 +1,4 @@
-#installShoeApp{display:none!important}
+#installShoeApp[hidden],body:not([data-ui-shell-page="auth"]) #installShoeApp{display:none!important}
 #entry [data-box-row]{border-left:4px solid #5a9679;background:#f3faf6}#entry [data-box-row][data-carton-tone="1"]{border-left-color:#6c92b3;background:#f1f7fc}#entry .carton-range{display:inline-block;margin-left:5px;padding:2px 7px;border-radius:6px;background:#e1f0e7;color:#24573e;white-space:nowrap;font-size:.78em}#entry [data-carton-tone="1"] .carton-range{background:#deebf7;color:#2c5274}.carton-range [data-carton-range]{display:none}.carton-range [data-carton-range="zh"],html:lang(en) .carton-range [data-carton-range="en"],html:lang(ja) .carton-range [data-carton-range="ja"]{display:inline}html:lang(en) .carton-range [data-carton-range="zh"],html:lang(ja) .carton-range [data-carton-range="zh"]{display:none}
 
 #app .purchase-entry-head .page-title{flex:0 0 auto}
