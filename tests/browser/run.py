@@ -1080,6 +1080,71 @@ def test_sale_choices(b, s):
     page.close()
 
 
+def test_sale_keeps_customer_record(b, s):
+    """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'档案厂',lines:[{sku:'DA1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+    for name, phone, to in (("档案甲", "13800000001", "甲地"), ("档案乙", "13800000002", "乙地")):
+        act(page, "saveParty(d,'customers','',{name:'%s',phone:'%s',recipient:'收%s',delivery_address:'%s'})" % (name, phone, name, to))
+    records = "JSON.stringify(d.customers.filter(c=>c.name.startsWith('档案')).map(c=>[c.name,c.phone,c.recipient,c.delivery_address]))"
+    before = page.evaluate(records)
+    page.evaluate("route('sale')")
+    party = "#entry [name=party]"
+    field = lambda name: page.input_value("#entry [name=%s]" % name)
+
+    def pick(name):
+        page.click("#partyToggle")
+        page.fill("dialog[open] [data-customer-key]", name)
+        page.locator("dialog[open] [data-customer-choice],dialog[open] [data-customer-new]").first.click()
+        page.wait_for_timeout(400)
+
+    pick("档案甲")
+    equal([field("party"), page.evaluate("document.querySelector('#partyInput').readOnly"), page.inner_text("[data-sale-customer-phone]"), page.inner_text("#partyToggle")], ["档案甲", True, "客户电话：13800000001", "换客户"], "老客户名称和电话只读")
+    equal([field("recipient"), field("phone"), field("delivery_address")], ["收档案甲", "13800000001", "甲地"], "收货资料带出来")
+    equal(page.inner_text("[data-sale-contact-summary]"), "甲地", "收起时看得到地址")
+    equal(page.locator("#entry [name=save_default]").count(), 0, "没有会改档案的勾选")
+    pick("档案乙")
+    equal([field("party"), field("delivery_address"), len(page.messages)], ["档案乙", "乙地", 0], "没改过收货资料，直接换")
+    page.evaluate("document.querySelector('.sale-contact-details').open=true")
+    page.fill("#entry [name=recipient]", "临时收货人")
+    page.fill("#entry [name=phone]", "13800000009")
+    # 不同意换：什么都不动
+    page.evaluate("window.__ask=appConfirm;window.appConfirm=m=>{(window.asked=window.asked||[]).push(m);return false};void 0")
+    pick("档案甲")
+    equal([field("party"), field("recipient"), page.evaluate("d.customers.find(c=>c.id===document.querySelector('#entry').saleCustomerSelection.id).name")], ["档案乙", "临时收货人", "档案乙"], "不同意就保持原样")
+    equal(page.evaluate("asked"), ["本单已填的收货资料会换成这位客户的。确定换吗？"], "换客户前先问")
+    equal([page.evaluate("(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})()")], [True], "刷新、关闭网页会拦一下")
+    page.click("#account")
+    page.wait_for_timeout(300)
+    equal([page.evaluate("mode"), "尚未保存" in page.evaluate("asked.at(-1)")], ["cloud", True], "退出先提醒没保存")
+    page.evaluate("window.appConfirm=window.__ask")
+    # 真的开一张单
+    page.evaluate("(()=>{const f=document.querySelector('#entry'),c=d.customers.find(c=>c.name==='档案乙');openSaleConfirm(f,{customer:'档案乙',customerId:c.id,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,collection:'none',delivery:{recipient:f.elements.recipient.value,phone:f.elements.phone.value,delivery_address:f.elements.delivery_address.value}},'')})()")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    equal(page.evaluate(records), before, "预览不改档案")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.some(x=>x.recipient==='临时收货人')", "开单成功，用本单的收货资料")
+    equal(page.evaluate(records), before, "开单不改档案")
+    page.evaluate("dlg.open&&dlg.close()")
+    page.wait_for_timeout(600)
+    page.evaluate("route('sale')")
+    # 新客户：先填收货资料再填名字，不清掉
+    page.evaluate("document.querySelector('.sale-contact-details').open=true")
+    page.fill("#entry [name=recipient]", "新收货人")
+    page.fill(party, "全新客户")
+    page.press(party, "Tab")
+    equal([field("recipient"), page.is_visible("#entry [name=customer_phone]"), page.evaluate("document.querySelector('#partyInput').readOnly")], ["新收货人", True, False], "新客户才能填名称和电话")
+    page.fill("#entry [name=customer_phone]", "13800000008")
+    page.press("#entry [name=customer_phone]", "Tab")
+    equal(field("phone"), "13800000008", "收货电话空着就跟着填")
+    page.evaluate("draftTouched=false")
+    page.close()
+    again = enter(b, s)
+    equal(again.evaluate(records), before, "重新登录，档案还是原来的")
+    again.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:
@@ -1562,7 +1627,7 @@ def test_pickers_and_keyboard(b, s):
     act(page, BUY % 1)
     typing = "['INPUT','TEXTAREA'].includes(document.activeElement.tagName)"
     room = 844 - 336
-    for screen, button in (("sale", "#partyToggle"), ("sale", "[data-sku-picker]"), ("sale", "button[aria-label^=供货商]"), ("purchase", "[data-purchase-supplier-other]"), ("purchase", "button[aria-label^=品牌]")):
+    for screen, button in (("sale", "#partyToggle"), ("sale", "[data-sku-picker]"), ("sale", "button[aria-label^=供货商]"), ("purchase", "[data-purchase-supplier-other]")):
         page.evaluate("s=>{draftTouched=false;route(s)}", screen)
         target = page.locator("#entry " + button)
         name = screen + " " + button
@@ -1886,7 +1951,7 @@ def test_edge_cases(b, shared):
     page.evaluate("openCustomerReceipt(d.sales.at(-1).id)")
     page.fill("#customerReceiptForm [name=amount]", "1")
     page.fill("#customerReceiptForm [name=date]", "2020-01-01")
-    page.evaluate("window.__ask=window.confirm;window.confirm=m=>{__said(m);return false}")
+    page.evaluate("window.__ask=window.confirm;window.confirm=m=>{__said(m);return false};void 0")
     page.click("#customerReceiptForm [type=submit]")
     page.wait_for_timeout(500)
     equal([page.evaluate("dlg.open"), "早于单据日期" in page.messages[-1], page.evaluate("d.payments.filter(p=>p.sale_id===d.sales.at(-1).id).length")], [True, True, 0], "点取消就不登记")

@@ -58,3 +58,6 @@ label.show-password{display:flex;align-items:center;gap:8px;min-height:44px;marg
 label.show-password input{width:20px;height:20px;min-height:20px;flex:none;margin:0}
 #entry [data-collection-ask]{display:block;color:var(--ui-error,#b3261e);font-size:calc(11px * var(--ui-font-scale,1))}
 #entry [data-collection-ask][hidden]{display:none}
+#entry .line-camera{display:flex;align-items:center}
+#entry .line-camera .entry-photo-label{width:100%;justify-content:center;min-height:44px}
+#entry #lines>.formline:not(:first-child) .line-camera{display:none}

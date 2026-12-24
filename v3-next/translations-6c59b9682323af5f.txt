@@ -1254,3 +1254,9 @@
 退出后，要重新输入密码才能进来。确定退出？|You will need your password to sign in again. Sign out?|ログアウトすると再度パスワードが必要です。ログアウトしますか？
 请选一个|Choose one|選択してください
 相册选择|From album|アルバムから
+换客户|Change|変更
+收货资料只用于本单，不会改客户档案。|Delivery details apply to this order only. The customer record is not changed.|配送先はこの注文だけに使います。顧客情報は変わりません。
+新客户，可不填|New customer, optional|新規のお客様・任意
+本单已填的收货资料会换成这位客户的。确定换吗？|The delivery details you entered will be replaced with this customer's. Continue?|入力した配送先はこのお客様の情報に置き換わります。よろしいですか？
+当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？|This document is not saved. Signing out will discard it. Continue?|この伝票は未保存です。ログアウトすると入力内容は失われます。よろしいですか？
+客户电话|Customer phone|顧客の電話番号

@@ -170,7 +170,6 @@ function pickingGroupMarkup(suppliers) {
               e(product.model) +
               "</b>" +
               (product.product_name ? "<span>" + e(product.product_name) + "</span>" : "") +
-              (product.brand ? "<small>品牌：" + e(product.brand) + "</small>" : "") +
               "</div>" +
               product.colors
                 .map(
@@ -898,7 +897,7 @@ function stock() {
   }
   function modelTitle(v) {
     const p = info(v);
-    return [wh ? p.model : p.sku, p.brand, wh ? p.product_name : p.name].filter(Boolean).join(" · ");
+    return [wh ? p.model : p.sku, wh ? p.product_name : p.name].filter(Boolean).join(" · ");
   }
   function modelGroups(rows, suppliersByModel) {
     const groups = new Map();
@@ -977,7 +976,7 @@ function stock() {
             continue;
           const id = JSON.stringify([doc.supplier_id || supply, group.sku, group.color]),
             row = byModel.get(id) || {
-              title: [supply, group.sku, group.brand, group.color].filter(Boolean).join(" · "),
+              title: [supply, group.sku, group.color].filter(Boolean).join(" · "),
               qty: 0,
             };
           row.qty += item.qty * boxes;

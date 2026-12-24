@@ -207,12 +207,12 @@ function rememberScreen() {
   }
 }
 
+function unsavedEntry() {
+  return draftTouched && ["purchase", "sale"].includes(screen) && !["gate", "warehouse"].includes(mode);
+}
+
 function mayLeaveDraft() {
-  return (
-    !draftTouched ||
-    !["purchase", "sale"].includes(screen) ||
-    appConfirm("当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？")
-  );
+  return !unsavedEntry() || appConfirm("当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？");
 }
 
 function navigationDialog(view, layer) {

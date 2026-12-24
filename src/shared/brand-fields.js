@@ -28,10 +28,11 @@ function brandOptions(brands) {
   return brands.map((b) => '<option value="brand:' + e(b.toLowerCase()) + '">' + e(b) + "</option>").join("");
 }
 
+// 店里不分品牌，页面上不显示；以前录过的品牌留在资料里，编辑旧单时不丢
 function brandEditField(value = "") {
   const brands = brandsOf(d.products);
   return (
-    '<div data-brand-editor><label>品牌<select name="brandPick"><option value="">未标记</option>' +
+    '<div data-brand-editor hidden style="display:none"><label>品牌<select name="brandPick"><option value="">未标记</option>' +
     brandOptions(brands) +
     '<option value="new:">＋ 新品牌</option></select></label><label data-brand-new hidden>新品牌<input name="brandNew" maxlength="40" disabled></label></div>'.replace(
       'value="brand:' + e(value.toLowerCase()) + '"',

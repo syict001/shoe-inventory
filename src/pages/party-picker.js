@@ -222,49 +222,97 @@ function openCustomerFinder(value, choose, trigger) {
   dlg.querySelector('[data-action="close"]')?.focus({ preventScroll: true });
 }
 
+/**
+ * 销售开单的客户：选了老客户，名称和电话只读，要改去「客户管理」；新客户才能填。
+ * 收货资料可以按本单改；换客户会冲掉已填的收货资料时，先问一句。
+ */
+function wireSaleCustomer(f, input, toggle) {
+  const keys = ["recipient", "phone", "delivery_address"],
+    phoneLine = f.querySelector("[data-sale-customer-phone]"),
+    newPhone = f.elements.customer_phone,
+    read = () => keys.map((k) => f.elements[k].value.trim());
+  let last = { name: "", id: undefined, existing: false },
+    filled = read();
+  const paint = (c, name) => {
+    input.readOnly = !!c;
+    toggle.textContent = c ? interfaceLanguage.translate("换客户") : "▾";
+    phoneLine.hidden = !c;
+    phoneLine.textContent = c
+      ? interfaceLanguage.translate("客户电话") + "：" + (c.phone || interfaceLanguage.translate("未填写"))
+      : "";
+    const fresh = !c && !!name && !d.customers.some((x) => x.name === name);
+    newPhone.closest("label").hidden = !fresh;
+    newPhone.disabled = !fresh;
+    if (!fresh) newPhone.value = "";
+  };
+  const autofill = () => {
+    const name = input.value.trim(),
+      id = f.saleCustomerSelection?.name === name ? f.saleCustomerSelection.id : undefined;
+    if (name === last.name && id === last.id) return true;
+    let c = null;
+    try {
+      if (name) c = resolveSaleCustomer(d, name, id);
+    } catch {}
+    if (c && c.id === last.id) return true;
+    const now = read(),
+      typed = now.some((v, i) => v && v !== filled[i]);
+    // 新客户没有档案可带，已填的留着；从老客户换过来的，要清掉上一位的资料
+    if (c || last.existing) {
+      if (typed && !appConfirm("本单已填的收货资料会换成这位客户的。确定换吗？")) {
+        input.value = last.name;
+        f.saleCustomerSelection = last.id ? { name: last.name, id: last.id } : null;
+        return false;
+      }
+      keys.forEach((k) => (f.elements[k].value = c?.[k] || ""));
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+      filled = read();
+    }
+    if (c) f.saleCustomerSelection = { name, id: c.id };
+    last = { name, id: c?.id, existing: !!c };
+    paint(c, name);
+    if (f.querySelector(".sale-contact-details > summary")) {
+      paintSaleContactDisclosure(f);
+      if (c && read().every(Boolean)) f.querySelector(".sale-contact-details").open = false; // 资料齐了就收起
+    }
+    return true;
+  };
+  newPhone.addEventListener("change", () => {
+    if (f.elements.phone.value.trim()) return;
+    f.elements.phone.value = newPhone.value.trim();
+    syncPhoneDial(f.elements.phone);
+  });
+  toggle.setAttribute("aria-haspopup", "dialog");
+  toggle.setAttribute("aria-controls", "detail");
+  input.removeAttribute("aria-controls");
+  input.removeAttribute("aria-expanded");
+  toggle.onclick = () =>
+    openCustomerFinder(
+      last.existing ? "" : input.value,
+      (name, id) => {
+        input.value = name;
+        f.saleCustomerSelection = id ? { name, id } : null;
+        if (!autofill()) return;
+        draftTouched = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      toggle,
+    );
+  input.addEventListener("input", () => {
+    f.saleCustomerSelection = null;
+  });
+  input.addEventListener("change", autofill);
+  return autofill;
+}
+
 function wirePartyPicker(f, buy) {
   const input = f.elements.party,
     box = f.querySelector("#partyOptions"),
     toggle = f.querySelector("#partyToggle"),
     type = buy ? "供货商" : "客户",
     table = buy ? "suppliers" : "customers";
-  let lastParty = "";
-  const autofill = () => {
-    const name = input.value.trim(),
-      id = f.saleCustomerSelection?.name === name ? f.saleCustomerSelection.id : undefined,
-      key = JSON.stringify([name, id]);
-    if (!buy && key !== lastParty) {
-      let c;
-      try {
-        if (name) c = resolveSaleCustomer(d, name, id);
-      } catch {}
-      for (const k of ["recipient", "phone", "delivery_address"]) f.elements[k].value = c?.[k] || "";
-      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
-      syncPhoneDial(f.elements.phone);
-    }
-    lastParty = key;
-  };
+  const autofill = buy ? () => {} : wireSaleCustomer(f, input, toggle);
   if (!buy) {
-    toggle.setAttribute("aria-haspopup", "dialog");
-    toggle.setAttribute("aria-controls", "detail");
-    input.removeAttribute("aria-controls");
-    input.removeAttribute("aria-expanded");
-    toggle.onclick = () =>
-      openCustomerFinder(
-        input.value,
-        (name, id) => {
-          input.value = name;
-          f.saleCustomerSelection = id ? { name, id } : null;
-          autofill();
-          draftTouched = true;
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-        },
-        toggle,
-      );
-    input.addEventListener("input", () => {
-      f.saleCustomerSelection = null;
-    });
-    input.addEventListener("change", autofill);
     f.addEventListener("submit", autofill, { capture: true });
     return;
   }

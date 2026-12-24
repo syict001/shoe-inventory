@@ -806,9 +806,8 @@ function showDetail(kind, id) {
         ? fieldRow("供货商（当前筛选）", get(d, "suppliers", supply).name)
         : fieldRow("供货商", [...(stockSupplierNames(d).get(id) || [])].join("、") || "未记录")) +
       fieldRow("鞋类", shoeCategories.includes(p.category) ? p.category : "未标记") +
-      fieldRow("品牌", p.brand || "未标记") +
       '<div class="actions">' +
-      btn("标记鞋类／品牌", "shoe-category:" + id) +
+      btn("标记鞋类", "shoe-category:" + id) +
       btn("盘亏调整", "adjust-stock-lot:" + id) +
       "</div>" +
       fieldRow("实物库存", inv.physical + " 双") +

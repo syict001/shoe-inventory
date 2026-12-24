@@ -606,6 +606,7 @@ function entry(buy, pending = null, workDraft = null) {
             customer: party2,
             customerId: chosenCustomer?.id,
             customerNew: !chosenCustomer,
+            customerPhone: chosenCustomer ? "" : f.elements.customer_phone.value,
             paid,
             memo,
             pickingNote: f.elements.pickingNote.value,
@@ -617,7 +618,6 @@ function entry(buy, pending = null, workDraft = null) {
               recipient: f.elements.recipient.value,
               phone: f.elements.phone.value,
               delivery_address: f.elements.delivery_address.value,
-              save_default: f.elements.save_default.checked,
             },
           };
       let photo = f.pendingPhoto || "";

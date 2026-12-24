@@ -2408,6 +2408,8 @@ let syncing = !1,
   dlg.addEventListener("close", () => syncCloud(!0)),
   (document.getElementById("account").onclick = async () => {
     if (!(saving || syncing)) {
+      if (unsavedEntry() && !appConfirm("当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？")) return;
+      const leftDraft = unsavedEntry();
       if (mode === "preview") {
         if (previewHasRecords() && !appConfirm("试用时录的单没有保存，退出后就没有了。确定退出？")) return;
         try {
@@ -2418,6 +2420,7 @@ let syncing = !1,
       }
       if (mode === "cloud") {
         if (
+          (cloudBlocked || !leftDraft) &&
           !appConfirm(
             cloudBlocked
               ? "此次操作尚未确认保存，退出前建议同步。仍要退出？"
@@ -2435,7 +2438,7 @@ let syncing = !1,
     }
   }),
   window.addEventListener("beforeunload", (ev) => {
-    (saving || previewHasRecords()) && (ev.preventDefault(), (ev.returnValue = ""));
+    (saving || previewHasRecords() || unsavedEntry()) && (ev.preventDefault(), (ev.returnValue = ""));
   }));
 
 let cartonColorSerial = 0;

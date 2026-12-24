@@ -151,6 +151,7 @@ function purchaseLine() {
     field("color", "颜色", "text", "required") +
     shoeCategoryField("") +
     brandEditField() +
+    '<div class="line-camera"><label class="entry-photo-label" for="entryCamera">拍照</label></div>' +
     field("size", "尺码", "text", "required") +
     field("qty", "双数", "number", 'inputmode="numeric" min="1" step="1" required') +
     purchasePriceField('inputmode="decimal" min="0" step=".01" required') +
