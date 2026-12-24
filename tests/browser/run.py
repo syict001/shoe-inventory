@@ -1720,7 +1720,7 @@ def test_alternate_rows(b, s):
     act(page, "[0,1,2].map(i=>sale(d,{customer:'隔行客'+i,lines:[{variant_id:d.variants.at(-1-i).id,qty:1,price:20}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})).length")
     for theme in ("light", "dark"):
         page.evaluate("t=>document.documentElement.dataset.uiTheme=t", theme)
-        for go, rows in (("home", ".home-order-list>.home-order-row"), ("ship", ".warehouse-picking-list>article"), ("records", "tbody>tr"), ("finance", "tbody>tr")):
+        for go, rows in (("home", ".home-order-list>.home-order-row"), ("ship", ".warehouse-picking-list>article"), ("records", "tbody>tr"), ("finance", ".debt-party")):
             page.evaluate("r=>route(r)", go)
             page.wait_for_timeout(300)
             colors = page.evaluate("q=>[...document.querySelectorAll('#app '+q)].slice(0,3).map(x=>getComputedStyle(x).backgroundColor)", rows)
@@ -1732,27 +1732,58 @@ def test_alternate_rows(b, s):
         page.screenshot(path="/tmp/rows3_%s.png" % theme)
 
 
-def test_receivables_compact(b, s):
-    """手机上客户欠款一张单只占三行，按钮不折行、不撑宽"""
+def test_debts_by_party(b, s):
+    """客户欠款、待付货款按家汇总：合计对得上，点开看单，登记到选中的那张单"""
     page = enter(b, s)
     until(page, "!saving&&!syncing", "空闲")
-    act(page, "purchase(d,{supplier:'欠款厂',paid:0,lines:[{sku:'OWE',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:9}]})")
-    act(page, "sale(d,{customer:'欠款客',lines:[{variant_id:d.variants.at(-1).id,qty:2,price:12345.67}],paid:20,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})")
+    to = "delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}"
+    act(page, "[1,2].map(()=>purchase(d,{supplier:'汇总厂',paid:0,lines:[{sku:'HZ',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:12345.67}]})).length")
+    act(page, "[480,600,200].map((price,i)=>sale(d,{customer:'汇总客',lines:[{variant_id:d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='HZ').id).id,qty:1,price}],paid:[200,400,0][i],%s})).length" % to)
+    act(page, "sale(d,{customer:'结清客',lines:[{variant_id:d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='HZ').id).id,qty:1,price:50}],paid:50,%s})" % to)
     page.evaluate("route('finance')")
+    for tab, kind in (("receivables", "sale"), ("payables", "purchase")):
+        page.click(f'[data-ro-tab="{tab}"]')
+        listed = page.evaluate("k=>{const v=readFinanceBalances(d,financeBook(d),returnRefundInfo);return [debtGroups(k,v,financeBook(d)).reduce((n,g)=>n+g.debt,0),v[k==='sale'?'receivables':'payables'].reduce((n,g)=>n+g.amount,0)]}", kind)
+        equal(listed[0], listed[1], "各家相加等于上面的合计 " + tab)
     page.click('[data-ro-tab="receivables"]')
-    page.fill("#financePreviewSearch", "欠款客")  # 别的测试留下的单多，不搜可能在第二页
-    row = page.locator("#financePreviewResults tbody tr", has_text="欠款客").first
-    for width in (430, 390, 360, 320):
+    page.fill("#financePreviewSearch", "结清客")
+    equal(page.locator(".debt-party").count(), 0, "默认只看未收齐")
+    page.click('[data-debt-filter="all"]')
+    equal(page.locator(".debt-party").count(), 1, "点全部能找到已结清的")
+    page.click('[data-debt-filter="open"]')
+    page.fill("#financePreviewSearch", page.evaluate("orderNumber(d.sales.at(-2))"))
+    card = page.locator(".debt-party", has_text="汇总客")
+    equal(["3 张未结单" in card.inner_text(), "680.00" in card.inner_text()], [True, True], "按单号也能找到这一家")
+    card.locator("summary").click()
+    equal(card.locator("[data-debt-totals] b").all_inner_texts(), ["1280.00", "600.00", "680.00"], "应收、已收、未收")
+    equal(card.locator(".debt-order").count(), 3, "三张单")
+    for width in (390, 320):
         page.set_viewport_size({"width": width, "height": 844})
         page.wait_for_timeout(150)
-        equal([row.bounding_box()["height"] < (130 if width > 374 else 160), page.evaluate("document.documentElement.scrollWidth<=innerWidth")], [True, True], "宽 %d" % width)
-        equal(row.evaluate("r=>[...r.querySelectorAll('button')].every(x=>x.offsetHeight<=46&&x.offsetHeight>=44)"), True, "按钮一行 %d" % width)
-        equal(row.evaluate("r=>{const x=[...r.cells].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect());return x.some((a,i)=>x.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-8&&b.top<a.bottom-8))}"), False, "不重叠 %d" % width)
-    text = row.inner_text()
-    equal(["24671.34" in text, "20.00" in text, "计入欠款" in text], [True, True, False], "未收、实收都在，不重复写欠款")
+        equal(page.evaluate("document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll('.debt-party *')].some(x=>x.getBoundingClientRect().right>x.closest('.debt-party').getBoundingClientRect().right)"), True, "不撑出卡片 %d" % width)
     page.set_viewport_size({"width": 390, "height": 844})
-    row.locator("[data-record-receipt]").click()
-    equal(page.locator("#customerReceiptForm").count(), 1, "登记收款照常打开")
+    page.click("[data-record-receipt]")
+    equal(page.locator("[name=debtOrder] option").count(), 3, "选记在哪张单")
+    page.fill("#customerReceiptForm [name=amount]", "150")
+    second = page.evaluate("d.sales.at(-3).id")
+    page.evaluate("id=>{const x=dlg.querySelector('[name=debtOrder]');x.value=id;x.dispatchEvent(new Event('change',{bubbles:true}))}", second)
+    equal([page.input_value("[name=debtOrder]"), page.input_value("#customerReceiptForm [name=amount]")], [second, "150"], "换一张单，金额还在")
+    page.click("#customerReceiptForm [type=submit]")
+    until(page, "!dlg.open&&!saving", "登记收款")
+    equal(page.evaluate("d.payments.at(-1).sale_id"), second, "记在选中的单上")
+    until(page, "document.querySelector('.debt-party[open]')?.innerText.includes('530.00')", "还开着，欠款变成 530")
+    page.click("[data-receipt-history]")
+    equal("收款记录" in page.inner_text("#dialog, dialog[open]"), True, "能看收款记录")
+    page.evaluate("dlg.close()")
+    page.click('[data-ro-tab="payables"]')
+    page.fill("#financePreviewSearch", "汇总厂")
+    page.click(".debt-party summary")
+    page.click("[data-record-payable]")
+    equal(page.locator("[name=debtOrder] option").count(), 2, "付款也先选单")
+    page.fill("#supplierPaymentForm [name=amount]", "100")
+    page.click("#supplierPaymentForm [type=submit]")
+    until(page, "!dlg.open&&!saving&&d.payments.at(-1).purchase_id", "登记付款")
+    page.fill("#financePreviewSearch", "")
 
 
 if __name__ == "__main__":

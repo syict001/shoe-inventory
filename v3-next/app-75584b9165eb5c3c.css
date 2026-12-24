@@ -1367,34 +1367,36 @@ html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptiv
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive tfoot td[data-finance-col="action"] {display:none}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-monthly-adaptive[data-monthly-layout="supplier"] :is(tbody,tfoot) tr {grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-adaptive-list .finance-adaptive-value a {display:inline-flex;align-items:center;min-height:44px;min-width:44px}
- /* 客户欠款：手机上一张单占三行（很窄的手机四行）。客户和未收金额在最上面，日期单号居中，实收和按钮在下面。 */
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody tr {grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:9px 10px 6px}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody td {padding:0}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive tbody td .finance-adaptive-label {display:none}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="party"] {grid-row:1;grid-column:1/4;font-weight:700;font-size:1.1em}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="remaining"] {grid-row:1;grid-column:4;text-align:right;font-weight:700;font-size:1.1em;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="date"] {grid-row:2;grid-column:1;color:var(--ui-secondary);font-size:.92em;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] {grid-row:2;grid-column:2;font-size:.92em;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] a {margin-block:-7px;color:var(--ui-accent-ink)}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="shipment"] {grid-row:2;grid-column:3;color:var(--ui-secondary);font-size:.92em;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="collection"] {grid-row:2;grid-column:4;text-align:right;font-size:.92em;font-weight:600;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="paid"] {grid-row:3;grid-column:1/2;white-space:nowrap;color:var(--ui-secondary)}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-row:3;grid-column:2/5}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] button {white-space:nowrap;padding-inline:10px}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] .finance-adaptive-value {justify-content:flex-end;flex-wrap:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="debt"] {grid-row:4;grid-column:1/-1;text-align:left}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="debt"]:not(:has([data-differs])) {display:none}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td:is([data-finance-col="paid"],[data-finance-col="remaining"],[data-finance-col="debt"])>* {display:inline;margin:0}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td:is([data-finance-col="paid"],[data-finance-col="remaining"],[data-finance-col="debt"])>.finance-adaptive-label {display:inline;margin-right:5px;font-size:13px;font-weight:400}
 }
-/* 很窄的手机放不下，发货和收款状态挪到实收那一行，按钮单独一行 */
-@media(max-width:374px) {
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="number"] {grid-column:2/5;white-space:nowrap}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td:is([data-finance-col="shipment"],[data-finance-col="collection"]) {grid-row:3}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="shipment"] {grid-column:2/4}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="action"] {grid-row:4;grid-column:1/-1}
- html[data-ui-shell="1"] body[data-ui-business-list="1"] .finance-receipts-adaptive td[data-finance-col="debt"] {grid-row:5}
 }
+
+/* 客户欠款、待付货款：一家一张卡，点开看每张单 */
+@media screen{
+body #app .debt-party{padding:0}
+body #app .debt-party>summary{display:flex;align-items:center;gap:10px;padding:12px;min-height:44px}
+body #app .debt-party>summary>div{flex:1;min-width:0;overflow-wrap:anywhere}
+body #app .debt-party>summary b{display:block;font-size:1.12em}
+body #app .debt-party>summary small{color:var(--ui-secondary)}
+body #app .debt-party>summary strong{font-size:1.25em;white-space:nowrap}
+body #app .debt-arrow{width:8px;height:8px;margin:0 4px;border:solid var(--ui-secondary);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+body #app .debt-party[open] .debt-arrow{transform:translateY(2px) rotate(225deg)}
+body #app .debt-figures{display:grid;gap:4px 8px}
+body #app .debt-figures small{display:block;color:var(--ui-secondary)}
+body #app .debt-figures b{white-space:nowrap;font-weight:600}
+body #app .debt-figures[data-debt-totals]{margin:0 12px;padding:10px 0;border:solid var(--ui-line);border-width:1px 0}
+body #app .debt-orders{display:grid;gap:8px;padding:10px 12px}
+body #app .debt-order{padding:10px 10px 0;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-surface)}
+body #app .debt-order-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-bottom:6px}
+body #app .debt-order-head b{color:var(--ui-accent-ink);white-space:nowrap}
+body #app .debt-order-head small{color:var(--ui-secondary)}
+body #app .debt-links{display:flex;justify-content:flex-end;gap:16px}
+body #app .finance-reference button.debt-link{min-height:44px!important;margin:0;padding:0 2px;border:0!important;background:transparent!important;color:var(--ui-accent-ink);white-space:nowrap}
+body #app .debt-record{display:block;width:calc(100% - 24px);min-height:46px;margin:0 12px 12px}
+body #app .debt-sort{display:flex;align-items:center;gap:8px;margin:6px 0}
+body #app .debt-sort>label{display:flex;flex:1;align-items:center;gap:8px;min-width:0;margin:0}
+body #app .debt-sort>label>span:first-child{flex:none}
+body #app .debt-sort :is(select,.wheel-trigger){flex:1;width:auto;min-width:0;min-height:44px;margin:0}
+body #app .debt-sort>button{flex:none;min-height:44px;margin:0}
 }
 
 /* 18-entry-layout.css */
@@ -2132,7 +2134,8 @@ body #app tbody>tr:nth-child(even):not([data-doc]),
 body #app .home-order-list>.home-order-row:nth-child(even),
 body #app .warehouse-picking-list>article:nth-child(even),
 body #app #returnList>article:nth-of-type(even),
-body #app #financePreviewResults>details:nth-of-type(even),
+body #app #financePreviewResults>details:nth-of-type(even):not([open]),
+body #app .debt-order:nth-of-type(even),
 body #app .pending-purchase-card:nth-of-type(even),
 body dialog .record:nth-of-type(even){background:var(--row-alt)!important}
 body #app tbody>tr:nth-child(even):not([data-doc])>:is(td,th),

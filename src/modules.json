@@ -29,6 +29,7 @@
     "pages/details",
     "pages/entry",
     "pages/finance",
+    "pages/finance-debts",
     "tickets/customer-statement-image",
     "pages/logistics",
     "pages/finance-customers",

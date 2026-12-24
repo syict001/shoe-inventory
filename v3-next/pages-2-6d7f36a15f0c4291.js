@@ -1,4 +1,354 @@
 "use strict";
+// pages/finance-debts
+// 对账里的「客户欠款」和「待付货款」：按往来单位汇总，点开看每一张单。两边同一套画面，只是用词和登记方式不同。
+const DEBT_WORDS = {
+  sale: {
+    title: "按客户汇总",
+    search: "搜索客户姓名或销售单号",
+    filters: ["未收齐", "已结清"],
+    totals: ["应收合计", "实际已收", "剩余未收"],
+    amounts: ["应收", "实收", "未收"],
+    date: "开单",
+    record: "登记收款",
+    history: "收款记录",
+    sorts: ["欠款金额", "最近开单", "客户名称", "未结单数"],
+  },
+  purchase: {
+    title: "按供货商汇总",
+    search: "搜索供货商或进货单号",
+    filters: ["未付清", "已结清"],
+    totals: ["应付合计", "实际已付", "剩余未付"],
+    amounts: ["应付", "实付", "未付"],
+    date: "进货",
+    record: "登记付款",
+    history: "付款记录",
+    sorts: ["待付金额", "最近进货", "供货商名称", "未结单数"],
+  },
+};
+const DEBT_SORTS = ["debt", "latest", "party", "count"],
+  DEBT_PAGE = 25;
+
+// 每张单的应收、实收、未收，和上方合计卡用同一本账算出
+function debtRows(kind, view, book) {
+  const docs = new Map((kind === "sale" ? d.sales : d.purchases).map((x) => [x.id, x])),
+    confirmed = new Map(
+      view[kind === "sale" ? "receivables" : "payables"].flatMap((g) => g.orders.map((row) => [row.id, row.amount])),
+    ),
+    review = new Set(kind === "sale" ? (view.unconfirmed || []).map((row) => row.saleId) : []); // 退款两边对不上的，不让直接登记
+  return book.orders
+    .filter((order) => order.kind === kind && docs.has(order.id))
+    .map((order) => {
+      const doc = docs.get(order.id),
+        cancelled = kind === "sale" ? doc.status === "已取消" : !!doc.voided_at,
+        left = cancelled ? 0 : Math.max(0, order.balance);
+      return {
+        order,
+        doc,
+        cancelled,
+        left,
+        paid: Math.max(0, order.paid),
+        due: cancelled ? 0 : financeAddCents(order.balance, order.paid), // 已扣掉退货
+        debt: confirmed.get(order.id) || 0,
+        review: review.has(order.id),
+        number: orderNumber(doc),
+        day: beijingDateKey(order.date) || "",
+      };
+    });
+}
+
+function debtGroups(kind, view, book, query = "") {
+  const state = debtListState[kind],
+    needle = String(query).trim().toLowerCase(),
+    groups = new Map();
+  for (const row of debtRows(kind, view, book)) {
+    if (state.filter === "open" && !row.left) continue;
+    if (state.filter === "settled" && (row.left || row.cancelled)) continue;
+    const key = row.order.partyId || "?";
+    if (!groups.has(key)) groups.set(key, { key, party: row.order.party, rows: [] });
+    groups.get(key).rows.push(row);
+  }
+  const list = [...groups.values()]
+    .filter(
+      (g) =>
+        !needle ||
+        g.party.toLowerCase().includes(needle) ||
+        g.rows.some((r) => r.number.toLowerCase().includes(needle)),
+    ) // 按单号找到的，也列出这一家的全部单
+    .map((g) => {
+      const sum = (f) => g.rows.filter((r) => !r.review).reduce((n, r) => financeAddCents(n, f(r)), 0);
+      g.rows.sort((a, b) => b.day.localeCompare(a.day) || b.number.localeCompare(a.number, "zh-CN", { numeric: true }));
+      return {
+        ...g,
+        debt: sum((r) => r.debt),
+        due: sum((r) => r.due),
+        paid: sum((r) => r.paid),
+        left: sum((r) => r.left),
+        count: g.rows.filter((r) => r.left).length,
+        latest: g.rows[0].day,
+      };
+    });
+  return list.sort((a, b) => {
+    const [x, y] = [a[state.sort], b[state.sort]],
+      order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN", { numeric: true });
+    return order * state.direction || a.party.localeCompare(b.party, "zh-CN");
+  });
+}
+
+function debtFigures(labels, values, more = "") {
+  const size = Math.max(...values.map((v) => ff(v).length)); // 金额很长时自动少排一列，不撑出卡片
+  return (
+    '<div class="debt-figures"' +
+    more +
+    ' style="grid-template-columns:repeat(auto-fit,minmax(min(100%,max(27%,calc(' +
+    size +
+    '*9.5px*var(--ui-font-scale,1)))),1fr))">' +
+    labels
+      .map(
+        (label, i) => "<div><small>" + label + "</small><b>" + readOnlyFinanceAmount(values[i], i === 2) + "</b></div>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+
+function debtOrderCard(kind, row) {
+  const words = DEBT_WORDS[kind],
+    status = row.review ? "待核" : row.cancelled ? "已取消" : kind === "sale" ? row.doc.status : "",
+    history = kind === "sale" || d.payments.some((p) => p.purchase_id === row.order.id);
+  return (
+    '<article class="debt-order"><div class="debt-order-head"><b translate="no">' +
+    e(row.number) +
+    "</b><small data-order-date>" +
+    words.date +
+    " " +
+    e(row.day || "日期未记录") +
+    (status ? " · " + e(status) : "") +
+    "</small></div>" +
+    debtFigures(words.amounts, [row.due, row.paid, row.left]) +
+    '<div class="debt-links">' +
+    '<button type="button" class="debt-link" data-ro-doc="' +
+    kind +
+    '" data-ro-id="' +
+    e(row.order.id) +
+    '">查看单据 ›</button>' +
+    (history
+      ? '<button type="button" class="debt-link" ' +
+        (kind === "sale" ? "data-receipt-history" : "data-payable-history") +
+        '="' +
+        e(row.order.id) +
+        '">' +
+        words.history +
+        " ›</button>"
+      : "") +
+    "</div></article>"
+  );
+}
+
+// 能登记的单，早开的排前面
+function debtPayable(kind, group) {
+  return group.rows
+    .filter((r) => {
+      if (!r.left || r.cancelled || r.review || !r.order.partyId) return false;
+      return kind === "sale" ? mode !== "preview" : canWriteReceiptAudit() && r.doc.supplier_id === r.order.partyId;
+    })
+    .reverse()
+    .map((r) => r.order.id);
+}
+
+function debtGroupCard(kind, group) {
+  const state = debtListState[kind],
+    words = DEBT_WORDS[kind],
+    open = state.open.has(group.key),
+    ids = open ? debtPayable(kind, group) : [],
+    settled = group.rows.length - group.count,
+    text = [group.count ? group.count + " 张未结单" : "", settled ? settled + " 张已结清" : ""]
+      .filter(Boolean)
+      .join(" · ");
+  return (
+    '<details class="finance-preview-party debt-party" data-debt-party="' +
+    e(group.key) +
+    '"' +
+    (open ? " open" : "") +
+    '><summary><div><b translate="no">' +
+    e(group.party) +
+    "</b><small>" +
+    text +
+    "</small></div><strong>" +
+    readOnlyFinanceAmount(group.debt, true) +
+    '</strong><span class="debt-arrow" aria-hidden="true"></span></summary>' +
+    (open
+      ? debtFigures(words.totals, [group.due, group.paid, group.left], " data-debt-totals") +
+        '<div class="debt-orders">' +
+        group.rows.map((row) => debtOrderCard(kind, row)).join("") +
+        "</div>" +
+        (ids.length
+          ? '<button type="button" class="debt-record" ' +
+            (kind === "sale" ? "data-record-receipt" : "data-record-payable") +
+            '="' +
+            e(ids[0]) +
+            '" data-record-choices="' +
+            e(ids.join(",")) +
+            '">' +
+            words.record +
+            "</button>"
+          : "")
+      : "") +
+    "</details>"
+  );
+}
+
+function debtList(kind, view, book, query = "") {
+  const state = debtListState[kind],
+    words = DEBT_WORDS[kind],
+    groups = debtGroups(kind, view, book, query),
+    pages = Math.max(1, Math.ceil(groups.length / DEBT_PAGE));
+  state.page = Math.min(state.page, pages);
+  const shown = groups.slice((state.page - 1) * DEBT_PAGE, state.page * DEBT_PAGE);
+  return (
+    '<div class="actions">' +
+    [
+      ["all", "全部"],
+      ["open", words.filters[0]],
+      ["settled", words.filters[1]],
+    ]
+      .map(
+        ([key, label]) =>
+          '<button type="button" class="secondary" data-debt-filter="' +
+          key +
+          '" aria-pressed="' +
+          (state.filter === key) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("") +
+    '</div><div class="debt-sort" role="group" aria-label="列表排序"><label><span>排序</span><select data-debt-sort aria-label="排序字段">' +
+    DEBT_SORTS.map(
+      (key, i) =>
+        '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + words.sorts[i] + "</option>",
+    ).join("") +
+    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
+    (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
+    "</button></div>" +
+    (shown.map((g) => debtGroupCard(kind, g)).join("") ||
+      '<p class="finance-preview-empty">' +
+        (query.trim() ? "没有符合条件的单。" : "目前没有待结记录。") +
+        (state.filter === "open" && query.trim() ? "已结清的单请点「全部」再找。" : "") +
+        "</p>") +
+    (pages > 1
+      ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
+        (state.page === 1 ? " disabled" : "") +
+        ">上一页</button><small>" +
+        state.page +
+        " / " +
+        pages +
+        '</small><button type="button" class="secondary" data-debt-next' +
+        (state.page === pages ? " disabled" : "") +
+        ">下一页</button></div>"
+      : "")
+  );
+}
+
+function wireDebtList(view, book) {
+  const kind = { receivables: "sale", payables: "purchase" }[readOnlyFinanceState.tab],
+    host = document.getElementById("financePreviewResults"),
+    search = document.getElementById("financePreviewSearch");
+  if (!kind || !host || !search) return;
+  const state = debtListState[kind];
+  const draw = (page = state.page) => {
+    state.page = page;
+    host.innerHTML = debtList(kind, view, book, search.value);
+    wire();
+    wireReadOnlyOriginals();
+  };
+  const on = (selector, work) => host.querySelectorAll(selector).forEach((x) => (x.onclick = () => work(x)));
+  const wire = () => {
+    on("[data-debt-filter]", (x) => {
+      state.filter = x.dataset.debtFilter;
+      draw(1);
+    });
+    on("[data-debt-direction]", () => {
+      state.direction = -state.direction;
+      draw(1);
+    });
+    const sort = host.querySelector("[data-debt-sort]");
+    sort.onchange = () => {
+      state.sort = sort.value;
+      state.direction = sort.value === "party" ? 1 : -1; // 名称从前往后，金额、日期从大到小
+      draw(1);
+    };
+    wirePaging(host, "[data-debt-prev]", "[data-debt-next]", (step) => draw(state.page + step));
+    host.querySelectorAll("[data-debt-party]>summary").forEach(
+      (x) =>
+        (x.onclick = (ev) => {
+          ev.preventDefault(); // 展开的内容点开时才画，客户再多也不慢
+          const key = x.parentElement.dataset.debtParty;
+          state.open.has(key) ? state.open.delete(key) : state.open.add(key);
+          draw();
+          [...host.querySelectorAll("[data-debt-party]")]
+            .find((y) => y.dataset.debtParty === key)
+            ?.querySelector("summary")
+            .focus({ preventScroll: true });
+        }),
+    );
+    on("[data-record-receipt]", (x) =>
+      openCustomerReceipt(x.dataset.recordReceipt, x.dataset.recordChoices.split(",")),
+    );
+    on("[data-receipt-history]", (x) => showCustomerReceiptHistory(x.dataset.receiptHistory));
+  };
+  search.oninput = () => {
+    readOnlyFinanceState.search = search.value;
+    draw(1);
+  };
+  wire();
+}
+
+// 一家有几张未结单时，登记前先选记在哪一张；每笔钱只记一张单
+function debtChoice(kind, id, choices) {
+  if (choices.length < 2) return "";
+  const rows = new Map(
+    financeBook(d)
+      .orders.filter((o) => o.kind === kind)
+      .map((o) => [o.id, o]),
+  );
+  return (
+    "<label>" +
+    (kind === "sale" ? "收的是哪张销售单" : "付的是哪张进货单") +
+    '<select name="debtOrder">' +
+    choices
+      .map((x) => {
+        const order = rows.get(x);
+        return (
+          '<option value="' +
+          e(x) +
+          '"' +
+          (x === id ? " selected" : "") +
+          ">" +
+          e(orderNumber(get(d, kind === "sale" ? "sales" : "purchases", x))) +
+          " · " +
+          DEBT_WORDS[kind].amounts[2] +
+          " " +
+          readOnlyFinanceAmount(order.balance) +
+          "</option>"
+        );
+      })
+      .join("") +
+    "</select></label>"
+  );
+}
+
+// 换一张单时，已经填的金额、日期、方式和备注都留着
+function wireDebtChoice(form, reopen) {
+  const select = form.elements.debtOrder;
+  if (!select) return;
+  select.onchange = () => {
+    const keep = ["amount", "date", "method", "notes"].map((name) => [name, form.elements[name].value]);
+    reopen(select.value);
+    const next = dlg.querySelector("form");
+    for (const [name, value] of keep) next.elements[name].value = value;
+  };
+}
+
 // pages/logistics
 // 物流登记窗口。从发货页或业务详情打开；没指定销售单时先选一张。
 function logisticsSaleOptions(saleId) {
@@ -2003,359 +2353,4 @@ function wireMonthLock() {
     reopen = document.getElementById("reopenMonth");
   if (lock) lock.onclick = () => openMonthLockDialog(document.getElementById("monthlyStatementMonth").value);
   if (reopen) reopen.onclick = () => openMonthLockDialog("");
-}
-
-// pages/opening
-const OPENING_TABS = [
-  ["stock", "老库存"],
-  ["customer", "客户欠我的"],
-  ["supplier", "我欠供货商的"],
-];
-
-function openingRows(tab) {
-  const rows =
-    tab === "customer"
-      ? d.sales
-          .filter((s) => s.opening)
-          .map((s) => ({
-            kind: "sale",
-            row: s,
-            party: get(d, "customers", s.customer_id).name,
-            text: fmt(s.opening_amount),
-            off: s.status === "已取消",
-          }))
-      : d.purchases
-          .filter((p) => p.opening === (tab === "stock" ? "stock" : "debt"))
-          .map((p) => {
-            const lines = d.purchase_lines.filter((l) => l.purchase_id === p.id),
-              v = lines[0] && get(d, "variants", lines[0].variant_id),
-              supplier = get(d, "suppliers", p.supplier_id).name;
-            return {
-              kind: "purchase",
-              row: p,
-              party: v ? get(d, "products", v.product_id).sku + " · " + v.color : supplier,
-              text: v
-                ? lines.reduce((n, l) => n + l.qty, 0) +
-                  " 双 · 进价 " +
-                  fmt(lines[0].unit_cost) +
-                  (lines[0].cost_estimated ? "（估计）" : "") +
-                  " · " +
-                  supplier
-                : fmt(p.opening_amount),
-              off: !!p.voided_at,
-            };
-          });
-  return rows.sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)));
-}
-
-function openingForm(tab) {
-  const note = '<label>备注（可不填）<input name="note" maxlength="120"></label>',
-    names = (rows) =>
-      '<datalist id="openingNames">' +
-      rows
-        .filter((r) => !r.inactive_at)
-        .map((r) => '<option value="' + e(r.name) + '">')
-        .join("") +
-      "</datalist>";
-  if (tab !== "stock")
-    return (
-      '<form id="openingForm"><label>' +
-      (tab === "customer" ? "客户名称" : "供货商名称") +
-      '<input name="party" list="openingNames" maxlength="120" autocomplete="off" required></label>' +
-      names(tab === "customer" ? d.customers : d.suppliers) +
-      "<label>" +
-      (tab === "customer" ? "现在还欠我多少（元）" : "我现在还欠他多少（元）") +
-      '<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
-      note +
-      '<button type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
-    );
-  return (
-    '<form id="openingForm"><label>供货商<input name="party" list="openingNames" maxlength="120" autocomplete="off"></label>' +
-    names(d.suppliers) +
-    '<label style="display:flex;align-items:center;gap:8px"><input name="unknown" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>不记得是哪家供货商</span></label><div class="fields"><label>型号<input name="sku" maxlength="120" required></label><label>鞋名（可不填）<input name="name" maxlength="120"></label><label>颜色<input name="color" maxlength="120" required></label><label>鞋类<select name="category" required><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option></select></label></div><label>每双进价（元）<input name="cost" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label style="display:flex;align-items:center;gap:8px"><input name="estimated" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>进价记不清，这是估计的</span></label><p class="meta">每个尺码现在有几双，没有就空着</p><div id="openingSizes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px"></div><div class="fields"><label>其他尺码<input name="extraSize" inputmode="decimal" maxlength="10"></label><label>双数<input name="extraQty" type="number" inputmode="numeric" min="1" step="1"></label></div>' +
-    note +
-    '<button type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
-  );
-}
-
-function openOpeningBooks(tab = "stock") {
-  if (saving || !["cloud", "demo", "preview"].includes(mode)) return;
-  const sum = openingSummary(d),
-    locked = openingLocked(d),
-    rows = openingRows(tab),
-    limit = 30;
-  dlg.innerHTML =
-    '<div class="row"><h2>期初账</h2>' +
-    btn("关闭", "close") +
-    '</div><p class="meta">开始用系统以前就有的库存和欠款，录在这里。不算新进货，也不算新销售。</p><p><b>老库存 ' +
-    e(sum.pairs) +
-    " 双 · " +
-    e(formatFinanceCents(sum.cost)) +
-    "</b><br>客户欠我 " +
-    e(formatFinanceCents(sum.receivable)) +
-    " · 我欠供货商 " +
-    e(formatFinanceCents(sum.payable)) +
-    '</p><div class="actions">' +
-    OPENING_TABS.map(
-      ([key, label]) =>
-        '<button type="button" class="' +
-        (key === tab ? "" : "secondary") +
-        '" data-opening-tab="' +
-        key +
-        '" aria-pressed="' +
-        (key === tab) +
-        '">' +
-        e(label) +
-        "</button>",
-    ).join("") +
-    "</div>" +
-    (locked ? '<p class="notice">期初账已锁定 · ' + e(dt(locked)) + "</p>" : openingForm(tab)) +
-    "<h3>已录 " +
-    rows.filter((r) => !r.off).length +
-    " 笔</h3><div>" +
-    rows
-      .slice(0, limit)
-      .map(
-        (r) =>
-          '<div class="record"><p><b>' +
-          e(r.party) +
-          "</b> · " +
-          e(r.text) +
-          (r.off ? " · 已作废" : "") +
-          '</p><button type="button" class="secondary" data-opening-detail="' +
-          e(r.kind + ":" + r.row.id) +
-          '">详情</button></div>',
-      )
-      .join("") +
-    (rows.length > limit ? '<p class="meta">只显示最近 30 笔，其余到“业务记录”里查。</p>' : "") +
-    '</div><div class="actions">' +
-    (locked
-      ? '<button type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
-      : '<button type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
-    "</div>";
-  dlg.querySelectorAll("[data-opening-tab]").forEach((b) => (b.onclick = () => openOpeningBooks(b.dataset.openingTab)));
-  dlg.querySelectorAll("[data-opening-detail]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const [kind, id] = b.dataset.openingDetail.split(":");
-        showOpeningDetail(kind, id);
-      }),
-  );
-  const form = dlg.querySelector("#openingForm");
-  if (form) wireOpeningForm(form, tab);
-  const lock = dlg.querySelector("#openingLock"),
-    unlock = dlg.querySelector("#openingUnlock");
-  if (lock)
-    lock.onclick = async () => {
-      if (saving || !appConfirm("锁定后，期初账不能再加也不能作废。确定全部录完了？")) return;
-      if (
-        await act(
-          () => lockOpening(d),
-          null,
-          () => {},
-        )
-      )
-        openOpeningBooks(tab);
-    };
-  if (unlock)
-    unlock.onclick = () =>
-      openOpeningReason(
-        "解锁期初账",
-        "解锁原因",
-        (why) => unlockOpening(d, why),
-        () => openOpeningBooks(tab),
-      );
-  dlg.open || dlg.showModal();
-  dlg.scrollTop = 0;
-}
-
-function wireOpeningForm(form, tab) {
-  const status = form.querySelector("[role=status]"),
-    send = form.querySelector("[type=submit]"),
-    f = form.elements,
-    sizes = form.querySelector("#openingSizes");
-  const report = (message) => {
-    showMessage(status, message);
-  };
-  if (sizes) {
-    const draw = () => {
-      const [from, to] = f.category.value === "男鞋" ? [38, 46] : [34, 42];
-      sizes.innerHTML = Array.from(
-        { length: to - from + 1 },
-        (_, i) =>
-          "<label>" +
-          (from + i) +
-          ' 码<input data-opening-size="' +
-          (from + i) +
-          '" type="number" inputmode="numeric" min="0" step="1"></label>',
-      ).join("");
-    };
-    f.category.onchange = draw;
-    f.unknown.onchange = () => (f.party.disabled = f.unknown.checked);
-    draw();
-  }
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (send.disabled || saving) return;
-    const input = {
-      note: f.note.value,
-      party: f.party.value,
-      amount: f.amount?.value,
-    };
-    if (sizes) {
-      Object.assign(input, {
-        supplier: f.party.value,
-        supplierUnknown: f.unknown.checked,
-        sku: f.sku.value,
-        name: f.name.value,
-        color: f.color.value,
-        category: f.category.value,
-        cost: f.cost.value,
-        costEstimated: f.estimated.checked,
-        sizes: [...sizes.querySelectorAll("[data-opening-size]")].map((el) => ({
-          size: el.dataset.openingSize,
-          qty: el.value,
-        })),
-      });
-      const extra = normalizedCartonSize(f.extraSize.value);
-      if (f.extraSize.value.trim() || f.extraQty.value) {
-        if (extra === null || !f.extraQty.value) return report("请把其他尺码和双数都填上。");
-        input.sizes.push({ size: String(extra), qty: f.extraQty.value });
-      }
-      if (!input.supplierUnknown && !input.supplier.trim()) return report("请填供货商，不记得就打勾。");
-      const priced = input.sizes.filter((s) => Number(s.qty)).map((s) => ({ qty: s.qty, cost: input.cost }));
-      if (input.cost !== "" && !confirmZeroPrice(priced, "cost", "进价")) return;
-    }
-    send.disabled = true;
-    try {
-      const keep = sizes && { party: f.party.value, unknown: f.unknown.checked, category: f.category.value };
-      const ok = await act(
-        () => (sizes ? addOpeningStock(d, input) : addOpeningDebt(d, tab, input)),
-        report,
-        () => {},
-      );
-      if (!ok || !form.isConnected) return;
-      openOpeningBooks(tab); // 留在这里接着录下一笔
-      const next = dlg.querySelector("#openingForm");
-      if (keep && next) {
-        next.elements.party.value = keep.party;
-        next.elements.unknown.checked = keep.unknown;
-        next.elements.category.value = keep.category;
-        next.elements.unknown.onchange();
-        next.elements.category.onchange();
-      }
-      const note = next?.querySelector("[role=status]");
-      if (note) {
-        showMessage(note, "已保存，可以接着录下一笔。");
-      }
-    } finally {
-      if (send.isConnected) send.disabled = false;
-    }
-  };
-}
-
-function openOpeningReason(title, label, write, done) {
-  dlg.innerHTML =
-    '<div class="row"><h2>' +
-    e(title) +
-    "</h2>" +
-    btn("关闭", "close") +
-    '</div><form id="openingReason"><label>' +
-    e(label) +
-    '<textarea name="reason" maxlength="120" required></textarea></label><button type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
-  const form = dlg.querySelector("form"),
-    status = form.querySelector("[role=status]"),
-    send = form.querySelector("button");
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (send.disabled || saving) return;
-    send.disabled = true;
-    try {
-      const ok = await act(
-        () => write(form.elements.reason.value),
-        (m) => {
-          showMessage(status, m);
-        },
-        () => {},
-      );
-      if (ok) done();
-    } finally {
-      if (send.isConnected) send.disabled = false;
-    }
-  };
-  dlg.open || dlg.showModal();
-}
-
-function showOpeningDetail(kind, id) {
-  const row = openingRecord(d, kind, id);
-  if (!row || saving) return;
-  const customer = kind === "sale",
-    stock = row.opening === "stock",
-    owner = get(d, customer ? "customers" : "suppliers", customer ? row.customer_id : row.supplier_id).name,
-    off = customer ? row.status === "已取消" : !!row.voided_at,
-    order = stock ? null : financeBook(d).orders.find((o) => o.kind === kind && o.id === id),
-    lines = d.purchase_lines.filter((l) => stock && l.purchase_id === id),
-    line = (k, v) => "<p>" + e(k) + "：<b>" + e(v) + "</b></p>",
-    blocked = openingVoidBlock(d, kind, id),
-    write = canWriteReceiptAudit();
-  dlg.innerHTML =
-    '<div class="row" data-view-only><h2>' +
-    (stock ? "期初库存" : customer ? "期初欠款（客户）" : "期初欠款（供货商）") +
-    "</h2>" +
-    btn("关闭", "close") +
-    "</div>" +
-    line("单号", orderNumber(row)) +
-    line(customer ? "客户" : "供货商", owner) +
-    line("录入时间", dt(row.created_at)) +
-    (off
-      ? line("状态", "已作废 · " + dt(customer ? row.cancelled_at : row.voided_at)) +
-        line("作废原因", customer ? row.cancel_reason : row.void_reason)
-      : "") +
-    (row.notes ? line("备注", row.notes) : "") +
-    (stock
-      ? lines.map((l) => line(label(d, get(d, "variants", l.variant_id)), l.qty + " 双")).join("") +
-        line("每双进价", fmt(lines[0].unit_cost) + (lines[0].cost_estimated ? "（估计）" : ""))
-      : line("原来欠", fmt(row.opening_amount)) +
-        (off
-          ? ""
-          : line(customer ? "已收" : "已付", formatFinanceCents(order.paid)) +
-            line(customer ? "还欠我" : "还欠他", formatFinanceCents(order.balance)))) +
-    '<div class="actions">' +
-    (!stock && !off && write
-      ? (order.balance > 0
-          ? '<button type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
-          : "") +
-        '<button type="button" class="secondary" id="openingPaid">' +
-        (customer ? "收款记录" : "付款记录") +
-        "</button>"
-      : "") +
-    (off || openingLocked(d) ? "" : '<button type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
-    "</div>";
-  const on = (name, run) => {
-    const b = dlg.querySelector(name);
-    if (b) b.onclick = run;
-  };
-  on("#openingPay", () => (customer ? openCustomerReceipt(id) : openSupplierPayment(id)));
-  on("#openingPaid", () => (customer ? showCustomerReceiptHistory(id) : showSupplierPaymentHistory(id)));
-  on("#openingVoid", () =>
-    blocked
-      ? appAlert(blocked)
-      : openOpeningReason(
-          "作废这笔期初",
-          "作废原因",
-          (why) => voidOpening(d, kind, id, why),
-          () => showOpeningDetail(kind, id),
-        ),
-  );
-  dlg.open || dlg.showModal();
-  dlg.scrollTop = 0;
-}
-
-// 毛利页提示：本期卖出的鞋里有多少双用的是估计进价
-function estimatedCostNote(data, period) {
-  const estimated = new Set(data.purchase_lines.filter((l) => l.cost_estimated).map((l) => l.id));
-  if (!estimated.size) return "";
-  const lots = new Map(data.sale_lines.map((l) => [l.id, l.lot_id])),
-    pairs = period.shipped.filter((s) => estimated.has(lots.get(s.sale_line_id))).reduce((n, s) => n + s.qty, 0);
-  return pairs ? '<p class="notice">其中 ' + pairs + " 双是老库存，进价是估计的，毛利只供参考。</p>" : "";
 }
