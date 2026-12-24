@@ -66,3 +66,27 @@ test("每一项加减起来正好是客户欠款：销售、退货差额、退�
   assert.deepEqual([c.returned, c.refunds, c.closing], [18000, 10000, -8000]);
   assert.equal(c.opening + c.sales - c.returned - c.voided - c.paid + c.refunds, c.closing);
 });
+
+const debt = (d, value, party = "客户") => app.addOpeningDebt(d, "customer", { party, amount: String(value) });
+
+test("当天录入期初欠款 100，再销售 240：共欠 340，不能把期初算两遍", () => {
+  const d = shop();
+  shipped(d, 2, 120);
+  debt(d, 100);
+  const [c] = statement(d).customers, [day] = c.days, [long] = statement(d, "2000-01-01").customers;
+  for (const x of [c, day, long]) assert.deepEqual([x.opening, x.sales, x.closing], [10000, 24000, 34000], "期初不算当天销售");
+  assert.equal(app.buildMonthlyStatement(d, app.financeBook(d), today.slice(0, 7), today, { day: app.fdate, isDate: app.isCashDate, add: app.addCents }).sides.customer.closing, 34000, "和按月对账一致");
+});
+
+test("期初欠款收了一部分、作废，结余都对，也不影响净销售", () => {
+  const d = shop();
+  debt(d, 100);
+  const id = d.sales.at(-1).id;
+  app.recordCustomerReceipt(d, id, cash(30, 1));
+  assert.deepEqual([statement(d).customers[0].paid, statement(d).customers[0].closing], [3000, 7000]);
+  const e = shop();
+  debt(e, 100);
+  app.voidOpening(e, "sale", e.sales.at(-1).id, "录错");
+  const [c] = statement(e).customers;
+  assert.deepEqual([c.opening, c.dropped, c.sales, c.voided, c.closing], [10000, 10000, 0, 0, 0]);
+});

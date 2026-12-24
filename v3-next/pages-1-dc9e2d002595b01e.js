@@ -940,7 +940,11 @@ function entry(buy, pending = null, workDraft = null) {
     (pending || workDraft
       ? head(title, essential + shortcuts, buy ? "purchase-entry-head" : "")
       : compactMainTitle(title, essential + shortcuts)) +
-    (buy ? pendingPurchaseList() + (stagedPurchase ? supplierWorkDraftList(d) : "") : "") +
+    (buy
+      ? pending || workDraft
+        ? purchaseEntryBack(pending) // 正在办这一张，列表先收起来，表单直接露在眼前
+        : pendingPurchaseList() + (stagedPurchase ? supplierWorkDraftList(d) : "")
+      : "") +
     '<form id="entry" class="panel' +
     (buy ? "" : " sale-entry") +
     '">' +

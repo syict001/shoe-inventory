@@ -752,7 +752,7 @@ def test_customer_statement(b, s):
     equal(page.locator("[data-statement-customers] tbody tr").count(), 1, "可搜客户")
     page.click("[data-statement-customers] [data-customer-statement]")
     equal("¥300" in page.inner_text("[data-statement-head]"), True, "累计欠款")
-    equal(cells("[data-statement-summary] dd"), ["1000", "0/0", "200/2", "-200/-2", "500", "0", "-700", "300"], "当日小计")
+    equal(cells("[data-statement-summary] dd"), ["1000", "0/0", "200/2", "-200/-2", "500", "0", "700", "300"], "当日小计")
     equal(cells("[data-statement-history] tbody tr:not(.statement-extra) td:not(:first-child)"), ["0/0", "200/2", "500", "300", "1000/10", "0/0", "0", "1000"], "历史每天的销售、退货、收款、结余")
     equal([x.split("\t")[1:3] for x in page.locator("[data-statement-events] tbody tr").all_inner_texts()], [["退货", "200/2"], ["收款", "500"]], "当天每一笔")
     page.locator("[data-statement-events] a").first.click()
@@ -1231,6 +1231,29 @@ def test_purchase_keeps_order_contact(b, s):
     act(page, BUY % 1)
     page.evaluate("dlg.close();showDetail('purchase',d.purchases.at(-1).id)")
     equal("未记录" in page.inner_text("dialog[open]"), True, "没有的不乱补")
+
+
+def test_pending_purchase_opens_in_view(b, s):
+    """待入库有好几张时，点「到货入库」要直接看到这张单的表单，不是留在列表上像没反应。"""
+    page = enter(b, s)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    act(page, """(()=>{for(const n of ['一厂','二厂','三厂','四厂','五厂']){const g=[{sku:'待入'+n,name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];
+        savePendingPurchase(d,null,crypto.randomUUID(),{supplier:n,lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false)}})()""")
+    page.evaluate("route('purchase')")
+    cards = page.locator(".pending-purchase-card")
+    equal(cards.count(), 5, "五张都在列表")
+    card = cards.filter(has_text="三厂")
+    card.locator('[data-action^="pending-purchase:"]').click()
+    equal(cards.count(), 0, "办这一张时列表收起")
+    equal([page.input_value("#entry [name=party]"), page.input_value("#entry [name=sku]")], ["三厂", "待入三厂"], "打开的是点的那张")
+    top = page.evaluate("document.querySelector('#entry').getBoundingClientRect().top")
+    equal(0 < top < 400, True, "表单就在眼前 " + str(top))
+    page.click("[data-action=purchase-list]")
+    equal([cards.count(), page.input_value("#entry [name=party]")], [5, ""], "能退回列表")
+    act(page, "(()=>{const p=purchaseDrafts(d).find(p=>p.supplier==='三厂');savePendingPurchase(d,p,p.id,{...p,lines:p.groups},p.groups,'',true)})()")
+    page.evaluate("route('home');route('purchase')")
+    equal([cards.count(), cards.filter(has_text="三厂").count()], [4, 0], "入库后这张从列表消失")
+    act(page, "d.shops[0].purchase_drafts=[]")
 
 
 def test_picking_note(b, s):
@@ -1831,6 +1854,26 @@ def test_monthly_cards(b, s):
         card.locator("[data-ro-doc]").first.click()
         until(page, "dlg.open", "能打开原单")
         page.evaluate("dlg.close()")
+
+
+def test_statement_with_opening(b, s):
+    """当天录入期初 100 再销售 240：客户对账、按月对账、客户欠款都是 340；要退钱时不写负的欠款"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    to = "delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}"
+    act(page, "purchase(d,{supplier:'期初厂',paid:0,lines:[{sku:'QC',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}]})")
+    act(page, "(()=>{unlockOpeningForTest=d.shops[0].opening_closed_at;d.shops[0].opening_closed_at='';addOpeningDebt(d,'customer',{party:'期初客',amount:'100'});d.shops[0].opening_closed_at=unlockOpeningForTest})()".replace("unlockOpeningForTest", "window.__lock"))
+    act(page, "sale(d,{customer:'期初客',lines:[{variant_id:d.variants.at(-1).id,qty:2,price:120}],paid:0,%s})" % to)
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    page.locator("[data-customer-statement]", has_text="期初客").click()
+    text = page.inner_text("[data-statement-summary]").replace("\n", " ")
+    for part in ("之前欠款（含期初） 100", "今日销售 240/2", "新增欠款 240", "今日结余欠款 340"):
+        equal(part in text, True, part + "：" + text)
+    equal("340" in page.inner_text("[data-statement-head]"), True, "累计欠款")
+    page.evaluate("()=>{const x=customerStatementSummary;window.__neg=x({opening:-5000,sales:0,bought:0,returned:0,back:0,voided:0,cancelled:0,paid:0,refunds:0,closing:-6175,began:0,dropped:0},true).map(r=>r[0]+' '+r[1])}")
+    equal(page.evaluate("[__neg[0],__neg.at(-2),__neg.at(-1)]"), ["昨日应退 50", "欠款减少 11.75", "今日结余应退 61.75"], "应退不写成负的欠款")
+    equal(page.evaluate("readCurrentMonthlyStatement(financeBook(d),fdate(new Date())).sides.customer.rows.find(x=>x.party==='期初客').closing"), 34000, "按月对账一致")
 
 
 if __name__ == "__main__":

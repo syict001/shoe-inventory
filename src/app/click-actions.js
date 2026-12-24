@@ -174,6 +174,13 @@
       deletePendingPurchase(x);
       return;
     }
+    if (t === "purchase-list") {
+      if (saving || !mayLeaveDraft()) return;
+      draftTouched = false;
+      entry(true);
+      window.scrollTo(0, 0);
+      return;
+    }
     if (t === "pending-purchase") {
       if (saving || !mayLeaveDraft()) return;
       const pending = purchaseDrafts(d).find((r) => r.id === x);

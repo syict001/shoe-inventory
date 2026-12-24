@@ -71,10 +71,13 @@ function buildCustomerStatement(data, book, range, onlyId = "") {
         } else if (x.type === "credit" && !saleBy.get(x.id)?.opening)
           x.cancelled = pairs(saleLines(x.id)) - pairs(returnedBySale(x.id)); // 取消整单，扣掉之前已退的
       }
-      // 每天一份小计：结余 = 上日结余 + 销售 − 退货 − 取消 − 收款 + 退款
+      // 每天一份小计：结余 = 之前欠款 + 销售 − 退货 − 取消 − 期初作废 − 收款 + 退款
+      // 期初欠款是以前欠下的，录入当天就算在「之前欠款」里，不算当天销售；began 记当天录入了多少
       const fresh = (date, before) => ({
           date,
           opening: before,
+          began: 0,
+          dropped: 0,
           sales: 0,
           bought: 0,
           returned: 0,
@@ -87,15 +90,25 @@ function buildCustomerStatement(data, book, range, onlyId = "") {
           events: [],
         }),
         days = [],
-        whole = fresh("", row.opening);
+        entered = events.filter((x) => x.type === "opening").reduce((n, x) => addCents(n, x.movement), 0),
+        whole = fresh("", addCents(row.opening, -entered)); // row.opening 已含本期录入的期初，下面会逐笔加回
       const put = (sum, x) => {
         sum.closing = addCents(sum.closing, x.movement);
+        if (x.type === "opening") {
+          sum.opening = addCents(sum.opening, x.movement);
+          sum.began = addCents(sum.began, x.movement);
+          return;
+        }
+        if (x.type === "credit" && saleBy.get(x.id)?.opening) {
+          sum.dropped = addCents(sum.dropped, -x.movement);
+          return;
+        }
         const key =
           x.type === "paid"
             ? "paid"
             : x.type === "refund"
               ? "refunds"
-              : x.type === "new" || x.type === "opening"
+              : x.type === "new"
                 ? "sales"
                 : x.kind === "return"
                   ? "returned"
