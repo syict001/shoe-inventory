@@ -38,10 +38,12 @@ def build():
 
 
 class Real(Server):
-    down = False
+    days = 0  # 假装过了几天：手机时间和服务器时间一起往后拨
 
     def handle(self, route):
         url = route.request.url
+        if route.request.method == "HEAD" and url.startswith(BASE):
+            return route.fulfill(status=200, headers={"Date": formatdate(time.time() + self.days * 86400, usegmt=True)})
         if ".supabase.co/" not in url or self.offline or route.request.method == "OPTIONS":
             return super().handle(route)
         body = json.loads(route.request.post_data or "{}")
@@ -99,6 +101,10 @@ PHOTOS = "async()=>{const out={};for(const a of d.attachments)out[a.id]=await V3
 
 def start(browser, server):
     page = open_app(browser, server)
+    if server.days:
+        page.clock.install(time=time.time() + server.days * 86400)
+        page.reload()
+        page.wait_for_selector("#loginForm")
     login(page)
     page.wait_for_selector("#enableCloudForm, #unlockForm")
     if page.locator("#unlockForm").count():
@@ -233,18 +239,176 @@ def drill_strangers(b, s):
     print("  核对了 %d 张表" % len(tables))
 
 
+def drill_shopkeeper(b, _):
+    """像店主一样只用手指点：连续营业三天，订货、入库、开单、发货、收款、退货、付款、对账"""
+    build()
+    s = Real()
+    page = None
+
+    def tap(where, text=None):
+        page.locator(where, has_text=text).first.click() if text else page.locator(where).first.click()
+        page.wait_for_timeout(250)
+
+    def fill(prefix, **values):
+        for name, value in values.items():
+            page.fill(f"{prefix} [name={name}]", str(value))
+
+    def saved(check, label):
+        until(page, "!saving&&(" + check + ")", label, 20)
+        page.wait_for_timeout(700)
+
+    def leave():
+        for _ in range(3):
+            if page.locator("dialog[open]").count():
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(400)
+
+    def order(size, qty, cost):
+        tap("nav button", "进货")
+        tap('#entry [data-action="add"]')
+        for i in range(page.locator("#lines [data-box-row]").count()):
+            tap("#lines [data-box-row] [data-action=remove]")
+        page.fill("#entry [name=party]", "甲厂")
+        fill("#lines .formline", sku="T1", name="单鞋", color="黑", size=size, qty=qty, cost=cost)
+        page.select_option("#lines .formline [name=category]", "女鞋")
+        tap("[data-entry-preview]")
+        tap("[data-purchase-draft-submit]")
+        saved("purchaseDrafts(d).length===1", "生成订货单")
+        leave()
+
+    def arrive(paid):
+        count = page.evaluate("d.purchases.length")
+        tap("nav button", "进货")
+        tap('[data-action^="pending-purchase:"]')
+        tap("[data-purchase-payment=%s]" % ("partial" if paid else "none"))
+        if paid:
+            page.fill("#entry [name=paid]", str(paid))
+        tap("[data-entry-preview]")
+        tap("[data-purchase-confirm-submit]")
+        saved("d.purchases.length===%d&&!purchaseDrafts(d).length" % (count + 1), "到货入库")
+        leave()
+
+    def sell(name, size, qty, price, collected=False):
+        count = page.evaluate("d.sales.length")
+        tap("nav button", "销售")
+        page.click("#entry [name=party]")
+        page.keyboard.type(name)
+        tap("#entry summary", "收货资料")  # 新客户点一下就要展开
+        fill("#entry", recipient=name, phone="13900139000", delivery_address="大连市测试路2号")
+        tap("[data-sku-picker]")
+        tap("#shoeSelectWheel .wheel-row", "T1")
+        if page.locator("#shoeSelectWheel[open]").count():
+            tap("#shoeWheelConfirm")
+        tap("[data-sale-chip-group=color] button", "黑")
+        wheel = page.locator(f'[data-sale-matrix-qty="{size}"]')
+        wheel.focus()
+        for _ in range(qty):
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(120)
+        if wheel.get_attribute("aria-valuenow") != str(qty):
+            raise AssertionError("双数没选上：" + str(wheel.get_attribute("aria-valuenow")))
+        page.fill("#lines [name=price]", str(price))
+        if collected:
+            tap("[data-collection-choice=full]")
+        tap("[data-entry-preview]")
+        tap("[data-sale-confirm-submit]")
+        saved("d.sales.length===%d" % (count + 1), "开单")
+        leave()
+
+    def deliver():
+        tap("nav button", "发货")
+        tap('[data-action^="notify:"]')
+        page.get_by_role("button", name="仅通知库房", exact=True).click()
+        saved("d.sales.at(-1).warehouse_notified_at", "通知库房")
+        leave()
+        tap("nav button", "发货")
+        tap('[data-action^="ship:"]')
+        tap("dialog[open] button", "确认发货")
+        saved("d.sales.at(-1).status==='已发货'", "发货")
+        leave()
+
+    def day(n):
+        nonlocal page
+        s.days = n
+        if page:
+            page.context.close()
+        page = start(b, s)
+        page.set_default_timeout(8000)
+
+    day(1)
+    tap("#testOwnerManage")
+    tap("dialog[open] [data-action=supplier-receiving-settings]")
+    fill("dialog[open]", supplierRecipient="王老板", supplierPhone="13800138000", supplierAddress="沈阳市测试路1号")
+    tap("dialog[open] [type=submit]")
+    saved("dlg.innerText.includes('已保存')", "收货人")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    order(37, 10, 50)
+    arrive(200)
+    sell("客甲", 37, 3, 99)
+    deliver()
+
+    day(2)
+    tap("nav button", "对账")
+    tap("[data-record-receipt]")
+    page.fill("#customerReceiptForm [name=amount]", "100")
+    tap("#customerReceiptForm [type=submit]")
+    saved("d.payments.some(p=>p.sale_id&&p.amount==100)", "收款")
+    tap("nav button", "退货")
+    tap("[data-action=return-new]")
+    page.select_option("dialog[open] [name=shipment_line_id]", index=1)
+    fill("dialog[open]", quantity=1, resale_price=60)
+    page.fill("dialog[open] [name=reason]", "尺码不合适")
+    tap("dialog[open] [type=submit]")
+    saved("d.returns.length===1", "登记退货")
+    leave()
+    tap("nav button", "退货")
+    tap('[data-action^="approve:"]')
+    if page.locator("dialog[open] [type=submit]").count():
+        tap("dialog[open] [type=submit]")
+    saved("d.returns[0].status==='已收货'", "确认收货")
+    leave()
+    sell("客乙", 37, 2, 120, collected=True)
+    deliver()
+
+    day(3)
+    tap("nav button", "对账")
+    tap("[data-ro-tab=payables]")
+    tap(".finance-preview-party summary")
+    tap("[data-record-payable]")
+    page.fill("#supplierPaymentForm [name=amount]", "300")
+    tap("#supplierPaymentForm [type=submit]")
+    saved("d.payments.filter(p=>p.purchase_id).length===2", "付款")
+    order(38, 5, 60)
+    arrive(0)
+
+    # 人工算好的结果：进 10+5，卖 3+2，退 1；客甲 297−99−100=98；客乙 240 已收；甲厂 500−200−300+300=300
+    result = page.evaluate("""()=>{const b=financeBook(d),of=(k,n)=>b.orders.filter(o=>o.kind===k&&o.party===n).reduce((x,o)=>x+o.balance,0);
+      return [inventory(d).reduce((n,v)=>n+v.available,0),of('sale','客甲'),of('sale','客乙'),of('purchase','甲厂')]}""")
+    equal(result, [11, 9800, 0, 30000], "库存、客甲欠款、客乙欠款、待付甲厂")
+    days = page.evaluate("""()=>[2,1,0].map(n=>{const t=fdate(new Date(Date.now()-n*864e5)),p=financePeriod(financeBook(d),t,t);return [p.sales,p.received,p.grossProfit]})""")
+    equal(days, [[29700, 0, 14700], [24000, 34000, 9100], [0, 0, 0]], "每天的销售、收款、毛利")
+    for name in ("首页", "进货", "销售", "发货", "库存", "退货", "对账", "业务记录"):
+        tap("nav button", name)
+        equal(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), True, name + "没有横向溢出")
+    equal(start(b, s).evaluate(FACTS), page.evaluate(FACTS), "另一台手机看到的一样")
+    equal(s.errors, [], "页面没有报错")
+
+
 if __name__ == "__main__":
     server, failed = Real(), 0
     build()
     with sync_playwright() as p:
         browser = getattr(p, os.environ.get("BROWSER", "chromium")).launch()
-        for drill in (drill_devices, drill_restore, drill_strangers):
+        for drill in [f for f in (drill_devices, drill_restore, drill_strangers, drill_shopkeeper) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]:
             try:
                 drill(browser, server)
                 print("通过", drill.__doc__)
             except Exception as err:
                 failed += 1
                 print("失败", drill.__doc__, str(err)[:1500])
+                if os.environ.get("SHOT"):
+                    browser.contexts[-1].pages[-1].screenshot(path=os.environ["SHOT"])
             server.offline = server.lose_reply = False
             for context in browser.contexts:
                 context.close()
