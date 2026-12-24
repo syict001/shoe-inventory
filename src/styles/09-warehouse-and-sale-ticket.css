@@ -38,7 +38,6 @@ body[data-warehouse] #classicMusic,body[data-warehouse] #installShoeApp,body[dat
  /* 草稿不提供打印按钮，也不能从浏览器菜单印出尚未保存的销售票据。 */
  body:has(dialog[open] #saleReceipt.sales-thermal-draft)>*{display:none!important}
  #saleReceipt.sales-thermal-draft{display:none!important}
- #detail>[data-tap-sale-ticket]{display:none!important} /* 只读详情不打印；从行尾查看原单打印。 */
  html:has(dialog[open] #saleReceipt.sales-thermal),body:has(dialog[open] #saleReceipt.sales-thermal),dialog[open]:has(#saleReceipt.sales-thermal){background:#fff!important;border-radius:0!important}
  #saleReceipt.sales-thermal :is(th,td,small,b,strong,h2){color:#000!important}
  #saleReceipt.sales-thermal{page:salesThermalPaper;margin:0 auto!important;width:72mm;max-width:100%;border:0;padding:3mm 1mm;color:#000}

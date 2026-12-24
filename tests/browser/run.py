@@ -1263,6 +1263,29 @@ def test_small_state_fixes(b, s):
     page.close()
 
 
+def test_original_ticket_prints(b, s):
+    """有「打印」按钮的销售原单，打印时小票要在纸上，背后的页面和按钮不能印出来。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "打印客").replace("对账厂", "打印厂").replace("DZ1", "DY1"))
+    sale = page.evaluate("d.sales.find(x=>x.customer_id===d.customers.find(c=>c.name==='打印客').id&&x.status!=='已取消').id")
+    ways = {
+        "业务记录": "showRecordOverview('sale','%s');document.querySelector('#detail [data-action^=\"detail:sale\"]').click()" % sale,
+        "历史订单": "openCustomerOrderHistory('打印客');document.querySelector('[data-customer-tx-sale=\"%s\"]').click()" % sale,
+        "发货一览": "document.body.insertAdjacentHTML('beforeend','<button id=tmpReceipt data-action=\"receipt:sale:%s\"></button>');tmpReceipt.click();tmpReceipt.remove()" % sale,
+    }
+    for name, go in ways.items():
+        page.evaluate("(()=>{" + go + "})()")
+        page.wait_for_selector("#detail [data-action=receipt-print]")
+        page.emulate_media(media="print")
+        seen = page.evaluate("""(()=>{const on=x=>!!x&&x.getClientRects().length>0,r=document.querySelector('#saleReceipt');
+            return [on(r)&&r.innerText.includes('打印客')&&r.getBoundingClientRect().height>100,on(document.querySelector('[data-action=receipt-print]')),on(document.querySelector('#app'))]})()""")
+        page.emulate_media(media="screen")
+        equal(seen, [True, False, False], name + "打开的原单打得出来")
+        page.evaluate("dlg.close()")
+        page.wait_for_timeout(400)
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:
