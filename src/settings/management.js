@@ -343,6 +343,12 @@ function showTestOwnerManagement(view = "main") {
               "receipt",
               'id="directIntakeLine" role="switch" aria-checked="' + directIntakeAllowed(d) + '"',
               "switch",
+            ) +
+            managementLine(
+              "个别尺码不同价格",
+              "receipt",
+              'id="sizePricesLine" role="switch" aria-checked="' + sizePricesAllowed(d) + '"',
+              "switch",
             ),
         ) +
         group(
@@ -362,23 +368,27 @@ function showTestOwnerManagement(view = "main") {
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
-    const directLine = dlg.querySelector("#directIntakeLine");
-    directLine.onclick = async () => {
-      if (saving || directLine.disabled) return;
-      directLine.disabled = true;
-      const on = !directIntakeAllowed(d);
-      if (
-        !(await act(
-          () => setDirectIntake(d, on),
-          null,
-          () => {},
-        ))
-      )
-        appAlert("没有保存，请稍后再试。");
-      if (!directLine.isConnected) return;
-      directLine.setAttribute("aria-checked", String(directIntakeAllowed(d)));
-      directLine.disabled = false;
+    const wireShopSwitch = (selector, isOn, set) => {
+      const line = dlg.querySelector(selector);
+      line.onclick = async () => {
+        if (saving || line.disabled) return;
+        line.disabled = true;
+        const on = !isOn(d);
+        if (
+          !(await act(
+            () => set(d, on),
+            null,
+            () => {},
+          ))
+        )
+          appAlert("没有保存，请稍后再试。");
+        if (!line.isConnected) return;
+        line.setAttribute("aria-checked", String(isOn(d)));
+        line.disabled = false;
+      };
     };
+    wireShopSwitch("#directIntakeLine", directIntakeAllowed, setDirectIntake);
+    wireShopSwitch("#sizePricesLine", sizePricesAllowed, setSizePrices);
     dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {

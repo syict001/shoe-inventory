@@ -156,7 +156,6 @@
 请输入用户名和密码。|Enter the username and password.|ユーザー名とパスワードを入力してください。
 用户名或密码不正确。|Wrong username or password.|ユーザー名またはパスワードが違います。
 尝试次数太多，请稍后重试。|Too many attempts. Try again later.|試行回数が多すぎます。後でもう一度お試しください。
-无法登录，请核对账号和密码。|Could not log in. Check the account and password.|ログインできません。アカウントとパスワードを確認してください。
 不支持的库房操作。|Unsupported warehouse action.|対応していない倉庫の操作です。
 请重新登录。|Please log in again.|もう一度ログインしてください。
 库房账号已退出，请重新登录。|The warehouse account was logged out. Please log in again.|倉庫アカウントがログアウトしました。もう一度ログインしてください。
@@ -1241,3 +1240,17 @@
 库房填写的物流|Shipping details entered by the warehouse|倉庫が入力した配送情報
 库房未填写物流信息。|The warehouse has not entered shipping details.|倉庫は配送情報を入力していません。
 暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。
+显示密码|Show password|パスワードを表示
+新登录密码（至少 12 位）|New sign-in password (at least 12 characters)|新しいログインパスワード（12文字以上）
+请输入当前登录密码。|Enter your current sign-in password.|現在のログインパスワードを入力してください。
+当前登录密码不正确。|The current sign-in password is incorrect.|現在のログインパスワードが正しくありません。
+登录密码已更改，下次用新密码登录。|Password changed. Use the new one next time.|パスワードを変更しました。次回から新しいパスワードをお使いください。
+正在更改…|Changing…|変更中…
+正在准备…|Getting ready…|準備中…
+使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。不开通也能一直用密码登录。|Sign in with Face ID, fingerprint or screen lock. No photo is uploaded. You can always keep using your password.|Face ID、指紋、画面ロックでログインします。写真の送信は不要です。パスワードでのログインも引き続き使えます。
+已准备好，请再点一次「开通通行密钥」。|Ready. Tap the button once more.|準備できました。もう一度ボタンを押してください。
+手机没有完成开通。苹果手机请先在「设置」里打开 iCloud「密码与钥匙串」，再试一次。也可以继续用密码登录。|The phone did not finish setup. On iPhone, turn on iCloud Passwords & Keychain in Settings, then try again. You can also keep using your password.|端末で設定が完了しませんでした。iPhone は「設定」で iCloud の「パスワードとキーチェーン」をオンにして再試行してください。パスワードでのログインも使えます。
+用户名或密码不正确。可以勾「显示密码」核对。|Incorrect username or password. Tick Show password to check it.|ユーザー名またはパスワードが違います。「パスワードを表示」で確認できます。
+退出后，要重新输入密码才能进来。确定退出？|You will need your password to sign in again. Sign out?|ログアウトすると再度パスワードが必要です。ログアウトしますか？
+请选一个|Choose one|選択してください
+相册选择|From album|アルバムから

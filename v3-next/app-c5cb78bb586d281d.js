@@ -510,6 +510,7 @@ async function passwordRecovery() {
     '<section class="panel auth-panel"><h1>重置登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><p>账号：<b data-recovery-email></b></p><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button type="submit">保存新密码</button></form><a href="./">返回登录</a></section>';
   const f = document.getElementById("recoveryForm"),
     msg = document.getElementById("recoveryMsg");
+  addPasswordToggle(f);
   if (!token) {
     showMessage(msg, "邮件链接已失效，请重新申请。");
     return;

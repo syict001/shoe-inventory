@@ -28,7 +28,14 @@ let syncing = !1,
         return;
       }
       if (mode === "cloud") {
-        if (cloudBlocked && !appConfirm("此次操作尚未确认保存，退出前建议同步。仍要退出？")) return;
+        if (
+          !appConfirm(
+            cloudBlocked
+              ? "此次操作尚未确认保存，退出前建议同步。仍要退出？"
+              : "退出后，要重新输入密码才能进来。确定退出？",
+          )
+        )
+          return;
         try {
           await V3Cloud.logout();
         } catch (e2) {

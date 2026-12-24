@@ -1116,13 +1116,10 @@ html[data-ui-shell="1"] body>header>#nav button{min-height:44px;min-width:44px;f
 html[data-ui-shell="1"] body>header>#nav button:focus-visible{outline-offset:-3px}
 html[data-ui-shell="1"] body>header>#nav button.active{font-weight:600}
 }
-/* A single management entry retains all settings and the original exit action.
-   The existing session button stays in DOM for auth/state logic, but is not
-   a second visible action when management is available. */
+/* 「管理」旁边就是「退出」 */
 @media screen {
-html[data-ui-shell="1"] body>header:has(#account:not([hidden])):has(#testOwnerManage,#sessionPreferences) #account{display:none!important}
 html[data-ui-shell="1"] body>header:has(#account:not([hidden])){padding-top:0;min-height:44px}
-html[data-ui-shell="1"] body>header:has(#account:not([hidden]))>.actions>button:is(#testOwnerManage,#sessionPreferences){min-width:44px;min-height:44px}
+html[data-ui-shell="1"] body>header:has(#account:not([hidden]))>.actions>button:is(#testOwnerManage,#sessionPreferences,#account){min-width:44px;min-height:44px}
 html[data-ui-shell="1"] #detail [data-session-exit] .ios-settings-label{color:var(--ui-error)}
 }/* Common non-entry business surfaces. Explicit test-page scope preserves the
    confirmed purchase/sale controls, auth, home and all paper/dialog content. */
@@ -2105,8 +2102,8 @@ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-trigger,
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-intake-trigger {min-height:44px}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {padding:3px;background:transparent}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment {margin-top:3px!important}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) :is(.sale-paid-fields,.sale-method-field) {display:none}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) .sale-payment {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) :is(.sale-paid-fields,.sale-method-field) {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) .sale-payment {display:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras {margin:3px 0;border-top:1px solid var(--ui-line)}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary {min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--ui-accent-ink);font-weight:500;list-style:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary::after {content:"›";font-size:18px}
@@ -2416,3 +2413,7 @@ body #app tr[data-doc]:nth-child(odd){background:color-mix(in srgb,var(--doc-bg)
 body #app tr[data-doc]:nth-child(even){background:var(--doc-bg)!important}
 body #app tr[data-doc]:nth-child(even) .doc-type{background:color-mix(in srgb,var(--doc) 16%,transparent)}
 }
+label.show-password{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
+label.show-password input{width:20px;height:20px;min-height:20px;flex:none;margin:0}
+#entry [data-collection-ask]{display:block;color:var(--ui-error,#b3261e);font-size:calc(11px * var(--ui-font-scale,1))}
+#entry [data-collection-ask][hidden]{display:none}

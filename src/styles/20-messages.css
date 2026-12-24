@@ -54,3 +54,7 @@ body #app tr[data-doc]:nth-child(odd){background:color-mix(in srgb,var(--doc-bg)
 body #app tr[data-doc]:nth-child(even){background:var(--doc-bg)!important}
 body #app tr[data-doc]:nth-child(even) .doc-type{background:color-mix(in srgb,var(--doc) 16%,transparent)}
 }
+label.show-password{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
+label.show-password input{width:20px;height:20px;min-height:20px;flex:none;margin:0}
+#entry [data-collection-ask]{display:block;color:var(--ui-error,#b3261e);font-size:calc(11px * var(--ui-font-scale,1))}
+#entry [data-collection-ask][hidden]{display:none}

@@ -921,7 +921,7 @@ function mountSaleCompactExtras(form) {
   const summary = document.createElement("summary");
   summary.textContent = "更多信息";
   const pickingNote = form.elements.pickingNote?.closest("label");
-  extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo, photo);
+  extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo);
   payment.after(extra);
   const add = form.querySelector(':scope > button[data-action="add"]');
   if (add) {
@@ -929,7 +929,8 @@ function mountSaleCompactExtras(form) {
     actions.className = "sale-secondary-actions";
     extra.before(actions);
     actions.append(add, extra);
-  }
+    actions.after(photo); // 拍照直接看得到，不藏在「更多信息」里
+  } else extra.after(photo);
 
   const footer = document.createElement("div");
   footer.className = "sale-compact-footer";
@@ -952,14 +953,6 @@ function mountSaleCompactExtras(form) {
   mountSaleFacetExperience(form);
   mountSaleLineSummary(form);
   paintSaleKeyboardFooter();
-  // New experience sale defaults to unpaid, as approved. Reuse the existing
-  // collection change handler so amount, visibility and validation stay linked.
-  // Only a blank initial field is set; an explicitly chosen state is untouched.
-  const collection = form.elements.collection_state;
-  if (collection && collection.value === "") {
-    collection.value = "none";
-    collection.dispatchEvent(new Event("change", { bubbles: true }));
-  }
 }
 
 function paintSaleKeyboardFooter() {

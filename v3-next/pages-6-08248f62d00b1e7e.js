@@ -1513,9 +1513,9 @@ function configurePurchaseOrderForm(form) {
     const putLabel = () => {
       const lang = document.documentElement.lang?.split("-")[0] || "zh",
         label = { zh: "更多信息", en: "More information", ja: "その他の情報" }[lang] || "更多信息";
-      const count =
-        ["memo", "supplierArrival", "supplierNote"].filter((name) => String(form.elements[name]?.value || "").trim())
-          .length + Number(!!(form.pendingPhoto || form.elements.image?.files?.length));
+      const count = ["memo", "supplierArrival", "supplierNote"].filter((name) =>
+        String(form.elements[name]?.value || "").trim(),
+      ).length;
       summary.textContent = label + (count ? " · " + count : "");
     };
     summary.paintPurchaseMoreLabel = putLabel;
@@ -1524,7 +1524,8 @@ function configurePurchaseOrderForm(form) {
     form.addEventListener("change", putLabel);
     form.addEventListener("input", putLabel);
     form.querySelector("#total").before(more);
-    more.append(memo, photo, extras);
+    more.before(photo); // 拍照直接看得到，不藏在「更多信息」里
+    more.append(memo, extras);
     if (onlyPayment) paymentFields.classList.add("purchase-empty-payment-fields");
     // Existing central submit/invalid validation must always be able to focus an
     // optional field and show its error, including a selected image failure.
@@ -1545,6 +1546,18 @@ function configurePurchaseOrderForm(form) {
 // 店主在「管理」里打开后，进货页才能不订货直接入库。整个账套共用，默认关。
 function directIntakeAllowed(data) {
   return data.shops[0]?.allow_direct_intake === true;
+}
+
+// 店主在「管理」里打开后，销售开单才出现「个别尺码不同价格」。整个账套共用，默认关。
+function sizePricesAllowed(data) {
+  return data.shops[0]?.sale_size_prices === true;
+}
+
+function setSizePrices(data, on) {
+  return atomic(data, (x) => {
+    if (on) x.shops[0].sale_size_prices = true;
+    else delete x.shops[0].sale_size_prices;
+  });
 }
 
 function setDirectIntake(data, on) {

@@ -69,7 +69,7 @@ function warehouseLogin() {
   root.innerHTML =
     '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseBack">返回店主登录</button></div><p class="meta" role="status"></p></form></section>';
   const f = root.querySelector("form"),
-    note = f.querySelector("[role=status]"),
+    note = (addPasswordToggle(f), f.querySelector("[role=status]")),
     buttons = [...f.querySelectorAll("button")];
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -534,6 +534,7 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
   form.append(nameLabel, passLabel, save, cancel, status);
   section.append(title, hint, form, refresh, list);
   root.replaceChildren(section);
+  addPasswordToggle(form);
   function lock(flag) {
     busy = flag;
     for (const b of section.querySelectorAll("button,input")) b.disabled = flag || (b === username && editing !== null);

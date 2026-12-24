@@ -432,8 +432,8 @@ html[data-ui-shell="1"] #app>#entry.sale-entry .sale-sku-trigger,
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-intake-trigger {min-height:44px}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-collection-label {padding:3px;background:transparent}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-payment {margin-top:3px!important}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) :is(.sale-paid-fields,.sale-method-field) {display:none}
-html[data-ui-shell="1"] #app>#entry.sale-entry:has([data-collection-choice="none"][aria-pressed=true]) .sale-payment {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) :is(.sale-paid-fields,.sale-method-field) {display:none}
+html[data-ui-shell="1"] #app>#entry.sale-entry:not(:has([data-collection-choice="full"][aria-pressed=true],[data-collection-choice="partial"][aria-pressed=true])) .sale-payment {display:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras {margin:3px 0;border-top:1px solid var(--ui-line)}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary {min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--ui-accent-ink);font-weight:500;list-style:none}
 html[data-ui-shell="1"] #app>#entry.sale-entry .sale-entry-extras summary::after {content:"›";font-size:18px}

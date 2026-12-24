@@ -419,7 +419,9 @@ const V3Cloud = (() => {
     let fresh,
       installed = false;
     try {
-      fresh = await req("/auth/v1/token?grant_type=password", "POST", { email, password: current }, "");
+      fresh = await req("/auth/v1/token?grant_type=password", "POST", { email, password: current }, "").catch((err) => {
+        throw err.message === API_ERRORS.invalid_credentials ? Error("当前登录密码不正确。") : err;
+      });
       requireSession(context);
       if (!fresh?.access_token || fresh.user?.id !== context.owner) throw Error("账号状态已变化，请重新登录。");
       const updated = await req("/auth/v1/user", "PUT", { password, current_password: current }, fresh.access_token);
@@ -591,13 +593,18 @@ const V3Cloud = (() => {
       response,
     };
   }
-  async function enrollPasskey() {
+  // 先向服务器要好资料，点按钮时直接叫出手机的确认窗口；中间隔着慢网络，苹果手机会不肯弹
+  async function preparePasskey() {
     if (!canUsePasskeys()) throw Error("请在支持通行密钥的 Safari 或 Chrome 中打开。");
     await refresh();
     const s = session;
     const p = await req("/auth/v1/passkeys/registration/options", "POST", {}, s.access_token);
     const options = passkeyOptions(p.options, true);
     options.authenticatorSelection = { ...options.authenticatorSelection, userVerification: "required" };
+    return { s, p, options };
+  }
+  async function enrollPasskey({ s, p, options }) {
+    if (session?.user?.id !== s.user.id) throw Error("登录账号已切换，请重新操作。");
     const credential = await navigator.credentials.create({ publicKey: options });
     if (session?.user?.id !== s.user.id) throw Error("登录账号已切换，请重新操作。");
     const v = await req(
@@ -636,6 +643,7 @@ const V3Cloud = (() => {
     resumeWithPassword,
     resumeWithPasskey,
     accountEmail: () => session?.user?.email || "",
+    preparePasskey,
     enrollPasskey,
     passkeySignIn,
     canUsePasskeys,

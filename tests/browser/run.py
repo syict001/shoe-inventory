@@ -70,11 +70,14 @@ class Server:
             self.reset = (body["email"], url)
             return reply({})
         if url.endswith("/auth/v1/user"):
-            if route.request.headers.get("authorization") != "Bearer mail-token":
+            if route.request.headers.get("authorization") not in ("Bearer mail-token", "Bearer t"):
                 return reply({"code": "bad_jwt", "message": "bad"}, 401)
             if method == "PUT":
                 self.password = body["password"]
             return reply({"id": "11111111-1111-4111-8111-111111111111", "email": "t@example.com"})
+        if url.endswith("/auth/v1/passkeys/registration/options"):
+            self.passkey_asks = getattr(self, "passkey_asks", 0) + 1
+            return reply({"challenge_id": "c%d" % self.passkey_asks, "options": {"challenge": "AAAA", "rp": {"id": "syict001.github.io", "name": "x"}, "user": {"id": "AAAA", "name": "t@example.com", "displayName": "t"}, "pubKeyCredParams": [{"type": "public-key", "alg": -7}]}})
         if url.endswith("inc_prod_load"):
             if not self.head:
                 return reply(None)
@@ -983,6 +986,97 @@ def test_shipment_shows_both_logistics(b, s):
         page.evaluate("dlg.open&&dlg.close();showRecordOverview('%s','%s')" % (kind, record))
         until(page, "dlg.innerText.includes('顺丰')&&dlg.innerText.includes('四海物流')", "业务详情也两边都有 " + kind)
     s.evidence = {}
+    page.close()
+
+
+def test_account_basics(b, _):
+    """改密码、通行密钥、显示密码、退出：店主自己就能办成，办不成也说得出原因。"""
+    s = Server()
+    page = open_app(b, s)
+    page.fill("#loginForm [name=password]", "看得见")
+    page.check("#loginForm [data-show-password]")
+    equal(page.get_attribute("#loginForm [name=password]", "type"), "text", "能显示密码")
+    page.uncheck("#loginForm [data-show-password]")
+    login(page)
+    page.wait_for_selector("#continueNewShop")
+    page.click("#continueNewShop")
+    until(page, "mode==='preview'", "进入试用")
+    page.evaluate("openPasswordChange()")
+    form = ".change-login-form "
+
+    def change(old, new, again=None):
+        page.fill(form + "[name=oldPassword]", old)
+        page.fill(form + "[name=newPassword]", new)
+        page.fill(form + "[name=confirmPassword]", again or new)
+        page.click(form + "[type=submit]")
+        until(page, "!saving", "办完")
+        page.wait_for_timeout(200)
+        return page.inner_text(".change-login-form")
+
+    equal("至少 12 位" in page.inner_text(form), True, "要求写在框旁边")
+    text = change("login-pass-1", "short1")
+    equal("至少" in text and s.password == "login-pass-1", True, "太短说明原因 " + text)
+    text = change("wrong-old-pass", "new-login-pass-2")
+    equal("当前登录密码不正确" in text, True, "旧密码不对说清楚 " + text)
+    equal(["登录密码已更改" in change("login-pass-1", "new-login-pass-2"), s.password], [True, "new-login-pass-2"], "改成功")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    # 通行密钥：资料先要好，点一下马上叫手机；手机没弹成功要说怎么办，还能再试
+    page.evaluate("""(()=>{window.asked=[];window.PublicKeyCredential=window.PublicKeyCredential||function(){};
+        Object.defineProperty(navigator,'credentials',{configurable:true,value:{get:async()=>{},create:async()=>{asked.push(navigator.userActivation?.isActive);throw Object.assign(Error('x'),{name:'NotAllowedError'})}}});openPasskeySetup()})()""")
+    until(page, "!document.getElementById('createPasskey').disabled&&!document.getElementById('passkeySetupStatus').textContent", "资料先准备好")
+    equal(s.passkey_asks, 1, "打开窗口就先要资料")
+    page.click("#createPasskey")
+    until(page, "document.getElementById('passkeySetupStatus').textContent.includes('密码与钥匙串')", "失败说明怎么办")
+    equal(page.evaluate("asked"), [True], "点一下就叫手机")
+    until(page, "!document.getElementById('createPasskey').disabled", "能再试")
+    page.click("#createPasskey")
+    until(page, "asked.length===2", "第二次用新资料")
+    equal(s.passkey_asks >= 2, True, "每次一份新资料")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    boxes = [page.locator(x).bounding_box() for x in ("#testOwnerManage", "#account")]
+    equal(abs(boxes[0]["y"] - boxes[1]["y"]) < 2 and 0 < boxes[1]["x"] - boxes[0]["x"] < 80, True, "退出就在管理旁边")
+    page.click("#account")
+    page.wait_for_selector("#loginForm")
+    page.close()
+
+
+def test_sale_choices(b, s):
+    """收款情况不预选；个别尺码价格默认不出现，在管理里打开；进货和销售都能直接拍照。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'选择厂',lines:[37,38].map(z=>({sku:'XZ1',name:'靴',brand:'',color:'黑',category:'女鞋',size:String(z),qty:9,cost:50})),paid:0})")
+    page.evaluate("route('sale')")
+    equal([page.input_value("[name=collection_state]"), page.is_visible("[data-collection-ask]"), page.is_visible("#entry [name=paid]")], ["", True, False], "不预选，提示选一个")
+    page.click("[data-entry-preview]")
+    equal(["请选择收款情况" in page.inner_text("#entry"), page.evaluate("dlg.open")], [True, False], "没选不能开单")
+    page.click("[data-collection-choice=none]")
+    equal([page.is_visible("[data-collection-ask]"), page.is_visible("#entry [name=paid]")], [False, False], "选了就不再提示")
+    page.click("[data-collection-choice=partial]")
+    equal(page.is_visible("#entry [name=paid]"), True, "只收一部分要填金额")
+
+    def size_prices():
+        page.evaluate("draftTouched=false;route('home');route('sale')")
+        page.evaluate("(()=>{const r=document.querySelector('#lines .formline'),st=prepareSaleSizeMatrix(r);st.values.set('37','1');paintSaleMatrixPrices(st)})()")
+        return page.evaluate("document.querySelector('.sale-matrix-prices').hidden")
+
+    equal(size_prices(), True, "默认不显示")
+    page.click("#testOwnerManage")
+    page.click("#sizePricesLine")
+    until(page, "document.querySelector('#sizePricesLine').getAttribute('aria-checked')==='true'&&!saving", "打开并保存")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    equal(size_prices(), False, "打开后显示")
+    act(page, "setSizePrices(d,false)")
+    equal(size_prices(), True, "关掉又不显示")
+    shot = __import__("base64").b64decode(page.evaluate("(()=>{const c=document.createElement('canvas');c.width=c.height=80;c.getContext('2d').fillRect(0,0,50,50);return c.toDataURL('image/jpeg').split(',')[1]})()"))
+    for where in ("sale", "purchase"):
+        page.evaluate("draftTouched=false;route('home');route('%s')" % where)
+        equal([page.locator(".entry-photo-button").all_inner_texts(), page.locator(".entry-photo").is_visible(), page.get_attribute("#entryCamera", "capture")], [["拍照", "相册选择"], True, "environment"], where + " 直接看得到拍照")
+        page.set_input_files("#entryCamera", {"name": "cam.jpg", "mimeType": "image/jpeg", "buffer": shot})
+        equal([page.inner_text("#entryPhotoStatus"), page.evaluate("document.querySelector('#entry').elements.image.files.length")], ["cam.jpg", 1], where + " 拍的照片进了这张单")
+    page.evaluate("draftTouched=false")
     page.close()
 
 
