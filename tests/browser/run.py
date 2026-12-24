@@ -1636,7 +1636,10 @@ def test_clear_visits(b, s):
     equal([calls.count("clear"), page.locator("[data-visit-clear]").count(), "暂无访问记录" in page.inner_text("#detail")], [1, 0, True], "只删一次，列表变空")
 
 
-def test_edge_cases(b, s):
+def test_edge_cases(b, shared):
+    s = Server()  # 单独的账套：别的测试锁过月份，2020 年的收款会被拦下
+    s.errors = shared.errors
+    test_login_and_ledger(b, s)
     page = enter(b, s)
     until(page, "!saving&&!syncing", "空闲")
     # 手机时间：差几分钟只提醒，差一天以上不让保存，调好后恢复
