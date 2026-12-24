@@ -577,14 +577,21 @@ sale(d,{customer:'秘密客户',lines:[...v('WM1'),...v('WM2')].map(x=>({variant
     page.evaluate("dlg.close()")
     until(page, "!dlg.open&&!navClosePending&&!navState?.layer", "窗口关好")
     snapshot = """()=>{const v=buildWarehouseView(d);acceptWarehouse({revision:5,stock:v.stock.map(x=>({by_supplier:[],...x,available:x.physical-x.reserved})),orders:v.orders.map(o=>({id:o.id,number:o.number,status:o.status==='shipped'?'已发货':'待发货',date:'2026-12-23',created_at:o.ordered_at,recipient:o.recipient,phone:o.phone,delivery_address:o.address,picking_note:'',items:o.items,shipment:'',shipped_at:o.shipped_at||null}))});
-mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen='ship';resetNavigation();render()}"""
+mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};document.body.dataset.warehouse='1';screen='ship';resetNavigation();render()}"""
     page.evaluate(snapshot)
     text = lambda: page.evaluate("document.getElementById('app').innerText")
     equal(["供货商：甲厂" in text(), "供货商：乙厂" in text()], [True, True], "库房按供货商配货")
     page.select_option("#shipSupplier", label="甲厂")
     equal("WM1" in text(), True, "库房可按供货商筛选")
     page.evaluate("route('stock')")
-    page.evaluate("stockQuery.supplier=d.suppliers.find(x=>x.name==='甲厂').id;render()")
+    page.click(".stock-advanced summary")
+    equal(page.locator("label:has([data-stock-query=supplier])").is_visible(), True, "库存页看得到供货商筛选")
+    page.locator("label:has([data-stock-query=supplier])").get_by_role("button").click()
+    page.locator("#shoeSelectWheel [role=option]", has_text="甲厂").click()
+    page.wait_for_timeout(400)
+    if page.locator("#shoeSelectWheel[open]").count():
+        page.locator("#shoeSelectWheel button", has_text="确定").click()
+    page.wait_for_timeout(700)
     equal(["WM1" in text(), "WM2" in text()], [True, False], "库存按供货商筛选")
     page.evaluate("warehouseStockDetail('w-'+warehouseSnapshot.stock.findIndex(x=>x.model==='WM1'))")
     detail = page.locator("#detail").inner_text()
@@ -603,6 +610,8 @@ mode='warehouse';warehouseAuth.active=()=>true;syncWarehouse=async()=>{};screen=
     page.evaluate(snapshot)
     equal(["供货商" in page.evaluate("document.getElementById('app').innerText"), page.locator("#shipSupplier").count()], [False, 0], "关掉后发货页没有供货商")
     page.evaluate("route('stock')")
+    page.evaluate("document.querySelector('.stock-advanced').open=true")
+    equal(page.locator("label:has([data-stock-query=supplier])").is_visible(), False, "没授权就看不到供货商筛选")
     page.evaluate("warehouseStockBoxes()")
     shown = page.evaluate("document.getElementById('app').innerText")
     equal(["第 5 箱" in shown, "甲厂" in shown], [True, False], "关掉后按箱仍可用")
@@ -1198,6 +1207,23 @@ def test_unsaved_dialogs(b, s):
     equal([page.input_value("dialog[open] [name=sku]"), page.evaluate("asked.length")], ["QC9", 1], "期初换栏目先问")
     page.evaluate("dlg.close()")
     closed()
+    # 期初换鞋类：两种都有的尺码留着；会清掉的先问
+    page.evaluate("asked.length=0;yes=false;openOpeningBooks('stock')")
+    size = lambda n: page.locator("[data-opening-size='%d']" % n)
+    kind = lambda v: page.evaluate("(()=>{const x=document.querySelector('#openingForm').elements.category;x.value='%s';x.dispatchEvent(new Event('change',{bubbles:true}))})()" % v)
+    category = lambda: page.evaluate("document.querySelector('#openingForm').elements.category.value")
+    size(38).fill("3")
+    kind("男鞋")
+    equal([size(38).input_value(), category(), page.evaluate("asked.length")], ["3", "男鞋", 0], "38 码两种都有，双数留着")
+    kind("女鞋")
+    size(35).fill("2")
+    kind("男鞋")
+    equal([category(), size(35).input_value(), size(38).input_value(), page.evaluate("asked.length")], ["女鞋", "2", "3", 1], "35 码会没有，先问；不同意就不换")
+    page.evaluate("yes=true;void 0")
+    kind("男鞋")
+    equal([category(), size(38).input_value(), size(35).count()], ["男鞋", "3", 0], "同意才换")
+    page.evaluate("yes=false;dlg.close()")
+    closed()
     page.evaluate("asked.length=0;(()=>{" + find + "partyEditor('customers',c.id)})()")
     page.fill("dialog[open] [name=contact]", "新联系人")
     page.click("dialog[open] [type=submit]")
@@ -1260,6 +1286,29 @@ def test_small_state_fixes(b, s):
     equal(page.evaluate("screen"), "stockboxes", "库房按箱看能打开")
     page.locator("[data-action=stock-sizes]").click()
     equal(page.evaluate("screen"), "stock", "也能回来")
+    page.close()
+
+
+def test_original_ticket_prints(b, s):
+    """有「打印」按钮的销售原单，打印时小票要在纸上，背后的页面和按钮不能印出来。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "打印客").replace("对账厂", "打印厂").replace("DZ1", "DY1"))
+    sale = page.evaluate("d.sales.find(x=>x.customer_id===d.customers.find(c=>c.name==='打印客').id&&x.status!=='已取消').id")
+    ways = {
+        "业务记录": "showRecordOverview('sale','%s');document.querySelector('#detail [data-action^=\"detail:sale\"]').click()" % sale,
+        "历史订单": "openCustomerOrderHistory('打印客');document.querySelector('[data-customer-tx-sale=\"%s\"]').click()" % sale,
+        "发货一览": "document.body.insertAdjacentHTML('beforeend','<button id=tmpReceipt data-action=\"receipt:sale:%s\"></button>');tmpReceipt.click();tmpReceipt.remove()" % sale,
+    }
+    for name, go in ways.items():
+        page.evaluate("(()=>{" + go + "})()")
+        page.wait_for_selector("#detail [data-action=receipt-print]")
+        page.emulate_media(media="print")
+        seen = page.evaluate("""(()=>{const on=x=>!!x&&x.getClientRects().length>0,r=document.querySelector('#saleReceipt');
+            return [on(r)&&r.innerText.includes('打印客')&&r.getBoundingClientRect().height>100,on(document.querySelector('[data-action=receipt-print]')),on(document.querySelector('#app'))]})()""")
+        page.emulate_media(media="screen")
+        equal(seen, [True, False, False], name + "打开的原单打得出来")
+        page.evaluate("dlg.close()")
+        page.wait_for_timeout(400)
     page.close()
 
 
