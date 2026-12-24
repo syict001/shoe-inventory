@@ -20,6 +20,10 @@ function statementAdded(x) {
 function statementDebtTone(fen) {
   return fen > 0 ? "is-debt" : "";
 }
+// 结余是负数时，说明要退钱给客户，不写成负的欠款
+function statementBalance(label, fen) {
+  return [fen < 0 ? label.replace("欠款", "应退") : label, statementMoney(Math.abs(fen)), statementDebtTone(fen)];
+}
 function statementDayTitle(day) {
   return day.slice(0, 4) + "年" + Number(day.slice(5, 7)) + "月" + Number(day.slice(8)) + "日";
 }
@@ -107,7 +111,11 @@ function customerStatementList(book, day) {
     box("净销售", statementPair(...statementNet(total))) +
     box("收款", statementMoney(total.paid), "is-paid") +
     box("退款", statementMoney(total.refunds)) +
-    box("新增欠款", statementMoney(statementAdded(total)), statementDebtTone(statementAdded(total))) +
+    box(
+      statementAdded(total) < 0 ? "欠款减少" : "新增欠款",
+      statementMoney(Math.abs(statementAdded(total))),
+      statementDebtTone(statementAdded(total)),
+    ) +
     "</div>" +
     (total.voided || total.cancelled
       ? '<p class="meta">净销售已扣除取消订单 ' + statementPair(total.voided, total.cancelled) + "</p>"
@@ -190,12 +198,13 @@ function customerStatementData(book, day, today) {
   const before = all.days.filter((x) => x.date < day).at(-1),
     blank = {
       ...all,
-      opening: before?.closing ?? all.opening,
-      closing: before?.closing ?? all.opening,
+      opening: before?.closing ?? 0,
+      closing: before?.closing ?? 0,
       days: [],
       events: [],
     };
-  for (const k of ["sales", "bought", "returned", "back", "voided", "cancelled", "paid", "refunds"]) blank[k] = 0;
+  for (const k of ["sales", "bought", "returned", "back", "voided", "cancelled", "paid", "refunds", "began", "dropped"])
+    blank[k] = 0;
   return {
     all,
     one: all.days.find((x) => x.date === day) || blank,
@@ -207,22 +216,33 @@ function customerStatementData(book, day, today) {
 function customerStatementSummary(one, isToday) {
   const word = isToday ? "今日" : "当日";
   return [
-    [isToday ? "昨日欠款" : "上日欠款", statementMoney(one.opening)],
+    statementBalance(one.began ? "之前欠款（含期初）" : isToday ? "昨日欠款" : "上日欠款", one.opening).slice(0, 2),
     [word + "销售", statementPair(one.sales, one.bought)],
     [word + "退货", statementPair(one.returned, one.back), "is-return"],
     ...(one.voided || one.cancelled ? [[word + "取消", statementPair(one.voided, one.cancelled)]] : []),
     ["净销售", statementPair(...statementNet(one))],
+    ...(one.dropped ? [["期初作废", statementMoney(one.dropped)]] : []),
     [word + "收款", statementMoney(one.paid), "is-paid"],
     [word + "退款", statementMoney(one.refunds)],
-    ["新增欠款", statementMoney(statementAdded(one)), statementDebtTone(statementAdded(one))],
-    [word + "结余欠款", statementMoney(one.closing), statementDebtTone(one.closing)],
+    [
+      statementAdded(one) < 0 ? "欠款减少" : "新增欠款",
+      statementMoney(Math.abs(statementAdded(one))),
+      statementDebtTone(statementAdded(one)),
+    ],
+    statementBalance(word + "结余欠款", one.closing),
   ];
 }
 
 function statementEventName(x) {
   return (
     { new: "销售", paid: "收款", refund: "退款", kept: "退货差额" }[x.type] ||
-    (x.kind === "return" ? "退货" : x.type === "opening" ? "期初欠款" : "取消")
+    (x.kind === "return"
+      ? "退货"
+      : x.type === "opening"
+        ? "期初欠款"
+        : x.label === "期初作废冲减"
+          ? "期初作废"
+          : "取消")
   );
 }
 
@@ -324,11 +344,14 @@ function customerStatementDetail(book, day, today) {
           '</td><td class="' +
           statementDebtTone(x.closing) +
           '">' +
-          statementMoney(x.closing) +
+          (x.closing < 0 ? "应退 " : "") +
+          statementMoney(Math.abs(x.closing)) +
           "</td></tr>" +
-          (x.refunds || x.voided
+          (x.refunds || x.voided || x.began || x.dropped
             ? '<tr class="statement-extra"><td colspan="5">' +
               [
+                x.began ? "期初欠款 " + statementMoney(x.began) : "",
+                x.dropped ? "期初作废 " + statementMoney(x.dropped) : "",
                 x.refunds ? "退款 " + statementMoney(x.refunds) : "",
                 x.voided ? "取消订单 " + statementPair(x.voided, x.cancelled) : "",
               ]

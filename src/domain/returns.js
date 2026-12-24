@@ -95,7 +95,10 @@ function checkedReturnDraft(data, values, excludeId) {
     due = expectedReturnRefund(data, sl.id, q, kept, excludeId);
   check(kept <= q * cents(s.unit_price), "退货差额不能超过这次退货的原售价");
   check(!kept || (keptReason && keptReason.length <= 120), "请填写差额原因");
-  check(cents(r) >= due, "按原单应退 " + formatFinanceCents(due) + "，计划退款少了。商量好少退的部分，请填到“退货差额”并写原因");
+  check(
+    cents(r) >= due,
+    "按原单应退 " + formatFinanceCents(due) + "，计划退款少了。商量好少退的部分，请填到“退货差额”并写原因",
+  );
   check(!kept || cents(r) === due, "扣掉退货差额后应退 " + formatFinanceCents(due) + "，请核对计划退款");
   return {
     sl,
@@ -174,6 +177,25 @@ function withdrawPendingReturn(data, id) {
   });
 }
 
+// 登记退货以后、收到鞋以前客户又付了款：当时算的应退会偏少，收到鞋时按多付的补上。
+// 只补这段时间新收的钱；店主自己填少的，不去改。
+function addLateRefund(data, r) {
+  const later = sumFinanceCents(
+      data.payments.filter(
+        (p) => p.sale_id === r.sale_id && p.direction === "收入" && !p.voided_at && p.created_at >= r.created_at,
+      ),
+      (p) => cents(p.amount),
+    ),
+    order = later && financeBook(data).orders.find((o) => o.kind === "sale" && o.id === r.sale_id),
+    due = data.returns
+      .filter((x) => x.sale_id === r.sale_id && x.status === "已收货")
+      .reduce((n, x) => financeAddCents(n, returnRefundCents(data, x.id).due), 0),
+    short = later ? Math.min(later, -order.balance - due) : 0;
+  if (short <= 0) return;
+  const line = data.return_lines.filter((l) => l.return_id === r.id).at(-1);
+  line.refund_amount = yuan(financeAddCents(cents(line.refund_amount), short));
+}
+
 function decide(d2, id, approve) {
   return atomic(d2, (x) => {
     const r = get(x, "returns", id);
@@ -192,7 +214,11 @@ function decide(d2, id, approve) {
       });
     }
     for (const x of returnDifferences(r)) x.at = stamp(); // 收到鞋那天起才算数
-    return ((r.status = "已收货"), (r.approved_at = stamp()), captureOriginalReceipt(x, "return", id), id);
+    r.status = "已收货";
+    r.approved_at = stamp();
+    addLateRefund(x, r);
+    captureOriginalReceipt(x, "return", id);
+    return id;
   });
 }
 

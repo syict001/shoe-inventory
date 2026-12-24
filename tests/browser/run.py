@@ -1833,6 +1833,27 @@ def test_monthly_cards(b, s):
         page.evaluate("dlg.close()")
 
 
+def test_statement_with_opening(b, s):
+    """当天录入期初 100 再销售 240：客户对账、按月对账、客户欠款都是 340；要退钱时不写负的欠款"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    to = "delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}"
+    act(page, "purchase(d,{supplier:'期初厂',paid:0,lines:[{sku:'QC',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}]})")
+    act(page, "(()=>{unlockOpeningForTest=d.shops[0].opening_closed_at;d.shops[0].opening_closed_at='';addOpeningDebt(d,'customer',{party:'期初客',amount:'100'});d.shops[0].opening_closed_at=unlockOpeningForTest})()".replace("unlockOpeningForTest", "window.__lock"))
+    act(page, "sale(d,{customer:'期初客',lines:[{variant_id:d.variants.at(-1).id,qty:2,price:120}],paid:0,%s})" % to)
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    page.locator("[data-customer-statement]", has_text="期初客").click()
+    text = page.inner_text("[data-statement-summary]").replace("\n", " ")
+    for part in ("之前欠款（含期初） 100", "今日销售 240/2", "新增欠款 240", "今日结余欠款 340"):
+        equal(part in text, True, part + "：" + text)
+    equal("340" in page.inner_text("[data-statement-head]"), True, "累计欠款")
+    page.evaluate("()=>{const x=customerStatementSummary;window.__neg=x({opening:-5000,sales:0,bought:0,returned:0,back:0,voided:0,cancelled:0,paid:0,refunds:0,closing:-6175,began:0,dropped:0},true).map(r=>r[0]+' '+r[1])}")
+    equal(page.evaluate("[__neg[0],__neg.at(-2),__neg.at(-1)]"), ["昨日应退 50", "欠款减少 11.75", "今日结余应退 61.75"], "应退不写成负的欠款")
+    page.click('[data-ro-tab="monthly"]')
+    equal(page.evaluate("readCurrentMonthlyStatement(financeBook(d),fdate(new Date())).sides.customer.rows.find(x=>x.party==='期初客').closing"), 34000, "按月对账一致")
+
+
 if __name__ == "__main__":
     server, failed = Server(), 0
     with sync_playwright() as p:

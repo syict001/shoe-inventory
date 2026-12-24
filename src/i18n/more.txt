@@ -1226,3 +1226,10 @@
 客户一次付了 |The customer paid |得意先の一括入金：
  元，自动分到 | in one payment, split automatically across | 元、自動割り当て先：
  张单。| documents.|件の伝票。
+之前欠款（含期初）|Previous balance (incl. opening)|前残高（期首を含む）
+之前应退（含期初）|Previously due to customer (incl. opening)|前残の返金予定（期首を含む）
+昨日应退|Due to customer yesterday|前日の返金予定
+上日应退|Due to customer previously|前日の返金予定残
+今日结余应退|Due to customer today|本日の返金予定
+当日结余应退|Due to customer at day end|当日の返金予定
+期初作废|Opening balance cancelled|期首の取消
