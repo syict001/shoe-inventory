@@ -1209,3 +1209,6 @@
 已结清的单请点「全部」再找。|To find settled documents, tap All.|決済済みの伝票は「すべて」を押して探してください。
 收的是哪张销售单|Which sale is this for|どの販売伝票の入金ですか
 付的是哪张进货单|Which purchase is this for|どの仕入伝票の支払ですか
+ 笔往来| transactions|件の取引
+本月没有往来|No transactions this month|今月の取引なし
+预收或待退|Prepaid or refund due|前受金または返金予定

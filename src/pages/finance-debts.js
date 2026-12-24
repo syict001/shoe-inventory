@@ -87,14 +87,10 @@ function debtGroups(kind, view, book, query = "") {
         latest: g.rows[0].day,
       };
     });
-  return list.sort((a, b) => {
-    const [x, y] = [a[state.sort], b[state.sort]],
-      order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN", { numeric: true });
-    return order * state.direction || a.party.localeCompare(b.party, "zh-CN");
-  });
+  return debtSorted(list, state);
 }
 
-function debtFigures(labels, values, more = "") {
+function debtFigures(labels, values, more = "", red = 2) {
   const size = Math.max(...values.map((v) => ff(v).length)); // 金额很长时自动少排一列，不撑出卡片
   return (
     '<div class="debt-figures"' +
@@ -104,7 +100,8 @@ function debtFigures(labels, values, more = "") {
     '*9.5px*var(--ui-font-scale,1)))),1fr))">' +
     labels
       .map(
-        (label, i) => "<div><small>" + label + "</small><b>" + readOnlyFinanceAmount(values[i], i === 2) + "</b></div>",
+        (label, i) =>
+          "<div><small>" + label + "</small><b>" + readOnlyFinanceAmount(values[i], i === red) + "</b></div>",
       )
       .join("") +
     "</div>"
@@ -197,6 +194,74 @@ function debtGroupCard(kind, group) {
   );
 }
 
+// 往来卡片共用的排序条和翻页
+function debtSortBar(state, keys, labels) {
+  return (
+    '<div class="debt-sort" role="group" aria-label="列表排序"><label><span>排序</span><select data-debt-sort aria-label="排序字段">' +
+    keys
+      .map(
+        (key, i) =>
+          '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + labels[i] + "</option>",
+      )
+      .join("") +
+    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
+    (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
+    "</button></div>"
+  );
+}
+
+function debtPager(state, pages) {
+  return pages > 1
+    ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
+        (state.page === 1 ? " disabled" : "") +
+        ">上一页</button><small>" +
+        state.page +
+        " / " +
+        pages +
+        '</small><button type="button" class="secondary" data-debt-next' +
+        (state.page === pages ? " disabled" : "") +
+        ">下一页</button></div>"
+    : "";
+}
+
+function debtSorted(list, state) {
+  return list.sort((a, b) => {
+    const [x, y] = [a[state.sort], b[state.sort]],
+      order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN", { numeric: true });
+    return order * state.direction || a.party.localeCompare(b.party, "zh-CN");
+  });
+}
+
+// 排序、翻页、展开收起。展开的内容点开时才画，客户再多也不慢
+function wireDebtCards(host, state, draw) {
+  const direction = host.querySelector("[data-debt-direction]"),
+    sort = host.querySelector("[data-debt-sort]");
+  if (!sort) return;
+  direction.onclick = () => {
+    state.direction = -state.direction;
+    draw(1);
+  };
+  sort.onchange = () => {
+    state.sort = sort.value;
+    state.direction = sort.value === "party" ? 1 : -1; // 名称从前往后，金额、日期从大到小
+    draw(1);
+  };
+  wirePaging(host, "[data-debt-prev]", "[data-debt-next]", (step) => draw(state.page + step));
+  host.querySelectorAll("[data-debt-party]>summary").forEach(
+    (x) =>
+      (x.onclick = (ev) => {
+        ev.preventDefault();
+        const key = x.parentElement.dataset.debtParty;
+        state.open.has(key) ? state.open.delete(key) : state.open.add(key);
+        draw(state.page);
+        [...document.querySelectorAll("[data-debt-party]")]
+          .find((y) => y.dataset.debtParty === key)
+          ?.querySelector("summary")
+          .focus({ preventScroll: true });
+      }),
+  );
+}
+
 function debtList(kind, view, book, query = "") {
   const state = debtListState[kind],
     words = DEBT_WORDS[kind],
@@ -222,30 +287,14 @@ function debtList(kind, view, book, query = "") {
           "</button>",
       )
       .join("") +
-    '</div><div class="debt-sort" role="group" aria-label="列表排序"><label><span>排序</span><select data-debt-sort aria-label="排序字段">' +
-    DEBT_SORTS.map(
-      (key, i) =>
-        '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + words.sorts[i] + "</option>",
-    ).join("") +
-    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
-    (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
-    "</button></div>" +
+    "</div>" +
+    debtSortBar(state, DEBT_SORTS, words.sorts) +
     (shown.map((g) => debtGroupCard(kind, g)).join("") ||
       '<p class="finance-preview-empty">' +
         (query.trim() ? "没有符合条件的单。" : "目前没有待结记录。") +
         (state.filter === "open" && query.trim() ? "已结清的单请点「全部」再找。" : "") +
         "</p>") +
-    (pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
-        (state.page === 1 ? " disabled" : "") +
-        ">上一页</button><small>" +
-        state.page +
-        " / " +
-        pages +
-        '</small><button type="button" class="secondary" data-debt-next' +
-        (state.page === pages ? " disabled" : "") +
-        ">下一页</button></div>"
-      : "")
+    debtPager(state, pages)
   );
 }
 
@@ -267,30 +316,7 @@ function wireDebtList(view, book) {
       state.filter = x.dataset.debtFilter;
       draw(1);
     });
-    on("[data-debt-direction]", () => {
-      state.direction = -state.direction;
-      draw(1);
-    });
-    const sort = host.querySelector("[data-debt-sort]");
-    sort.onchange = () => {
-      state.sort = sort.value;
-      state.direction = sort.value === "party" ? 1 : -1; // 名称从前往后，金额、日期从大到小
-      draw(1);
-    };
-    wirePaging(host, "[data-debt-prev]", "[data-debt-next]", (step) => draw(state.page + step));
-    host.querySelectorAll("[data-debt-party]>summary").forEach(
-      (x) =>
-        (x.onclick = (ev) => {
-          ev.preventDefault(); // 展开的内容点开时才画，客户再多也不慢
-          const key = x.parentElement.dataset.debtParty;
-          state.open.has(key) ? state.open.delete(key) : state.open.add(key);
-          draw();
-          [...host.querySelectorAll("[data-debt-party]")]
-            .find((y) => y.dataset.debtParty === key)
-            ?.querySelector("summary")
-            .focus({ preventScroll: true });
-        }),
-    );
+    wireDebtCards(host, state, draw);
     on("[data-record-receipt]", (x) =>
       openCustomerReceipt(x.dataset.recordReceipt, x.dataset.recordChoices.split(",")),
     );

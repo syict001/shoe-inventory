@@ -641,7 +641,7 @@ def test_finance_totals_first(b, s):
         page.click(f'[data-ro-tab="{tab}"]')
         spot = page.locator(box).bounding_box()
         equal(spot["y"] + spot["height"] < 844, True, "合计在第一屏")
-        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list,[data-profit-items]'))&4)", box), True, "合计在明细前面")
+        equal(page.evaluate("q=>!!(document.querySelector(q).compareDocumentPosition(document.querySelector('.finance-adaptive-list,[data-profit-items],[data-monthly-list]'))&4)", box), True, "合计在明细前面")
         if tab == "profit":
             revenue, cost, profit = [round(float(x) * 100) for x in page.locator(box + " strong").all_inner_texts()]
             equal(profit, revenue - cost, "毛利等于销售额减成本")
@@ -1784,6 +1784,38 @@ def test_debts_by_party(b, s):
     page.click("#supplierPaymentForm [type=submit]")
     until(page, "!dlg.open&&!saving&&d.payments.at(-1).purchase_id", "登记付款")
     page.fill("#financePreviewSearch", "")
+
+
+def test_monthly_cards(b, s):
+    """按月对账：一家一张卡，点开看本月各项和每一笔"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    to = "delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}"
+    act(page, "purchase(d,{supplier:'月卡厂',paid:0,lines:[{sku:'YK',name:'鞋',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}]})")
+    act(page, "[80,120].map((price,i)=>sale(d,{customer:'月卡客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price}],paid:0,%s})).length" % to)
+    act(page, "recordCustomerReceipt(d,d.sales.at(-1).id,{value:'30',date:fdate(new Date()),method:'微信',notes:'',token:crypto.randomUUID()})")
+    act(page, "recordFinancePayment(d,'purchase',d.purchases.at(-1).id,'100','现金','',fdate(new Date()),crypto.randomUUID())")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="monthly"]')
+    for side, name, closing, events in (("customer", "月卡客", 17000, 3), ("supplier", "月卡厂", 35000, 2)):
+        page.click(f'[data-monthly-side="{side}"]')
+        page.evaluate("()=>{const x=document.querySelector('[data-debt-sort]');x.value='party';x.dispatchEvent(new Event('change',{bubbles:true}))}")
+        while not page.locator(".debt-party", has_text=name).count():
+            page.click("[data-debt-next]")
+        card = page.locator(".debt-party", has_text=name)
+        card.locator("summary").click()
+        card = page.locator(".debt-party[open]", has_text=name)
+        row = page.evaluate("([side,name])=>{const r=readCurrentMonthlyStatement(financeBook(d),fdate(new Date())).sides[side].rows.find(x=>x.party===name);return [r.closing,r.events.length,r.opening+r.events.reduce((n,x)=>n+x.movement,0)]}", [side, name])
+        equal(row, [closing, events, closing], "月初加每一笔等于余额 " + name)
+        equal([card.locator(".month-event").count(), card.locator("[data-debt-totals] b").last.inner_text()], [events, "%.2f" % (closing / 100)], "画面和账一致 " + name)
+        for width in (390, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            page.wait_for_timeout(150)
+            equal(page.evaluate("document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll('.debt-party *')].some(x=>x.getBoundingClientRect().right>x.closest('.debt-party').getBoundingClientRect().right)"), True, "不撑出卡片 %d" % width)
+        page.set_viewport_size({"width": 390, "height": 844})
+        card.locator("[data-ro-doc]").first.click()
+        until(page, "dlg.open", "能打开原单")
+        page.evaluate("dlg.close()")
 
 
 if __name__ == "__main__":

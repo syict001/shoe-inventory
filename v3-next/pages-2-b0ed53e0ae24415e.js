@@ -87,14 +87,10 @@ function debtGroups(kind, view, book, query = "") {
         latest: g.rows[0].day,
       };
     });
-  return list.sort((a, b) => {
-    const [x, y] = [a[state.sort], b[state.sort]],
-      order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN", { numeric: true });
-    return order * state.direction || a.party.localeCompare(b.party, "zh-CN");
-  });
+  return debtSorted(list, state);
 }
 
-function debtFigures(labels, values, more = "") {
+function debtFigures(labels, values, more = "", red = 2) {
   const size = Math.max(...values.map((v) => ff(v).length)); // 金额很长时自动少排一列，不撑出卡片
   return (
     '<div class="debt-figures"' +
@@ -104,7 +100,8 @@ function debtFigures(labels, values, more = "") {
     '*9.5px*var(--ui-font-scale,1)))),1fr))">' +
     labels
       .map(
-        (label, i) => "<div><small>" + label + "</small><b>" + readOnlyFinanceAmount(values[i], i === 2) + "</b></div>",
+        (label, i) =>
+          "<div><small>" + label + "</small><b>" + readOnlyFinanceAmount(values[i], i === red) + "</b></div>",
       )
       .join("") +
     "</div>"
@@ -197,6 +194,74 @@ function debtGroupCard(kind, group) {
   );
 }
 
+// 往来卡片共用的排序条和翻页
+function debtSortBar(state, keys, labels) {
+  return (
+    '<div class="debt-sort" role="group" aria-label="列表排序"><label><span>排序</span><select data-debt-sort aria-label="排序字段">' +
+    keys
+      .map(
+        (key, i) =>
+          '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + labels[i] + "</option>",
+      )
+      .join("") +
+    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
+    (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
+    "</button></div>"
+  );
+}
+
+function debtPager(state, pages) {
+  return pages > 1
+    ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
+        (state.page === 1 ? " disabled" : "") +
+        ">上一页</button><small>" +
+        state.page +
+        " / " +
+        pages +
+        '</small><button type="button" class="secondary" data-debt-next' +
+        (state.page === pages ? " disabled" : "") +
+        ">下一页</button></div>"
+    : "";
+}
+
+function debtSorted(list, state) {
+  return list.sort((a, b) => {
+    const [x, y] = [a[state.sort], b[state.sort]],
+      order = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN", { numeric: true });
+    return order * state.direction || a.party.localeCompare(b.party, "zh-CN");
+  });
+}
+
+// 排序、翻页、展开收起。展开的内容点开时才画，客户再多也不慢
+function wireDebtCards(host, state, draw) {
+  const direction = host.querySelector("[data-debt-direction]"),
+    sort = host.querySelector("[data-debt-sort]");
+  if (!sort) return;
+  direction.onclick = () => {
+    state.direction = -state.direction;
+    draw(1);
+  };
+  sort.onchange = () => {
+    state.sort = sort.value;
+    state.direction = sort.value === "party" ? 1 : -1; // 名称从前往后，金额、日期从大到小
+    draw(1);
+  };
+  wirePaging(host, "[data-debt-prev]", "[data-debt-next]", (step) => draw(state.page + step));
+  host.querySelectorAll("[data-debt-party]>summary").forEach(
+    (x) =>
+      (x.onclick = (ev) => {
+        ev.preventDefault();
+        const key = x.parentElement.dataset.debtParty;
+        state.open.has(key) ? state.open.delete(key) : state.open.add(key);
+        draw(state.page);
+        [...document.querySelectorAll("[data-debt-party]")]
+          .find((y) => y.dataset.debtParty === key)
+          ?.querySelector("summary")
+          .focus({ preventScroll: true });
+      }),
+  );
+}
+
 function debtList(kind, view, book, query = "") {
   const state = debtListState[kind],
     words = DEBT_WORDS[kind],
@@ -222,30 +287,14 @@ function debtList(kind, view, book, query = "") {
           "</button>",
       )
       .join("") +
-    '</div><div class="debt-sort" role="group" aria-label="列表排序"><label><span>排序</span><select data-debt-sort aria-label="排序字段">' +
-    DEBT_SORTS.map(
-      (key, i) =>
-        '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + words.sorts[i] + "</option>",
-    ).join("") +
-    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
-    (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
-    "</button></div>" +
+    "</div>" +
+    debtSortBar(state, DEBT_SORTS, words.sorts) +
     (shown.map((g) => debtGroupCard(kind, g)).join("") ||
       '<p class="finance-preview-empty">' +
         (query.trim() ? "没有符合条件的单。" : "目前没有待结记录。") +
         (state.filter === "open" && query.trim() ? "已结清的单请点「全部」再找。" : "") +
         "</p>") +
-    (pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
-        (state.page === 1 ? " disabled" : "") +
-        ">上一页</button><small>" +
-        state.page +
-        " / " +
-        pages +
-        '</small><button type="button" class="secondary" data-debt-next' +
-        (state.page === pages ? " disabled" : "") +
-        ">下一页</button></div>"
-      : "")
+    debtPager(state, pages)
   );
 }
 
@@ -267,30 +316,7 @@ function wireDebtList(view, book) {
       state.filter = x.dataset.debtFilter;
       draw(1);
     });
-    on("[data-debt-direction]", () => {
-      state.direction = -state.direction;
-      draw(1);
-    });
-    const sort = host.querySelector("[data-debt-sort]");
-    sort.onchange = () => {
-      state.sort = sort.value;
-      state.direction = sort.value === "party" ? 1 : -1; // 名称从前往后，金额、日期从大到小
-      draw(1);
-    };
-    wirePaging(host, "[data-debt-prev]", "[data-debt-next]", (step) => draw(state.page + step));
-    host.querySelectorAll("[data-debt-party]>summary").forEach(
-      (x) =>
-        (x.onclick = (ev) => {
-          ev.preventDefault(); // 展开的内容点开时才画，客户再多也不慢
-          const key = x.parentElement.dataset.debtParty;
-          state.open.has(key) ? state.open.delete(key) : state.open.add(key);
-          draw();
-          [...host.querySelectorAll("[data-debt-party]")]
-            .find((y) => y.dataset.debtParty === key)
-            ?.querySelector("summary")
-            .focus({ preventScroll: true });
-        }),
-    );
+    wireDebtCards(host, state, draw);
     on("[data-record-receipt]", (x) =>
       openCustomerReceipt(x.dataset.recordReceipt, x.dataset.recordChoices.split(",")),
     );
@@ -1238,12 +1264,64 @@ function monthlyOriginal(event) {
   return ["sale", "purchase", "return"].includes(event.kind) ? readOnlyOriginalButton(event.kind, event.id) : ""; // 无法确认原单时不造链接。
 }
 
+// 一家一张卡：平时看余额，点开看本月各项和每一笔往来
+function monthlyPartyCard(row, fields, state) {
+  const open = state.open.has(row.id),
+    shown = fields.filter(([key]) => key !== "party"),
+    last = shown.length - 1;
+  return (
+    '<details class="finance-preview-party debt-party" data-debt-party="' +
+    e(row.id) +
+    '"' +
+    (open ? " open" : "") +
+    '><summary><div><b translate="no">' +
+    e(row.party) +
+    "</b><small>" +
+    (row.events.length ? row.events.length + " 笔往来" : "本月没有往来") +
+    (row.closing < 0 ? " · 预收或待退" : "") +
+    "</small></div><strong>" +
+    readOnlyFinanceAmount(row.closing, true) +
+    '</strong><span class="debt-arrow" aria-hidden="true"></span></summary>' +
+    (open
+      ? debtFigures(
+          shown.map(([, label]) => label),
+          shown.map(([key]) => row[key]),
+          " data-debt-totals",
+          last,
+        ) +
+        '<div class="month-events">' +
+        (row.events
+          .map(
+            (event) =>
+              '<div class="month-event"><div><b>' +
+              e(event.label) +
+              "</b><small>" +
+              e(event.date) +
+              "</small></div><strong>" +
+              (event.movement > 0 ? "+" : "") +
+              readOnlyFinanceAmount(event.movement) +
+              "</strong>" +
+              (["sale", "purchase", "return"].includes(event.kind)
+                ? '<button type="button" class="debt-link" data-ro-doc="' +
+                  event.kind +
+                  '" data-ro-id="' +
+                  e(event.id) +
+                  '">查看单据 ›</button>'
+                : "") +
+              "</div>",
+          )
+          .join("") || '<p class="meta">这段时间没有发生额，余额来自月初结转。</p>') +
+        "</div>"
+      : "") +
+    "</details>"
+  );
+}
+
 function renderMonthlyStatement(book, today, unconfirmed = []) {
   const month = monthlyStatementUI.month || today.slice(0, 7),
     model = readCurrentMonthlyStatement(book, today); // 本月默认截至今天。
   const isCustomer = monthlyStatementUI.side === "customer",
-    side = model.sides[monthlyStatementUI.side],
-    group = "monthly-" + monthlyStatementUI.side; // 两类往来不相抵。
+    side = model.sides[monthlyStatementUI.side]; // 两类往来不相抵。
   const { range } = model,
     ending = range.isCurrent ? "截至今天" : "月末余额";
   const fields = isCustomer
@@ -1264,21 +1342,13 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
         ["closing", range.isCurrent ? "截至今天" : "月末待付"],
       ];
   const relevant = model.unknown.filter((row) => !row.side || row.side === monthlyStatementUI.side); // 未归属单据在两边提醒，不计入任何一边的金额。
-  const sortKeys = Object.fromEntries(fields.map(([key]) => [key, (row) => row[key]]));
-  const rows = businessListSorted(group, side.rows, sortKeys)
-    .map((row) =>
-      financeAdaptiveRow(
-        fields,
-        [
-          ...fields.map(([key]) =>
-            key === "party" ? e(row.party) : readOnlyFinanceAmount(row[key], key === "closing" && row[key] !== 0),
-          ),
-          '<button type="button" class="secondary" data-monthly-party="' + e(row.id) + '">明细</button>',
-        ],
-        (i) => i > 0 && i < fields.length,
-      ),
-    )
-    .join(""); // 保留原排序与逐笔明细。
+  const state = monthlyStatementUI[monthlyStatementUI.side],
+    pages = Math.max(1, Math.ceil(side.rows.length / DEBT_PAGE));
+  state.page = Math.min(state.page, pages);
+  const rows = debtSorted([...side.rows], state)
+    .slice((state.page - 1) * DEBT_PAGE, state.page * DEBT_PAGE)
+    .map((row) => monthlyPartyCard(row, fields, state))
+    .join("");
   // 合计放最上面，不用翻完名单才看到；余额排第一个。
   const totals =
     '<div class="finance-grid" data-monthly-totals style="grid-template-columns:repeat(auto-fit,minmax(min(100%,max(' +
@@ -1351,20 +1421,23 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
       : "待付按进货和实际付款统计，不代表已安排付款。") +
     " 按已知日期计算，不自动锁定。</p>" +
     monthLockPanel(month, range.isCurrent) +
-    '<div class="finance-profit-scroll finance-adaptive-list finance-monthly-adaptive" role="region" aria-label="月度对账一览" tabindex="0" data-monthly-layout="' +
-    e(monthlyStatementUI.side) +
-    '"><table class="finance-profit-table" role="table"><thead role="rowgroup"><tr role="row">' +
-    fields.map(([key, label]) => businessListHead(group, key, label)).join("") +
-    '<th scope="col">原单</th></tr></thead><tbody role="rowgroup">' +
-    rows +
-    "</tbody></table></div>" +
-    (rows ? "" : '<p class="meta">所选范围内没有已知往来或结转余额。</p>') +
+    "<div data-monthly-list>" +
+    (rows
+      ? debtSortBar(
+          state,
+          ["closing", ...fields.map(([key]) => key).filter((key) => key !== "closing")],
+          [ending, ...fields.filter(([key]) => key !== "closing").map(([, label]) => label)],
+        ) +
+        rows +
+        debtPager(state, pages)
+      : '<p class="finance-preview-empty">所选范围内没有已知往来或结转余额。</p>') +
+    "</div>" +
     warning +
     refundWarning
   ); // 仅在实际无已知数据时显示空状态。
 }
 
-function wireMonthlyStatement(book, today) {
+function wireMonthlyStatement(today) {
   if (readOnlyFinanceState.tab !== "monthly") return; // 只为该栏目绑定事件。
   wireMonthLock();
   const month = document.getElementById("monthlyStatementMonth");
@@ -1385,60 +1458,12 @@ function wireMonthlyStatement(book, today) {
         renderTestFinanceReadOnly();
       }),
   ); // 客户和供货商分别看。
-  wireBusinessListSort(root, "monthly-" + monthlyStatementUI.side, () => {
-    const left = root.querySelector(".finance-profit-scroll")?.scrollLeft || 0;
+  const list = root.querySelector("[data-monthly-list]"),
+    state = monthlyStatementUI[monthlyStatementUI.side];
+  wireDebtCards(list, state, (page) => {
+    state.page = page;
     renderTestFinanceReadOnly();
-    const next = root.querySelector(".finance-profit-scroll");
-    if (next) next.scrollLeft = left; // 手机排序保留所看的列。
   });
-  root.querySelectorAll("[data-monthly-party]").forEach(
-    (button) =>
-      (button.onclick = () => {
-        const model = readCurrentMonthlyStatement(book, today),
-          row = model.sides[monthlyStatementUI.side].rows.find((x) => x.id === button.dataset.monthlyParty);
-        if (!row) return;
-        const events = row.events.map(
-          (event) =>
-            "<tr><td>" +
-            e(event.date) +
-            "</td><td>" +
-            e(event.label) +
-            "</td><td>" +
-            readOnlyFinanceAmount(event.movement, event.movement < 0) +
-            "</td><td>" +
-            monthlyOriginal(event) +
-            "</td></tr>",
-        ); // 原单、冲减、实收当然按本期实际日期。
-        dlg.innerHTML =
-          '<div class="row" data-view-only><h2>' +
-          e(row.party) +
-          " · 对账明细</h2>" +
-          btn("关闭", "close") +
-          '</div><p class="meta">' +
-          e(model.range.from + " 至 " + model.range.to) +
-          "</p><p>月初余额 " +
-          readOnlyFinanceAmount(row.opening) +
-          " · 截至余额 " +
-          readOnlyFinanceAmount(row.closing) +
-          "</p>" +
-          (events.length
-            ? '<div class="finance-reference finance-preview-flow-table">' +
-              financeTable(["日期", "事项", "余额变动", "原单"], events) +
-              "</div>"
-            : '<p class="meta">这段时间没有发生额，余额来自月初结转。</p>'); // 月初结转无本期发生时也可查。
-        dlg.querySelectorAll("[data-ro-doc]").forEach(
-          (control) =>
-            (control.onclick = () => {
-              try {
-                showBusinessReceipt(control.dataset.roDoc, control.dataset.roId);
-              } catch (err) {
-                appAlert("这张原单无法打开，请到业务记录核对。");
-              }
-            }),
-        ); // 沿用现有原单格式。
-        if (!dlg.open) dlg.showModal();
-      }),
-  );
 }
 
 // pages/home
