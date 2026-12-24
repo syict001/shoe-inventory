@@ -66,5 +66,5 @@ const V3Demo = (() => {
   function clear() {
     revision = null;
   }
-  return { sync, save, clear };
+  return { sync, save, clear, rpc, revision: () => revision };
 })();

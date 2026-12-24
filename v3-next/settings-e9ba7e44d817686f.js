@@ -777,6 +777,7 @@ function showTestOwnerManagement(view = "main") {
           "基础资料",
           managementLine("客户管理", "customer", 'data-action="customers"') +
             managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
+            managementLine("客户商城", "customer", 'data-action="mall"', mode === "demo" ? "arrow" : "测试中") +
             managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
             managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
             managementLine("期初账", "receipt", 'id="openOpeningBooks"'),

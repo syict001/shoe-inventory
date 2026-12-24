@@ -61,6 +61,7 @@ const screenNames = new Set([
   "customers",
   "suppliers",
   "records",
+  "mall",
 ]);
 
 let shipFilterKey = "all";
@@ -168,6 +169,19 @@ const e = (s) =>
 let loginDeadlineTimer = 0;
 
 const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, syncedAt: 0, error: "", problems: [] };
+
+// 客户商城：最近一次读到的展示商品和客户订单
+const mallDesk = {
+  loaded: false,
+  busy: false,
+  error: "",
+  seen: "",
+  readAt: 0,
+  revision: 0,
+  items: [],
+  orders: [],
+  tab: "orders",
+};
 
 let warehouseSnapshot = null,
   warehouseLoading = false,

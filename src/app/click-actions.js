@@ -136,6 +136,10 @@
       return;
     }
     const [t, x, y] = a.split(":");
+    if (t === "mall" || t.startsWith("mall-")) {
+      mallAction(t, x, b);
+      return;
+    }
     if (t === "logistics") {
       openLogistics(x);
       return;

@@ -127,6 +127,7 @@ function render() {
     "customers",
     "suppliers",
     "records",
+    "mall",
   ].includes(screen)
     ? "1"
     : "0";
@@ -152,5 +153,7 @@ function render() {
                   ? financePage()
                   : screen === "customers" || screen === "suppliers"
                     ? partiesPage(screen)
-                    : records();
+                    : screen === "mall"
+                      ? mallPage()
+                      : records();
 }

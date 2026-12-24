@@ -23,7 +23,7 @@ const add = (name, ext, text) => {
 // 1. 脚本：先放全部函数，再按固定顺序放启动代码。
 const { functions, startup } = JSON.parse(read("modules.json"));
 const onDisk = fs.readdirSync(src, { recursive: true }).map(String)
-  .filter((f) => f.endsWith(".js") && !f.startsWith("runtime")).map((f) => f.replaceAll("\\", "/").slice(0, -3));
+  .filter((f) => f.endsWith(".js") && !f.startsWith("runtime") && !f.startsWith("shop")).map((f) => f.replaceAll("\\", "/").slice(0, -3));
 const listed = [...functions, ...startup];
 for (const m of onDisk) if (!listed.includes(m)) throw Error(`src/${m}.js 没有登记在 src/modules.json 里`);
 if (new Set(listed).size !== listed.length) throw Error("modules.json 里有重复的模块");
@@ -65,6 +65,12 @@ fill("__INLINE_HASH__", `'${integrity(inline)}'`);
 fill("__LOADER_HASH__", `'${loader.integrity}'`);
 files.set("index.html", html);
 files.set("help.html", read("help.html"));
+
+// 4. 客户订货页：单独一页，不带进销存的代码。
+const shopCss = add("shop", "css", read("shop/shop.css")), shopJs = add("shop", "js", read("shop/shop.js"));
+files.set("shop.html", read("shop/shop.html")
+  .replace("<!--STYLES-->", () => `<link rel="stylesheet" href="./${shopCss.name}" integrity="${shopCss.integrity}">`)
+  .replace("<!--SCRIPT-->", () => `<script src="./${shopJs.name}" integrity="${shopJs.integrity}" defer></script>`));
 
 for (const f of ["ticket-settings.js", "fixed-paper-settings.js"]) files.set(f, read(`runtime/${f}`));
 for (const f of fs.readdirSync(path.join(src, "assets"))) files.set(f, fs.readFileSync(path.join(src, "assets", f)));
