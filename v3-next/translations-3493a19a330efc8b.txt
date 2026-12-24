@@ -1266,3 +1266,4 @@
 返回历史订单|Back to past orders|過去の注文に戻る
 启用客户商城|Customer shop|お客様向けショップを使う
 客户商城已关闭。要用时，请在「管理」里打开。|The customer shop is off. Turn it on in Manage.|お客様向けショップはオフです。「管理」でオンにしてください。
+换鞋类后，下面这些尺码会清掉。确定换吗？|Switching type clears these sizes. Continue?|分類を変えると次のサイズは消えます。変更しますか？

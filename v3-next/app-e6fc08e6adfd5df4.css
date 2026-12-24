@@ -711,7 +711,7 @@ body[data-business-help=off]:has(>header #account:not([hidden])) :is(.shoe-help-
 /* 08-role-login.css */
 .role-test-login{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:5px 12px;border-radius:9px;background:var(--ui-accent-soft,#e7f2ec);color:var(--ui-accent-ink,#17573b);font-weight:700;text-decoration:none;white-space:nowrap}
 /* 09-warehouse-and-sale-ticket.css */
-body[data-warehouse] #classicMusic,body[data-warehouse] #installShoeApp,body[data-warehouse] .stock-query-fields label:has([data-stock-query="supplier"]){display:none}/* sales.thermal.test-env.css | 销售模块 | 2026-12-20 | 80mm 热敏小票和同版预览 */
+body[data-warehouse] #classicMusic,body[data-warehouse] #installShoeApp{display:none}.stock-query-fields label[hidden]{display:none!important}/* sales.thermal.test-env.css | 销售模块 | 2026-12-20 | 80mm 热敏小票和同版预览 */
 #saleReceipt.sales-thermal{box-sizing:border-box;width:72mm;max-width:100%;margin:8px auto;background:#fff;color:#181818;border-radius:0;padding:8px 4px;font:11px/1.3 "Songti SC","Noto Serif CJK SC",SimSun,serif}
 .sales-thermal-head{text-align:center;padding:3px 0 4px}
 .sales-thermal-head strong{font-size:calc(14px * var(--bailing-ui-scale,1));font-weight:500}

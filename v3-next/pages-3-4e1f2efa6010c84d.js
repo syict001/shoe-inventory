@@ -174,8 +174,23 @@ function wireOpeningForm(form, tab) {
     showMessage(status, message);
   };
   if (sizes) {
+    let shown = f.category.value;
     const draw = () => {
-      const [from, to] = f.category.value === "男鞋" ? [38, 46] : [34, 42];
+      const [from, to] = f.category.value === "男鞋" ? [38, 46] : [34, 42],
+        filled = [...sizes.querySelectorAll("[data-opening-size]")].filter((el) => Number(el.value)),
+        lost = filled.filter((el) => el.dataset.openingSize < from || el.dataset.openingSize > to);
+      if (
+        lost.length &&
+        !appConfirm(
+          interfaceLanguage.translate("换鞋类后，下面这些尺码会清掉。确定换吗？") +
+            "\n" +
+            lost.map((el) => el.dataset.openingSize + " 码 " + el.value + " 双").join("、"),
+        )
+      ) {
+        f.category.value = shown;
+        return;
+      }
+      shown = f.category.value;
       sizes.innerHTML = Array.from(
         { length: to - from + 1 },
         (_, i) =>
@@ -185,6 +200,13 @@ function wireOpeningForm(form, tab) {
           (from + i) +
           '" type="number" inputmode="numeric" min="0" step="1"></label>',
       ).join("");
+      for (const el of filled) {
+        // 两种鞋都有的尺码，填好的双数照样留着
+        const same = sizes.querySelector('[data-opening-size="' + el.dataset.openingSize + '"]');
+        if (!same) continue;
+        same.value = el.value;
+        dialogTouched.add(same); // 带过来的也算填过，关窗口照样提醒
+      }
     };
     f.category.onchange = draw;
     f.unknown.onchange = () => (f.party.disabled = f.unknown.checked);
