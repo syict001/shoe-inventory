@@ -39,3 +39,9 @@ jobs:
           python tests/browser/run.py
       - name: 浏览器测试（苹果 Safari 内核）
         run: BROWSER=webkit python tests/browser/run.py
+      - name: 灾难恢复和多设备演练（真实 Postgres）
+        run: python tests/browser/drill.py
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci

@@ -727,8 +727,6 @@ function showTestSaleAfterSave(id) {
 
 // tickets/supplier-order-paper
 function renderSupplierOrderPaper(order, sealImage = null, preview = false) {
-  if (order.paper?.paperLayout === 2 && Object.keys(order.paper.styles ?? {}).length)
-    return renderStyledSupplierOrderPaper(order, sealImage, preview);
   const width = 880,
     left = 44,
     right = 836; // 保留纸张单样式，留更多空间给每箱配码。
@@ -762,232 +760,8 @@ function renderSupplierOrderPaper(order, sealImage = null, preview = false) {
   const normal = "29px " + font,
     detail = "26px " + font,
     bold = "bold 32px " + font;
-  const infoRows = [
-    [
-      ["供货商", order.supplier],
-      ["订货单号", order.number, true],
-    ],
-    [
-      ["收货人", order.recipient || "未填写"],
-      ["联系电话", order.phone || "未填写"],
-    ],
-    [["收货地址", order.address || "未填写"]],
-    [["订货日期", order.date], ...(order.arrival ? [["希望到货", order.arrival]] : [])],
-  ];
-  const info = infoRows.map((cells) => {
-    const colWidth = (right - left) / cells.length;
-    return cells.map(([label, value, emphasis], index) => {
-      const style = emphasis ? "bold 22px " + font : normal;
-      return { label, x: left + index * colWidth, emphasis, style, lines: wrap(value, style, colWidth - 126) };
-    }); // 单号优先完整放在一行。
-  });
-  const infoHeight = info.reduce((sum, cells) => sum + Math.max(...cells.map((cell) => cell.lines.length)) * 36, 0);
-  const rows = order.rows.map((row) => {
-    const labels = [
-      wrap(row.model, bold, col[1] - col[0] - 20),
-      wrap(row.color, detail, col[2] - col[1] - 20),
-      [row.boxes ? row.boxes + " 箱" : "散双"],
-    ];
-    const height = Math.max(row.sizes.length, ...labels.map((x) => x.length), 1) * 42;
-    return { row, labels, height };
-  });
-  const sealSize = 198; // 右下角章与备注分区，不盖内容。
-  const notes = order.note
-    ? wrap("给供货商的备注：" + order.note, detail, right - left - 14 - (sealImage ? sealSize + 30 : 0))
-    : []; // 不输出内部备注。
-  const footWidth = right - left - 14 - (sealImage ? sealSize + 30 : 0);
-  const foot =
-    modern && typeof order.paper.receiptFooter === "string"
-      ? order.paper.receiptFooter
-          .split("\n")
-          .flatMap((line) => (wrap(line, detail, footWidth).length ? wrap(line, detail, footWidth) : [""]))
-      : [];
-  const tableTop = 196 + infoHeight,
-    pages = [];
-  let page = [],
-    used = 0;
-  for (const row of rows) {
-    if (page.length && used + row.height > 1000) {
-      pages.push(page);
-      page = [];
-      used = 0;
-    } // 按完整商品组换页，不切断配码。
-    page.push(row);
-    used += row.height;
-  }
-  pages.push(page);
-  if (pages.length > 18) throw Error("订货明细太多，无法一次生成图片。");
-  const safeNumber =
-    String(order.number)
-      .replace(/[^A-Za-z0-9-]/g, "")
-      .slice(0, 40) || "preview";
-  return pages.map((items, index) => {
-    const last = index === pages.length - 1,
-      filledHeight = 52 + items.reduce((sum, r) => sum + r.height, 0);
-    const footerHeight = last ? Math.max(160 + (notes.length + foot.length) * 33, sealImage ? sealSize + 57 : 0) : 70;
-    const paperHeight = Math.round(width * 1.414); // 竖长纸单，短单保留明细空行，长单按内容加高。
-    const blankRows = modern ? 0 : Math.max(0, Math.ceil((paperHeight - tableTop - filledHeight - footerHeight) / 42));
-    const tableHeight = filledHeight + blankRows * 42;
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = tableTop + tableHeight + footerHeight;
-    const g = canvas.getContext("2d");
-    if (!g) throw Error("当前设备无法生成订货图片。");
-    /** 输出单行，不拉伸文字。 */
-    function text(value, x, y, style = normal, color = ink, align = "left") {
-      g.font = style;
-      g.fillStyle = color;
-      g.textAlign = align;
-      g.fillText(String(value), x, y);
-    }
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, width, canvas.height);
-    text(order.paper?.shopName || RECEIPT_SHOP_NAME, width / 2, 61, "bold 42px " + font, ink, "center");
-    text("订货单", width / 2, 106, (modern ? "500 " : "bold ") + "38px " + font, modern ? ink : "#79252d", "center");
-    text(
-      preview
-        ? "未保存 · 仅供预览"
-        : order.paper?.environment === "formal" && mode === "cloud"
-          ? "订货资料 · 请按明细配货"
-          : "测试样单 · 请勿用于实际订货",
-      width / 2,
-      145,
-      "23px " + font,
-      red,
-      "center",
-    );
-    g.fillStyle = edge;
-    g.fillRect(left, 163, right - left, 1.3); // 细线分开店铺抬头与收货信息。
-    let factsY = 195;
-    for (const cells of info) {
-      for (const cell of cells) {
-        text(cell.label, cell.x + 6, factsY, detail, soft);
-        cell.lines.forEach((line, i) =>
-          text(line, cell.x + 120, factsY + i * 36, cell.style, cell.emphasis ? red : ink),
-        );
-      }
-      factsY += Math.max(...cells.map((cell) => cell.lines.length)) * 36;
-    }
-    if (!modern) {
-      g.fillStyle = "#f5ebe6";
-      g.fillRect(left, tableTop, right - left, 52);
-    } // 原销售单同款表头底色。
-    ["型号", "颜色", "箱数", "尺码", "配码双数"].forEach((label, i) =>
-      text(label, (col[i] + col[i + 1]) / 2, tableTop + 35, "bold " + detail, ink, "center"),
-    );
-    g.strokeStyle = edge;
-    g.lineWidth = 1.15;
-    if (!modern)
-      for (const x of col) {
-        g.beginPath();
-        g.moveTo(x, tableTop);
-        g.lineTo(x, tableTop + tableHeight);
-        g.stroke();
-      }
-    function rule(y) {
-      if (modern) g.setLineDash([6, 5]);
-      g.beginPath();
-      g.moveTo(left, y);
-      g.lineTo(right, y);
-      g.stroke();
-      if (modern) g.setLineDash([]);
-    }
-    rule(tableTop);
-    let y = tableTop + 52;
-    rule(y);
-    for (const item of items) {
-      item.labels.forEach((lines, i) =>
-        lines.forEach((line, j) =>
-          text(line, (col[i] + col[i + 1]) / 2, y + 29 + j * 42, i === 0 ? bold : detail, ink, "center"),
-        ),
-      );
-      item.row.sizes.forEach(({ size, qty }, i) => {
-        const lineY = y + i * 42;
-        text(size, (col[3] + col[4]) / 2, lineY + 29, normal, ink, "center");
-        text(qty + " 双", (col[4] + right) / 2, lineY + 29, normal, ink, "center");
-        if (i < item.row.sizes.length - 1) {
-          g.beginPath();
-          g.moveTo(col[3], lineY + 42);
-          g.lineTo(right, lineY + 42);
-          g.stroke();
-        }
-      });
-      y += item.height;
-      rule(y);
-    }
-    for (let empty = 0; empty < blankRows; empty++) {
-      y += 42;
-      rule(y);
-    } // 只在纸张里补空格，不制造业务行或数量。
-    if (last) {
-      text("合计 " + (order.cartons ? order.cartons + " 箱 · " : "") + order.pairs + " 双", left + 10, y + 54, bold); // 补单、分享、下载均不输出任何价格。
-      if (!order.paper?.footerDefined) text(SUPPLIER_ORDER_DEFAULT_FOOTER, left + 10, y + 86, "22px " + font, soft);
-      notes.forEach((line, i) => text(line, left + 10, y + 121 + i * 33, detail, soft));
-      foot.forEach((line, i) => text(line, left + 10, y + 121 + (notes.length + i) * 33, detail, ink));
-      if (sealImage === true)
-        drawSupplierSealOnCanvas(
-          g,
-          right - sealSize - 9,
-          y + 16,
-          sealSize,
-          order.date,
-          order.paper?.sealText,
-          order.paper?.sealIssuer,
-        );
-      else if (sealImage) g.drawImage(sealImage, right - sealSize - 9, y + 16, sealSize, sealSize); // 多页单仅末页右下角盖章。
-    }
-    if (pages.length > 1) text(index + 1 + " / " + pages.length, right - 8, canvas.height - 20, detail, soft, "right");
-    return {
-      name: "supplier-order-" + safeNumber + "-" + (index + 1) + ".jpg",
-      data: canvas.toDataURL("image/jpeg", 0.94),
-      sealHit:
-        last && sealImage
-          ? {
-              left: (right - sealSize - 9 + 36) / canvas.width,
-              top: (y + 16 + 106) / canvas.height,
-              width: (sealSize - 72) / canvas.width,
-              height: 42 / canvas.height,
-            }
-          : null,
-    };
-  });
-}
-
-function renderStyledSupplierOrderPaper(order, sealImage = null, preview = false) {
-  const width = 880,
-    left = 44,
-    right = 836; // 保留纸张单样式，留更多空间给每箱配码。
-  const col = [left, 198, 346, 488, 630, right],
-    font =
-      order.paper?.paperLayout === 2
-        ? '"Songti SC","Noto Serif CJK SC",SimSun,serif'
-        : 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
-  const modern = order.paper?.paperLayout === 2;
-  const ink = modern ? "#181818" : "#241f1d",
-    edge = modern ? "#888" : "#a68c82",
-    soft = modern ? "#292929" : "#725f58",
-    red = "#a71921"; // 票据的暖色细线，章仍复用系统原样。
-  const measure = document.createElement("canvas").getContext("2d");
-  if (!measure) throw Error("当前设备无法生成订货图片。");
-  /** 按字体实际宽度折行，尺码很多或供货商名称很长也不会盖住金额。 */
-  function wrap(text, style, limit) {
-    measure.font = style;
-    const result = [];
-    let row = "";
-    for (const char of String(text)) {
-      if (row && measure.measureText(row + char).width > limit) {
-        result.push(row);
-        row = "";
-      }
-      row += char;
-    }
-    if (row) result.push(row);
-    return result;
-  }
-  const normal = "29px " + font,
-    detail = "26px " + font,
-    bold = "bold 32px " + font;
-  const styleConfig = modern ? (order.paper.styles ?? {}) : {};
+  const styleConfig = modern ? (order.paper.styles ?? {}) : {},
+    styled = Object.keys(styleConfig).length > 0; // 店主改过字体字号的，每格留白略有不同
   const fonts = {
     hei: '"SimHei","Noto Sans CJK SC",sans-serif',
     song: '"Songti SC","Noto Serif CJK SC",SimSun,serif',
@@ -1056,7 +830,7 @@ function renderStyledSupplierOrderPaper(order, sealImage = null, preview = false
   );
   const rows = order.rows.map((row) => {
     const labels = [row.model, row.color, row.boxes ? row.boxes + " 箱" : "散双"].map((v, i) =>
-      wrap(v, fieldStyles[i].font, col[i + 1] - col[i] - 15),
+      wrap(v, fieldStyles[i].font, col[i + 1] - col[i] - (styled ? 15 : 20)),
     );
     const variants = row.sizes.map(({ size, qty }) =>
       [size, qty + " 双"].map((v, i) => wrap(v, fieldStyles[i + 3].font, col[i + 4] - col[i + 3] - 15)),
@@ -1073,8 +847,10 @@ function renderStyledSupplierOrderPaper(order, sealImage = null, preview = false
     sumDesign = design("total", bold, "left");
   const noteRight = right - (sealImage ? sealSize + 30 : 0) - 8,
     noteStep = Math.max(33, noteDesign.size + 7);
-  const notes = order.note ? wrap("给供货商的备注：" + order.note, noteDesign.font, noteRight - left - 10) : []; // 不输出内部备注。
   const footWidth = right - left - 14 - (sealImage ? sealSize + 30 : 0);
+  const notes = order.note
+    ? wrap("给供货商的备注：" + order.note, noteDesign.font, styled ? noteRight - left - 10 : footWidth)
+    : []; // 不输出内部备注。
   const foot =
     modern && typeof order.paper.receiptFooter === "string"
       ? order.paper.receiptFooter

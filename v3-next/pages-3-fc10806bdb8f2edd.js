@@ -494,6 +494,34 @@ function partiesPage(table) {
   draw();
 }
 
+// 停用、恢复、删除客户或供货商的确认按钮
+function wirePartyState(change, id, action) {
+  const button = dlg.querySelector("[data-party-confirm]"),
+    message = dlg.querySelector("[data-party-status]");
+  if (!button) return;
+  button.onclick = async () => {
+    if (saving || button.disabled) return;
+    const close = dlg.querySelector('[data-action="close"]'),
+      report = (m) => {
+        showMessage(message, m);
+      };
+    button.disabled = close.disabled = true;
+    report("正在保存到数据库…");
+    try {
+      if (syncPending)
+        try {
+          await syncPending;
+        } catch (err) {}
+      if (!button.isConnected || !dlg.open) return;
+      if (await act(() => change(d, id, action), report)) dlg.close();
+    } catch (err) {
+      report(err.message);
+    } finally {
+      button.disabled = close.disabled = false;
+    }
+  };
+}
+
 function customerStateDialog(action, id) {
   if (saving || !["delete", "disable", "restore"].includes(action)) return;
   const customer = get(d, "customers", id),
@@ -519,36 +547,13 @@ function customerStateDialog(action, id) {
     "</p>" +
     (pending
       ? ""
-      : '<button type="button" data-customer-confirm class="' +
+      : '<button type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         label2 +
         "</button>") +
-    '<p role="status" class="meta" data-customer-status hidden></p>';
-  const button = dlg.querySelector("[data-customer-confirm]"),
-    message = dlg.querySelector("[data-customer-status]");
-  if (button)
-    button.onclick = async () => {
-      if (saving || button.disabled) return;
-      const close = dlg.querySelector('[data-action="close"]'),
-        report = (m) => {
-          showMessage(message, m);
-        };
-      button.disabled = close.disabled = true;
-      report("正在保存到数据库…");
-      try {
-        if (syncPending)
-          try {
-            await syncPending;
-          } catch (err) {}
-        if (!button.isConnected || !dlg.open) return;
-        if (await act(() => customerStateChange(d, id, action), report)) dlg.close();
-      } catch (err) {
-        report(err.message);
-      } finally {
-        button.disabled = close.disabled = false;
-      }
-    };
+    '<p role="status" class="meta" data-party-status hidden></p>';
+  wirePartyState(customerStateChange, id, action);
   dlg.open || dlg.showModal();
 }
 
@@ -578,36 +583,13 @@ function supplierStateDialog(action, id) {
     "</p>" +
     (blocked
       ? ""
-      : '<button type="button" data-supplier-confirm class="' +
+      : '<button type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         buttonText +
         "</button>") +
-    '<p role="status" class="meta" data-supplier-status hidden></p>';
-  const button = dlg.querySelector("[data-supplier-confirm]"),
-    message = dlg.querySelector("[data-supplier-status]");
-  if (button)
-    button.onclick = async () => {
-      if (saving || button.disabled) return;
-      const close = dlg.querySelector('[data-action="close"]'),
-        report = (m) => {
-          showMessage(message, m);
-        };
-      button.disabled = close.disabled = true;
-      report("正在保存到数据库…");
-      try {
-        if (syncPending)
-          try {
-            await syncPending;
-          } catch (err) {}
-        if (!button.isConnected || !dlg.open) return;
-        if (await act(() => supplierStateChange(d, id, action), report)) dlg.close();
-      } catch (err) {
-        report(err.message);
-      } finally {
-        button.disabled = close.disabled = false;
-      }
-    };
+    '<p role="status" class="meta" data-party-status hidden></p>';
+  wirePartyState(supplierStateChange, id, action);
   dlg.open || dlg.showModal();
 }
 
@@ -673,6 +655,17 @@ function partyEditor(table, id) {
 }
 
 // pages/party-picker
+// 上一页、下一页按钮；没有的那个就跳过
+function wirePaging(host, prev, next, go) {
+  for (const [selector, step] of [
+    [prev, -1],
+    [next, 1],
+  ]) {
+    const button = host.querySelector(selector);
+    if (button) button.onclick = () => go(step);
+  }
+}
+
 function partyPicker(buy) {
   const label2 = buy ? "供货商" : "客户";
   return (
@@ -1124,18 +1117,10 @@ function showPurchaseSupplierHistory(supplier) {
           (page === pages - 1 ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
-    const prev = host.querySelector("[data-history-prev]"),
-      next = host.querySelector("[data-history-next]");
-    if (prev)
-      prev.onclick = () => {
-        page--;
-        draw();
-      };
-    if (next)
-      next.onclick = () => {
-        page++;
-        draw();
-      };
+    wirePaging(host, "[data-history-prev]", "[data-history-next]", (step) => {
+      page += step;
+      draw();
+    });
   }
   draw();
   dlg.open || dlg.showModal();

@@ -1,27 +1,7 @@
 "use strict";
 
 const backupValidation = (() => {
-  const tables = Object.freeze([
-    "shops",
-    "shop_members",
-    "products",
-    "variants",
-    "suppliers",
-    "customers",
-    "purchases",
-    "purchase_lines",
-    "sales",
-    "sale_lines",
-    "shipments",
-    "shipment_lines",
-    "returns",
-    "return_lines",
-    "inventory_movements",
-    "payments",
-    "attachments",
-    "notification_settings",
-    "notification_outbox",
-  ]);
+  const tables = RelationalClient.tables;
   const validId = (x) => typeof x === "string" && x.length > 0 && x.length <= 256;
   const object = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
   const require = (condition, label) => {
@@ -86,7 +66,13 @@ const backupValidation = (() => {
     return_line_id: "return_lines",
   };
   const paymentLinks = { purchase_id: "purchases", sale_id: "sales", return_id: "returns" };
-  const attachmentLinks = { purchase: "purchases", sale: "sales", return: "returns", shipment: "shipments", logistics: "sales" };
+  const attachmentLinks = {
+    purchase: "purchases",
+    sale: "sales",
+    return: "returns",
+    shipment: "shipments",
+    logistics: "sales",
+  };
 
   function inspectBackupRecords(data, evidence = [], environment) {
     require(object(data) && tables.every((t) => Array.isArray(data[t])), "账套表不完整");

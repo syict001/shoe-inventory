@@ -471,5 +471,6 @@ const RelationalClient = (() => {
     };
   }
 
+  secureClient.tables = tables;
   return secureClient;
 })();

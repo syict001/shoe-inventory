@@ -1942,18 +1942,10 @@ function stock() {
       page = 1;
       draw();
     });
-    const prev = host.querySelector("#stockPrev"),
-      next = host.querySelector("#stockNext");
-    if (prev)
-      prev.onclick = () => {
-        page--;
-        draw();
-      };
-    if (next)
-      next.onclick = () => {
-        page++;
-        draw();
-      };
+    wirePaging(host, "#stockPrev", "#stockNext", (step) => {
+      page += step;
+      draw();
+    });
   }
   wireStockViewOptions(false, () => {
     page = 1;
@@ -2054,18 +2046,10 @@ function warehouseStockBoxes() {
       page = 1;
       draw();
     });
-    const prev = host.querySelector("#whBoxPrev"),
-      next = host.querySelector("#whBoxNext");
-    if (prev)
-      prev.onclick = () => {
-        page--;
-        draw();
-      };
-    if (next)
-      next.onclick = () => {
-        page++;
-        draw();
-      };
+    wirePaging(host, "#whBoxPrev", "#whBoxNext", (step) => {
+      page += step;
+      draw();
+    });
   }
   wireStockViewOptions(true, () => {
     page = 1;
