@@ -1063,6 +1063,7 @@ def test_sale_choices(b, s):
 
     equal(size_prices(), True, "默认不显示")
     page.click("#testOwnerManage")
+    equal(page.locator("dialog[open] [data-action=mall],#mallOpenLine").count(), 0, "正式账套不出现客户商城")
     page.click("#sizePricesLine")
     until(page, "document.querySelector('#sizePricesLine').getAttribute('aria-checked')==='true'&&!saving", "打开并保存")
     page.evaluate("dlg.close()")
@@ -1798,6 +1799,19 @@ def test_customer_shop(b, s):
     owner = open_app(b, shop)
     shop.book = {"revision": 1, "write_id": None, "payload": owner.evaluate("(()=>{const x=empty();x.shops.push({id:SHOP,name:'测试',environment:'demo'});purchase(x,{supplier:'厂',lines:[36,37].map((n,i)=>({sku:'A1',name:'短靴',brand:'百玲',color:'黑色',category:'女鞋',size:String(n),qty:i?8:2,cost:50})),paid:0});return x})()")}
     owner.click("#guestEntry")
+    until(owner, "mallDesk.loaded", "读到商城", 20)
+    equal(owner.locator(".mall-home").count(), 0, "默认关闭，首页不显示")
+
+    def mall_switch(on):
+        owner.evaluate("route('home')")
+        owner.click("#testOwnerManage")
+        equal(owner.locator("dialog[open] [data-action=mall]").count(), 0 if on else 1, "管理里的入口跟着开关")
+        owner.click("#mallOpenLine")
+        until(owner, "!saving&&document.querySelector('#mallOpenLine').getAttribute('aria-checked')==='%s'" % ("true" if on else "false"), "开关已保存")
+        owner.evaluate("dlg.close()")
+        owner.wait_for_timeout(400)
+
+    mall_switch(True)
     owner.click(".mall-home", timeout=20000)
     owner.click('[data-action="mall-tab:items"]')
     owner.locator(".mall-item-row", has_text="A1").click()
@@ -1856,6 +1870,22 @@ def test_customer_shop(b, s):
     page.click(".size[data-size='37'] [data-step='1']")
     page.click("[data-checkout]")
     equal(page.input_value("[name=address]"), "沈阳市测试路 1 号", "第二次自动带出收货资料")
+    # 关掉：客户那边没有可订的鞋；没处理的客户订单还看得到，处理完才收起
+    shop.orders.append({**shop.orders[0], "id": "22222222-2222-4222-8222-222222222222", "status": "pending"})
+    owner.evaluate("dlg.open&&dlg.close();mallDesk.readAt=0;route('home')")
+    until(owner, "mallPending()===1", "又来一单", 40)
+    mall_switch(False)
+    until(owner, "mallDesk.sentOpen===false", "已通知客户页面", 20)
+    equal(shop.stock, [], "关了客户下不了新单")
+    equal(owner.locator(".mall-home").count(), 1, "还有没处理的订单，入口保留")
+    shop.orders[-1]["status"] = "rejected"
+    owner.evaluate("mallDesk.readAt=0;route('home')")
+    until(owner, "!document.querySelector('.mall-home')", "处理完就收起", 40)
+    owner.evaluate("route('mall')")
+    equal("客户商城已关闭" in owner.inner_text("#app"), True, "打开旧页面也说明已关闭")
+    mall_switch(True)
+    until(owner, "mallDesk.sentOpen===true", "重新开放", 20)
+    equal(len(shop.stock), 2, "再打开，可订双数回来")
     s.errors += shop.errors
 
 

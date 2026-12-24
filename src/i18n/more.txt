@@ -1260,3 +1260,5 @@
 本单已填的收货资料会换成这位客户的。确定换吗？|The delivery details you entered will be replaced with this customer's. Continue?|入力した配送先はこのお客様の情報に置き換わります。よろしいですか？
 当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？|This document is not saved. Signing out will discard it. Continue?|この伝票は未保存です。ログアウトすると入力内容は失われます。よろしいですか？
 客户电话|Customer phone|顧客の電話番号
+启用客户商城|Customer shop|お客様向けショップを使う
+客户商城已关闭。要用时，请在「管理」里打开。|The customer shop is off. Turn it on in Manage.|お客様向けショップはオフです。「管理」でオンにしてください。
