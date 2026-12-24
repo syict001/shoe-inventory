@@ -5,7 +5,7 @@
 ## 发布
 
 1. 在分支上改 `src/`，运行 `node tools/build.mjs`，开 PR。
-2. PR 自动测试：业务规则、成品和源码是否一致、数据库、Chromium 和 Safari 内核（WebKit）浏览器。没过不合并。
+2. PR 自动测试：业务规则、成品和源码是否一致、数据库、Chromium 和 Safari 内核（WebKit）浏览器，以及用真实 Postgres 做的灾难恢复和多设备演练。没过不合并。
 3. 店主同意后合并到 `main`，GitHub Pages 自动上线。合并就是发布，不需要再部署一次。
 4. 打开系统，点「管理」，最下面有「版本 xxxxxxx」。它和 `v3-next/index.html` 里 `loader-` 后面的前 7 位一样，就是新版已经生效。
 

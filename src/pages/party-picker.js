@@ -1,5 +1,16 @@
 "use strict";
 
+// 上一页、下一页按钮；没有的那个就跳过
+function wirePaging(host, prev, next, go) {
+  for (const [selector, step] of [
+    [prev, -1],
+    [next, 1],
+  ]) {
+    const button = host.querySelector(selector);
+    if (button) button.onclick = () => go(step);
+  }
+}
+
 function partyPicker(buy) {
   const label2 = buy ? "供货商" : "客户";
   return (
@@ -451,18 +462,10 @@ function showPurchaseSupplierHistory(supplier) {
           (page === pages - 1 ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
-    const prev = host.querySelector("[data-history-prev]"),
-      next = host.querySelector("[data-history-next]");
-    if (prev)
-      prev.onclick = () => {
-        page--;
-        draw();
-      };
-    if (next)
-      next.onclick = () => {
-        page++;
-        draw();
-      };
+    wirePaging(host, "[data-history-prev]", "[data-history-next]", (step) => {
+      page += step;
+      draw();
+    });
   }
   draw();
   dlg.open || dlg.showModal();

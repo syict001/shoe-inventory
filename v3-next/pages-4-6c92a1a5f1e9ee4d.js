@@ -1910,6 +1910,12 @@ function mountSaleCompactExtras(form) {
   form.prepend(content);
   form.classList.add("sale-docked");
   paintSaleContactDisclosure(form);
+  // 填完新客户名直接点「收货资料」：离开输入框时已经自动展开，这一下就不要再收起来
+  form.querySelector(".sale-contact-details > summary").addEventListener("click", (ev) => {
+    const details = ev.currentTarget.parentElement;
+    if (details.open && Date.now() - Number(details.dataset.justOpened || 0) < 800) ev.preventDefault();
+    delete details.dataset.justOpened;
+  });
   mountSaleFacetExperience(form);
   mountSaleLineSummary(form);
   paintSaleKeyboardFooter();
@@ -1964,6 +1970,7 @@ function paintSaleContactDisclosure(form, collapse = false) {
   if (form._saleDisclosureParty === undefined) form._saleDisclosureParty = collapse ? "" : party;
   if (collapse && party !== form._saleDisclosureParty) {
     form._saleDisclosureParty = party;
+    if (!filled && !details.open) details.dataset.justOpened = Date.now();
     details.open = !filled;
   }
 }
