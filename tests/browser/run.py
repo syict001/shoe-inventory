@@ -1593,6 +1593,23 @@ def test_message_colors(b, s):
         raise AssertionError(kinds)
 
 
+def test_dates_shown(b, s):
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    equal(act(page, """(()=>{purchase(d,{supplier:'日期厂',lines:[{sku:'D1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:4,cost:50}],paid:0});sale(d,{customer:'日期客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:90}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'测试地址1号'}});
+    const id=crypto.randomUUID(),g=[{sku:'D2',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];savePendingPurchase(d,null,id,{supplier:'日期厂',lines:g,paid:0,memo:'',method:'微信',arrival:'2026-12-30',delivery:{recipient:'收',phone:'13800138000',address:'测试地址1号'}},g,'',false,{environment:'formal'})})()"""), True, "准备单据")
+    today = page.evaluate("fdate(new Date())")
+    page.evaluate("route('home')")
+    equal("开单 " + today[5:] in page.inner_text(".home-order-row"), True, "首页待发货有开单日期")
+    page.evaluate("route('purchase')")
+    text = page.locator("[data-pending-dates]", has_text="2026-12-30").first.inner_text()
+    equal([today in text, "希望到货" in text], [True, True], "待入库有订货日期和希望到货")
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="payables"]')
+    page.locator(".finance-preview-party", has_text="日期厂").locator("summary").click()
+    equal(page.locator(".finance-preview-party", has_text="日期厂").locator("[data-order-date]").first.inner_text(), "进货 " + today, "应付明细有进货日期")
+
+
 def test_clear_visits(b, s):
     rows = [{"opened_at": "2026-12-23T03:00:00Z", "nickname": "店主"}] * 3
     calls = []

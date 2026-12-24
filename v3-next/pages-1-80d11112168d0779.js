@@ -1759,7 +1759,10 @@ function readOnlyPartyRows(groups, query = "") {
             return (
               '<div class="finance-preview-line finance-preview-record"><span>' +
               readOnlyFinanceAmount(row.amount, true) +
-              '</span><div class="actions">' +
+              "<br><small data-order-date>" +
+              e(purchase ? "进货 " : "开单 ") +
+              e(beijingDateKey((purchase || d.sales.find((s) => s.id === row.id))?.created_at) || "日期未记录") +
+              '</small></span><div class="actions">' +
               readOnlyOriginalButton(row.kind, row.id, purchase ? "进货单 " + orderNumber(purchase) : undefined) +
               (payable ? '<button type="button" data-record-payable="' + e(row.id) + '">登记付款</button>' : "") +
               (purchase && d.payments.some((p) => p.purchase_id === row.id)
