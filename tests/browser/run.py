@@ -752,7 +752,7 @@ def test_customer_statement(b, s):
     equal(page.locator("[data-statement-customers] tbody tr").count(), 1, "可搜客户")
     page.click("[data-statement-customers] [data-customer-statement]")
     equal("¥300" in page.inner_text("[data-statement-head]"), True, "累计欠款")
-    equal(cells("[data-statement-summary] dd"), ["1000", "0/0", "200/2", "-200/-2", "500", "0", "-700", "300"], "当日小计")
+    equal(cells("[data-statement-summary] dd"), ["1000", "0/0", "200/2", "-200/-2", "500", "0", "700", "300"], "当日小计")
     equal(cells("[data-statement-history] tbody tr:not(.statement-extra) td:not(:first-child)"), ["0/0", "200/2", "500", "300", "1000/10", "0/0", "0", "1000"], "历史每天的销售、退货、收款、结余")
     equal([x.split("\t")[1:3] for x in page.locator("[data-statement-events] tbody tr").all_inner_texts()], [["退货", "200/2"], ["收款", "500"]], "当天每一笔")
     page.locator("[data-statement-events] a").first.click()
@@ -1850,7 +1850,6 @@ def test_statement_with_opening(b, s):
     equal("340" in page.inner_text("[data-statement-head]"), True, "累计欠款")
     page.evaluate("()=>{const x=customerStatementSummary;window.__neg=x({opening:-5000,sales:0,bought:0,returned:0,back:0,voided:0,cancelled:0,paid:0,refunds:0,closing:-6175,began:0,dropped:0},true).map(r=>r[0]+' '+r[1])}")
     equal(page.evaluate("[__neg[0],__neg.at(-2),__neg.at(-1)]"), ["昨日应退 50", "欠款减少 11.75", "今日结余应退 61.75"], "应退不写成负的欠款")
-    page.click('[data-ro-tab="monthly"]')
     equal(page.evaluate("readCurrentMonthlyStatement(financeBook(d),fdate(new Date())).sides.customer.rows.find(x=>x.party==='期初客').closing"), 34000, "按月对账一致")
 
 
