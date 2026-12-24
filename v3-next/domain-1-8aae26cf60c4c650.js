@@ -1941,6 +1941,18 @@ function mallStockRows(data, items) {
   );
 }
 
+// 店主在「管理」里打开后才有客户商城。整个账套共用，默认关。
+function mallOpen(data) {
+  return data.shops[0]?.customer_mall === true;
+}
+
+function setMallOpen(data, on) {
+  return atomic(data, (x) => {
+    if (on) x.shops[0].customer_mall = true;
+    else delete x.shops[0].customer_mall;
+  });
+}
+
 function mallSaleOf(data, orderId) {
   return data.sales.find((s) => s.mall_order_id === orderId) || null;
 }

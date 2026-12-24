@@ -1264,3 +1264,5 @@
 换鞋类后，这一箱已填的双数不计入。确定换吗？|Switching type drops the pairs entered for this carton. Continue?|分類を変えると、この箱に入力した足数は計算に入りません。変更しますか？
 不能选今天以后的日期。|Dates after today cannot be selected.|今日より後の日付は選べません。
 返回历史订单|Back to past orders|過去の注文に戻る
+启用客户商城|Customer shop|お客様向けショップを使う
+客户商城已关闭。要用时，请在「管理」里打开。|The customer shop is off. Turn it on in Manage.|お客様向けショップはオフです。「管理」でオンにしてください。

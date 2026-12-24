@@ -195,6 +195,7 @@ const mallDesk = {
   seen: "",
   readAt: 0,
   revision: 0,
+  sentOpen: null, // 上次告诉客户页面的是开还是关
   items: [],
   orders: [],
   tab: "orders",
