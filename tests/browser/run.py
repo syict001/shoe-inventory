@@ -1232,6 +1232,120 @@ def test_unsaved_dialogs(b, s):
     page.close()
 
 
+def test_unsaved_order_template(b, s):
+    """订货单模板：改了票尾没保存就离开，先问一句；没改、改回原样、已保存的不打扰。"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return window.yes};void 0")
+    footer = page.locator(".order-style-note textarea")
+    menu = "dlg.open&&!!document.querySelector('#ticketSettingsMenu')&&!document.querySelector('.ios-order-editor')"
+    refresh = "(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})()"
+
+    def edit():
+        page.evaluate("asked.length=0;yes=false;showTestOwnerManagement('tickets')")
+        page.locator("#ticketSettingsMenu button", has_text="订货单").click()
+        footer.wait_for()
+        return footer.input_value()
+
+    def leave(how):
+        page.evaluate("asked.length=0")
+        if how == "关闭":
+            page.click("#ticketSettingsBack")
+        elif how == "Esc":
+            page.keyboard.press("Escape")
+        else:
+            page.evaluate("history.back()")
+        page.wait_for_timeout(350)
+
+    for how in ("关闭", "Esc"):
+        edit()
+        leave(how)
+        equal([page.evaluate(menu), page.evaluate("asked.length")], [True, 0], "没改就不问 · " + how)
+    before = edit()
+    footer.fill("新票尾")
+    equal(page.evaluate(refresh), True, "刷新网页会拦一下")
+    for how in ("关闭", "Esc", "返回键"):
+        leave(how)
+        equal([page.evaluate("dlg.open"), page.evaluate("asked.length"), footer.input_value()], [True, 1, "新票尾"], "不同意就留着 · " + how)
+    for _ in range(6):
+        leave("Esc")
+        equal([page.evaluate("dlg.open"), page.evaluate("asked.length"), footer.input_value()], [True, 1, "新票尾"], "连按 Esc 也留着")
+    footer.fill(before)
+    leave("关闭")
+    equal([page.evaluate(menu), page.evaluate("asked.length")], [True, 0], "改回原样不问")
+    for how in ("关闭", "Esc"):
+        edit()
+        footer.fill("不要的票尾")
+        page.evaluate("yes=true;void 0")
+        leave(how)
+        equal([page.evaluate("!document.querySelector('dialog[open] .ios-order-editor')"), page.evaluate("asked.length")], [True, 1], "同意就关，只问一次 · " + how)  # 连按 Esc 后浏览器可能整个关掉
+        equal(edit(), before, "丢弃后还是原来的票尾")
+    footer.fill("新票尾")
+    page.click(".order-style-actions button >> nth=0")
+    until(page, "!saving&&document.querySelector('.order-style-status').textContent.includes('已保存')", "保存模板")
+    leave("关闭")
+    equal([page.evaluate(menu), page.evaluate("asked.length")], [True, 0], "保存后不问")
+    equal(edit(), "新票尾", "重新打开是新票尾")
+    page.close()
+
+
+def test_unsaved_sale_template(b, s):
+    """销售单模板：和订货单模板一样，改了没保存就离开先问一句"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return window.yes};void 0")
+    editor = "dialog.shoe-ticket-dialog[open]"
+    footer = page.locator(editor + " textarea")
+    outside = "dlg.open&&!document.querySelector('" + editor + "')&&document.querySelectorAll('#ticketSettingsMenu button').length>0"
+
+    def edit():
+        page.evaluate("asked.length=0;yes=false;showTestOwnerManagement('tickets')")
+        page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
+        footer.wait_for()
+        return footer.input_value()
+
+    def leave(how):
+        page.evaluate("asked.length=0")
+        if how == "关闭":
+            page.locator(editor).get_by_text("关闭（返回账票管理）", exact=True).click()
+        elif how == "Esc":
+            page.keyboard.press("Escape")
+        else:
+            page.evaluate("history.back()")
+        page.wait_for_timeout(350)
+
+    edit()
+    leave("关闭")
+    equal([page.evaluate(outside), page.evaluate("asked.length")], [True, 0], "没改就不问")
+    before = edit()
+    footer.fill("销售新票尾")
+    for how in ("关闭", "返回键", "Esc", "Esc", "Esc", "Esc"):
+        leave(how)
+        equal([footer.count(), page.evaluate("asked.length"), footer.input_value()], [1, 1, "销售新票尾"], "不同意就留着 · " + how)
+    footer.fill(before)
+    size = page.locator(editor + " tbody select").nth(1)
+    old = size.input_value()
+    size.select_option("20")
+    leave("关闭")
+    equal(page.evaluate("asked.length"), 1, "改字号也问")
+    size.select_option(old)
+    leave("关闭")
+    equal([page.evaluate(outside), page.evaluate("asked.length")], [True, 0], "改回原样不问")
+    edit()
+    footer.fill("不要的票尾")
+    page.evaluate("yes=true;void 0")
+    leave("关闭")
+    equal([page.evaluate(outside), page.evaluate("asked.length")], [True, 1], "同意就关，只问一次")
+    equal(edit(), before, "丢弃后还是原来的票尾")
+    footer.fill("销售新票尾")
+    page.locator(editor).get_by_text("保存设置", exact=True).click()
+    until(page, "!saving&&!!document.querySelector('" + editor + " .shoe-action-committed')", "保存模板")
+    leave("关闭")
+    equal([page.evaluate(outside), page.evaluate("asked.length")], [True, 0], "保存后不问")
+    equal(edit(), "销售新票尾", "重新打开是新票尾")
+    page.close()
+
+
 def test_small_state_fixes(b, s):
     """重复点付款方式、增减明细、换鞋类、发货状态滚轮、手输未来日期、历史订单返回、库房按箱看。"""
     page = enter(b, s)

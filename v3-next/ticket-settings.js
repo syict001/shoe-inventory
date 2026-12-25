@@ -157,11 +157,17 @@ const sizes=[8,9,10,11,12,14,16,18,20];
 const aligns=[["left","左"],["center","中"],["right","右"]];
 const fontStyle={original:'"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',system:'system-ui,sans-serif',hei:'"SimHei","Noto Sans CJK SC",sans-serif',song:'"Songti SC",SimSun,serif',kai:'"Kaiti SC",KaiTi,serif'};
 /** List first, then edit one receipt. No persistence without the approved save adapter. */
-function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=false,paperLayout=false,onExit}={}){
+function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=false,paperLayout=false,onExit,mayExit}={}){
  const doc=host.ownerDocument,root=doc.createElement("section"),listHost=doc.createElement("div"),modal=doc.createElement("dialog"),modalBody=doc.createElement("div"),status=doc.createElement("p");
  modal.setAttribute("aria-label","账票版式设置");modal.className="shoe-ticket-dialog";modal.append(modalBody);
  status.setAttribute("role","status");root.append(listHost,modal,status);host.replaceChildren(root);
- const exit=()=>{target=null;form="";if(onExit){if(modal.open)modal.close();onExit();}};
+ // 改过又没保存就标出来，离开前由外层先问（见 app/dialog-guard.js）；按票面实际样子比较，改回原样不算改过。
+ const look=()=>{const s=editor.getState();return JSON.stringify([s.defaultId,s.tickets.map(t=>t.archived?[t.id]:[t.id,t.name,t.receiptFooter??"",t.sealText??"",editor.preview(t.id).items])]);};
+ let saved=look();
+ const markChanged=()=>root.toggleAttribute("data-changed",look()!==saved);
+ root.addEventListener("input",markChanged);
+ modal.addEventListener("close",()=>{if(target&&root.isConnected&&!modal.open)modal.showModal();}); // 连按 Esc 时浏览器不让拦：没同意离开就再打开
+ const exit=()=>{if(mayExit&&!mayExit())return;target=null;form="";if(onExit){if(modal.open)modal.close();onExit();}};
  modal.addEventListener("cancel",ev=>{ev.preventDefault();ev.stopPropagation();if(!pending){exit();if(!onExit)draw();}});
  const el=(tag,value)=>{const n=doc.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
  const available=editor.getState().tickets.filter(x=>!x.archived);
@@ -175,6 +181,7 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
   if(cb)s.onchange=act(()=>cb(s.value));return s;};
  const input=(label,max)=>{const n=el("input");n.type="text";n.maxLength=max;n.setAttribute("aria-label",label);n.placeholder=label;return n;};
  function draw(){
+  markChanged();
   const state=editor.getState(),tickets=state.tickets.filter(t=>!t.archived),ticket=tickets.find(t=>t.id===target);
   const body=ticket?modalBody:listHost;
   if(ticket&&!modal.open)modal.showModal();
@@ -182,7 +189,7 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
   body.replaceChildren(el("h2",ticket?"账票版式设置":"销售单页面项目管理"));
   body.append(status);
   if(!save)body.append(el("p","样式预览 · 未连接保存"));
-  const commit=btn("保存设置",async()=>{const invalid=body.querySelector?.('input[data-ticket-label]:invalid');if(invalid){invalid.reportValidity();return;}pending=true;draw();try{await save(editor.getState());saveConfirmed=true;status.textContent="已保存";}finally{pending=false;}},!save);
+  const commit=btn("保存设置",async()=>{const invalid=body.querySelector?.('input[data-ticket-label]:invalid');if(invalid){invalid.reportValidity();return;}pending=true;draw();try{const sent=look();await save(editor.getState());saved=sent;saveConfirmed=true;status.textContent="已保存";}finally{pending=false;}},!save);
   if(saveConfirmed){
    const mark=el("span","✓");mark.className="shoe-action-check";mark.setAttribute("aria-hidden","true");
    commit.className="shoe-action-committed";commit.replaceChildren(mark,doc.createTextNode("已保存"));
@@ -439,14 +446,14 @@ function buildSharedTicketState(saved,draft,makeId){
  }).filter(Boolean);
  return {rows,templates,paperLayout:2};
 }
-function mountSharedDemoTicketSettings({host,read,write,makeId,renderPreview,onExit}){
+function mountSharedDemoTicketSettings({host,read,write,makeId,renderPreview,onExit,mayExit}){
  const saved=read()??empty();let base=copy(saved);
  const state=saleTicketSettingsFromApi(base,makeId);
  const paperSizes={"shop":11,"title":11,"number":8,"customer":9,"recipient":8,"phone":8,"date":8,"delivery_address":8,"sku":8,"color":8,"size":8,"quantity":8,"unit_price":8,"subtotal":8,"total_pairs":8,"total_amount":8,"received":10,"paid_words":10,"note":8,"stamp":10};
  for(const row of state.rows){const oldSize=row.size,oldAlign=row.align;row.size=paperSizes[row.field]??row.size;if(row.field==="received")row.align="left";
   if(base.paperLayout!==2)for(const t of state.tickets){const o=t.overrides[row.id];if(o?.size===oldSize)o.size=row.size;if(o?.align===oldAlign)o.align=row.align;}}
  const editor=createTicketEditor(state,makeId);
- return mountTicketManager(host,editor,{renderPreview,openFirst:true,paperLayout:true,onExit,save:async draft=>{
+ return mountTicketManager(host,editor,{renderPreview,openFirst:true,paperLayout:true,onExit,mayExit,save:async draft=>{
   const next=buildSharedTicketState(base,draft,makeId);
   await write(base,next);base=copy(next);
  }});

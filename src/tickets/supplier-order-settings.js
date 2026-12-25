@@ -127,6 +127,7 @@ async function openTestOrderPaperSettings(host) {
         ]),
       ),
     });
+    let saved = JSON.stringify(values());
     const editor = el("section"),
       wordGroup = el("section"),
       wordCard = el("div"),
@@ -149,6 +150,10 @@ async function openTestOrderPaperSettings(host) {
     sample.className = "ios-settings-card order-style-preview";
     previewGroup.append(el("h3", "样单预览"), sample);
     editor.append(title, notice, wordGroup, actions, status, stylesBox, previewGroup);
+    // 改过又没保存就标出来，关闭、Esc、返回键和刷新网页都会先问（见 app/dialog-guard.js）
+    const markChanged = () => editor.toggleAttribute("data-changed", JSON.stringify(values()) !== saved);
+    editor.addEventListener("input", markChanged);
+    editor.addEventListener("change", markChanged);
     host.replaceChildren(editor);
     let draw = 0;
     const refresh = async () => {
@@ -217,6 +222,7 @@ async function openTestOrderPaperSettings(host) {
         r.size.value = "0";
         r.showState();
       }
+      markChanged();
       showMessage(status, "已恢复默认预览，点保存才生效。");
       void refresh();
     };
@@ -249,6 +255,8 @@ async function openTestOrderPaperSettings(host) {
           false,
         );
         if (!ok) throw Error(failure || "订货单模板未保存。");
+        saved = JSON.stringify(fixed);
+        markChanged(); // 保存途中又改的，仍算没保存
         base = paper.paperTemplate(d.shops[0]?.test_paper_settings, "supplier_order");
         showMessage(status, "已保存；已签发的订货单不变。");
         void refresh();

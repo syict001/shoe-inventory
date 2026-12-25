@@ -13,7 +13,7 @@ async function launchSharedSaleTicketReview(form, draft, photo, proceed) {
   if (!hasSharedSaleTicketSettings() || saleTicketPreviewBusy.has(form)) return;
   saleTicketPreviewBusy.add(form);
   try {
-    const ticket = await import("./ticket-settings.js?v=back1");
+    const ticket = await import("./ticket-settings.js?v=ask1");
     if (ownerMode() && form.isConnected && !dlg.open)
       proceed(form, draft, photo, { ticket, state: appCloneData(readSharedSaleTicketSettings()) });
   } catch (err) {
