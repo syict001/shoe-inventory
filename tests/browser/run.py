@@ -2240,8 +2240,8 @@ class UsageServer:
         if name == "read":
             u1, w1 = "u1", "w1"
             at = "2026-12-25T03:20:00Z"
-            answer = {"status": "ok", "on": self.on, "switches": [["2026-12-24T01:00:00Z", True]], "users": [{"who": u1, "role": "owner", "name": "ab***", "boss": None}, {"who": w1, "role": "warehouse", "name": "ck9", "boss": "ab***"}, {"who": "demo", "role": "demo", "name": None, "boss": None}],
-                      "rows": [] if body["p_from"] == body["p_to"] != None else [[u1, "sale.confirm", 86, 71, at], [u1, "nav.sale", 40, 0, at], ["demo", "nav.sale", 6, 0, at], [w1, "warehouse.ship", 3, 0, at], [u1, "没登记.x", 9, 0, at]]}
+            answer = {"status": "ok", "on": self.on, "switches": [["2026-12-24T01:00:00Z", True]], "users": [{"who": u1, "role": "owner", "name": "ab***", "main": True, "since": "2026-12-18", "boss": None}, {"who": "aaaa1", "role": "owner", "name": "ab***", "main": False, "since": "2026-12-20", "boss": None}, {"who": "bbbb2", "role": "owner", "name": "ab***", "main": False, "since": "2026-12-22", "boss": None}, {"who": w1, "role": "warehouse", "name": "ck9", "main": False, "boss": "店主"}, {"who": "demo", "role": "demo", "name": None, "boss": None}],
+                      "rows": [] if body["p_from"] == body["p_to"] != None else [[u1, "sale.confirm", 86, 71, at], [u1, "nav.sale", 40, 0, at], ["demo", "nav.sale", 6, 0, at], ["aaaa1", "home.stock", 2, 0, at], ["bbbb2", "home.stock", 1, 0, at], [w1, "warehouse.ship", 3, 0, at], [u1, "没登记.x", 9, 0, at]]}
         if name in ("switch", "clear"):
             answer = {"status": "ok", "deleted": 3}
             if name == "switch":
@@ -2352,23 +2352,24 @@ def test_usage_page(b, s):
     rows = lambda: [r.replace("\n", " ").replace("\t", " ") for r in page.locator(".usage-table tbody tr").all_inner_texts()]
     choose = lambda sel, v: page.evaluate("([s,v])=>{const x=document.querySelector(s);x.value=v;x.dispatchEvent(new Event('change',{bubbles:true}))}", [sel, v])
     first = rows()
-    equal([first[0].split()[:3], "86" in first[0], "店主 ab***：86 次" in first[0], "12-25 11:20" in first[0]], [["1", "销售开单", "›"], True, True, True], "先按画面汇总，写明是谁")
-    equal([first[1].split()[1], "店主 ab***：40 次" in first[1], "体验环境" in page.inner_text("#usageBody")], ["导航栏", True, False], "体验环境不显示")
+    equal([first[0].split()[:3], "86" in first[0], "店主：86 次" in first[0], "12-25 11:20" in first[0]], [["1", "销售开单", "›"], True, True, True], "先按画面汇总，写明是谁")
+    equal([first[1].split()[1], "店主：40 次" in first[1], "体验环境" in page.inner_text("#usageBody")], ["导航栏", True, False], "体验环境不显示")
     equal([len(first), "没点过" in first[-1]], [page.evaluate("Object.keys(USAGE_SCREENS).length"), True], "没用过的画面也列出来")
     if os.environ.get("SHOT"):
         page.screenshot(path=os.environ["SHOT"].replace(".png", "-1.png"))
     page.locator("[data-usage-open]").first.click()
     inside = rows()
-    equal([inside[0].split()[:2], "店主 ab***：86 次，成功 71" in inside[0], "没点过" in inside[-1]], [["1", "确认开单"], True, True], "点画面看里面的按钮和每个人的次数")
+    equal([inside[0].split()[:2], "店主：86 次，成功 71" in inside[0], "没点过" in inside[-1]], [["1", "确认开单"], True, True], "点画面看里面的按钮和每个人的次数")
     page.click("[data-usage-back]")
     equal(rows(), first, "返回画面汇总")
     choose("[data-usage-screen]", "*")
     equal([len(rows()) > 400, rows()[1].split()[1:3], "没登记" in " ".join(rows())], [True, ["销售", "导航栏"], False], "全部按钮")
+    equal([n in " ".join(rows()) for n in ("其他用户 ab***（2026-12-20 注册 · aaaa）：2 次", "其他用户 ab***（2026-12-22 注册 · bbbb）：1 次")], [True, True], "名称相同的用户能分清")
     choose("[data-usage-who]", "w1")
-    equal([rows()[0].split()[1:3], "库房 ck9（ab***）：3 次" in rows()[0]], [["确认发货", "库房"], True], "只看一个库房账号")
+    equal([rows()[0].split()[1:3], "库房 ck9（店主）：3 次" in rows()[0]], [["确认发货", "库房"], True], "只看一个库房账号")
     choose("[data-usage-who]", "")
     page.click('[data-usage-group="seldom"]')
-    equal([r.split()[1] for r in rows()], ["确认发货"], "少用")
+    equal(sorted(r.split()[1] for r in rows()), ["库存查询", "确认发货"], "少用")
     page.click('[data-usage-group=""]')
     overflow = page.evaluate("[dlg.scrollWidth-dlg.clientWidth,document.querySelector('.usage-table').getBoundingClientRect().right<=dlg.getBoundingClientRect().right]")
     equal(overflow, [0, True], "手机上不用横着滑")
@@ -2385,7 +2386,7 @@ def test_usage_page(b, s):
     equal([u.on, page.get_attribute("#usageSwitch", "aria-checked")], [False, "false"], "开关状态")
     choose("[data-usage-who]", "u1")
     page.click("[data-usage-clear]")
-    until(page, "document.querySelector('[data-usage-status]').textContent.startsWith('已清理「店主 ab***」')", "清理一个用户")
+    until(page, "document.querySelector('[data-usage-status]').textContent.startsWith('已清理「店主」')", "清理一个用户")
     equal([c[1] for c in u.calls if c[0] == "clear"], [{"p_who": "u1"}], "只清理选中的用户")
     page.locator('dialog[open] [data-action="close"]').first.click()
     until(page, "!!document.querySelector('dialog[open] #openUserGuide')", "关掉后回到管理")

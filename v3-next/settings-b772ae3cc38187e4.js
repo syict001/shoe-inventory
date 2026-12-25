@@ -1083,8 +1083,22 @@ async function loadUsage(done = "") {
 
 function usageUserName(user) {
   if (user.role === "gate") return "未登录";
+  if (user.main) return "店主";
   const name = user.name || "已删除的账号";
-  return user.role === "warehouse" ? "库房 " + name + (user.boss ? "（" + user.boss + "）" : "") : "店主 " + name;
+  return user.role === "warehouse" ? "库房 " + name + (user.boss ? "（" + user.boss + "）" : "") : "其他用户 " + name;
+}
+
+// 名称一样的，后面加注册日期和编号，免得分不清
+function usageNames(users) {
+  const names = users.map(usageUserName);
+  return new Map(
+    users.map((u, i) => [
+      u.who,
+      names.filter((x) => x === names[i]).length < 2
+        ? names[i]
+        : names[i] + "（" + (u.since ? u.since + " 注册 · " : "") + u.who.slice(0, 4) + "）",
+    ]),
+  );
 }
 
 function usageTime(at) {
@@ -1174,7 +1188,7 @@ function drawUsage(done = "") {
     { rows, all } = usageRows(view),
     summary = !view.screen,
     first = data.switches[0],
-    names = new Map(data.users.map((u) => [u.who, usageUserName(u)]));
+    names = usageNames(data.users);
   const option = (value, label, now) =>
     '<option value="' + e(value) + '"' + (value === now ? " selected" : "") + ">" + e(label) + "</option>";
   const press = (use, attr, value, label, on) =>
@@ -1222,7 +1236,7 @@ function drawUsage(done = "") {
     '<div class="fields"><label>用户<select data-usage-who>' +
     option("", "全部用户", view.who) +
     [
-      ["owner", "全部店主"],
+      ["owner", "店主和其他用户"],
       ["warehouse", "全部库房"],
     ]
       .filter(([role]) => data.users.filter((u) => u.role === role).length > 1)

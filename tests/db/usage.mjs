@@ -10,6 +10,9 @@ insert into auth.users(id,email) values('${DEV}','dev@x.com'),('${O1}','abcdef@x
 insert into shoe_prod.head(owner_id,revision,write_id,salt,manifest) values('${O1}',1,gen_random_uuid(),'s','m');insert into shoe_prod.warehouse_accounts(username,owner_id,actor_id,state) values('ck9','${O1}','${W}','active')`);
 const before=psql("select md5(json_agg(h)::text) from shoe_prod.head h");
 psql(fs.readFileSync(new URL("../../supabase/011_shoe_usage.sql",import.meta.url),"utf8"));
+psql("alter table auth.users add column if not exists created_at timestamptz default '2026-12-20T17:00:00Z'");
+psql(fs.readFileSync(new URL("../../supabase/012_shoe_usage_names.sql",import.meta.url),"utf8"));
+assert.throws(()=>psql("set role authenticated;select * from inventory_v3_usage_private.main_owner"),/permission denied/);
 const day=(n=0)=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"}).format(new Date(Date.now()-n*864e5)),now=()=>new Date().toISOString();
 const row=(b,c=1,k=0,d=0)=>[day(d),b,c,k,new Date(Date.now()-d*864e5).toISOString()];
 const add=(u,rows,o={})=>as(u,"add",o.batch??id(),o.epoch??as(u,"status",o.env??"gate").epoch,o.env??"gate",rows);
@@ -29,7 +32,8 @@ assert.deepEqual(of(read(),O1,"sale.save"),[2,1]);assert.deepEqual(of(read(),O1,
 // 店主、库房、体验、未登录各算各的；网页声称的身份不算数
 add(O2,[row("sale.save",5)],{env:"demo"});add(W,[row("warehouse.ship",4)]);add(null,[row("home.stock",7)],{env:"demo"});add(null,[row("login.submit",1)],{env:O1});
 let r=read();assert.deepEqual([of(r,O2,"sale.save"),of(r,W,"warehouse.ship"),of(r,"demo","home.stock"),of(r,"gate","login.submit")],[[5,0],[4,0],[7,0],[1,0]]);
-assert.deepEqual(r.users.map(u=>[u.role,u.name,u.boss]).sort(),[["demo",null,null],["gate",null,null],["owner","ab***",null],["owner","zz***",null],["warehouse","ck9","ab***"]].sort());
+assert.deepEqual(r.users.map(u=>[u.role,u.name,u.boss]).sort(),[["demo",null,null],["gate",null,null],["owner","ab***",null],["owner","zz***",null],["warehouse","ck9","店主"]].sort());
+assert.deepEqual(r.users.filter(u=>u.role==="owner").map(u=>[u.who,u.main,u.since]).sort(),[[O1,true,"2026-12-21"],[O2,false,"2026-12-21"]].sort(),"只有一个是店主");
 // 按日期；太旧、将来、乱写的不收，时间不会跑到将来
 add(O1,[row("stock.next",6,0,10),row("stock.next",1,0,0),[day(-1),"stock.prev",1,0,new Date(Date.now()+9e7).toISOString()]]);
 assert.deepEqual(of(read(day(10),day(10)),O1,"stock.next"),[6,0]);assert.deepEqual(of(read(day(),day()),O1,"stock.next"),[1,0]);assert.deepEqual(of(read(),O1,"stock.next"),[7,0]);
