@@ -24,6 +24,7 @@ function authGate() {
       '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
     msg = (addPasswordToggle(f), document.getElementById("authMsg")),
+    warmed = { at: 0 },
     busy = async (fn) => {
       f.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
       showMessage(msg, "正在连接…");
@@ -38,6 +39,7 @@ function authGate() {
         f.querySelectorAll("button,input").forEach((x) => (x.disabled = !1));
       }
     };
+  f.addEventListener("focusin", () => warmServer(warmed));
   ((f.onsubmit = (ev) => {
     (ev.preventDefault(),
       busy(async () => {
@@ -57,6 +59,14 @@ function authGate() {
     (document.getElementById("register").onclick = () => registerGate(f.elements.email.value)));
   mountGuestEntry(f, busy);
   mountLoginIssueLink();
+}
+
+// 填账号密码时先和服务器连好，点登录就不用再等握手。不带账号，也不看结果；连不上不影响登录。
+function warmServer(warmed) {
+  if (Date.now() - warmed.at < 60000) return;
+  warmed.at = Date.now();
+  const server = document.querySelector("link[data-warm-server]")?.href;
+  if (server) void fetch(server + "auth/v1/health", { mode: "no-cors", credentials: "omit", cache: "no-store" }).catch(() => {});
 }
 
 function downloadText(event) {
@@ -288,7 +298,7 @@ function openEnableCloud() {
   dlg.open || dlg.showModal();
 }
 
-function unlockGate(exists) {
+function unlockGate(exists, download) {
   if (exists === "legacy") {
     root.innerHTML =
       '<section class="panel auth-panel"><h1>检测到旧版云端资料</h1><p class="notice">旧版数据加密格式及业务结构不同，暂未迁移。为防止旧数据被误认为丢失，系统不会自动创建空白资料。</p><p><a href="https://syict001.github.io/shoe-inventory/">返回旧版查看资料</a></p><button data-use="login.legacyBack" id="legacyBack" class="secondary">返回登录</button><button data-use="login.legacyNew" class="secondary" id="legacyNew">另建 V3 空白账套</button><span id="visitPrivateEntry"></span></section>';
@@ -314,6 +324,7 @@ function unlockGate(exists) {
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
   addPasswordToggle(f);
+  if (download && !download.ready) watchLedgerDownload(f, msg, download);
   ((f.onsubmit = async (ev) => {
     var _a, _b;
     ev.preventDefault();
@@ -322,12 +333,24 @@ function unlockGate(exists) {
     const progress = (event) => showMessage(msg, downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
+      if (download && !download.ready) {
+        showMessage(msg, "正在下载账本…");
+        const found = await (download.failed ? download.retry() : download.wait);
+        if (!f.isConnected) return; // 已换成别的画面
+        if (!found) {
+          leaveMissingLedger(download);
+          return;
+        }
+        showMessage(msg, "正在读取并解密…");
+      }
       const data = await V3Cloud.unlock(
         f.elements.pass.value,
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
+      if (!f.isConnected) return; // 已退出或换了账号
       startWork("cloud", data);
+      markLedgerOpened(download?.owner);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(
@@ -346,4 +369,28 @@ function unlockGate(exists) {
       (V3Cloud.clear(), authGate());
     }),
     V3Visit.offer());
+}
+
+// 账本还在后台下载时显示进度；下完就收起，出错留在画面上，再点一次「进入云端系统」会重新下载
+function watchLedgerDownload(form, msg, download) {
+  const progress = (event) => showMessage(msg, downloadText(event));
+  document.addEventListener("bailing-download", progress);
+  showMessage(msg, "正在下载账本…");
+  const idle = () => form.isConnected && !form.querySelector("[type=submit]").disabled;
+  download.wait
+    .then(
+      (found) => {
+        if (!idle()) return;
+        if (found) showMessage(msg, "");
+        else leaveMissingLedger(download);
+      },
+      (err) => idle() && showMessage(msg, err.message || "连接异常"),
+    )
+    .finally(() => document.removeEventListener("bailing-download", progress));
+}
+
+// 这台设备以前打开过，但云端已经没有这个账套了
+function leaveMissingLedger(download) {
+  markLedgerOpened(download.owner, false);
+  newShopGate();
 }

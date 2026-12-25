@@ -183,8 +183,48 @@ function lockLogin(lost = false) {
 async function completeCloudSignIn(user) {
   checkLoginDeadline();
   startPersonalAppearance(user?.id || null);
-  const exists = await V3Cloud.status();
-  if (exists === false) newShopGate();
-  else unlockGate(exists);
+  const download = startLedgerDownload(user?.id);
+  if (await download.exists) unlockGate(true, download);
+  else newShopGate();
   showPasskeySetup(true);
+}
+
+// 账本在后台下载。只要确定账套存在（这台设备打开过，或整本已经开始下载），就先让店主输加密密码，不用干等。
+// 数据没有下完、没有解锁之前不会进入系统，所以不会出现不完整的库存和欠款。
+function startLedgerDownload(owner) {
+  const download = { owner, ready: false, failed: false, exists: null, wait: null, retry: null };
+  let started;
+  const seen = new Promise((done) => (started = () => done(true)));
+  download.retry = () => {
+    download.ready = download.failed = false;
+    download.wait = V3Cloud.status().then((exists) => ((download.ready = true), exists));
+    download.wait.catch(() => (download.failed = true)); // 错误在解锁画面上显示
+    return download.wait;
+  };
+  document.addEventListener("bailing-download", started, { once: true });
+  download.exists = Promise.race([ledgerOpenedBefore(owner) ? true : seen, download.retry()]).finally(() =>
+    document.removeEventListener("bailing-download", started),
+  );
+  return download;
+}
+
+// 只记“这个账号在这台设备打开过账套”，不含任何账目；记不住就照旧等下载完
+function ledgerMarkName(owner) {
+  return "bailing-ledger-opened:" + owner;
+}
+
+function ledgerOpenedBefore(owner) {
+  try {
+    return !!owner && localStorage.getItem(ledgerMarkName(owner)) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function markLedgerOpened(owner, opened = true) {
+  try {
+    if (!owner) return;
+    if (opened) localStorage.setItem(ledgerMarkName(owner), "1");
+    else localStorage.removeItem(ledgerMarkName(owner));
+  } catch (_) {}
 }
