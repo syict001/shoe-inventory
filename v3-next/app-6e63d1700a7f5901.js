@@ -174,7 +174,7 @@ function dialogFieldChanged(el) {
 
 function dialogUnsaved() {
   if (!dlg.open || dlg.querySelector("[data-view-only]")) return false;
-  if (dlg.querySelector("form[data-changed]")) return true;
+  if (dlg.querySelector("[data-changed]")) return true;
   return [...dlg.querySelectorAll("form :is(input,textarea,select),[data-wh-logistics],#whNote,#whPhoto")].some(
     (el) =>
       dialogTouched.has(el) &&
@@ -189,7 +189,7 @@ function mayLeaveDialog() {
   if (saving || !dialogUnsaved()) return true;
   if (!appConfirm("填写的内容还没有保存，关闭后会丢失。确定关闭吗？")) return false;
   dialogTouched = new WeakSet(); // 已经同意丢弃，后面的步骤不再重复问
-  dlg.querySelector("form[data-changed]")?.removeAttribute("data-changed");
+  dlg.querySelector("[data-changed]")?.removeAttribute("data-changed");
   return true;
 }
 
@@ -209,7 +209,26 @@ function watchDialogEdits() {
     },
     true,
   );
-  document.addEventListener("cancel", (ev) => ev.target === dlg && !mayLeaveDialog() && stop(ev), true);
+  let keep = false;
+  document.addEventListener(
+    "cancel",
+    (ev) => {
+      if (ev.target !== dlg || mayLeaveDialog()) return;
+      keep = !ev.cancelable; // 连按 Esc 时浏览器不让拦，关掉后马上再打开，内容还在
+      stop(ev);
+    },
+    true,
+  );
+  document.addEventListener(
+    "close",
+    (ev) => {
+      if (ev.target !== dlg || !keep) return;
+      keep = false;
+      ev.stopImmediatePropagation(); // 没有真的关，别的收尾都不做
+      if (!dlg.open) dlg.showModal();
+    },
+    true,
+  );
 }
 
 // app/navigation

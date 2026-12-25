@@ -431,7 +431,7 @@ function showTestOwnerManagement(view = "main") {
       menu.style.display = "none";
       const back = dlg.querySelector("#ticketSettingsBack");
       back.textContent = "关闭（返回账票管理）";
-      back.onclick = returnToTickets;
+      back.onclick = () => mayLeaveDialog() && returnToTickets();
       dlg.oncancel = (event) => {
         if (event.target !== dlg) return;
         event.preventDefault();
@@ -456,7 +456,7 @@ function showTestOwnerManagement(view = "main") {
       layout.disabled = true;
       layout.querySelector(".ios-settings-label").textContent = "正在加载账票设置…";
       try {
-        const ticket = await import("./ticket-settings.js?v=back1");
+        const ticket = await import("./ticket-settings.js?v=ask1");
         if (!here()) return;
         const host = document.createElement("section"),
           notice = document.createElement("p");
@@ -468,6 +468,7 @@ function showTestOwnerManagement(view = "main") {
           read: readSharedSaleTicketSettings,
           makeId: () => appRandomUUID(),
           onExit: returnToTickets,
+          mayExit: mayLeaveDialog,
           write: async (base, next) => {
             if (!here()) throw Error("请重新打开账票设置。");
             let failure = "";
