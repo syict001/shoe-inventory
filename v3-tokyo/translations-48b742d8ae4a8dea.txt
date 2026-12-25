@@ -1,0 +1,1276 @@
+正在保存，请稍候再返回。|Saving. Please wait before going back.|保存中です。少し待ってから戻ってください。
+张照片云端已经没有了，备份里也没有。其余都已放进备份。| photos are no longer in the cloud and are not in this backup. Everything else is included.|枚の写真はクラウドに残っていないため、バックアップに含まれません。その他はすべて含まれています。
+已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。|Encrypted backup download requested. It contains the ledger and photos. Keep the encryption password safe.|暗号化バックアップのダウンロードを開始しました。帳簿と写真が入っています。暗号化パスワードは大切に保管してください。
+草稿不存在，请刷新。|Draft not found. Please refresh.|下書きが見つかりません。更新してください。
+请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。|Edit the usual address in Customers. Addresses on existing orders do not change. To correct one, cancel the order and create it again.|住所は顧客管理で変更してください。作成済み伝票の住所は変わりません。直す場合は取り消して作り直してください。
+这张单没有收货地址。请在客户管理补好地址，再取消并重新开单。|This order has no delivery address. Add it in Customers, then cancel and recreate the order.|この伝票には届け先住所がありません。顧客管理で住所を登録し、取り消して作り直してください。
+撤销原因|Reason for reversal|取消理由
+当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？|This document is not saved. Going back discards your changes. Continue?|この伝票は未保存です。戻ると入力内容が消えます。戻りますか？
+另一项保存尚未结束，请稍后再试|Another save is still in progress. Try again shortly.|別の保存がまだ終わっていません。少し待ってからお試しください。
+云端格式异常|Unexpected cloud data format|クラウドのデータ形式が正しくありません
+云端 · 自动更新|Cloud · auto-updating|クラウド · 自動更新
+重置登录密码|Reset login password|ログインパスワードの再設定
+正在核对邮件链接…|Checking the email link…|メールのリンクを確認中…
+新密码|New password|新しいパスワード
+再输一次|Enter it again|もう一度入力
+保存新密码|Save new password|新しいパスワードを保存
+无法验证邮件链接，请重新申请。|Could not verify the email link. Request a new one.|メールのリンクを確認できません。もう一度申請してください。
+请设置至少 12 位的新登录密码。|Set a new login password of at least 12 characters.|12文字以上の新しいログインパスワードを設定してください。
+两次密码必须一致，且至少 12 位。|The passwords must match and have at least 12 characters.|2回の入力が一致し、12文字以上である必要があります。
+登录密码已重置，请返回登录。数据加密密码没有改变。|Login password reset. Go back and log in. The data encryption password has not changed.|ログインパスワードを再設定しました。ログイン画面に戻ってください。データ暗号化パスワードは変わっていません。
+没能保存新密码，请稍后再试；如果链接已失效，请重新申请。|Could not save the new password. Try again later, or request a new link if this one has expired.|新しいパスワードを保存できませんでした。後でもう一度お試しください。リンクが期限切れの場合は再申請してください。
+退款待核|Refund to verify|返金要確認
+此次操作尚未确认保存，退出前建议同步。仍要退出？|This change is not confirmed as saved. Sync before leaving if you can. Leave anyway?|この操作はまだ保存を確認できていません。同期してから終了することをお勧めします。それでも終了しますか？
+账里已取消，但库房已经发货|Cancelled in the ledger, but already shipped by the warehouse|帳簿では取消済みですが、倉庫が出荷しました
+库房已发货|Warehouse shipped|倉庫が出荷：
+库房发货需要核对|Warehouse shipments to check|倉庫の出荷を確認してください
+请先联系库房确认货物已追回或另行处理。确定已经核对？|Confirm with the warehouse that the goods were recovered or handled another way. Have you checked?|商品を回収したか、別の方法で処理したかを倉庫に確認してください。確認済みですか？
+暂时无法保存，请重试。|Could not save. Please try again.|保存できませんでした。もう一度お試しください。
+库房账号|Warehouse accounts|倉庫アカウント
+开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会|Once enabled, recipient names, phones and addresses on pending orders, plus stock counts, received batches and carton numbers are stored |有効にすると、出荷待ち伝票の受取人・電話・住所、在庫数、入庫ロット、箱番号が
+不加密|unencrypted|暗号化されずに
+保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。| on the server for the warehouse to view. Prices and customer names are never shared. When all warehouse accounts are disabled, pending shipment details are deleted from the server.|サーバーに保存され、倉庫が閲覧できます。価格と顧客名は倉庫に渡しません。倉庫アカウントをすべて停止すると、出荷待ち情報はサーバーから削除されます。
+打开后，库房可以按供货商配货、筛选和查库存，供货商名称会不加密保存。关掉后，已经给出去的也会清掉。|When on, the warehouse can pick, filter and check stock by supplier, and supplier names are stored unencrypted. When off, names already shared are removed too.|オンにすると、倉庫で仕入先ごとの出荷準備・絞り込み・在庫確認ができ、仕入先名は暗号化されずに保存されます。オフにすると、渡し済みの名前も削除します。
+没有保存，请稍后再试。|Not saved. Please try again later.|保存されませんでした。後でもう一度お試しください。
+通行密钥验证取消或未完成。也可以用密码登录。|Passkey check was cancelled or not completed. You can also use your password.|パスキーの確認が中止または未完了です。パスワードでもログインできます。
+这台设备可能已开通过通行密钥，请试试用它登录。|This device may already have a passkey. Try logging in with it.|この端末にはすでにパスキーがある可能性があります。パスキーでログインしてみてください。
+暂时无法使用通行密钥。|Passkeys are unavailable right now.|現在パスキーを使えません。
+开通通行密钥|Set up a passkey|パスキーを設定
+使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。|Log in with this device's Face ID, fingerprint or screen lock. No photo is uploaded.|端末の Face ID・指紋・画面ロックでログインします。写真を送る必要はありません。
+请在手机上确认…|Confirm on your phone…|スマートフォンで確認してください…
+已开通。下次可以用通行密钥登录。|Passkey is ready. You can use it next time.|設定しました。次回からパスキーでログインできます。
+本次登录已满 1 小时，请重新登录。|You have been logged in for 1 hour. Please log in again.|ログインから1時間たちました。もう一度ログインしてください。
+通行密钥登录|Log in with passkey|パスキーでログイン
+正在登录…|Logging in…|ログイン中…
+登录失败，请重试。|Login failed. Please try again.|ログインできませんでした。もう一度お試しください。
+免登录体验|Try without login|ログインせずに試す
+免登录体验使用公开的测试数据，所有人都能看到和修改，请勿填写真实客户资料。|The trial uses public test data that anyone can see and change. Do not enter real customer details.|お試しは公開のテストデータを使います。誰でも見たり変更したりできるため、実際の顧客情報は入力しないでください。
+修改未确认，请重试。|Change not confirmed. Please try again.|変更を確認できませんでした。もう一度お試しください。
+加密密码至少 12 位，且两次输入须一致。|The encryption password needs at least 12 characters and both entries must match.|暗号化パスワードは12文字以上で、2回の入力が一致する必要があります。
+此账号已有云端账套，请退出后重新登录解锁。|This account already has a cloud ledger. Log out and log in again to unlock it.|このアカウントにはすでにクラウド帳簿があります。ログアウトし、再ログインして解除してください。
+尚未启用云端保存。|Cloud saving is not enabled yet.|クラウド保存はまだ有効ではありません。
+正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。|Trial customers, stock and orders are not copied to your real ledger. Keep the encryption password safe; the ledger cannot be opened without it.|お試しの顧客・在庫・注文は正式な帳簿に引き継がれません。暗号化パスワードは大切に保管してください。忘れると帳簿を開けません。
+检测到旧版云端资料|Older cloud data found|旧版のクラウドデータがあります
+旧版数据加密格式及业务结构不同，暂未迁移。为防止旧数据被误认为丢失，系统不会自动创建空白资料。|The older data uses a different format and has not been moved. To avoid it looking lost, a blank ledger is not created automatically.|旧版は暗号化形式と構造が異なるため、まだ移行していません。データが消えたと誤解されないよう、空の帳簿は自動作成しません。
+返回旧版查看资料|Go back to the older version|旧版に戻って見る
+另建 V3 空白账套|Create a blank V3 ledger|空の V3 帳簿を作成
+确认另建空白 V3 账套？旧版数据不会被删除，也不会自动导入。|Create a separate blank V3 ledger? Older data will not be deleted or imported.|空の V3 帳簿を別に作成しますか？旧版のデータは削除されず、自動で取り込まれることもありません。
+金额无效|Invalid amount|金額が正しくありません
+不一致|does not match|が一致しません
+出库状态与销售单不一致|Shipping status does not match the sales order|出荷状態が販売伝票と一致しません
+出库明细对应错误|Shipment line is linked incorrectly|出荷明細の対応が正しくありません
+出库明细双数错误|Shipment line quantity is wrong|出荷明細の足数が正しくありません
+累计出库双数超过原销售明细|Total shipped exceeds the original sales line|累計出荷数が元の販売明細を超えています
+已发货销售明细未完整对应出库|Shipped sales lines are not fully matched to shipments|出荷済みの販売明細が出荷と完全に対応していません
+退货明细对应错误|Return line is linked incorrectly|返品明細の対応が正しくありません
+退货明细双数错误|Return line quantity is wrong|返品明細の足数が正しくありません
+累计有效退货双数超过原出库明细|Total returns exceed the original shipment line|累計返品数が元の出荷明細を超えています
+库存流水数量不正确|Stock movement quantity is wrong|在庫履歴の数量が正しくありません
+库存流水关联多个互斥来源|Stock movement has conflicting sources|在庫履歴に両立しない複数の元伝票があります
+库存流水缺少可核对来源或盘亏原因|Stock movement has no verifiable source or shortage reason|在庫履歴に確認できる元伝票または棚卸減の理由がありません
+库存流水的原单明细重复登记|Stock movement repeats the same source line|在庫履歴の元明細が重複しています
+库存或待发货锁定量不正确：采购入库来源不一致|Stock or reserved quantity is wrong: purchase receipt does not match|在庫または引当数が正しくありません：仕入入庫の元が一致しません
+库存成本|Stock cost|在庫原価
+库存出库流水与原销售批次或数量不一致|Outgoing stock does not match the original batch or quantity|出庫履歴が元の販売ロットまたは数量と一致しません
+库存退货入库流水与审核状态、批次或数量不一致|Returned stock does not match the review status, batch or quantity|返品入庫履歴が確認状態・ロット・数量と一致しません
+折价参考价|Discount reference price|値引き参考価格
+库存批次的商品或品相不一致|Item or condition does not match the stock batch|在庫ロットの商品または状態が一致しません
+库存缺少采购入库流水|Stock has no purchase receipt record|在庫に仕入入庫履歴がありません
+库存缺少原出库流水|Stock has no original outgoing record|在庫に元の出庫履歴がありません
+库存退货入库流水与审核状态不一致|Returned stock does not match the review status|返品入庫履歴が確認状態と一致しません
+销售明细库存来源不正确|Sales line has a wrong stock source|販売明細の在庫元が正しくありません
+库存或待发货锁定量不正确：批次需有唯一正向来源|Stock or reserved quantity is wrong: each batch needs one receiving source|在庫または引当数が正しくありません：各ロットには入庫元が一つ必要です
+数量或金额超过可核对范围|Quantity or amount is outside the checkable range|数量または金額が確認できる範囲を超えています
+备份编码不正确|Backup encoding is invalid|バックアップの符号化が正しくありません
+备份文件过大|Backup file is too large|バックアップファイルが大きすぎます
+缺少完整 JPEG 附件|A complete JPEG attachment is missing|完全な JPEG 添付がありません
+收付款金额格式有误|Payment amount format is invalid|入出金額の形式が正しくありません
+收付款金额必须大于零|Payment amount must be greater than zero|入出金額は0より大きくしてください
+账套表不完整|Ledger tables are incomplete|帳簿の表が不足しています
+账套环境或成员不匹配，不能读取正式或角色账户数据|Ledger environment or member does not match; official or role account data cannot be read|帳簿の環境またはメンバーが一致しないため、正式データや権限アカウントのデータは読み込めません
+存在缺失或重复编号|Missing or duplicate IDs|番号の欠落または重複があります
+账套归属不一致|Ledger ownership does not match|帳簿の所有者が一致しません
+关联记录缺失：|Missing linked record: |関連記録がありません：
+收付款缺少唯一来源单|Payment has no single source document|入出金に対応する元伝票が一つに決まりません
+取消退款流水来源、状态或次数不正确|Cancellation refund has a wrong source, status or count|取消返金の元・状態・回数が正しくありません
+收付款方向不正确|Payment direction is wrong|入金・出金の区別が正しくありません
+取消退款与原单实际收款不一致|Cancellation refund does not match the amount received|取消返金が元伝票の実際の入金額と一致しません
+附件缺少唯一关联单据|Attachment has no single linked document|添付に対応する伝票が一つに決まりません
+照片编号不正确|Photo ID is invalid|写真番号が正しくありません
+仅有附件链接，尚不能完整恢复|Only attachment links are present; full restore is not possible yet|添付リンクだけのため、まだ完全には復元できません
+物流附件格式不正确|Shipping attachment format is invalid|配送添付の形式が正しくありません
+物流附件编号无效或重复|Shipping attachment ID is invalid or repeated|配送添付の番号が無効または重複しています
+登录响应异常|Unexpected login response|ログインの応答が正しくありません
+登录已结束，请重新登录。|Your login has ended. Please log in again.|ログインが終了しました。もう一度ログインしてください。
+登录账号已变化|The logged-in account has changed|ログイン中のアカウントが変わりました
+只读预检不可保存|Read-only check cannot save|読み取り専用の確認では保存できません
+备份校验失败：请核对原账号、原账套密码、格式和文件|Backup check failed: check the original account, ledger password, format and file|バックアップを確認できません：元のアカウント、帳簿パスワード、形式、ファイルを確認してください
+账号状态已变化，请重新登录。|Account status changed. Please log in again.|アカウントの状態が変わりました。もう一度ログインしてください。
+修改未确认，请重新登录核对。|Change not confirmed. Log in again to check.|変更を確認できません。再ログインして確認してください。
+云端资料不存在|Cloud data not found|クラウドのデータがありません
+邮件链接无效。|The email link is invalid.|メールのリンクが無効です。
+账号不匹配。|The account does not match.|アカウントが一致しません。
+无法确认密码已更改。|Could not confirm that the password changed.|パスワードの変更を確認できません。
+通行密钥选项无效|Invalid passkey options|パスキーの設定が無効です
+通行密钥网址设置不正确。|The passkey web address is not set correctly.|パスキー用のURL設定が正しくありません。
+没有取得通行密钥。|No passkey was received.|パスキーを取得できませんでした。
+请在支持通行密钥的 Safari 或 Chrome 中打开。|Open this in Safari or Chrome with passkey support.|パスキー対応の Safari または Chrome で開いてください。
+登录账号已切换，请重新操作。|The account was switched. Please start again.|アカウントが切り替わりました。もう一度操作してください。
+尚未确认通行密钥已保存。|Could not confirm that the passkey was saved.|パスキーの保存をまだ確認できていません。
+体验云端资料格式异常|Unexpected trial data format|お試しデータの形式が正しくありません
+体验空间不足，请减少样例图片|Trial space is full. Use fewer sample photos|お試し領域が不足しています。見本画像を減らしてください
+体验区保存太频繁，请稍后再试|The trial area is being saved too often. Try again later|お試し領域の保存が多すぎます。後でもう一度お試しください
+账套加密密码至少 12 位|Ledger encryption password needs at least 12 characters|帳簿の暗号化パスワードは12文字以上にしてください
+账套盐无效|Invalid ledger salt|帳簿のソルトが無効です
+无效的加密资料|Invalid encrypted data|暗号化データが無効です
+只允许正式单档口数据|Only official single-shop data is allowed|正式な1店舗のデータだけ使えます
+有无效或重复编号|There is an invalid or duplicate ID|無効または重複した番号があります
+账套清单不完整|Ledger index is incomplete|帳簿の一覧が不足しています
+账套清单版本不符|Ledger index version does not match|帳簿の一覧の版が一致しません
+账套清单重复|Ledger index has duplicates|帳簿の一覧が重複しています
+账套版本无效|Invalid ledger version|帳簿の版が無効です
+缺少关联记录|Linked record is missing|関連記録がありません
+无效的分表资料|Invalid table data|表データが無効です
+账套记录缺少或重复|Ledger records are missing or duplicated|帳簿の記録が不足または重複しています
+账套记录版本不符|Ledger record version does not match|帳簿の記録の版が一致しません
+账套记录缺少|Ledger record is missing|帳簿の記録がありません
+账套关联校验失败|Ledger link check failed|帳簿の関連確認に失敗しました
+账套类型无效|Invalid ledger type|帳簿の種類が無効です
+账套环境无效|Invalid ledger environment|帳簿の環境が無効です
+账号已锁定|Account is locked|アカウントはロックされています
+两次账套加密密码不一致|The two ledger encryption passwords do not match|帳簿の暗号化パスワードが一致しません
+请先解锁账套并等待上一次保存结束|Unlock the ledger and wait for the last save to finish|帳簿を解除し、前の保存が終わるまで待ってください
+其他设备已更新，请重新读取后再保存|Another device has updated the ledger. Reload before saving|別の端末で更新されました。読み直してから保存してください
+请先解锁账套|Unlock the ledger first|先に帳簿を解除してください
+云端账套不存在|Cloud ledger not found|クラウド帳簿がありません
+这个历史版本已不存在|This past version no longer exists|この過去の版はもうありません
+照片不存在|Photo not found|写真がありません
+照片格式不正确|Photo format is invalid|写真の形式が正しくありません
+本机存储不可用|Storage on this device is unavailable|この端末の保存領域を使えません
+体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。|The trial records when you enter. Anonymous visits record a masked IP and approximate country or region, never the full IP. Do not enter real names, phone numbers or emails.|お試しでは入った時刻を記録します。匿名の場合は一部を隠した IP とおおよその国・地域を記録し、完全な IP は保存しません。実名・電話番号・メールアドレスは入力しないでください。
+访问一览|Visits|アクセス一覧
+只有开发者账号可以查看。|Only the developer account can view this.|開発者アカウントだけが閲覧できます。
+仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。|Visible to the developer only. Shows the latest 200 logins or trials from the past 30 days (Beijing time).|開発者だけに表示されます。過去30日間の最新200件のログイン・お試し記録です（北京時間）。
+匿名体验|Anonymous trial|匿名で試す
+库房请求未通过|Warehouse request was rejected|倉庫の要求が受け付けられませんでした
+请输入用户名和密码。|Enter the username and password.|ユーザー名とパスワードを入力してください。
+用户名或密码不正确。|Wrong username or password.|ユーザー名またはパスワードが違います。
+尝试次数太多，请稍后重试。|Too many attempts. Try again later.|試行回数が多すぎます。後でもう一度お試しください。
+不支持的库房操作。|Unsupported warehouse action.|対応していない倉庫の操作です。
+请重新登录。|Please log in again.|もう一度ログインしてください。
+库房账号已退出，请重新登录。|The warehouse account was logged out. Please log in again.|倉庫アカウントがログアウトしました。もう一度ログインしてください。
+物流公司|Carrier|運送会社
+物流单号|Tracking number|送り状番号
+实际运费（元）|Actual freight (CNY)|実際の送料（元）
+快递员姓名|Courier name|配達員の名前
+快递员电话|Courier phone|配達員の電話
+请输入非负金额，最多两位小数。|Enter an amount of zero or more, up to two decimals.|0以上の金額を小数点以下2桁までで入力してください。
+金额超出范围。|Amount is out of range.|金額が範囲を超えています。
+已保存 30 个箱型，请取消保存新箱型|30 carton types are already saved. Turn off saving a new one|箱の種類は30件まで保存済みです。新しい種類の保存を外してください
+鞋码|Size|サイズ
+添加|Add|追加
+请输入 11 位中国大陆手机号，不带 +86。|Enter an 11-digit mainland China mobile number without +86.|中国本土の携帯番号11桁を +86 なしで入力してください。
+往来单位未核实|Party not verified|取引先未確認
+财务汇总金额超出安全范围，请核对原单。|The total is outside the safe range. Check the original documents.|集計金額が安全な範囲を超えています。元伝票を確認してください。
+金额超出安全范围，需核对原单|Amount is outside the safe range; check the original document|金額が安全な範囲を超えています。元伝票を確認してください
+请选择实际收付日期|Choose the actual payment date|実際の入出金日を選択してください
+实际收付日期不能晚于今天|The actual payment date cannot be in the future|実際の入出金日は今日以前にしてください
+请选择正确的对账日期范围|Choose a valid date range|正しい照合期間を選択してください
+请选择本月或更早的月份|Choose this month or an earlier one|今月以前の月を選択してください
+未登记|Not recorded|未登録
+退货冲减|Return offset|返品による減額
+取消销售冲减|Cancelled sale offset|販売取消による減額
+备注最多 300 字|Notes can have up to 300 characters|備考は300文字までです
+备注没有变化|The note has not changed|備考に変更がありません
+请选择该商品的有效库存批次|Choose a valid stock batch for this item|この商品の有効な在庫ロットを選択してください
+请选择当前供应商的库存批次|Choose a stock batch from the current supplier|現在の仕入先の在庫ロットを選択してください
+原批次成本或品相无效，不能调整|The original batch cost or condition is invalid, so it cannot be adjusted|元ロットの原価または状態が無効なため調整できません
+原批次库存异常，不能调整|The original batch stock is abnormal, so it cannot be adjusted|元ロットの在庫に異常があるため調整できません
+盘亏数量不能超过可用库存（|The shortage cannot exceed available stock (|棚卸減は販売可能在庫を超えられません（
+双），待发货锁定库存不能扣减| pairs). Reserved stock cannot be deducted|足）。引当済み在庫は減らせません
+的历史采购或待入库单存在供货商冲突，请先核对，原单未改动。| has conflicting suppliers in past or pending purchases. Check first; the original document was not changed.|は過去の仕入または入庫待ち伝票の仕入先が一致しません。先に確認してください。元伝票は変更していません。
+已绑定其他供货商，不能换供货商订货或入库。| already belongs to another supplier and cannot be ordered or received from this one.|は別の仕入先に登録済みのため、この仕入先では発注・入庫できません。
+请填写名称或编号（最多120字）|Enter a name or number (up to 120 characters)|名前または番号を入力してください（120文字まで）
+请选择女鞋或男鞋|Choose women's or men's shoes|婦人靴または紳士靴を選択してください
+同款已有分类，请到库存详情修改|This model already has a category. Change it in stock details|同じ型番に分類があります。在庫詳細で変更してください
+品牌最多 40 字|Brand can have up to 40 characters|ブランドは40文字までです
+同款已有品牌，请到库存详情修改|This model already has a brand. Change it in stock details|同じ型番にブランドがあります。在庫詳細で変更してください
+已月结锁定，不能改动那个月的账。请用今天的日期另行登记，或先到“按月对账”解锁。|That month is closed and cannot be changed. Record it with today's date, or unlock it in “Monthly reconciliation”.|その月は締め済みのため変更できません。今日の日付で別に登録するか、「月次照合」でロックを解除してください。
+本月还没结束，不能锁定|This month is not over yet and cannot be locked|今月はまだ終わっていないためロックできません
+这个月已经锁定|This month is already locked|この月はロック済みです
+没有已锁定的月份|No month is locked|ロック済みの月はありません
+请填写解锁原因|Enter a reason for unlocking|ロック解除の理由を入力してください
+供货商不明|Unknown supplier|仕入先不明
+请输入有效金额，最多两位小数|Enter a valid amount, up to two decimals|正しい金額を小数点以下2桁までで入力してください
+金额必须大于零|Amount must be greater than zero|金額は0より大きくしてください
+同一个尺码只填一次|Enter each size only once|同じサイズは1回だけ入力してください
+类型不正确|Invalid type|種類が正しくありません
+这不是期初单。|This is not an opening document.|これは期首伝票ではありません。
+这张期初单已经作废。|This opening document is already voided.|この期首伝票はすでに無効です。
+这笔欠款已经登记过收款，不能作废。如果是记错的收款，请先撤销收款。|A payment has been recorded for this balance, so it cannot be voided. If it was recorded by mistake, reverse the payment first.|この残高には入金が登録済みのため無効にできません。誤登録の場合は先に入金を取り消してください。
+期初账没有锁定|Opening balances are not locked|期首残高はロックされていません
+当天单号已达上限|The daily document number limit has been reached|1日の伝票番号の上限に達しました
+往来单位类型不正确|Invalid party type|取引先の種類が正しくありません
+名称已存在，请选择已有资料|This name already exists. Choose the existing record|同じ名前があります。既存の情報を選択してください
+资料已被其他设备修改，请关闭后重新打开；当前输入未保存。|Another device changed this record. Close and open it again; your entry was not saved.|別の端末で変更されました。閉じて開き直してください。入力内容は保存されていません。
+这个供货商有待入库单或订货草稿，请先处理单据再改名。|This supplier has pending receipts or order drafts. Handle them before renaming.|この仕入先には入庫待ち伝票または発注下書きがあります。先に処理してから名前を変更してください。
+原供货商已不存在，请先核对订货单；未入库。|The original supplier no longer exists. Check the order; nothing was received.|元の仕入先がありません。発注書を確認してください。入庫していません。
+有多个同名供货商，请先核对供货商档案；未保存单据。|Several suppliers share this name. Check the supplier records; the document was not saved.|同じ名前の仕入先が複数あります。仕入先情報を確認してください。伝票は保存していません。
+这个供货商有待入库单或订货草稿，不能删除。|This supplier has pending receipts or order drafts and cannot be deleted.|この仕入先には入庫待ち伝票または発注下書きがあるため削除できません。
+未知操作。|Unknown action.|不明な操作です。
+这个客户有历史销售单，不能删除。|This customer has past sales orders and cannot be deleted.|この顧客には過去の販売伝票があるため削除できません。
+这个客户还有未发货订单，请先发货或取消该订单，再停用客户。|This customer has unshipped orders. Ship or cancel them before disabling the customer.|この顧客には未出荷の注文があります。出荷または取消してから停止してください。
+原批次库存异常，不能作废|The original batch stock is abnormal, so it cannot be voided|元ロットの在庫に異常があるため無効にできません
+进货单作废：|Purchase voided: |仕入伝票の無効化：
+请填有效金额，最多两位小数|Enter a valid amount, up to two decimals|正しい金額を小数点以下2桁までで入力してください
+退款不能超过原单实际已收减已申请退款金额|Refund cannot exceed the amount received minus refunds already requested|返金は、元伝票の入金額から申請済み返金額を引いた金額までです
+退货差额不能超过这次退货的原售价|Return difference cannot exceed the original sale price of this return|返品差額は今回の返品の元販売額までです
+按原单应退|Original order refund:|元伝票の返金額：
+，计划退款少了。商量好少退的部分，请填到“退货差额”并写原因|. The planned refund is lower. If agreed, enter the shortfall under “Return difference” with a reason|。返金予定額が不足しています。合意した減額分は「返品差額」に理由とともに入力してください
+扣掉退货差额后应退|Refund after return difference:|返品差額を引いた返金額：
+已收货、退款或结束的退货不能修改|A return that is received, refunded or closed cannot be edited|受領済み・返金済み・終了した返品は編集できません
+这张退货单包含多条明细，不能在此修改|This return has several lines and cannot be edited here|この返品には複数の明細があるため、ここでは編集できません
+退货单已变更，请关闭后重新打开|The return has changed. Close and open it again|返品伝票が変更されました。閉じて開き直してください
+修改退货不能更换原发货明细|Editing a return cannot change its original shipped item|返品の編集で元の出荷明細は変更できません
+原发货与销售单不一致|The original shipment does not match the sales order|元の出荷が販売伝票と一致しません
+此退货已处理|This return has already been processed|この返品は処理済みです
+请先确认收到鞋，再登记退货差额|Confirm the shoes were received before recording a return difference|靴の受領を確認してから返品差額を登録してください
+退货差额必须大于零|Return difference must be greater than zero|返品差額は0より大きくしてください
+退货差额不能超过尚未退的|Return difference cannot exceed the unrefunded |返品差額は未返金額を超えられません：
+同一张销售单还有退款没处理完，请先处理那笔退款|Another refund on this sales order is still open. Finish it first|同じ販売伝票に未処理の返金があります。先に処理してください
+没有可以撤销的退货差额|There is no return difference to reverse|取り消せる返品差額はありません
+请填写撤销原因|Enter a reason for the reversal|取消理由を入力してください
+此退货未收货、无需退款或已退完|This return is not received, needs no refund, or is fully refunded|この返品は未受領、返金不要、または返金済みです
+实退不能超过这张销售单尚未退回的实收金额|The refund cannot exceed the amount received and not yet refunded on this order|返金額はこの販売伝票の未返金の入金額までです
+已通知库房、发货、退货或取消，不能直接修改此销售单。|The warehouse was notified, or the order was shipped, returned or cancelled, so it cannot be edited directly.|倉庫連絡・出荷・返品・取消済みのため、この販売伝票は直接編集できません。
+这张单已变化，请返回详情重新打开再修改。|This order has changed. Go back to its details and open it again.|この伝票は変更されました。詳細に戻り、開き直してから編集してください。
+此客户已停用，请选择其他客户。|This customer is disabled. Choose another one.|この顧客は停止中です。別の顧客を選択してください。
+已有收款或退款记录，不能更换客户。|Payments or refunds exist, so the customer cannot be changed.|入金または返金の記録があるため、顧客は変更できません。
+请保留至少一双；整单不要了请取消订单。|Keep at least one pair. To drop the whole order, cancel it.|1足以上残してください。すべて不要な場合は注文を取り消してください。
+原开单明细已变化，请重新打开。|The original lines have changed. Please open the order again.|元の明細が変更されました。開き直してください。
+请填写双数和每双售价。|Enter the pairs and price per pair.|足数と1足の販売価格を入力してください。
+双数须为非负整数。|Pairs must be a whole number of zero or more.|足数は0以上の整数で入力してください。
+已选客户资料已变更，请重新选择。|The selected customer's details changed. Choose again.|選択した顧客の情報が変更されました。選び直してください。
+该客户已停用，请在客户管理恢复使用后再开单。|This customer is disabled. Enable them in Customers before creating an order.|この顧客は停止中です。顧客管理で再開してから伝票を作成してください。
+有同名客户，请从客户列表选择具体客户后再开单。|Several customers share this name. Pick the exact one from the list.|同じ名前の顧客がいます。顧客一覧から選択してから伝票を作成してください。
+配货备注最多 200 字|Picking note can have up to 200 characters|出荷メモは200文字までです
+同名客户资料刚有更新，请返回核对后再开单。|A customer with the same name was just updated. Go back and check before creating the order.|同名の顧客情報が更新されました。戻って確認してから伝票を作成してください。
+的可用库存不足| does not have enough available stock|は販売可能在庫が足りません
+销售成本超出金额范围。|Sales cost is out of range.|販売原価が範囲を超えています。
+销售合计超出金额范围。|Sales total is out of range.|販売合計が範囲を超えています。
+实收金额和收款情况不一致|Amount received does not match the payment status|入金額と入金状況が一致しません
+此单已通知或已发货|This order was already notified or shipped|この伝票は連絡済みまたは出荷済みです
+已发货或已取消的单据不能取消|Shipped or cancelled documents cannot be cancelled|出荷済みまたは取消済みの伝票は取り消せません
+收款合计无法精确表示，请核对原单。|The payment total cannot be represented exactly. Check the original document.|入金合計を正確に表せません。元伝票を確認してください。
+收款金额已被其他设备修改，请重新核对|Another device changed the amount received. Check again|別の端末で入金額が変更されました。もう一度確認してください
+已收款订单必须先实际全额退款|A paid order must be fully refunded first|入金済みの注文は、先に全額を返金する必要があります
+取消订单全额退款|Full refund for cancelled order|注文取消による全額返金
+此单已发货或取消|This order is already shipped or cancelled|この伝票は出荷済みまたは取消済みです
+必须先通知库房并确认收货地址|Notify the warehouse and confirm the delivery address first|先に倉庫へ連絡し、届け先住所を確認してください
+发货时间无效|Invalid shipping time|出荷日時が無効です
+来源|Source|元伝票
+直接入库，没有订货单|Received directly, no purchase order|直接入庫（発注書なし）
+订货单号|Purchase order no.|発注番号
+未生成|Not created|未作成
+确认后入库|Received after confirmation|確認後に入庫
+入库商品表，较长内容可横向滑动|Received items table; scroll sideways for more|入庫商品の表。長い内容は横にスクロールできます
+本次付款|This payment|今回の支払
+更正采购备注|Correct purchase note|仕入備考を訂正
+销售商品表，较长内容可横向滑动|Sold items table; scroll sideways for more|販売商品の表。長い内容は横にスクロールできます
+已取消 · 单据无效|Cancelled · document void|取消済み · 無効な伝票
+原销售单|Original sales order|元の販売伝票
+发货单|Shipment|出荷伝票
+原采购单|Original purchase|元の仕入伝票
+退货来源|Return source|返品元
+再次销售单|Resale order|再販売伝票
+关联销售单|Linked sales order|関連販売伝票
+关联单据|Linked documents|関連伝票
+查看原单|View original|元伝票を見る
+暂无关联单据|No linked documents|関連伝票はありません
+编辑订单|Edit order|注文を編集
+已取消，单据无效|Cancelled, document void|取消済み、無効な伝票です
+此单暂无可查看的小票|No receipt to view for this order|この伝票に表示できるレシートはありません
+销售单；轻点关闭，亦可按 Escape|Sales receipt; tap to close or press Escape|販売伝票。タップまたは Escape で閉じます
+盘盈|Stocktake gain|棚卸増
+盘亏|Stocktake shortage|棚卸減
+盘点原因：|Stocktake reason: |棚卸理由：
+正在读取物流信息…|Loading shipping details…|配送情報を読み込み中…
+盘亏调整|Stock shortage adjustment|棚卸減の調整
+付款情况（必选）|Payment status (required)|支払状況（必須）
+请选择付款情况|Choose a payment status|支払状況を選択してください
+未付款|Unpaid|未払い
+部分付款|Partly paid|一部支払済み
+已付清|Paid|支払済み
+付款情况|Payment status|支払状況
+日期（必填）|Date (required)|日付（必須）
+实付须大于 0 且小于应付。|The payment must be more than 0 and less than the total due.|支払額は0より大きく、支払予定額より小さくしてください。
+实付等于本单应付。|The payment equals the total due.|支払額はこの伝票の支払予定額と同じです。
+本单不登记付款。|No payment is recorded for this document.|この伝票では支払を登録しません。
+先选择付款情况。|Choose a payment status first.|先に支払状況を選択してください。
+填写实际收到的金额，须大于 0 且小于应收。|Enter the amount actually received: more than 0 and less than the total due.|実際の入金額を入力してください。0より大きく、請求額より小さい必要があります。
+箱目|Cartons|箱一覧
+请选择收款情况（必选）|Choose a payment status (required)|入金状況を選択してください（必須）
+本单数量超过可用库存，请修改|This order exceeds available stock. Please change it|この伝票の数量が販売可能在庫を超えています。修正してください
+草稿已保存。可在订货草稿中继续填写。|Draft saved. Continue it from order drafts.|下書きを保存しました。発注下書きから続けられます。
+请核对付款金额与状态|Check the payment amount and status|支払額と支払状況を確認してください
+截至今天|Up to today|本日まで
+月末余额|Closing balance|月末残高
+月初余额|Opening balance|月初残高
+本期销售|Sales this period|今期の販売
+月初待付|Opening payable|月初未払
+本期进货|Purchases this period|今期の仕入
+实际付款|Payments made|実際の支払
+月末待付|Closing payable|月末未払
+明细|Details|明細
+有退款金额口径待核。此表仍按退货原单和实际退款记录计算。|Some refund amounts need checking. This table uses return documents and recorded refunds.|返金額の基準に確認が必要なものがあります。この表は返品伝票と実際の返金記録で計算しています。
+查看待核|View items to check|要確認を見る
+笔资料待核，未计入上述余额| records need checking and are not included in the balance above|件は要確認のため、上の残高に含まれていません
+对象|Party|相手先
+事项|Item|内容
+· 日期、归属或原额待核|· date, party or original amount to verify|· 日付・相手先・元金額が要確認
+按月对账|Monthly reconciliation|月次照合
+（截至今天）| (up to today)|（本日まで）
+（截至月底）| (up to month end)|（月末まで）
+客户往来|Customer accounts|顧客との取引
+供货商往来|Supplier accounts|仕入先との取引
+余额为净额：正数待收，负数为预收或待退，与顶部按单统计的客户欠款不同。|Balances are net: positive is receivable, negative is prepaid or refundable. This differs from customer debt by order shown above.|残高は差引額です。プラスは未収、マイナスは前受または返金予定です。上の伝票別の顧客未収とは異なります。
+待付按进货和实际付款统计，不代表已安排付款。|Payables are based on purchases and payments made. They do not mean a payment is scheduled.|未払は仕入と実際の支払から計算したもので、支払予定を示すものではありません。
+按已知日期计算，不自动锁定。|Calculated from known dates; not locked automatically.|日付が分かる記録で計算します。自動ではロックしません。
+月度对账一览|Monthly reconciliation overview|月次照合一覧
+所选范围内没有已知往来或结转余额。|No known activity or carried balance in this range.|選択した範囲に取引や繰越残高はありません。
+· 对账明细|· statement|· 照合明細
+· 截至余额|· closing balance|· 期末残高
+余额变动|Balance change|残高の変動
+这段时间没有发生额，余额来自月初结转。|No activity in this period. The balance is carried from the start of the month.|この期間の取引はありません。残高は月初からの繰越です。
+这张原单无法打开，请到业务记录核对。|This document could not be opened. Check it in Transactions.|元伝票を開けません。取引履歴で確認してください。
+列表排序|List order|一覧の並べ替え
+排序|Sort|並べ替え
+排序字段|Sort by|並べ替え項目
+默认顺序|Default order|標準の順序
+切换升降序|Switch ascending or descending|昇順・降順を切り替え
+降序 ↓|Descending ↓|降順 ↓
+升序 ↑|Ascending ↑|昇順 ↑
+进货单|Purchase|仕入伝票
+没有符合条件的未结单。|No open documents match.|条件に合う未決済伝票はありません。
+目前没有待结记录。|Nothing is open right now.|未決済の記録はありません。
+张未结单 · 点击展开| open documents · tap to expand|件の未決済伝票 · タップで開く
+没有符合条件的已知日期记录。|No dated records match.|条件に合う、日付が分かる記録はありません。
+类型与对象|Type and party|種類と相手先
+日期待核|Date to verify|日付要確認
+按未收金额统计，不区分是否发货|Based on unpaid amounts, shipped or not|未収金額で集計し、出荷の有無は区別しません
+只看尚未结清的单|Only documents not fully settled|未決済の伝票だけ表示
+搜姓名或单号|Search name or document number|名前または伝票番号で検索
+目前没有发现两边口径不一致的退款。|No mismatched refunds found.|金額が食い違う返金はありません。
+下列退款两边金额不一致，不计入已确认余额。|These refunds do not match on both sides and are left out of the confirmed balance.|次の返金は両側の金額が異なるため、確認済み残高に含みません。
+退货页待退|Refund due on return page|返品画面の返金予定
+· 财务计算待退|· Refund due by calculation|· 財務計算の返金予定
+只算已发货及已收货退货，不含房租、人工等费用。|Only shipped orders and received returns. Rent, wages and other costs are not included.|出荷済みと受領済み返品だけを計算します。家賃や人件費などは含みません。
+笔（不计入上述金额）| records (not included above)|件（上の金額に含まれません）
+这里仅汇总实际收付日期已确认的流水。还有|This totals only payments with a confirmed date. Another|日付確認済みの入出金だけを集計しています。ほかに
+笔日期待核；显示 0 不代表这段时间没有收付款。| have dates to verify; 0 here does not mean there were no payments.|件は日付要確認です。0 と表示されても入出金がなかったとは限りません。
+只看实际发生的款项|Only money that actually moved|実際に動いたお金だけ表示
+原单待核|Original to verify|元伝票要確認
+每双成本|Cost per pair|1足の原価
+销售额|Sales|売上
+总成本|Total cost|総原価
+关联原单|Linked document|関連する元伝票
+进货待核|Purchase to verify|仕入要確認
+原销售|Original sale|元の販売
+点列标题排序|Tap a column heading to sort|列見出しをタップして並べ替え
+毛利明细|Gross profit details|粗利明細
+这段时间没有已发货或已收货退货的记录。|No shipped orders or received returns in this period.|この期間に出荷済みまたは受領済み返品の記録はありません。
+客户退了鞋、但商量好没退的钱。算店里收入，不算进毛利。|Money kept by agreement after a customer returned shoes. It is shop income, not gross profit.|返品後、合意により返金しなかった金額です。店の収入とし、粗利には含めません。
+位客户| customers|名の顧客
+家供货商| suppliers|社の仕入先
+笔退款| refunds|件の返金
+退款待核（|Refunds to verify (|返金要確認（
+金额单位：元。登记收款只记实际到账。|Amounts in CNY. Record only money actually received.|金額の単位は元です。実際に入金された分だけ登録してください。
+对账功能|Reconciliation tools|照合機能
+整箱按每箱双数配货；散双按行内双数。|Cartons are picked by pairs per carton; loose pairs by the pairs on each line.|箱は1箱の足数、バラは行の足数で数えます。
+暂时无法连接，请稍后重试。|Could not connect. Please try again later.|接続できません。後でもう一度お試しください。
+开发者|Developer|開発者
+店主|Shop owner|店主
+回答|Reply|回答
+问题一览|Questions|質問一覧
+提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。|Questions and replies are public on the test site and need no login. Do not enter phone numbers, customer details or ledger information.|質問と回答はテスト版で公開され、ログインは不要です。電話番号・顧客情報・帳簿情報は入力しないでください。
+新增问题|New question|質問を追加
+提问人|Asked by|質問者
+问题标题|Question title|質問の件名
+问题描述|Question details|質問の内容
+建议解决方案（选填）|Suggested solution (optional)|解決案（任意）
+发布问题|Post question|質問を投稿
+正在读取问题…|Loading questions…|質問を読み込み中…
+提交太频繁，请稍后再试。|Too many submissions. Try again later.|送信回数が多すぎます。後でもう一度お試しください。
+答复人：|Reply by: |回答者：
+未署名|Unsigned|無記名
+还没有答复。|No replies yet.|まだ回答はありません。
+提问人：|Asked by: |質問者：
+问题描述：|Details: |内容：
+建议解决方案：|Suggested solution: |解決案：
+待讨论|To discuss|検討中
+答复人|Reply by|回答者
+你的答复|Your reply|回答内容
+提交答复|Submit reply|回答を送信
+还没有问题。|No questions yet.|まだ質問はありません。
+请填写提问人、问题标题和描述。|Enter your name, a title and the details.|質問者・件名・内容を入力してください。
+问题已发布。|Question posted.|質問を投稿しました。
+请填写答复人和答复内容。|Enter your name and the reply.|回答者と回答内容を入力してください。
+答复已保存。|Reply saved.|回答を保存しました。
+暂时无法读取问题，请关闭后重开。|Could not load questions. Close and open again.|質問を読み込めません。閉じて開き直してください。
+出库专用章|Shipping seal|出庫専用印
+已锁定到|Locked up to |ロック済み：
+，该月及之前的账不能再改。|. Records up to that month can no longer be changed.| まで。その月以前の記録は変更できません。
+还没有锁定过月份。|No month has been locked yet.|まだロックした月はありません。
+锁定到|Lock up to |ロックする月：
+解锁|Unlock|ロック解除
+锁定后，|After locking, orders, purchases, payments and returns up to |ロックすると、
+及之前的开单、进货、收付款和退货都不能再改。请先核对好金额。| can no longer be changed. Check the amounts first.| 以前の販売・仕入・入出金・返品は変更できません。先に金額を確認してください。
+解锁后，|After unlocking, records for |解除すると、
+的账可以再改，改完请重新锁定。解锁会留下记录。| can be changed again. Lock it again when done. Unlocking is logged.| の記録を変更できます。終わったら再びロックしてください。解除は記録されます。
+解锁原因|Reason for unlocking|解除の理由
+确认解锁|Confirm unlock|解除を確定
+双 · 进价| pairs · cost |足 · 仕入単価 
+（估计）| (estimate)|（概算）
+备注（可不填）|Notes (optional)|備考（任意）
+现在还欠我多少（元）|How much do they still owe me? (CNY)|現在の未収額（元）
+我现在还欠他多少（元）|How much do I still owe them? (CNY)|現在の未払額（元）
+鞋名（可不填）|Shoe name (optional)|靴名（任意）
+每个尺码现在有几双，没有就空着|Pairs in stock for each size; leave blank if none|サイズごとの現在の足数。ない場合は空欄にしてください
+客户欠我|Customers owe me|顧客の未収
+· 我欠供货商|· I owe suppliers|· 仕入先への未払
+期初账已锁定 ·|Opening balances locked ·|期首残高ロック済み ·
+已录|Entered|登録済み
+只显示最近 30 笔，其余到“业务记录”里查。|Shows the latest 30 only. Find the rest in “Transactions”.|最新30件だけ表示します。残りは「取引履歴」で確認してください。
+锁定后，期初账不能再加也不能作废。确定全部录完了？|After locking, opening balances cannot be added or voided. Is everything entered?|ロックすると期首残高の追加も無効化もできません。すべて登録しましたか？
+请把其他尺码和双数都填上。|Enter both the other sizes and their pairs.|ほかのサイズと足数を両方入力してください。
+请填供货商，不记得就打勾。|Enter the supplier, or tick the box if you do not remember.|仕入先を入力してください。覚えていない場合はチェックを入れてください。
+录入时间|Entered at|登録日時
+原来欠|Originally owed|元の残高
+已收|Received|入金済み
+已付|Paid|支払済み
+还欠我|Still owes me|未収残高
+还欠他|I still owe|未払残高
+其中|Of these,|うち
+双是老库存，进价是估计的，毛利只供参考。| pairs are old stock with estimated costs, so gross profit is a guide only.|足は以前からの在庫で原価は概算です。粗利は参考値です。
+供货商名单已更新，请关闭后重新排序。|The supplier list was updated. Close and sort again.|仕入先一覧が更新されました。閉じて並べ替え直してください。
+至少需要两家供货商才能排序。|At least two suppliers are needed to sort.|並べ替えには仕入先が2社以上必要です。
+供货商排序|Supplier order|仕入先の並び順
+拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。|Drag the handle on the left or use the arrows. After saving, purchases and sales use the new order.|左のつまみをドラッグするか、上下の矢印を押してください。保存すると仕入と販売にも反映されます。
+保存顺序|Save order|並び順を保存
+上移|Move up|上へ
+下移|Move down|下へ
+名称、联系人、电话或地址|Name, contact, phone or address|名前・担当者・電話・住所
+此客户没有销售单。删除后，这条客户资料不能恢复。|This customer has no sales orders. Once deleted, the record cannot be restored.|この顧客に販売伝票はありません。削除すると元に戻せません。
+停用后不能再为这个客户开新单。历史销售、发货、退货和对账仍可查看。|You will not be able to create new orders for this customer. Past sales, shipments, returns and balances stay visible.|停止すると、この顧客の新しい伝票は作れません。過去の販売・出荷・返品・照合は引き続き見られます。
+恢复后，可以再次为这个客户开单。|After enabling, you can create orders for this customer again.|再開すると、この顧客の伝票をまた作成できます。
+这家供货商已有采购单，不能删除。请使用「停用」保留历史单据。|This supplier has purchases and cannot be deleted. Use “Disable” to keep past documents.|この仕入先には仕入伝票があるため削除できません。「停止」を使うと履歴を残せます。
+保存状态未确认，请先核对列表再试。|Save not confirmed. Check the list before trying again.|保存を確認できません。一覧を確認してからやり直してください。
+显示更多|Show more|さらに表示
+不限|Any|指定なし
+＋ 使用新|＋ Use new |＋ 新規：
+这家供货商还没有已入库记录。|Nothing has been received from this supplier yet.|この仕入先の入庫記録はまだありません。
+单据类型无效|Invalid document type|伝票の種類が無効です
+金额或提交编号无效|Invalid amount or submission ID|金額または送信番号が無効です
+此收付已处理，请刷新核对|This payment was already processed. Refresh to check|この入出金は処理済みです。更新して確認してください
+往来单位未核实，请先核对原单|The party is not verified. Check the original document|取引先が未確認です。元伝票を確認してください
+请输入有效的退款金额，最多两位小数|Enter a valid refund amount, up to two decimals|正しい返金額を小数点以下2桁までで入力してください
+退款金额或提交编号无效|Invalid refund amount or submission ID|返金額または送信番号が無効です
+此退款已处理，请刷新核对|This refund was already processed. Refresh to check|この返金は処理済みです。更新して確認してください
+取消退款流水异常，未保存|Cancellation refund record is abnormal; not saved|取消返金の記録に異常があるため、保存していません
+取消退款金额异常，未保存|Cancellation refund amount is abnormal; not saved|取消返金の金額に異常があるため、保存していません
+保存状态未确认。输入未清空，请先核对流水再重试。|Save not confirmed. Your entry is kept; check the records before trying again.|保存を確認できません。入力は残っています。記録を確認してからやり直してください。
+取消后释放全部预占库存，保留原单及操作记录。已通知库房的订单，请先让库房停止发货。|Cancelling releases all reserved stock and keeps the order and its history. If the warehouse was notified, ask them to stop shipping first.|取り消すと引当済み在庫をすべて解放し、元伝票と操作履歴は残ります。倉庫に連絡済みの場合は、先に出荷を止めてもらってください。
+已收款|Received|入金済み
+。请先实际全额退还客户；本系统不进行转账。|. Refund the customer in full first; this system does not transfer money.|。先に全額を実際に返金してください。このシステムは送金しません。
+已实际全额退款|Fully refunded|全額返金済み
+。实际把钱退给客户后，再记录这笔退款。少退的，先按实际退的填，剩下的再点“剩下的不退了”。|. Record this refund after the money is actually returned. If you agreed to refund less, enter the actual amount, then tap “Keep the rest”.|。実際に返金してから登録してください。減額で合意した場合は、実際の返金額を入力し、残りは「残りは返金しない」を押してください。
+已取消的销售单不能登记收款|Payments cannot be recorded on a cancelled order|取消済みの販売伝票には入金を登録できません
+请输入有效的收款金额，最多两位小数|Enter a valid payment amount, up to two decimals|正しい入金額を小数点以下2桁までで入力してください
+收款金额必须大于零|Payment amount must be greater than zero|入金額は0より大きくしてください
+此收款已处理，请返回刷新核对|This payment was already processed. Go back and refresh|この入金は処理済みです。戻って更新してください
+金额不能超过本单当前未收金额|Amount cannot exceed the current unpaid balance|金額はこの伝票の未収額を超えられません
+已结清|Settled|決済済み
+部分已收|Partly received|一部入金済み
+计入欠款|Added to debt|未収に計上
+待核|To verify|要確認
+未收齐|Not fully received|未収あり
+客户收款一览|Customer payments|顧客入金一覧
+没有符合条件的销售单。|No sales orders match.|条件に合う販売伝票はありません。
+这张销售单没有可登记的未收金额。|This sales order has no unpaid balance to record.|この販売伝票に登録できる未収額はありません。
+· 当前未收|· unpaid now|· 現在の未収
+实际收到金额（元）|Amount received (CNY)|実際の入金額（元）
+实际到账日|Date received|実際の入金日
+确认到账并登记|Confirm and record payment|入金を確認して登録
+· 当前待付|· payable now|· 現在の未払
+到账日待核|Payment date to verify|入金日要確認
+已撤销 ·|Reversed ·|取消済み ·
+撤销误记|Reverse mistaken entry|誤登録を取り消す
+这张单还没有收款记录。|No payments on this order yet.|この伝票の入金記録はまだありません。
+这笔收款当前不能直接撤销。|This payment cannot be reversed directly right now.|この入金は現在、直接取り消せません。
+只有实际没收到这笔钱才撤销。原记录保留，不会退钱给客户。|Reverse only if the money was never received. The original record is kept and nothing is refunded to the customer.|実際に入金がなかった場合だけ取り消してください。元の記録は残り、顧客への返金は行われません。
+原收款：|Original payment: |元の入金：
+确认撤销误记|Confirm reversal|取消を確定
+保存未确认，请刷新核对后再试。|Save not confirmed. Refresh and check before trying again.|保存を確認できません。更新して確認してからやり直してください。
+这笔收款不能直接撤销：可能已办理退货、原单取消或不是后续登记的收款。|This payment cannot be reversed directly: a return exists, the order was cancelled, or it was not a later payment.|この入金は直接取り消せません。返品済み、元伝票の取消、または後から登録した入金ではない可能性があります。
+备注更正记录 ·|Note corrections ·|備考の訂正履歴 ·
+原备注：|Original note: |元の備考：
+（无）|(none)|（なし）
+新备注：|New note: |新しい備考：
+更正原因|Reason for correction|訂正理由
+只更正备注，不会改原采购单的供应商、件数、单价、付款或库存。|Only the note is corrected. Supplier, quantity, price, payment and stock stay the same.|備考だけを訂正します。元の仕入伝票の仕入先・数量・単価・支払・在庫は変わりません。
+退货回库|Returned to stock|返品入庫
+没有可供调整的原批次，请先办理采购入库或退货入库。|There is no batch to adjust. Receive a purchase or a return first.|調整できる元ロットがありません。先に仕入または返品を入庫してください。
+库存盘亏调整|Stock shortage adjustment|棚卸減の調整
+登记盘点后发现的短少数量，沿用该批次成本，单独记流水。不修改原采购或销售，也不会扣减待发货锁定库存。|Records pairs found missing in a stocktake, at that batch's cost, as a separate entry. Original purchases and sales stay the same and reserved stock is not reduced.|棚卸で見つかった不足分を、そのロットの原価で別の履歴として登録します。元の仕入や販売は変えず、引当済み在庫も減らしません。
+库存批次|Stock batch|在庫ロット
+请选择库存批次|Choose a stock batch|在庫ロットを選択してください
+调整数量（双）|Adjustment (pairs)|調整数（足）
+减十元|Minus 10 CNY|10元減らす
+减一元|Minus 1 CNY|1元減らす
+加一元|Plus 1 CNY|1元増やす
+加十元|Plus 10 CNY|10元増やす
+进价|Cost|仕入単価
+店主已关闭直接入库，请先订货，再从待入库列表办理。|Direct receiving is turned off by the owner. Order first, then receive from the pending list.|店主が直接入庫をオフにしています。先に発注し、入庫待ち一覧から処理してください。
+请从待入库列表选择已到货的订货单。|Choose an arrived order from the pending list.|入庫待ち一覧から到着した発注書を選択してください。
+保存后生成|Created after saving|保存後に作成
+返回修改|Back to edit|戻って修正
+生成订货单后转发给供货商。货到后再从待入库列表办理入库。|Create the order and send it to the supplier. When it arrives, receive it from the pending list.|発注書を作成して仕入先に送ってください。商品が届いたら入庫待ち一覧から入庫します。
+请核对实际到货和付款。确认后才记入库存和流水。|Check the goods received and the payment. Stock and payments are recorded only after you confirm.|実際の到着数と支払を確認してください。確定後に在庫と入出金へ記録します。
+点选供货商，或手填名称|Tap a supplier or type a name|仕入先を選択、または名前を入力
+日期排序|Sort by date|日付順
+还有|Still|あと
+没退。商量好不退的部分记在这里，就不再显示待退。| not refunded. If you agreed not to refund it, record it here and it will no longer show as due.| が未返金です。返金しないと合意した分をここに登録すると、返金予定に表示されなくなります。
+鞋已经退回，但商量好客户仍要付一部分钱，记在这里，会算进客户欠款。|The shoes are back, but the customer agreed to pay part of the price. Record it here; it is added to what they owe.|靴は返品済みですが、顧客が一部を支払うことで合意した金額です。ここに登録すると顧客の未収に加算されます。
+这笔钱算店里收入，不算进毛利。|This is shop income, not gross profit.|この金額は店の収入とし、粗利には含めません。
+填写的收款日期：|Payment date entered: |入力した入金日：
+供货来源已变化，请返回修改，再预览确认。|The supply source changed. Go back, edit, and preview again.|仕入元が変わりました。戻って修正し、もう一度確認してください。
+此订单不能直接修改。|This order cannot be edited directly.|この注文は直接編集できません。
+· 已收：|· received: |· 入金済み：
+双售价低于进货价，涉及批次最高| pairs are priced below cost; highest batch cost |足が仕入単価を下回っています。対象ロットの最高単価 
+售价低于首批进货价|Price is below the first batch cost |販売価格が最初のロットの仕入単価を下回っています 
+此行原填|This line had|この行の元の足数：
+双，数量未自动加入。| pairs; the quantity was not added automatically.|足。数量は自動で加算していません。
+本次输入的单价和原行不同，请在原行核对。|The price entered differs from the original line. Check that line.|入力した単価が元の行と異なります。元の行を確認してください。
+同款|Same model|同じ型番
+清除|Clear|クリア
+入库明细|Received items|入庫明細
+售价|Price|販売価格
+小计|Subtotal|小計
+客户及收货信息|Customer and delivery|顧客と届け先
+待填写|To fill in|未入力
+个别尺码不同价格|Different price for some sizes|一部サイズの価格を変える
+预计进货成本和毛利|Estimated cost and gross profit|予定原価と粗利
+商品选项已改变，请重新核对尺码和双数。|Item options changed. Check the sizes and pairs again.|商品の選択肢が変わりました。サイズと足数を確認し直してください。
+码请输入整双数量|: enter whole pairs|：整数の足数を入力してください
+码已无余量，请清除本行筛选后重新录入。|: none left. Clear the filter on this line and enter again.|：残りがありません。この行の絞り込みを解除して入力し直してください。
+留空用共用单价|Blank uses the shared price|空欄なら共通単価を使います
+先选择颜色|Choose a color first|先に色を選択してください
+至少填写一个有货尺码的双数|Enter pairs for at least one size in stock|在庫のあるサイズを1つ以上入力してください
+码请输入 1 到|: enter a whole number from 1 to |：1 から 
+双内的整数| pairs| 足までの整数を入力してください
+码单价不正确|: invalid price|：単価が正しくありません
+成本为 0，不计算售价倍数|Cost is 0, so no price multiple is shown|原価が0のため、販売価格の倍率は計算しません
+售价不到成本的 0.01 倍|Price is below 0.01 × cost|販売価格が原価の0.01倍未満です
+已售单价记录|Past sale prices|過去の販売単価
+在库批次进货价：|Costs of batches in stock: |在庫ロットの仕入単価：
+（部分成本待核）| (some costs to verify)|（一部の原価は要確認）
+在库批次成本待核|Costs of batches in stock need checking|在庫ロットの原価は要確認です
+填双数和销售单价后显示预计毛利|Enter pairs and price to see estimated gross profit|足数と販売単価を入力すると予想粗利を表示します
+库存不足，预计成本未算全|Not enough stock; the estimated cost is incomplete|在庫不足のため、予定原価は一部のみです
+双的进货成本待核| pairs have costs to verify|足の仕入原価は要確認です
+批次进货价：|Batch costs: |ロット別仕入単価：
+· 本项成本|· cost of this item|· この商品の原価
+预计持平|Expected to break even|損益なしの見込み
+预计赔|Expected loss|予想損失
+预计赚|Expected profit|予想利益
+填销售单价后显示预计毛利|Enter a price to see estimated gross profit|販売単価を入力すると予想粗利を表示します
+售价低于进货价：涉及|Price is below cost: |販売価格が仕入単価を下回っています：
+时间未记录|Time not recorded|日時未記録
+供货商配货分配未核实，已保留原单全部尺码及双数。请刷新后再确认发货。|Supplier allocation is not verified; all sizes and pairs of the original order are kept. Refresh before confirming shipment.|仕入先ごとの割り当てが未確認です。元伝票のサイズと足数はすべて残しています。更新してから出荷を確定してください。
+配货规格或数量异常，请重新读取订单核对后再发货。|Item or quantity is abnormal. Reload the order and check before shipping.|出荷する商品または数量に異常があります。注文を読み直して確認してから出荷してください。
+部分历史商品来源或规格未记录，请核对原单。|Some older items have no recorded source or size. Check the original document.|一部の過去商品は仕入元または規格の記録がありません。元伝票を確認してください。
+开单：|Ordered: |作成：
+（时间未记录）| (time not recorded)|（日時未記録）
+收货：|To: |届け先：
+发货单：|Shipment: |出荷伝票：
+操作人：|By: |担当者：
+物流单号：|Tracking no.: |送り状番号：
+待发双数|Pairs to ship|出荷待ち足数
+今日已发|Shipped today|本日出荷
+另有|Another|ほかに
+收货人、型号、单号或地址|Recipient, model, order no. or address|受取人・型番・伝票番号・住所
+、物流信息|, shipping details|・配送情報
+也可搜物流单号、公司、快递员、电话后四位、运费或备注。|You can also search tracking number, carrier, courier, last 4 phone digits, freight or note.|送り状番号・運送会社・配達員・電話の下4桁・送料・備考でも検索できます。
+在途待入库|On order|入荷待ち
+双（不计入库存）| pairs (not in stock count)|足（在庫に含みません）
+· 部分数量待核|· some quantities to verify|· 一部数量は要確認
+库存规格已变化，请刷新后重新打开。|The stock item changed. Refresh and open it again.|在庫の規格が変わりました。更新して開き直してください。
+· 来源待核|· source to verify|· 仕入元要確認
+没有符合条件的箱库存|No cartons match|条件に合う箱在庫はありません
+请添加一条订货明细。|Add at least one order line.|発注明細を1件追加してください。
+未选供货商|No supplier chosen|仕入先未選択
+未填型号|No model entered|型番未入力
+已选照片|Photo chosen|写真選択済み
+还没填完也可以保存草稿，下次继续填写。|You can save an unfinished draft and continue later.|途中でも下書きを保存し、後で続けられます。
+正在保存草稿…|Saving draft…|下書きを保存中…
+选好鞋码和双数，保存后生成订货单，可转发微信。|Choose sizes and pairs. Saving creates an order you can share on WeChat.|サイズと足数を選んでください。保存すると発注書ができ、WeChat で送れます。
+这张待入库单已不存在，请刷新。|This pending order no longer exists. Please refresh.|この入庫待ち伝票はもうありません。更新してください。
+这张旧待入库单没有原始收货资料，不能补猜后转发。可从待入库列表继续办理到货。|This older pending order has no original delivery details, so it cannot be shared. You can still receive it from the pending list.|この古い入庫待ち伝票には元の届け先情報がないため転送できません。入庫待ち一覧から入庫処理は続けられます。
+请核对图片，再选择微信好友或群。|Check the image, then choose a WeChat contact or group.|画像を確認してから WeChat の相手またはグループを選択してください。
+订货单图片|Purchase order image|発注書の画像
+不能直接分享，请先保存图片，再从微信发送。|Cannot share directly. Save the image, then send it on WeChat.|直接共有できません。画像を保存してから WeChat で送ってください。
+分享未完成，请先保存图片，再从微信发送。|Sharing not completed. Save the image, then send it on WeChat.|共有が完了していません。画像を保存してから WeChat で送ってください。
+查看订单|View order|発注書を見る
+这份草稿已被修改或生成订货单，请重新打开。|This draft was changed or already became an order. Open it again.|この下書きは変更されたか、発注書になりました。開き直してください。
+草稿最多 25 份，请先处理已有草稿。|Up to 25 drafts. Handle existing drafts first.|下書きは25件までです。先に既存の下書きを処理してください。
+鞋业订货|Shoe order|靴の発注
+供货商已修改，请先保存修改，再确认入库。|The supplier changed. Save the change before confirming receipt.|仕入先が変更されました。先に保存してから入庫を確定してください。
+旧订货单未绑定供货商，请核对后先保存修改，再确认入库。|This older order has no linked supplier. Check and save it before confirming receipt.|古い発注書に仕入先が登録されていません。確認して保存してから入庫を確定してください。
+供货商档案已变化，请核对后先保存修改，再确认入库。|The supplier record changed. Check and save before confirming receipt.|仕入先情報が変わりました。確認して保存してから入庫を確定してください。
+这张待入库单已保存，请返回重新打开。|This pending order is already saved. Go back and open it again.|この入庫待ち伝票は保存済みです。戻って開き直してください。
+这批货已经入库，请到业务记录核对。|These goods are already received. Check them in Transactions.|この商品は入庫済みです。取引履歴で確認してください。
+入库专用章|Receiving seal|入庫専用印
+待入库单最多 25 张，请先处理已有单据。|Up to 25 pending orders. Handle existing ones first.|入庫待ち伝票は25件までです。先に既存の伝票を処理してください。
+共享测试版请勿填写真实姓名、电话或地址。|Do not enter real names, phones or addresses in the shared test version.|共有テスト版では実名・電話番号・住所を入力しないでください。
+本账套收货资料仅用于当前订货单。|Delivery details in this ledger are used only for this order.|この帳簿の受取情報は今回の発注書だけに使います。
+请检查联系电话：使用 5 至 15 位数字。|Check the phone number: use 5 to 15 digits.|電話番号を確認してください。5～15桁の数字を使います。
+所选收货地址已更新，请重新选择。|The chosen delivery address was updated. Choose again.|選択した受取住所が更新されました。選び直してください。
+请先在「管理 → 收货人管理」保存收货人、电话和地址。|Save a recipient, phone and address in “Manage → Manage Receiving Contact” first.|先に「管理 → 受取人管理」で受取人・電話・住所を保存してください。
+尚未设置收货人，请先设置。|No recipient set yet. Please add one.|受取人が未設定です。先に設定してください。
+只有一个地址时自动带入；多个地址时先用默认，也可单次切换。|With one address it is filled in automatically. With several, the default is used and can be changed per order.|住所が1件なら自動で入ります。複数ある場合は標準の住所を使い、伝票ごとに変更できます。
+默认|Default|標準
+例如总店、分店|e.g. Main shop, Branch|例：本店、支店
+收货资料已被其他设备修改，请重新打开收货人管理。|Another device changed the delivery details. Open Manage Receiving Contact again.|別の端末で受取情報が変更されました。受取人管理を開き直してください。
+已设为默认。|Set as default.|標準に設定しました。
+请填写收货人、联系电话和收货地址。|Enter the recipient, phone and address.|受取人・電話番号・住所を入力してください。
+库房数据格式不正确|Unexpected warehouse data format|倉庫データの形式が正しくありません
+正在打开库房…|Opening warehouse…|倉庫画面を開いています…
+库房|Warehouse|倉庫
+用户名|Username|ユーザー名
+密码|Password|パスワード
+刚发走的货还没从批次里扣，店主那边入账后会更新。|Recent shipments are not yet deducted from batches. They update once the owner's ledger records them.|直前の出荷はまだロットから引かれていません。店主側で記帳されると更新されます。
+客户退回|Customer return|顧客返品
+散双|Loose pairs|バラ
+实际运费请输入非负金额，最多两位小数。|Enter freight as zero or more, up to two decimals.|実際の送料は0以上、小数点以下2桁までで入力してください。
+未填写物流信息。|No shipping details entered.|配送情報は未入力です。
+物流备注：|Shipping note: |配送メモ：
+发货照片|Shipping photo|出荷写真
+暂时无法读取|Unavailable right now|現在読み込めません
+暂时无法读取物流信息。|Could not load shipping details.|配送情報を読み込めません。
+请选择不超过 16 MB 的图片。|Choose an image of 16 MB or less.|16 MB 以下の画像を選択してください。
+照片打不开，请换一张。|Could not open the photo. Try another.|写真を開けません。別の写真を選んでください。
+照片尺寸太大，请换一张。|The photo dimensions are too large. Try another.|写真の寸法が大きすぎます。別の写真を選んでください。
+这台设备暂时无法处理照片。|This device cannot process photos right now.|この端末では現在写真を処理できません。
+照片压缩后仍太大，请换一张。|The photo is still too large after compression. Try another.|圧縮後も写真が大きすぎます。別の写真を選んでください。
+以下物流信息全部选填。确认后立即扣减库存，不能撤回。|All shipping details below are optional. Confirming deducts stock at once and cannot be undone.|以下の配送情報はすべて任意です。確定するとすぐに在庫を減らし、取り消せません。
+物流备注|Shipping note|配送メモ
+例如：分两箱发出|e.g. Sent in two cartons|例：2箱に分けて発送
+发货已保存。关闭后刷新一览。|Shipment saved. Close to refresh the list.|出荷を保存しました。閉じると一覧が更新されます。
+这张单已经发货，本次没有重复保存。|This order was already shipped. It was not saved twice.|この伝票は出荷済みです。二重には保存していません。
+照片格式不正确，请换一张。|Photo format is invalid. Try another.|写真の形式が正しくありません。別の写真を選んでください。
+物流备注不能超过 500 个字。|Shipping note can have up to 500 characters.|配送メモは500文字までです。
+订单已更新，请重新核对后再确认。|The order was updated. Check it again before confirming.|注文が更新されました。確認し直してから確定してください。
+提交太频繁，请稍后重试。|Too many submissions. Try again later.|送信回数が多すぎます。後でもう一度お試しください。
+物流信息格式不正确。|Shipping details format is invalid.|配送情報の形式が正しくありません。
+发货未保存，已填内容保留，请重试。|Shipment not saved. Your entry is kept; please try again.|出荷は保存されていません。入力は残っています。もう一度お試しください。
+库房查看 ·|Warehouse view ·|倉庫表示 ·
+请先用有权限的店主账号登录。|Log in with an authorized owner account first.|先に権限のある店主アカウントでログインしてください。
+请用有权限的店主账号重新登录。|Log in again with an authorized owner account.|権限のある店主アカウントでもう一度ログインしてください。
+操作太频繁，请稍后再试。|Too many actions. Try again later.|操作回数が多すぎます。後でもう一度お試しください。
+用户名格式不正确，请检查。|Username format is invalid. Please check.|ユーザー名の形式が正しくありません。確認してください。
+密码至少 12 个字符，首尾不能有空格。|Password needs at least 12 characters with no spaces at the start or end.|パスワードは12文字以上で、前後に空白を入れないでください。
+这个用户名已被使用，请换一个。|This username is taken. Choose another.|このユーザー名は使われています。別の名前にしてください。
+最多 20 个库房账号。|Up to 20 warehouse accounts.|倉庫アカウントは20件までです。
+操作未确认，请先刷新账号列表再重试。|Action not confirmed. Refresh the account list before trying again.|操作を確認できません。アカウント一覧を更新してからやり直してください。
+账号服务连接超时或中断，请先刷新账号列表再试。|The account service timed out or was interrupted. Refresh the account list and try again.|アカウントサービスへの接続が時間切れまたは中断しました。一覧を更新してからやり直してください。
+库房账号管理|Manage warehouse accounts|倉庫アカウント管理
+密码（至少 12 个字符）|Password (at least 12 characters)|パスワード（12文字以上）
+新建账号|Create account|アカウントを作成
+取消重置|Cancel reset|再設定をやめる
+刷新账号列表|Refresh account list|アカウント一覧を更新
+用户名用 3–32 个英文字母、数字、点、下划线或短横线；第一位须是字母或数字。密码至少 12 个字符。|Usernames use 3–32 letters, digits, dots, underscores or hyphens, starting with a letter or digit. Passwords need at least 12 characters.|ユーザー名は半角英数字・ピリオド・下線・ハイフンで3～32文字、先頭は英数字です。パスワードは12文字以上です。
+账号列表暂时无法读取。|Could not load the account list.|アカウント一覧を読み込めません。
+还没有库房账号。|No warehouse accounts yet.|倉庫アカウントはまだありません。
+启用|Enabled|有効
+重置未完成|Reset not finished|再設定未完了
+重置密码|Reset password|パスワードを再設定
+停用后，|After disabling, |停止すると、
+将不能继续使用库房账号。确定停用？| can no longer use the warehouse account. Disable it?| は倉庫アカウントを使えなくなります。停止しますか？
+正在读取账号列表…|Loading accounts…|アカウント一覧を読み込み中…
+操作暂时无法确认。|Could not confirm the action.|操作を確認できません。
+用户名须为 3–32 个字符，使用字母、数字、点、下划线或短横线。|Username must be 3–32 characters: letters, digits, dots, underscores or hyphens.|ユーザー名は3～32文字で、英数字・ピリオド・下線・ハイフンを使ってください。
+密码至少 12 个字符，且首尾不能有空格。|Password needs at least 12 characters, with no spaces at the start or end.|パスワードは12文字以上で、前後に空白を入れないでください。
+这个用户名已存在，请换一个。|This username already exists. Choose another.|このユーザー名はすでにあります。別の名前にしてください。
+已创建库房账号：|Warehouse account created: |倉庫アカウントを作成しました：
+密码已重置，请用新密码登录。|Password reset. Log in with the new one.|パスワードを再設定しました。新しいパスワードでログインしてください。
+账号列表暂未刷新，可以点「刷新账号列表」。|The account list was not refreshed. Tap “Refresh account list”.|アカウント一覧を更新できませんでした。「アカウント一覧を更新」を押してください。
+正在创建库房账号…|Creating warehouse account…|倉庫アカウントを作成中…
+正在重置密码…|Resetting password…|パスワードを再設定中…
+订货专用章|Purchase order seal|発注専用印
+配货专用章|Picking seal|出荷準備専用印
+退货专用章|Return seal|返品専用印
+店名|Shop name|店名
+订货单标题|Purchase order title|発注書の件名
+希望到货|Requested delivery|希望納期
+配码双数|Pairs by size|サイズ別足数
+给供货商的备注|Note to supplier|仕入先への備考
+黑体|Sans serif (Heiti)|ゴシック体
+宋体|Serif (Songti)|明朝体
+楷体|Script (Kaiti)|楷書体
+系统字体|System font|システムフォント
+黑色|Black|黒
+深灰|Dark gray|濃い灰色
+红色|Red|赤
+票面字体、字号、颜色或位置无效。|Receipt font, size, color or position is invalid.|伝票のフォント・文字サイズ・色・位置が無効です。
+未知票种。|Unknown receipt type.|不明な伝票の種類です。
+外圈店名最多18字，只能写一行。|The outer shop name can have up to 18 characters on one line.|外周の店名は1行18文字までです。
+账票设置不能读取，请重新打开。|Receipt settings could not be read. Open them again.|伝票設定を読み込めません。開き直してください。
+模板已被修改，请重新打开。|The template was changed. Open it again.|テンプレートが変更されました。開き直してください。
+票尾说明最多|Footer note can have up to |伝票下部の説明は最大
+字。| characters.|文字です。
+印章文字最多12字，只能写一行。|Seal text can have up to 12 characters on one line.|印章の文字は1行12文字までです。
+模板版本超出范围。|Template version is out of range.|テンプレートの版が範囲を超えています。
+票面已修改，请重新预览。|The receipt changed. Preview it again.|伝票が変更されました。もう一度プレビューしてください。
+系统文件没有完整加载，请刷新网页后重试。|The app did not load completely. Refresh the page and try again.|システムファイルを完全に読み込めませんでした。ページを更新してやり直してください。
+项目文字长度不正确。|Text length is invalid.|項目の文字数が正しくありません。
+字体、字号或位置不正确。|Font, size or position is invalid.|フォント・文字サイズ・位置が正しくありません。
+项目排序不正确。|Item order is invalid.|項目の並び順が正しくありません。
+文字颜色不正确。|Text color is invalid.|文字色が正しくありません。
+固定文字只能放票头或票尾。|Fixed text can only go in the header or footer.|固定文字は伝票の上部または下部だけに置けます。
+不能添加未知业务字段。|Unknown business fields cannot be added.|不明な業務項目は追加できません。
+模板已更新，请重新打开。|The template was updated. Open it again.|テンプレートが更新されました。開き直してください。
+模板项目格式不正确。|Template item format is invalid.|テンプレート項目の形式が正しくありません。
+项目重复或已移除。|The item is repeated or was removed.|項目が重複しているか、削除されています。
+销售单号、型号和双数必须显示。|Sales order number, model and pairs must be shown.|販売伝票番号・型番・足数は必ず表示してください。
+票尾说明最多240字。|Footer note can have up to 240 characters.|伝票下部の説明は240文字までです。
+名称不正确。|Invalid name.|名前が正しくありません。
+项目或账票不存在。|Item or receipt not found.|項目または伝票がありません。
+项目已到上限。|Item limit reached.|項目数の上限に達しました。
+项目已存在。|This item already exists.|この項目はすでにあります。
+销售单号、型号和双数不能删除。|Sales order number, model and pairs cannot be removed.|販売伝票番号・型番・足数は削除できません。
+账票列已到上限。|Receipt limit reached.|伝票の種類の上限に達しました。
+账票名称已存在。|This receipt name already exists.|この伝票名はすでにあります。
+账票编号冲突。|Receipt ID conflict.|伝票番号が重複しています。
+请选另一个默认账票。|Choose another default receipt.|別の標準伝票を選択してください。
+移动方向不正确。|Invalid move direction.|移動方向が正しくありません。
+只能移动当前票面里的项目。|Only items on the current receipt can be moved.|現在の伝票にある項目だけ移動できます。
+请选择同一区块里尚未显示的项目。|Choose a hidden item in the same section.|同じ区画にある未表示の項目を選択してください。
+原票黑体|Original receipt font|元の伝票のゴシック体
+跟随系统|Follow system|システムに合わせる
+销售单 · 店名|Sales order · shop name|販売伝票 · 店名
+销售单 · 标题|Sales order · title|販売伝票 · 件名
+销售单 · 开单日期|Sales order · date|販売伝票 · 作成日
+发货资料 · 收货人|Delivery · recipient|出荷情報 · 受取人
+发货资料 · 电话|Delivery · phone|出荷情報 · 電話
+发货资料 · 收货地址|Delivery · address|出荷情報 · 届け先住所
+商品明细 · 小计|Items · subtotal|商品明細 · 小計
+收款流水 · 累计实收|Payments · total received|入金履歴 · 累計入金
+收款流水 · 实收大写|Payments · amount in words|入金履歴 · 入金額（漢数字）
+销售单 · 专用章|Sales order · seal|販売伝票 · 専用印
+销售单页面项目管理|Manage sales receipt items|販売伝票の項目管理
+样式预览 · 未连接保存|Style preview · saving not connected|書式プレビュー · 保存未接続
+保存设置|Save settings|設定を保存
+账票名称|Receipt name|伝票名
+空白账票|Blank receipt|空の伝票
+复制来源|Copy from|コピー元
+新增账票|New receipt|伝票を追加
+停用账票|Disable receipt|伝票を停止
+自动换用其他账票或系统默认|Switch to another receipt or the system default|別の伝票またはシステム標準に自動で切り替え
+默认替代|Default replacement|標準の代わり
+停用只影响新单，旧单仍可原样重打。|Disabling affects new orders only. Old orders still reprint as they were.|停止は新しい伝票だけに影響します。過去の伝票は元のまま再印刷できます。
+项目固定，只调整字体、字号、文字颜色和位置。|Items are fixed. Change only font, size, color and position.|項目は固定です。フォント・文字サイズ・色・位置だけ変更できます。
+已恢复默认预览。点保存设置后才生效。|Default preview restored. It takes effect after you save the settings.|標準のプレビューに戻しました。「設定を保存」を押すと反映されます。
+票尾说明|Footer note|伝票下部の説明
+项目名|Item name|項目名
+数据源|Data source|データ元
+位置|Position|位置
+系统字段|System field|システム項目
+固定红章|Fixed red seal|固定の赤い印
+移动|Move|移動
+左移|Move left|左へ
+右移|Move right|右へ
+票面样单预览|Receipt sample preview|伝票見本のプレビュー
+这套试单还没有已保存的原单。先开一张试单，再回来核对真实票面。|There is no saved order here yet. Create a trial order, then come back to check the real receipt.|保存済みの元伝票がまだありません。試しに伝票を作成してから、実際の表示を確認してください。
+开单日期|Order date|作成日
+累计实收|Total received|累計入金
+实收大写|Received in words|入金額（漢数字）
+销售专用章|Sales seal|販売専用印
+账票设置格式不正确。|Receipt settings format is invalid.|伝票設定の形式が正しくありません。
+请重新打开账票设置。|Open receipt settings again.|伝票設定を開き直してください。
+请用测试店主账号登录。|Log in with the test owner account.|テスト用の店主アカウントでログインしてください。
+其他设备已经修改过设置，请关闭后重新打开。|Another device changed the settings. Close and open again.|別の端末で設定が変更されました。閉じて開き直してください。
+设置未保存或无法读取，请稍后重试。|Settings could not be saved or read. Try again later.|設定を保存または読み込みできません。後でもう一度お試しください。
+正在读取账票设置…|Loading receipt settings…|伝票設定を読み込み中…
+暂时无法读取账票设置。|Could not load receipt settings.|伝票設定を読み込めません。
+无法确认预览票面，请重新预览再开单。|Could not confirm the receipt preview. Preview again before creating the order.|伝票のプレビューを確認できません。もう一度プレビューしてから作成してください。
+销售原单尚未生成。|The original sales order is not created yet.|元の販売伝票はまだ作成されていません。
+不能改写已保存原单的模板。|The template of a saved order cannot be changed.|保存済み伝票のテンプレートは変更できません。
+票面设置已修改，请重新预览再开单。|Receipt settings changed. Preview again before creating the order.|伝票設定が変更されました。もう一度プレビューしてから作成してください。
+票面版本无效。|Invalid receipt version.|伝票の版が無効です。
+账票设置无法确认。|Could not confirm receipt settings.|伝票設定を確認できません。
+账票默认模板有冲突，请重新保存。|Default receipt templates conflict. Save again.|標準テンプレートが競合しています。もう一度保存してください。
+私人票面不能写入共享体验。|Private receipts cannot be saved in the shared trial.|個人の伝票設定は共有のお試し版に保存できません。
+请先预览销售单后再确认。|Preview the sales order before confirming.|販売伝票をプレビューしてから確定してください。
+票面设置已更新，请重新预览。|Receipt settings were updated. Preview again.|伝票設定が更新されました。もう一度プレビューしてください。
+测试账票只允许选择已有系统字段。|Test receipts can only use existing system fields.|テスト伝票では既存のシステム項目だけ選べます。
+账目已经全部下载。照片比较多，要分成几个文件，请点下面的按钮一份一份下载，和账目文件放在一起保存。|The ledger is downloaded. There are many photos, so they come in several files. Download each one with the button below and keep them with the ledger file.|帳簿のダウンロードは完了しました。写真が多いため複数のファイルに分かれます。下のボタンで1つずつダウンロードし、帳簿ファイルと一緒に保管してください。
+张照片没下载。| photos not downloaded.|枚の写真が未ダウンロードです。
+张云端已经没有了。| are no longer in the cloud.|枚はクラウドに残っていません。
+这一份没有下载：|This part was not downloaded: |この分はダウンロードできませんでした：
+请再点一次。| Please tap again.|もう一度押してください。
+核对或恢复备份|Check or restore a backup|バックアップの確認・復元
+先核对备份，不会改动账套。核对通过后可以选择恢复。只能恢复本账号自己的备份。|Check the backup first; the ledger is not changed. After it passes you can choose to restore. Only backups from this account can be restored.|先にバックアップを確認します。帳簿は変わりません。確認後に復元を選べます。このアカウントのバックアップだけ復元できます。
+原账套加密密码|Original ledger encryption password|元の帳簿の暗号化パスワード
+核对备份|Check backup|バックアップを確認
+正在本机核对…|Checking on this device…|この端末で確認中…
+请选一个账目文件；文件名带 photos 的是照片，要和账目文件一起选。|Choose one ledger file. Files with “photos” in the name are photos; choose them together with the ledger file.|帳簿ファイルを1つ選んでください。名前に photos が付くファイルは写真です。帳簿ファイルと一緒に選択してください。
+核对通过（未恢复）。版本|Check passed (not restored). Version |確認できました（未復元）。版 
+，原票|, original receipts |、元の伝票 
+张，库存|, stock |件、在庫 
+元 / 实退| CNY / refunded |元 / 返金 
+张照片没找到。如果备份时照片分成了几份，请把所有文件一起选上再核对；现在恢复会缺这些照片。| photos not found. If the photos were split into several files, choose them all and check again. Restoring now would lose these photos.|枚の写真が見つかりません。写真が複数のファイルに分かれている場合は、すべて一緒に選んで確認し直してください。今復元するとこれらの写真が欠けます。
+照片齐全。|All photos are present.|写真はすべてそろっています。
+备份核对失败。请重新选择文件并确认原账套密码。|Backup check failed. Choose the file again and check the original ledger password.|バックアップを確認できませんでした。ファイルを選び直し、元の帳簿パスワードを確認してください。
+恢复会用选中的版本|Restoring uses the chosen version to |復元すると、選んだ版で
+覆盖现在的整个账套|replace the whole current ledger|現在の帳簿全体を上書き
+，那之后录的单据都会消失，包括月结锁定状态。恢复前会先下载一份现在的账套，请保存好。|. Everything entered after it disappears, including month locks. Your current ledger is downloaded first; keep that file.|します。それ以降の伝票は月締めの状態も含めてすべて消えます。復元前に現在の帳簿をダウンロードするので、保管してください。
+请输入“恢复”两个字确认|Type “恢复” (restore) to confirm|確認のため「恢复」（復元）と入力してください
+覆盖并恢复|Replace and restore|上書きして復元
+恢复|Restore|復元
+请先输入“恢复”两个字。|Type “恢复” (restore) first.|先に「恢复」（復元）と入力してください。
+正在下载现在的账套…|Downloading the current ledger…|現在の帳簿をダウンロード中…
+正在恢复…|Restoring…|復元中…
+已恢复。请核对库存和往来金额。|Restored. Check stock and balances.|復元しました。在庫と取引残高を確認してください。
+没有恢复：|Not restored: |復元していません：
+历史版本|Past versions|過去の版
+最近 100 次保存都留在云端；更早的每天留最后一次，保留 60 天。|The last 100 saves are kept in the cloud; for older ones, the last save of each day is kept for 60 days.|直近100回の保存はクラウドに残ります。それ以前は1日の最後の保存を60日間残します。
+正在读取…|Loading…|読み込み中…
+还没有历史版本。|No past versions yet.|過去の版はまだありません。
+选择版本|Choose a version|版を選択
+查看这一版|View this version|この版を見る
+张，进货单| orders, purchases |件、仕入伝票 
+这一版暂时无法读取。|Could not load this version.|この版を読み込めません。
+历史版本暂时无法读取。|Could not load past versions.|過去の版を読み込めません。
+未知|Unknown|不明
+版本|Version|バージョン
+正在打开账票设置…|Opening receipt settings…|伝票設定を開いています…
+正在加载账票设置…|Loading receipt settings…|伝票設定を読み込み中…
+模板只影响之后开的销售单。免登录体验里的模板所有人共用。|The template applies to new sales orders only. In the trial, templates are shared by everyone.|テンプレートは今後の販売伝票だけに適用されます。お試し版のテンプレートは全員で共有します。
+账套未初始化。|The ledger is not set up.|帳簿が初期化されていません。
+模板已被更新，请重新打开设置。|The template was updated. Open settings again.|テンプレートが更新されました。設定を開き直してください。
+模板未保存，请重新打开后再试。|Template not saved. Open it again and retry.|テンプレートは保存されていません。開き直してやり直してください。
+暂时无法打开账票设置，请重新进入。|Could not open receipt settings. Please try again.|伝票設定を開けません。もう一度お試しください。
+客户或供货商|Customer or supplier|顧客または仕入先
+收付金额|Payment amount|入出金額
+原因|Reason|理由
+再售单价|Resale price|再販売単価
+这一项|This field|この項目
+请选择12MB以内的图片|Choose an image of 12 MB or less|12MB以下の画像を選択してください
+不能读取图片，请用JPG或PNG|Could not read the image. Use JPG or PNG|画像を読み込めません。JPG または PNG を使ってください
+照片太大，请另选照片|The photo is too large. Choose another|写真が大きすぎます。別の写真を選んでください
+11 位手机号，不带 +86|11-digit mobile number, without +86|携帯番号11桁（+86 なし）
+档口|Shop|店舗
+标题|Title|件名
+大写|In words|漢数字
+未保存 · 仅供预览|Not saved · preview only|未保存 · プレビューのみ
+本单未收：|Unpaid on this order: |この伝票の未収：
+原单版本无法识别，不能替换成当前资料。|The original document version is not recognized and cannot be replaced with current data.|元伝票の版を認識できません。現在の情報で置き換えることはできません。
+未确认收货，不加盖退货章。|Not confirmed as received; no return seal.|受領未確認のため、返品印は押しません。
+体验样单 · 不作收款凭证|Trial sample · not a payment receipt|お試し見本 · 領収書ではありません
+历史单据 · 未存原单快照|Older document · original snapshot not saved|過去の伝票 · 元の控えは未保存
+未盖章|No seal|印なし
+已取消订单不能生成有效单据|A cancelled order cannot produce a valid document|取消済みの注文からは有効な伝票を作成できません
+票面暂时无法读取。|Could not load the receipt.|伝票を読み込めません。
+原单日期未记录，未盖章|Original date not recorded; no seal|元伝票の日付が未記録のため、印なし
+测试样单 · 不作收款凭证|Test sample · not a payment receipt|テスト見本 · 領収書ではありません
+本次填写实收|Received this time|今回の入金額
+大写：|In words: |漢数字：
+退款另计|Refunds counted separately|返金は別計算
+进货专用章|Purchase seal|仕入専用印
+当前设备无法生成订货图片。|This device cannot create the order image.|この端末では発注書の画像を作成できません。
+给供货商的备注：|Note to supplier: |仕入先への備考：
+订货明细太多，无法一次生成图片。|Too many order lines to create one image.|発注明細が多すぎて一度に画像を作成できません。
+订货资料 · 请按明细配货|Order details · pick by the lines below|発注内容 · 明細どおりにご用意ください
+测试样单 · 请勿用于实际订货|Test sample · do not use for real orders|テスト見本 · 実際の発注には使わないでください
+订货单尚未保存或缺少订货日期。|The order is not saved or has no order date.|発注書が未保存か、発注日がありません。
+订货章图片无法加载。|Could not load the order seal image.|発注印の画像を読み込めません。
+保存后只用于新订货单；没有设置过时用默认样式。|Applies to new purchase orders only. The default style is used if nothing is set.|保存後の新しい発注書だけに使います。設定がない場合は標準の書式を使います。
+暂无订货单可预览，可先在订货页看开单预览。|No purchase order to preview yet. You can preview one from the order page.|プレビューできる発注書がありません。発注画面でプレビューを確認できます。
+订货单样式预览 第|Purchase order style preview, page |発注書の書式プレビュー ページ 
+编辑预览章字|Edit preview seal text|プレビューの印の文字を編集
+已恢复默认预览，点保存才生效。|Default preview restored. It takes effect after saving.|標準のプレビューに戻しました。保存すると反映されます。
+订货单模板未保存。|Purchase order template not saved.|発注書のテンプレートは保存されていません。
+已保存；已签发的订货单不变。|Saved. Purchase orders already issued do not change.|保存しました。発行済みの発注書は変わりません。
+订货单设置暂时无法打开。|Could not open purchase order settings.|発注書の設定を開けません。
+订单已发货、取消或未加入队列|The order was shipped, cancelled or not queued|注文は出荷済み・取消済み、または待ち行列にありません
+待核对|To verify|要確認
+配货单设置已被更新，请重新打开。|Picking slip settings were updated. Open them again.|出荷指示書の設定が更新されました。開き直してください。
+已开启。新生成的配货单会显示金额。|On. New picking slips will show amounts.|オンにしました。新しい出荷指示書に金額を表示します。
+已关闭。新生成的配货单金额显示 ***。|Off. New picking slips show amounts as ***.|オフにしました。新しい出荷指示書の金額は *** と表示します。
+开单时间|Order time|作成日時
+待发货（非出库凭证）|To ship (not a shipping proof)|出荷待ち（出庫証明ではありません）
+无法生成配货单图片。|Could not create the picking slip image.|出荷指示書の画像を作成できません。
+配货章无法加载。|Could not load the picking seal.|出荷準備印を読み込めません。
+未完 · 见下页|Continued on next page|次のページへ続く
+缺开单日期，未盖章|Order date missing; no seal|作成日がないため、印なし
+订单已发货、取消或缺少收货地址|The order was shipped, cancelled or has no delivery address|注文は出荷済み・取消済み、または届け先住所がありません
+已通知库房 · 已登记微信群发送|Warehouse notified · WeChat group message recorded|倉庫に連絡済み · WeChat グループ送信を記録済み
+已确认发到微信群|Confirmed as sent to the WeChat group|WeChat グループへの送信を確認済み
+已加入库房队列，未确认发微信|Added to the warehouse queue; WeChat not confirmed|倉庫の待ち行列に追加済み。WeChat 送信は未確認
+请选择通知方式|Choose how to notify|連絡方法を選択してください
+确认已分享并通知库房|Confirm shared and notify warehouse|共有を確認して倉庫に連絡
+确认配货单已在微信群发出后，再点下方按钮。重新打开这里也能确认。|Tap the button below after the picking slip is sent to the WeChat group. You can also confirm by opening this again.|出荷指示書を WeChat グループに送ってから、下のボタンを押してください。後でここを開き直して確認することもできます。
+本次分享图片和复制文字将包含销售金额和累计实收。|The shared image and copied text will include sales amounts and total received.|今回共有する画像とコピー文には販売金額と累計入金が含まれます。
+本次分享图片和复制文字的金额显示为 ***。|Amounts in the shared image and copied text appear as ***.|今回共有する画像とコピー文の金額は *** と表示します。
+分享到微信群|Share to WeChat group|WeChat グループに共有
+复制到剪贴板|Copy to clipboard|クリップボードにコピー
+仅通知库房|Notify warehouse only|倉庫への連絡のみ
+仅通知库房：加入系统待发货队列，不发微信。|Notify warehouse only: adds it to the shipping queue without WeChat.|倉庫への連絡のみ：システムの出荷待ちに追加し、WeChat は送りません。
+配货单文字|Picking slip text|出荷指示書の文面
+暂时无法生成配货单，仍可仅通知库房。|Could not create the picking slip. You can still notify the warehouse only.|出荷指示書を作成できません。倉庫への連絡のみは行えます。
+配货单|Picking slip|出荷指示書
+无法生成配货图片，可复制配货单文字。|Could not create the image. You can copy the picking slip text.|出荷指示書の画像を作成できません。文面はコピーできます。
+配货单已复制。请到微信群粘贴发送，返回后点「确认已分享并通知库房」。|Picking slip copied. Paste it into the WeChat group, then come back and tap “Confirm shared and notify warehouse”.|出荷指示書をコピーしました。WeChat グループに貼り付けて送り、戻って「共有を確認して倉庫に連絡」を押してください。
+配货单已复制。需要发微信时，可到群里粘贴。|Picking slip copied. Paste it into the group if you need to send it on WeChat.|出荷指示書をコピーしました。WeChat で送る場合はグループに貼り付けてください。
+已选中配货单文字，请使用手机菜单复制。|Picking slip text selected. Copy it from your phone's menu.|出荷指示書の文面を選択しました。スマートフォンのメニューからコピーしてください。
+正在生成带章配货单，请稍候。|Creating the sealed picking slip. Please wait.|印付きの出荷指示書を作成中です。お待ちください。
+当前浏览器不能直接分享这些图片。可长按图片保存，或复制配货单到群里发送。|This browser cannot share these images directly. Long-press to save them, or copy the picking slip to the group.|このブラウザーでは画像を直接共有できません。長押しで保存するか、出荷指示書をコピーしてグループに送ってください。
+暂时无法生成图片，请复制配货单到群里发送。|Could not create the image. Copy the picking slip to the group.|画像を作成できません。出荷指示書をコピーしてグループに送ってください。
+系统已通知库房，本次分享无需再次通知。|The warehouse was already notified. No need to notify again.|倉庫には連絡済みです。今回の共有で再度連絡する必要はありません。
+请在微信群确认已发出，再点「|Confirm it was sent in the WeChat group, then tap “|WeChat グループで送信を確認してから「
+未完成分享，可重试或仅通知库房。|Sharing not completed. Try again or notify the warehouse only.|共有が完了していません。やり直すか、倉庫への連絡のみを行ってください。
+没有完成分享。可长按保存图片或复制配货单。|Sharing not completed. Long-press to save the image or copy the picking slip.|共有が完了していません。長押しで画像を保存するか、出荷指示書をコピーしてください。
+已通知库房并登记微信发送|Warehouse notified and WeChat message recorded|倉庫に連絡し、WeChat 送信を記録しました
+已加入库房待发货队列|Added to the warehouse shipping queue|倉庫の出荷待ちに追加しました
+这款鞋已在|This item is already on |この商品はすでに
+，同款同码只开一行。请回|. Use one line per model and size. Go back to |にあります。同じ型番・サイズは1行にまとめ、
+增加双数。| and add pairs there.|の足数を増やしてください。
+超过本单可开的数量（最多| exceeds the pairs available for this order (max |が販売できる足数を超えています（最大
+付款金额与状态|payment amount and status|支払額と支払状況
+收款金额与状态|amount received and status|入金額と入金状況
+，已入账|, recorded|、記帳しました
+有成交先记一星。单数档位：3、10、25、|Any sale earns one star. Order tiers: 3, 10, 25, |取引があれば星1つ。件数の段階：3、10、25、
+净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。|Net amount tiers: 1,000, 5,000, 15,000, 50,000 CNY. Each tier adds half a star, then rounded.|純額の段階：1,000、5,000、15,000、50,000 元。段階ごとに半星を加え、最後に整数にします。
+发货时间未记录，不计入今日。|with no shipping time recorded; not counted today.|は出荷日時が未記録のため、本日分に含みません。
+售价约为成本的|Price is about|販売価格は原価の約
+售价为成本的|Price is|販売価格は原価の
+待店主回答|Waiting for owner|店主の回答待ち
+待开发者回答|Waiting for developer|開発者の回答待ち
+=左|Left|左
+=中|Center|中
+=右|Right|右
+=申请|Requested|申請
+=市|City|市
+（必填）| (required)|（必須）
+客户余额合计|Total customer balance|顧客残高の合計
+待付合计|Total payable|未払合計
+免登录体验里的数据是公开的，不能建库房账号。请先退出，用邮箱登录或注册自己的账号，再到这里新建。|Trial data is public, so warehouse accounts cannot be created here. Exit, log in or sign up with your email, then come back.|お試しのデータは公開されているため、倉庫アカウントは作成できません。終了して、メールアドレスでログインまたは登録してから、ここで作成してください。
+前天|2 days ago|一昨日
+前一天|Previous day|前日
+后一天|Next day|翌日
+客户对账|By customer|顧客別照合
+搜客户名|Search customer|顧客名で検索
+应退客户|Due to customer|顧客への返金予定
+上期欠款|Balance brought forward|前期繰越未収
+截至当日客户欠款|Receivable at day end|当日末の未収
+截至当日应退客户|Due to customer at day end|当日末の返金予定
+净销售|Net sales|純販売
+欠款减少|Reduces balance|未収減
+欠款增加|Adds to balance|未収増
+按开单日期统计，含未发货订单。退货以确认收货为准。|By order date, including unshipped orders. Returns count once receipt is confirmed.|伝票の作成日で集計し、未出荷の注文も含みます。返品は受領確認後に反映します。
+笔未登记日期，未计入。可在「按月对账」底部查看。| records have no date and are not included. See the bottom of “Monthly reconciliation”.|件は日付が未登録のため含まれていません。「月次照合」の下部で確認できます。
+所选日期内无客户往来。|No customer activity in this period.|選択した期間に顧客との取引はありません。
+所选日期内无往来，也无欠款。|No activity or balance in this period.|選択した期間に取引も未収もありません。
+所选日期内无销售和收款，欠款为上期结转。|No sales or payments in this period; the balance is carried forward.|選択した期間に販売や入金はありません。未収は前期からの繰越です。
+全部客户|All customers|全顧客
+自选|Custom|期間指定
+退货待确认收货（未计入）|Returns awaiting receipt (not included)|受領確認待ちの返品（未計上）
+未计入|Not included|未計上
+上期未结清的销售单|Earlier unpaid sales orders|前期までの未決済伝票
+（已退|(returned|（返品済み
+双）| pairs)|足）
+应退|Refund due|返金予定
+登记退款|Record refund|返金を記録
+累计欠款|Total owed|未収残高
+昨日欠款|Yesterday's balance|前日残高
+上日欠款|Previous balance|前日残高
+今日销售|Sales today|本日の販売
+今日退货|Returns today|本日の返品
+今日取消|Cancelled today|本日の取消
+今日收款|Received today|本日の入金
+今日退款|Refunded today|本日の返金
+今日结余欠款|Balance today|本日の残高
+当日销售|Sales|当日の販売
+当日退货|Returns|当日の返品
+当日取消|Cancelled|当日の取消
+当日收款|Received|当日の入金
+当日退款|Refunded|当日の返金
+当日结余欠款|Closing balance|当日の残高
+新增欠款|Balance change|未収増減
+结余欠款|Balance|残高
+当天交易明细|Transactions|当日の取引明細
+当天无交易。|No transactions on this day.|この日の取引はありません。
+当日无客户往来。|No customer activity on this day.|この日の顧客取引はありません。
+当日无往来、仍有余额的客户（|Customers with a balance but no activity (|当日取引なし・残高あり（
+净销售已扣除取消订单|Net sales exclude cancelled orders|純販売は取消注文を除く
+该客户暂无往来。|No activity for this customer.|この顧客の取引はありません。
+历史对账|History|照合履歴
+时间|Time|時刻
+分享对账单|Share statement|照合書を共有
+选择收款的销售单|Choose an order to record receipt|入金する伝票を選択
+客户对账单|Customer statement|顧客照合書
+客户对账单图片|Customer statement image|顧客照合書の画像
+无法生成对账单图片，请稍后再试。|Could not create the statement image. Try again later.|照合書の画像を作成できません。後でもう一度お試しください。
+选择日期|Choose a date|日付を選択
+无法生成图片|Could not create the image|画像を作成できません
+毛利率|Gross margin|粗利率
+商品/尺码|Item/sizes|商品/サイズ
+尺码明细|By size|サイズ別
+每笔记录|Records|取引ごとの記録
+尺码/双数|Size/Pairs|サイズ/足数
+全部商品|All items|全商品
+含退货|Incl. returns|返品を含む
+退货差额（店铺收入，不计入毛利）|Return difference (shop income, not in gross profit)|返品差額（店の収入、粗利に含めず）
+所选日期内无已发货或已收货退货的记录。|No shipped orders or received returns in this period.|選択した期間に出荷済みまたは受領済み返品の記録はありません。
+仅计算已发货及已收货退货，不含房租、人工等费用。|Only shipped orders and received returns. Rent, wages and other costs are not included.|出荷済みと受領済み返品だけを計算します。家賃や人件費などは含みません。
+=成本|Cost|原価
+合计数量|Total pairs|合計足数
+已收金额|Received|入金済み額
+未收金额|Unpaid|未収額
+进货金额|Purchase amount|仕入金額
+已付金额|Paid|支払済み額
+未付金额|Unpaid|未払額
+已退款|Refunded|返金済み
+查看详情|View details|詳細を見る
+原销售单号|Original sales no.|元の販売伝票番号
+供货商应退|Due from supplier|仕入先からの返金予定
+物流登记|Shipping record|配送登録
+修改物流|Edit shipping record|配送登録を編集
+物流信息|Shipping details|配送情報
+货号|Consignment no.|貨物番号
+发站|From|発地
+到站|To|着地
+=货物|Goods|品名
+件数|Packages|個数
+寄付/到付（元）|Prepaid/Collect (CNY)|元払い/着払い（元）
+寄付/到付|Prepaid/Collect|元払い/着払い
+=寄付|Prepaid|元払い
+=到付|Collect|着払い
+原始照片|Photos|写真
+保存登记|Save|保存
+=拍照|Take photo|撮影
+相册导入|From album|アルバムから
+登记日期|Date|登録日
+物流照片|Shipping photo|配送写真
+运费只作登记，不计入欠款和毛利。|Freight is for reference only and does not affect balances or profit. |送料は記録だけで、未収や粗利には含みません。
+照片加密保存。|Photos are encrypted.|写真は暗号化して保存します。
+体验数据所有人可见，请勿填写真实姓名、电话或上传真实物流单。|Trial data is public. Do not enter real names or phone numbers, or upload real slips.|お試しデータは公開されます。実名・電話番号・実際の送り状は入力しないでください。
+没有可登记物流的销售单。|No sales orders to register.|登録できる販売伝票がありません。
+请选择关联销售单|Choose the linked sales order|関連する販売伝票を選択してください
+已取消的订单不能登记物流|Cancelled orders cannot have a shipping record|取消済みの注文には登録できません
+另一台设备已修改这张单的物流，请重新打开|Another device changed this record. Open it again|別の端末で変更されました。開き直してください
+请选择今天或更早的登记日期|Choose today or an earlier date|今日以前の日付を選択してください
+件数须为大于 0 的整数|Packages must be a whole number above 0|個数は1以上の整数で入力してください
+金额须为 0 或以上，最多两位小数|: enter zero or more, up to two decimals|：0以上、小数点以下2桁までで入力してください
+照片最多|Photos: at most|写真は最大
+请至少填写物流公司、货号、物流单号，或添加照片|Enter the carrier, consignment no. or tracking no., or add a photo|運送会社・貨物番号・送り状番号のいずれかを入力するか、写真を追加してください
+物流：|Shipping: |配送：
+客户商城正在测试区试用，正式账套还没有开放。请退出后点「免登录体验」试用。|The customer shop is being tried out in the demo area and is not open for real ledgers yet. Sign out and choose the demo to try it.|顧客ショップは体験エリアで試験中です。正式な帳簿ではまだ使えません。ログアウトして体験版でお試しください。
+还没有客户订单。把客户链接发给客户就能下单。|No customer orders yet. Send customers the link so they can order.|顧客注文はまだありません。リンクを送ると注文を受けられます。
+点一款鞋，设定售价、照片和是否展示。没有选中的鞋，客户看不到。|Tap a shoe to set its price, photo and visibility. Customers cannot see shoes you have not selected.|靴を選び、価格・写真・公開の有無を設定します。選んでいない靴は顧客に表示されません。
+测试区：所有人都能看到这里的订单，请勿填写真实姓名、电话和地址。订单 7 天后自动删除。|Demo area: everyone can see these orders. Do not enter real names, phone numbers or addresses. Orders are deleted after 7 days.|体験エリア：注文は誰でも見られます。実在の氏名・電話・住所は入力しないでください。注文は7日後に自動削除されます。
+有姓名或电话相同的客户，请核对是不是同一位。|A customer with the same name or phone exists. Check whether it is the same person.|同じ氏名または電話の顧客がいます。同じ方か確認してください。
+接单后生成销售单，占用库存。收款照旧在对账里登记。|Accepting creates a sale and reserves stock. Record payments in Accounts as usual.|受注すると売上伝票を作成し在庫を確保します。入金は従来どおり照合で登録します。
+客户那边的状态稍后自动更新。|The customer’s status will update shortly.|顧客側の表示はまもなく更新されます。
+不接单后，这些鞋会重新对外展示可订。客户能看到您填写的原因。|These shoes become available again. The customer can see your reason.|これらの靴は再び注文可能になります。理由は顧客にも表示されます。
+客户商城|Customer shop|顧客ショップ
+正在读取客户商城…|Loading the customer shop…|顧客ショップを読み込み中…
+复制客户链接|Copy customer link|顧客用リンクをコピー
+打开客户页面|Open customer page|顧客ページを開く
+已复制，可发给客户|Copied. Send it to customers|コピーしました。顧客に送れます
+请长按复制客户链接|Press and hold to copy the customer link|長押しして顧客用リンクをコピー
+客户订单（待接单|Customer orders (waiting|顧客注文（受注待ち
+展示商品（|Listed shoes (|公開商品（
+查找型号、品牌或颜色|Find by model, brand or color|型番・ブランド・色で検索
+没有找到有库存的鞋|No shoes in stock found|在庫のある靴はありません
+展示中 · 暂停订货|Listed · ordering paused|公開中・注文停止
+展示中|Listed|公開中
+未展示|Not listed|未公開
+已下架|Unlisted|公開終了
+没有照片|No photo|写真なし
+接单未完成|Acceptance unfinished|受注処理が未完了
+待接单|Waiting|受注待ち
+已接单|Accepted|受注済み
+未接单原因：|Reason not accepted: |お断りの理由：
+未接单|Not accepted|お断り済み
+客户已取消、已超时，或其他设备已处理这张订单。请关闭后重新核对|The customer cancelled, the order expired, or another device handled it. Close and check again|顧客の取消、期限切れ、または別の端末で処理済みです。閉じて確認してください
+客户已取消|Cancelled by customer|顧客が取消
+超时已释放|Expired and released|期限切れで解放
+库存保留还剩约|Stock held for about|在庫確保の残り約
+客户备注：|Customer note: |顧客の備考：
+确认不接单|Confirm not accepting|お断りを確定
+不接单|Do not accept|受注しない
+确认接单|Confirm order|受注を確定
+=接单|Accept order|受注する
+查看销售单|View sale|売上伝票を見る
+登记到哪位客户|Record under customer|登録する顧客
+新客户名称|New customer name|新しい顧客名
+同时通知库房配货|Also ask the warehouse to pick|倉庫へ出荷準備も依頼
+已生成销售单|Sale created|売上伝票を作成しました
+原因（可不填）|Reason (optional)|理由（任意）
+这张客户订单已生成销售单，请勿重复接单|This customer order already has a sale. Do not accept it again|この顧客注文は売上伝票を作成済みです
+已有同名客户。请选择已有客户，或改一个能区分的客户名称|A customer with this name exists. Choose that customer or use a different name|同名の顧客がいます。既存の顧客を選ぶか、区別できる名前にしてください
+没有保存，请稍后再试|Not saved. Try again later|保存できませんでした。後でもう一度お試しください
+这张订单已被处理，请关闭后重新核对|This order was already handled. Close and check again|この注文は処理済みです。閉じて確認してください
+修改展示商品|Edit listed shoe|公開商品を編集
+设为展示商品|List this shoe|この靴を公開
+选择照片|Choose photo|写真を選ぶ
+去掉照片|Remove photo|写真を外す
+对外售价（元）|Customer price (yuan)|販売価格（元）
+对客户展示|Show to customers|顧客に公開
+允许客户下单|Allow orders|注文を受け付ける
+还没有照片|No photo yet|写真はまだありません
+照片暂时打不开|Photo unavailable right now|写真を開けません
+正在处理照片…|Processing photo…|写真を処理中…
+请填写对外售价，最多两位小数|Enter a customer price, up to two decimals|販売価格を小数点以下2桁までで入力してください
+测试区最多展示 100 款|The demo area lists up to 100 shoes|体験エリアで公開できるのは100点までです
+测试中|In testing|試験中
+知道了|OK|OK
+=提示|Message|お知らせ
+清空记录|Clear records|記録を消去
+清空全部访问记录？删除后不能恢复，账目不受影响。|Clear all visit records? This cannot be undone. Your ledger is not affected.|訪問記録をすべて消去しますか？元に戻せません。帳簿には影響しません。
+正在刷新…|Refreshing…|更新中…
+正在删除…|Deleting…|削除中…
+已刷新|Refreshed|更新しました
+已删除|Deleted|削除しました
+没有删除：只有开发者账号可以清空|Not deleted: only the developer account can clear records|削除できません：開発者アカウントのみ消去できます
+没有删除，请稍后再试|Not deleted. Try again later|削除できませんでした。後でもう一度お試しください
+=开单|Sold|販売
+订货：|Ordered: |発注：
+希望到货：|Wanted by: |希望納期：
+手机时间比实际时间快|This phone's clock is ahead by|端末の時計が進んでいます：
+手机时间比实际时间慢|This phone's clock is behind by|端末の時計が遅れています：
+，单据日期会记错，没有保存。请到手机「设置」打开自动设置时间，再回到这里。|, so document dates would be wrong. Not saved. Turn on automatic time in your phone settings, then come back.|。伝票の日付が誤るため保存していません。端末の設定で時刻の自動設定をオンにして戻ってください。
+。请到手机「设置」打开自动设置时间，不然单据日期会记错。|. Turn on automatic time in your phone settings, or document dates will be wrong.|。端末の設定で時刻の自動設定をオンにしないと、伝票の日付が誤ります。
+登录已失效，请重新登录。|You have been signed out. Sign in again.|ログインが無効になりました。もう一度ログインしてください。
+需要重新登录|Sign in again|再ログインが必要です
+这次登录已失效，可能是改过密码，或在别处退出了。输入登录密码就能接着用，正在填的内容还在。|This sign-in is no longer valid. The password may have changed, or you signed out elsewhere. Enter your password to continue. What you were filling in is still here.|このログインは無効になりました。パスワードの変更や別の場所でのログアウトが考えられます。パスワードを入力すれば続けられます。入力中の内容は残っています。
+邮件发送太频繁，请过一小时再试。|Too many emails sent. Try again in an hour.|メールの送信が多すぎます。1時間後にもう一度お試しください。
+这个邮箱已经注册过，请直接登录。|This email is already registered. Sign in instead.|このメールアドレスは登録済みです。ログインしてください。
+这个邮箱地址不能用，请检查后再试。|This email address cannot be used. Check it and try again.|このメールアドレスは使えません。確認してもう一度お試しください。
+现在不开放注册，请联系管理员。|Registration is closed. Contact the administrator.|現在は新規登録できません。管理者に連絡してください。
+这个账号已停用，请联系管理员。|This account is disabled. Contact the administrator.|このアカウントは停止中です。管理者に連絡してください。
+登录密码太简单，请换一个更长的。|This password is too weak. Use a longer one.|パスワードが簡単すぎます。より長いものにしてください。
+服务器没有接受这次的内容，请刷新页面后再试；还不行请联系管理员。|The server did not accept this. Refresh the page and try again. If it still fails, contact the administrator.|サーバーが内容を受け付けませんでした。ページを更新して再度お試しください。解決しない場合は管理者に連絡してください。
+数据库暂时只能看、不能存，请联系管理员。|The database is read-only for now. Contact the administrator.|データベースは現在閲覧のみです。管理者に連絡してください。
+这个账号没有权限做这项操作，请核对登录的账号。|This account is not allowed to do this. Check which account you signed in with.|このアカウントには権限がありません。ログイン中のアカウントを確認してください。
+数据库空间已满，请联系管理员。|The database is full. Contact the administrator.|データベースの容量がいっぱいです。管理者に連絡してください。
+服务器处理太慢，请稍后再试。|The server took too long. Try again later.|サーバーの処理に時間がかかっています。後でもう一度お試しください。
+数据库已暂停，请联系管理员恢复。|The database is paused. Ask the administrator to restore it.|データベースは停止中です。管理者に再開を依頼してください。
+服务器暂时出错，请稍后再试（|The server had a problem. Try again later (|サーバーでエラーが起きました。後でもう一度お試しください（
+尺码请填 15 到 55，可以有半码|Enter a size from 15 to 55. Half sizes are fine|サイズは15〜55で入力してください（0.5刻み可）
+实际收付日期 |The payment date |実際の入出金日 
+ 早于单据日期 | is earlier than the document date | は伝票の日付より前です：
+。如果是提前付的订金，点「确定」；如果选错了，点「取消」回去修改。|. If it was a deposit paid in advance, tap OK. If it is a mistake, tap Cancel and correct it.|。前払いの手付金なら「OK」、選び間違いなら「キャンセル」を押して直してください。
+双售价| pairs have a selling price that |足の販売価格
+双进价| pairs have a cost that |足の仕入価格
+是 0 元。是赠品就点「确定」；漏填了就点「取消」回去修改。|is 0. If they are gifts, tap OK. If not, tap Cancel and correct it.|が0です。贈呈品なら「OK」、入力漏れなら「キャンセル」を押して直してください。
+备份不完整：|Backup is incomplete: |バックアップは不完全です：
+已发现 |Found so far: |確認済み：
+按客户汇总|Grouped by customer|得意先ごとの合計
+按供货商汇总|Grouped by supplier|仕入先ごとの合計
+搜索客户姓名或销售单号|Search customer or sales number|得意先名・販売伝票番号で検索
+搜索供货商或进货单号|Search supplier or purchase number|仕入先・仕入伝票番号で検索
+未付清|Not fully paid|未完済
+应收合计|Total due|請求合計
+实际已收|Received|入金済み
+剩余未收|Outstanding|未回収
+应付合计|Total payable|支払予定合計
+实际已付|Paid|支払済み
+剩余未付|Outstanding|未払い残
+=应付|Payable|支払予定
+=未付|Outstanding|未払い
+=收款记录 ›|Receipts ›|入金記録 ›
+=付款记录 ›|Payments ›|支払記録 ›
+=查看单据 ›|View document ›|伝票を見る ›
+=欠款金额|Amount owed|未回収額
+=待付金额|Amount payable|未払額
+=最近开单|Latest sale|最新の販売
+=最近进货|Latest purchase|最新の仕入
+=客户名称|Customer name|得意先名
+=供货商名称|Supplier name|仕入先名
+=未结单数|Open documents|未決済件数
+ 张未结单| open documents|件の未決済伝票
+ 张已结清| settled|件決済済み
+没有符合条件的单。|No matching documents.|該当する伝票がありません。
+已结清的单请点「全部」再找。|To find settled documents, tap All.|決済済みの伝票は「すべて」を押して探してください。
+付的是哪张进货单|Which purchase is this for|どの仕入伝票の支払ですか
+ 笔往来| transactions|件の取引
+本月没有往来|No transactions this month|今月の取引なし
+预收或待退|Prepaid or refund due|前受金または返金予定
+记在哪张单|Apply to|どの伝票に記録しますか
+从最早的单开始自动分|Split automatically, oldest first|古い伝票から自動で割り当て
+金额不能超过这位客户当前共欠的金额|The amount cannot exceed what this customer owes in total|この得意先の未回収合計を超えることはできません
+这位客户的欠款刚刚有变化，请关闭后重新打开再登记|This customer's balance has just changed. Close this and open it again to record|この得意先の未回収額が変わりました。閉じてから開き直して登録してください
+填好金额，这里会显示分到哪几张单。|Enter the amount to see how it will be split.|金額を入力すると、割り当て先の伝票が表示されます。
+金额超过当前共欠的 |The amount is more than the total owed: |未回収合計を超えています：
+ 元，请核对。|. Please check.|元。確認してください。
+=结清|Settled|決済済み
+还欠 |Still owed |残り 
+其余 |The other |ほかの
+ 张单不变，还欠 | documents are unchanged, still owed |件の伝票は変更なし、残り
+登记后共欠 |Total owed afterwards: |登録後の未回収合計：
+客户一次付了 |The customer paid |得意先の一括入金：
+ 元，自动分到 | in one payment, split automatically across | 元、自動割り当て先：
+ 张单。| documents.|件の伝票。
+之前欠款（含期初）|Previous balance (incl. opening)|前残高（期首を含む）
+之前应退（含期初）|Previously due to customer (incl. opening)|前残の返金予定（期首を含む）
+昨日应退|Due to customer yesterday|前日の返金予定
+上日应退|Due to customer previously|前日の返金予定残
+今日结余应退|Due to customer today|本日の返金予定
+当日结余应退|Due to customer at day end|当日の返金予定
+期初作废|Opening balance cancelled|期首の取消
+‹ 返回列表|‹ Back to list|‹ 一覧へ戻る
+分享图片|Share image|画像を共有
+核对后点「分享图片」，再选微信好友或群。|Check it, tap "Share image", then choose a WeChat contact or group.|確認後「画像を共有」を押し、WeChat の友だちかグループを選んでください。
+核对后长按下面的图片，选择发送给朋友。|Check it, then press and hold the image below and choose Send to a friend.|確認後、下の画像を長押しして友だちに送信してください。
+核对后先保存图片，再从微信发送。|Check it, save the image, then send it from WeChat.|確認後、画像を保存してから WeChat で送信してください。
+分享没有完成，请长按图片保存或发送。|Sharing was not completed. Press and hold the image to save or send it.|共有が完了していません。画像を長押しして保存または送信してください。
+店主登记的物流|Shipping details entered by the shop|店側が登録した配送情報
+库房填写的物流|Shipping details entered by the warehouse|倉庫が入力した配送情報
+库房未填写物流信息。|The warehouse has not entered shipping details.|倉庫は配送情報を入力していません。
+暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。
+显示密码|Show password|パスワードを表示
+新登录密码（至少 12 位）|New sign-in password (at least 12 characters)|新しいログインパスワード（12文字以上）
+请输入当前登录密码。|Enter your current sign-in password.|現在のログインパスワードを入力してください。
+当前登录密码不正确。|The current sign-in password is incorrect.|現在のログインパスワードが正しくありません。
+登录密码已更改，下次用新密码登录。|Password changed. Use the new one next time.|パスワードを変更しました。次回から新しいパスワードをお使いください。
+正在更改…|Changing…|変更中…
+正在准备…|Getting ready…|準備中…
+使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。不开通也能一直用密码登录。|Sign in with Face ID, fingerprint or screen lock. No photo is uploaded. You can always keep using your password.|Face ID、指紋、画面ロックでログインします。写真の送信は不要です。パスワードでのログインも引き続き使えます。
+已准备好，请再点一次「开通通行密钥」。|Ready. Tap the button once more.|準備できました。もう一度ボタンを押してください。
+手机没有完成开通。苹果手机请先在「设置」里打开 iCloud「密码与钥匙串」，再试一次。也可以继续用密码登录。|The phone did not finish setup. On iPhone, turn on iCloud Passwords & Keychain in Settings, then try again. You can also keep using your password.|端末で設定が完了しませんでした。iPhone は「設定」で iCloud の「パスワードとキーチェーン」をオンにして再試行してください。パスワードでのログインも使えます。
+用户名或密码不正确。可以勾「显示密码」核对。|Incorrect username or password. Tick Show password to check it.|ユーザー名またはパスワードが違います。「パスワードを表示」で確認できます。
+退出后，要重新输入密码才能进来。确定退出？|You will need your password to sign in again. Sign out?|ログアウトすると再度パスワードが必要です。ログアウトしますか？
+请选一个|Choose one|選択してください
+相册选择|From album|アルバムから
+换客户|Change|変更
+收货资料只用于本单，不会改客户档案。|Delivery details apply to this order only. The customer record is not changed.|配送先はこの注文だけに使います。顧客情報は変わりません。
+新客户，可不填|New customer, optional|新規のお客様・任意
+本单已填的收货资料会换成这位客户的。确定换吗？|The delivery details you entered will be replaced with this customer's. Continue?|入力した配送先はこのお客様の情報に置き換わります。よろしいですか？
+当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？|This document is not saved. Signing out will discard it. Continue?|この伝票は未保存です。ログアウトすると入力内容は失われます。よろしいですか？
+客户电话|Customer phone|顧客の電話番号
+填写的内容还没有保存，关闭后会丢失。确定关闭吗？|What you entered is not saved and will be lost. Close anyway?|入力内容は保存されていません。閉じると失われます。閉じますか？
+换鞋类后，这一箱已填的双数不计入。确定换吗？|Switching type drops the pairs entered for this carton. Continue?|分類を変えると、この箱に入力した足数は計算に入りません。変更しますか？
+不能选今天以后的日期。|Dates after today cannot be selected.|今日より後の日付は選べません。
+返回历史订单|Back to past orders|過去の注文に戻る
+启用客户商城|Customer shop|お客様向けショップを使う
+客户商城已关闭。要用时，请在「管理」里打开。|The customer shop is off. Turn it on in Manage.|お客様向けショップはオフです。「管理」でオンにしてください。
+换鞋类后，下面这些尺码会清掉。确定换吗？|Switching type clears these sizes. Continue?|分類を変えると次のサイズは消えます。変更しますか？
+暂时读不到统计，请稍后再试。|Could not load usage. Try again later.|統計を読み込めません。後でもう一度お試しください。
+开始，以前的点击补不出来。|Earlier clicks cannot be recovered.|それ以前のクリックは復元できません。
+统计还没有打开过。打开后才开始累计。|Counting has never been turned on. It starts when you turn it on.|統計はまだオンになっていません。オンにすると集計が始まります。
+？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。
+点画面名称，看里面每个按钮。|Tap a screen to see its buttons.|画面名を押すと、中のボタンを表示します。
+达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
+免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。

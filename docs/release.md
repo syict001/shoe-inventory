@@ -2,6 +2,15 @@
 
 `src/` 是唯一的业务源码，`v3-next/` 是用 `node tools/build.mjs` 生成的成品。`v3/`、`v3-test/` 是旧版，只留作参考，不再改。
 
+## 两个网址
+
+| 网址 | 数据库 | 成品 |
+|---|---|---|
+| `…/shoe-inventory/v3-next/` | 德国 | `v3-next/` |
+| `…/shoe-inventory/v3-tokyo/` | 东京 | `v3-tokyo/` |
+
+两边由同一份 `src/` 生成，差别只写在 `tools/build.mjs` 的 `TOKYO` 里。**两个库不会互相同步**，在哪边录的只在哪边有。东京版没有免登录体验、问题一览和商城，也不统计按钮使用次数。
+
 ## 发布
 
 1. 在分支上改 `src/`，运行 `node tools/build.mjs`，开 PR。

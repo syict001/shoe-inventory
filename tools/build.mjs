@@ -1,16 +1,52 @@
-// 把 src/ 打包成 v3-next/。用法：node tools/build.mjs [输出目录]
+// 把 src/ 打包成 v3-next/（德国库）和 v3-tokyo/（东京库）。用法：node tools/build.mjs [输出目录]
+// 两个网址用同一份源码，东京版只换下面 TOKYO 里列出的地方。
 // 只用 Node 自带功能，不需要安装依赖。每次先清空输出目录，不会留下旧文件。
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
-const out = path.resolve(root, process.argv[2] ?? "v3-next");
-if (!["v3-next", "dist"].includes(path.basename(out))) throw Error("为避免误删，输出目录只能叫 v3-next 或 dist。");
+const self = fileURLToPath(import.meta.url);
+if (!process.argv[2]) {
+  for (const name of ["v3-next", "v3-tokyo"]) execFileSync(process.execPath, [self, name], { stdio: "inherit" });
+  process.exit();
+}
+const out = path.resolve(root, process.argv[2]);
+if (!["v3-next", "dist", "v3-tokyo", "dist-tokyo"].includes(path.basename(out))) throw Error("为避免误删，输出目录只能叫 v3-next、v3-tokyo、dist 或 dist-tokyo。");
+const tokyo = path.basename(out).endsWith("-tokyo");
 
-const read = (name) => fs.readFileSync(path.join(src, name), "utf8");
+const GERMANY = ["https://pswtuqtasfkthpahyudq.supabase.co", "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S"];
+const TOKYO = {
+  server: ["https://gyetpewkngwpcpckcfex.supabase.co", "sb_publishable_lqAjpkJ_e5ti9t7S-8q7XA_Ax7xIWJu"],
+  edits: {
+    "data/cloud.js": [["/shoe-inventory/v3-next/", "/shoe-inventory/v3-tokyo/"]],
+    // 两个网址同域名、账号编号也一样，本机缓存必须分开，否则会把两边的账拼在一起
+    "data/ledger-cache.js": [['"bailing-ledger-cache"', '"bailing-ledger-cache-tokyo"']],
+    "app/update-check.js": [["(?:-test|-next)?", "(?:-test|-next|-tokyo)?"]],
+    // 免登录体验、问题一览和商城只在德国库
+    "auth/screens.js": [["form.querySelector(\".actions\").append(w, b);\n  form.after(p);", 'form.querySelector(".actions").append(w);']],
+    "pages/issues.js": [["  p.append(link);\n  panel.append(p);\n", ""]],
+    "index.html": [
+      ["<title>百玲鞋业进销存 · V3</title>", "<title>百玲鞋业进销存 · 东京</title>"],
+      ["<b>百玲鞋业进销存</b>", "<b>百玲鞋业进销存</b><small>东京库</small>"],
+      ['content="百玲进销存"', 'content="百玲东京"'],
+    ],
+    "assets/app.webmanifest": [['"name": "百玲鞋业进销存"', '"name": "百玲鞋业进销存 · 东京"'], ['"short_name": "百玲进销存"', '"short_name": "百玲东京"']],
+  },
+};
+const read = (name) => {
+  let text = fs.readFileSync(path.join(src, name), "utf8");
+  if (!tokyo) return text;
+  GERMANY.forEach((old, i) => (text = text.replaceAll(old, TOKYO.server[i])));
+  for (const [from, to] of TOKYO.edits[name] ?? []) {
+    if (text.split(from).length !== 2) throw Error(`东京版：src/${name} 里应该正好有一处 ${from}`);
+    text = text.replace(from, () => to);
+  }
+  return text;
+};
 const sha = (text, encoding) => createHash("sha256").update(text).digest(encoding);
 const integrity = (text) => "sha256-" + sha(text, "base64");
 const files = new Map();
@@ -67,13 +103,15 @@ files.set("index.html", html);
 files.set("help.html", read("help.html"));
 
 // 4. 客户订货页：单独一页，不带进销存的代码。
+if (!tokyo) {
 const shopCss = add("shop", "css", read("shop/shop.css")), shopJs = add("shop", "js", read("shop/shop.js"));
 files.set("shop.html", read("shop/shop.html")
   .replace("<!--STYLES-->", () => `<link rel="stylesheet" href="./${shopCss.name}" integrity="${shopCss.integrity}">`)
   .replace("<!--SCRIPT-->", () => `<script src="./${shopJs.name}" integrity="${shopJs.integrity}" defer></script>`));
+}
 
 for (const f of ["ticket-settings.js", "fixed-paper-settings.js"]) files.set(f, read(`runtime/${f}`));
-for (const f of fs.readdirSync(path.join(src, "assets"))) files.set(f, fs.readFileSync(path.join(src, "assets", f)));
+for (const f of fs.readdirSync(path.join(src, "assets"))) files.set(f, f.endsWith(".webmanifest") ? read(`assets/${f}`) : fs.readFileSync(path.join(src, "assets", f)));
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
