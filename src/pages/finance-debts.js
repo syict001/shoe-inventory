@@ -123,13 +123,13 @@ function debtOrderCard(kind, row) {
     "</small></div>" +
     debtFigures(words.amounts, [row.due, row.paid, row.left]) +
     '<div class="debt-links">' +
-    '<button type="button" class="debt-link" data-ro-doc="' +
+    '<button data-use="debts.document" type="button" class="debt-link" data-ro-doc="' +
     kind +
     '" data-ro-id="' +
     e(row.order.id) +
     '">查看单据 ›</button>' +
     (history
-      ? '<button type="button" class="debt-link" ' +
+      ? '<button data-use="debts.history" type="button" class="debt-link" ' +
         (kind === "sale" ? "data-receipt-history" : "data-payable-history") +
         '="' +
         e(row.order.id) +
@@ -166,7 +166,7 @@ function debtGroupCard(kind, group) {
     e(group.key) +
     '"' +
     (open ? " open" : "") +
-    '><summary><div><b translate="no">' +
+    '><summary data-use="debts.party"><div><b translate="no">' +
     e(group.party) +
     "</b><small>" +
     text +
@@ -179,7 +179,7 @@ function debtGroupCard(kind, group) {
         group.rows.map((row) => debtOrderCard(kind, row)).join("") +
         "</div>" +
         (ids.length
-          ? '<button type="button" class="debt-record" ' +
+          ? '<button data-use="debts.record" type="button" class="debt-record" ' +
             (kind === "sale" ? "data-record-receipt" : "data-record-payable") +
             '="' +
             e(ids[0]) +
@@ -204,7 +204,7 @@ function debtSortBar(state, keys, labels) {
           '<option value="' + key + '"' + (state.sort === key ? " selected" : "") + ">" + labels[i] + "</option>",
       )
       .join("") +
-    '</select></label><button type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
+    '</select></label><button data-use="debts.direction" type="button" class="secondary" data-debt-direction aria-label="切换升降序">' +
     (state.direction < 0 ? "降序 ↓" : "升序 ↑") +
     "</button></div>"
   );
@@ -212,13 +212,13 @@ function debtSortBar(state, keys, labels) {
 
 function debtPager(state, pages) {
   return pages > 1
-    ? '<div class="row record-paging"><button type="button" class="secondary" data-debt-prev' +
+    ? '<div class="row record-paging"><button data-use="debts.prev" type="button" class="secondary" data-debt-prev' +
         (state.page === 1 ? " disabled" : "") +
         ">上一页</button><small>" +
         state.page +
         " / " +
         pages +
-        '</small><button type="button" class="secondary" data-debt-next' +
+        '</small><button data-use="debts.next" type="button" class="secondary" data-debt-next' +
         (state.page === pages ? " disabled" : "") +
         ">下一页</button></div>"
     : "";
@@ -278,7 +278,7 @@ function debtList(kind, view, book, query = "") {
     ]
       .map(
         ([key, label]) =>
-          '<button type="button" class="secondary" data-debt-filter="' +
+          '<button data-use="debts.filter" type="button" class="secondary" data-debt-filter="' +
           key +
           '" aria-pressed="' +
           (state.filter === key) +

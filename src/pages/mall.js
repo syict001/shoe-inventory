@@ -163,8 +163,8 @@ function mallOrderCard(order) {
     (order.note ? '<p class="meta">客户备注：' + e(order.note) + "</p>" : "") +
     (order.reason ? '<p class="meta">未接单原因：' + e(order.reason) + "</p>" : "") +
     '<div class="actions">' +
-    (open ? btn("接单", "mall-accept:" + order.id, "") + (made ? "" : btn("不接单", "mall-reject:" + order.id)) : "") +
-    (made ? btn("查看销售单", "detail:sale:" + made.id) : "") +
+    (open ? btn("", "接单", "mall-accept:" + order.id, "") + (made ? "" : btn("", "不接单", "mall-reject:" + order.id)) : "") +
+    (made ? btn("", "查看销售单", "detail:sale:" + made.id) : "") +
     "</div></article>"
   );
 }
@@ -234,7 +234,7 @@ function mallPage() {
   root.innerHTML =
     head("客户商城") +
     '<div class="mall-share"><p class="notice">测试区：所有人都能看到这里的订单，请勿填写真实姓名、电话和地址。订单 7 天后自动删除。</p><div class="actions">' +
-    btn("复制客户链接", "mall-copy", "") +
+    btn("", "复制客户链接", "mall-copy", "") +
     '<a class="mall-open" href="' +
     e(mallLink()) +
     '" target="_blank" rel="noopener">打开客户页面</a></div></div><div class="mall-tabs" role="group" aria-label="客户商城">' +
@@ -282,7 +282,7 @@ function mallDialog(title, body, submit) {
     '<form class="mall-form" novalidate><div class="row"><h2 tabindex="-1" autofocus>' +
     title +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("", "关闭", "close") +
     "</div>" +
     body +
     '<p class="notice" role="status" hidden></p><div class="actions"><button type="submit">' +
@@ -387,13 +387,13 @@ function openMallAccept(id) {
         if (!form.isConnected) return;
         dlg.innerHTML =
           '<div data-view-only><div class="row"><h2>已接单</h2>' +
-          btn("关闭", "close") +
+          btn("", "关闭", "close") +
           "</div><p>已生成销售单 <b>" +
           e(orderNumber(get(d, "sales", saleId))) +
           "</b>。</p>" +
           (settled ? "" : '<p class="notice">客户那边的状态稍后自动更新。</p>') +
           '<div class="actions">' +
-          btn("查看销售单", "detail:sale:" + saleId, "") +
+          btn("", "查看销售单", "detail:sale:" + saleId, "") +
           "</div></div>";
         if (screen === "mall") render();
       });

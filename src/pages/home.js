@@ -5,9 +5,9 @@ function renderWarehouseHome() {
     pending = warehouseSnapshot.orders.filter((o) => o.status === "待发货").length;
   root.innerHTML =
     compactMainTitle("工作台") +
-    '<div class="tiles"><button type="button" class="tile home-stat" data-action="ship-pending"><span>库房发货</span><strong>待发货 ' +
+    '<div class="tiles"><button data-use="home.ship" type="button" class="tile home-stat" data-action="ship-pending"><span>库房发货</span><strong>待发货 ' +
     pending +
-    ' 单<i aria-hidden="true">›</i></strong></button><button type="button" class="tile home-stat" data-action="home-stock"><span>库存查询</span><strong>可用 ' +
+    ' 单<i aria-hidden="true">›</i></strong></button><button data-use="home.stock" type="button" class="tile home-stat" data-action="home-stock"><span>库存查询</span><strong>可用 ' +
     available +
     ' 双<i aria-hidden="true">›</i></strong></button></div>';
 }
@@ -31,7 +31,7 @@ function homeOwnerStats() {
   ]
     .map(
       ([l, v, a]) =>
-        '<button type="button" class="tile home-stat" data-action="' +
+        '<button data-use="home.tile-' + a.split(":")[0] + '" type="button" class="tile home-stat" data-action="' +
         a +
         '"><span>' +
         l +
@@ -51,10 +51,10 @@ function home() {
     compactMainTitle(
       "工作台",
       mode === "cloud"
-        ? btn("加密备份", "backup") + btn("更改登录密码", "login-password") + '<span id="visitPrivateEntry"></span>'
+        ? btn("home.backup", "加密备份", "backup") + btn("home.password", "更改登录密码", "login-password") + '<span id="visitPrivateEntry"></span>'
         : mode === "preview"
-          ? btn("启用云端保存", "enable-cloud") +
-            btn("更改登录密码", "login-password") +
+          ? btn("home.enableCloud", "启用云端保存", "enable-cloud") +
+            btn("home.password", "更改登录密码", "login-password") +
             '<span id="visitPrivateEntry"></span>'
           : "",
     ) +
@@ -66,15 +66,15 @@ function home() {
     (mode === "demo"
       ? ""
       : '<div class="actions" style="margin:0 0 12px">' +
-        btn("客户管理", "customers") +
-        btn("供货商管理", "suppliers") +
+        btn("home.customers", "客户管理", "customers") +
+        btn("home.suppliers", "供货商管理", "suppliers") +
         "</div>") +
     '<div class="tiles home-summary-strip">' +
     homeOwnerStats() +
     "</div>" +
     mallTile() +
     '<div class="row home-pending-head"><h2>待发货订单</h2>' +
-    btn("更多", "ship-pending") +
+    btn("home.moreOrders", "更多", "ship-pending") +
     "</div>" +
     homeOrderRows(
       d.sales
@@ -95,7 +95,7 @@ function homeOrderRows(orders) {
           number = orderNumber(order);
         const qty = d.sale_lines.filter((line) => line.sale_id === order.id).reduce((sum, line) => sum + line.qty, 0);
         return (
-          '<button type="button" class="home-order-row" data-action="detail:sale:' +
+          '<button data-use="home.order" type="button" class="home-order-row" data-action="detail:sale:' +
           e(order.id) +
           '"><span class="home-order-name">' +
           e(customer.name) +

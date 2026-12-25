@@ -1267,3 +1267,7 @@
 启用客户商城|Customer shop|お客様向けショップを使う
 客户商城已关闭。要用时，请在「管理」里打开。|The customer shop is off. Turn it on in Manage.|お客様向けショップはオフです。「管理」でオンにしてください。
 换鞋类后，下面这些尺码会清掉。确定换吗？|Switching type clears these sizes. Continue?|分類を変えると次のサイズは消えます。変更しますか？
+暂时读不到统计，请稍后再试。|Could not load usage. Try again later.|統計を読み込めません。後でもう一度お試しください。
+开始，以前的点击补不出来。|Earlier clicks cannot be recovered.|それ以前のクリックは復元できません。
+统计还没有打开过。打开后才开始累计。|Counting has never been turned on. It starts when you turn it on.|統計はまだオンになっていません。オンにすると集計が始まります。
+？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。

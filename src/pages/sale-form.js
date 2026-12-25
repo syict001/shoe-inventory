@@ -85,13 +85,13 @@ function editShoeCategory(variantId) {
     p = get(d, "products", v.product_id);
   dlg.innerHTML =
     '<div class="row"><h2>标记鞋类</h2>' +
-    btn("取消", "close") +
+    btn("stock.categoryCancel", "取消", "close") +
     "</div><p>" +
     e(p.sku + " · " + p.name) +
     '</p><p class="meta">同一款的全部颜色和尺码一起分类，不改数量或历史订单。</p><form id="shoeCategoryForm">' +
     shoeCategoryField(p.category) +
     brandEditField(typeof p.brand == "string" ? p.brand : "") +
-    '<button type="submit">保存</button><p class="meta" data-category-status role="status"></p></form>';
+    '<button data-use="stock.categorySave" type="submit">保存</button><p class="meta" data-category-status role="status"></p></form>';
   const f = dlg.querySelector("form"),
     button = f.querySelector("button"),
     cancel = dlg.querySelector('[data-action="close"]'),
@@ -200,7 +200,7 @@ function openSkuPicker(row) {
 
 function saleChip(name, value, label, active, enabled = true) {
   return (
-    '<button type="button" data-sale-option="' +
+    '<button data-use="sale.option" type="button" data-sale-option="' +
     e(name) +
     '" data-sale-value="' +
     e(value) +
@@ -289,7 +289,7 @@ function refreshSaleChips(row, modelVariants, tally) {
               const title = e(n),
                 available = tr("余{n}").replace("{n}", String(left));
               return (
-                '<button type="button" data-sale-option="sale_size" data-sale-value="' +
+                '<button data-use="sale.size" type="button" data-sale-option="sale_size" data-sale-value="' +
                 e(n) +
                 '" aria-pressed="' +
                 String(n === size.value) +
@@ -828,14 +828,14 @@ function saleLine() {
 
   // Keep the neutral state for model lookup, but don't show an “all” category in the test UI.
   const neutral =
-    '<button type="button" data-sale-category="" aria-pressed="true"' +
+    '<button data-use="sale.categoryAll" type="button" data-sale-category="" aria-pressed="true"' +
     ' hidden aria-hidden="true" tabindex="-1"' +
     ">全部</button>";
   const category =
     '<div class="sale-chip-line"><span class="sale-sku-label">鞋类</span><div class="sale-chip-row" role="group" aria-label="筛选鞋类">' +
     neutral +
     "" +
-    '<button type="button" data-sale-category="男鞋" aria-pressed="false">男鞋</button><button type="button" data-sale-category="女鞋" aria-pressed="false">女鞋</button>' +
+    '<button data-use="sale.categoryMen" type="button" data-sale-category="男鞋" aria-pressed="false">男鞋</button><button data-use="sale.categoryWomen" type="button" data-sale-category="女鞋" aria-pressed="false">女鞋</button>' +
     "</div></div>";
   const color =
     '<div class="sale-chip-line sale-color-filter"><span class="sale-sku-label">颜色</span><select name="sale_color" data-sale-facet ' +
@@ -851,15 +851,15 @@ function saleLine() {
   return (
     '<div class="formline"><div class="row"><h3>开单明细' +
     " <span data-sale-line-number></span>" +
-    '</h3><div class="sale-line-actions"><button type="button" class="secondary" data-sale-repeat hidden>' +
+    '</h3><div class="sale-line-actions"><button data-use="sale.repeat" type="button" class="secondary" data-sale-repeat hidden>' +
     "同款" +
     "</button>" +
-    ('<button type="button" class="secondary" data-sale-clear>清除</button>' + btn("移除", "remove")) +
+    ('<button data-use="sale.clearLine" type="button" class="secondary" data-sale-clear>清除</button>' + btn("sale.removeLine", "移除", "remove")) +
     '</div></div><div class="sale-supplier"><span class="sale-sku-label">供货商</span><select name="supplier_id" hidden aria-hidden="true" tabindex="-1">' +
     saleSupplierOptions(true) +
     '</select><div class="sale-chip-row sale-supplier-buttons" role="group" aria-label="供货商" data-sale-supplier-buttons></div></div><div class="sale-sku-control"><span class="sale-sku-label">进货型号</span><select name="sale_model" data-sale-facet tabindex="-1" aria-hidden="true" hidden>' +
     saleModelOptions(available) +
-    '</select><select name="variant_id" required tabindex="-1" aria-hidden="true" hidden><option value=""></option></select><div class="sale-sku-actions"><button type="button" class="sale-sku-trigger" data-sku-picker aria-haspopup="dialog" aria-expanded="false"><span data-sku-trigger-label>选择进货型号</span><span aria-hidden="true">▾</span></button><button type="button" class="secondary sale-intake-trigger" data-sale-intake aria-haspopup="dialog" disabled>' +
+    '</select><select name="variant_id" required tabindex="-1" aria-hidden="true" hidden><option value=""></option></select><div class="sale-sku-actions"><button data-use="sale.skuPicker" type="button" class="sale-sku-trigger" data-sku-picker aria-haspopup="dialog" aria-expanded="false"><span data-sku-trigger-label>选择进货型号</span><span aria-hidden="true">▾</span></button><button data-use="sale.intake" type="button" class="secondary sale-intake-trigger" data-sale-intake aria-haspopup="dialog" disabled>' +
     "入库明细" +
     '</button></div><p class="meta" data-sku-required role="alert" hidden>请先选择型号</p></div>' +
     filters +
@@ -873,7 +873,7 @@ function saleLine() {
       centeredPairPriceField("price", "每双售价", 'inputmode="decimal" required min="0" step=".01"'),
     ) +
     '<div class="sale-line-subtotal"><span>小计</span><strong data-sale-subtotal>0.00</strong></div>' +
-    '</div></div><details class="sale-price-reference" hidden><summary>价格参考</summary><p class="meta" data-sale-cost-hint role="status" hidden></p><p class="meta" data-sale-price-history role="status" hidden></p></details><p class="meta" data-price-warning role="status" hidden></p></div>'
+    '</div></div><details class="sale-price-reference" hidden><summary data-use="sale.priceHelp">价格参考</summary><p class="meta" data-sale-cost-hint role="status" hidden></p><p class="meta" data-sale-price-history role="status" hidden></p></details><p class="meta" data-price-warning role="status" hidden></p></div>'
   );
 }
 
@@ -899,7 +899,7 @@ function saleEntryContact() {
     '<section class="sale-entry-contact" aria-labelledby="saleEntryContactTitle"><h3 id="saleEntryContactTitle">客户及收货信息</h3>' +
     partyPicker(false) +
     '<p class="meta" data-sale-customer-phone hidden></p><label class="sale-new-customer-phone" hidden><span>客户电话</span><input name="customer_phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="新客户，可不填" disabled></label>' +
-    '<p class="meta" data-matrix-history-customer-hint role="status" hidden></p><details class="sale-contact-details"><summary><span>收货资料</span><small data-sale-contact-summary translate="no"></small></summary>' +
+    '<p class="meta" data-matrix-history-customer-hint role="status" hidden></p><details class="sale-contact-details"><summary data-use="sale.contact"><span>收货资料</span><small data-sale-contact-summary translate="no"></small></summary>' +
     deliveryFields({}, { heading: false }) +
     "</details></section>"
   );
@@ -921,6 +921,7 @@ function mountSaleCompactExtras(form) {
   extra.className = "sale-entry-extras";
   const summary = document.createElement("summary");
   summary.textContent = "更多信息";
+  summary.dataset.use = "sale.moreInfo";
   const pickingNote = form.elements.pickingNote?.closest("label");
   extra.append(summary, ...(pickingNote ? [pickingNote] : []), memo);
   payment.after(extra);
@@ -1019,7 +1020,7 @@ function saleSupplierShortcut(id) {
 function saleOtherSupplierMarkup(select, names) {
   const selected = names.get(select.value) || interfaceLanguage.translate("全部");
   return (
-    '<button type="button" class="secondary sale-supplier-field" data-sale-other-supplier aria-haspopup="dialog" aria-label="' +
+    '<button data-use="sale.supplierOther" type="button" class="secondary sale-supplier-field" data-sale-other-supplier aria-haspopup="dialog" aria-label="' +
     e(interfaceLanguage.translate("供货商") + "：" + selected) +
     '" title="' +
     e(selected) +
@@ -1132,7 +1133,7 @@ function openSaleIntake(trigger) {
       (l) => purchaseLots.has(l.lot_id) && saleById.get(l.sale_id)?.status === "待发货",
     );
     const reservedHtml = reserved.length
-      ? '<details class="purchase-detail-more"><summary>待发货锁定</summary>' +
+      ? '<details class="purchase-detail-more"><summary data-use="sale.intakeReserved">待发货锁定</summary>' +
         reserved
           .map((l) => {
             const v = variantById.get(l.variant_id);
@@ -1157,7 +1158,7 @@ function openSaleIntake(trigger) {
       sums.get(v.id).reserved += reserved.filter((l) => l.lot_id === lotId).reduce((n, l) => n + Number(l.qty), 0);
     }
     const stockHtml = sums.size
-      ? '<details class="purchase-detail-more"><summary>本批库存</summary>' +
+      ? '<details class="purchase-detail-more"><summary data-use="sale.intakeLot">本批库存</summary>' +
         [...sums.values()]
           .map(
             (x) =>
@@ -1174,7 +1175,7 @@ function openSaleIntake(trigger) {
       stockHtml +
       reservedHtml +
       (photos.length
-        ? '<details class="purchase-detail-more"><summary>附件照片</summary>' +
+        ? '<details class="purchase-detail-more"><summary data-use="sale.intakePhoto">附件照片</summary>' +
           photos.map((a) => attachmentPhotoTag(a, "sale-intake-photo")).join("") +
           "</details>"
         : "")
@@ -1186,7 +1187,7 @@ function openSaleIntake(trigger) {
       return (
         '<details class="purchase-detail-more sale-intake-order" data-intake-id="' +
         e(p.id) +
-        '"><summary><span translate="no">' +
+        '"><summary data-use="sale.intakeOrder"><span translate="no">' +
         e([orderNumber(p), beijingDateKey(p.created_at), supplierName].filter(Boolean).join(" · ")) +
         "</span></summary><div></div></details>"
       );
@@ -1194,7 +1195,7 @@ function openSaleIntake(trigger) {
     .join("");
   dlg.innerHTML =
     '<section class="sale-review sale-intake-sheet" aria-label="入库明细"><div class="row sale-review-head"><h2>入库明细</h2>' +
-    btn("关闭", "close") +
+    btn("sale.intakeClose", "关闭", "close") +
     "</div>" +
     (orders.length === 1
       ? body(orders[0].id)

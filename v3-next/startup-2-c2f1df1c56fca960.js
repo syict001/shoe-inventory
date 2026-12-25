@@ -1,4 +1,961 @@
 "use strict";
+// data/usage-buttons
+// 全部按钮的固定编号。格式：画面.动作|名称；名称后面带 * 的是保存类按钮，另外统计保存成功次数。
+// 编号用过以后不要改，也不要给别的按钮用。改按钮文字时只改这里的名称。
+// 按钮不要了：把这一行移到 USAGE_RETIRED，历史次数还能看到。
+// 每个按钮都必须有编号，tests/usage.test.mjs 会检查。客户商城目前搁置，不统计。
+const USAGE_SCREENS = {
+  nav: "导航栏",
+  home: "首页",
+  purchase: "进货",
+  order: "订货单",
+  sale: "销售开单",
+  saleEdit: "编辑销售单",
+  ship: "发货",
+  stock: "库存",
+  return: "退货",
+  finance: "对账",
+  debts: "欠款与货款",
+  statement: "客户对账",
+  monthly: "按月对账",
+  profit: "毛利",
+  payment: "收付款",
+  records: "业务记录",
+  detail: "业务详情",
+  related: "关联单据",
+  receipt: "单据预览",
+  transactions: "客户交易记录",
+  purchaseFix: "更正进货单",
+  logistics: "物流登记",
+  picking: "配货单",
+  parties: "客户与供货商",
+  opening: "期初账",
+  manage: "管理",
+  receiving: "收货人管理",
+  warehouseAccounts: "库房账号",
+  tickets: "账票管理",
+  orderTicket: "订货单模板",
+  saleTicket: "销售单模板",
+  appearance: "颜色和字号",
+  backup: "备份与历史版本",
+  usage: "使用情况统计",
+  visits: "访问一览",
+  issues: "问题一览",
+  warehouse: "库房",
+  login: "登录与注册",
+  relogin: "重新登录",
+  password: "更改登录密码",
+  passkey: "通行密钥",
+  enableCloud: "启用云端保存",
+  common: "通用",
+};
+
+const USAGE_LIST = `
+nav.preferences|管理（偏好设置）
+nav.exit|退出
+nav.back|返回
+nav.manage|管理
+nav.home|首页
+nav.purchase|进货
+nav.sale|销售
+nav.ship|发货
+nav.stock|库存
+nav.return|退货
+nav.finance|对账
+nav.records|业务记录
+home.warehouseResolved|已核对库房问题*
+home.visits|访问一览
+home.ship|库房发货
+home.stock|库存查询
+home.backup|加密备份
+home.password|更改登录密码
+home.enableCloud|启用云端保存
+home.customers|客户管理
+home.suppliers|供货商管理
+home.moreOrders|更多待发货
+home.order|打开待发货订单
+home.tile-home-stock|可用库存
+home.tile-ship-pending|待发货
+home.tile-return-review|待审核退货
+purchase.removeCarton|移除整箱
+purchase.cartonWomen|整箱选女鞋
+purchase.cartonMen|整箱选男鞋
+purchase.carton20|整箱 20 双
+purchase.carton30|整箱 30 双
+purchase.cartonLess|减少一箱
+purchase.cartonMore|增加一箱
+purchase.cartonPriceCancel|每箱金额取消
+purchase.cartonPriceConfirm|每箱金额确定
+purchase.cartonSizeOpen|添加鞋码
+purchase.cartonSizeConfirm|确认添加鞋码
+purchase.payNone|未付款
+purchase.payPartial|部分付款
+purchase.payFull|已付清
+purchase.order|订货
+purchase.addCarton|添加整箱
+purchase.addPairs|添加散双
+purchase.saveDraft|保存草稿*
+purchase.supplierHistoryClose|供货商交易记录关闭
+purchase.supplierHistoryDetail|进货详情
+purchase.supplierHistoryPrev|上一页
+purchase.supplierHistoryNext|下一页
+purchase.priceStep|进价加减
+purchase.priceClear|清空进价
+purchase.pricePrevious|沿用上次进价
+purchase.removeLine|移除一行
+purchase.previewClose|返回修改
+purchase.savePending|保存订货单或待入库单*
+purchase.confirm|确认入库*
+purchase.supplierHistory|供货商交易记录
+purchase.supplierOther|其他供货商
+purchase.modeOrder|先订货
+purchase.modeDirect|货已到，直接入库
+purchase.camera|拍照
+purchase.album|相册选照片
+purchase.cartonPrice|输入每箱金额
+purchase.moreInfo|展开更多信息
+purchase.supplierChoice|选择供货商
+purchase.suppliers|供货商管理
+purchase.history|历史记录
+purchase.addLine|添加一行
+purchase.preview|预览进货
+order.drafts|展开订货草稿
+order.draftContinue|继续填写草稿
+order.leaveSave|离开时保存草稿*
+order.leaveContinue|离开时继续填写
+order.leaveDiscard|不保存离开
+order.imageClose|订货图片关闭
+order.imageShare|分享订货图片
+order.back|返回列表
+order.receive|到货入库
+order.image|订货图片
+order.delete|删除待入库单*
+order.imageSave|保存订货图片
+sale.collectFull|已收齐
+sale.collectPartial|只收一部分
+sale.collectNone|还没收
+sale.partyToggle|展开客户列表
+sale.customerHistory|历史订单
+sale.finderClose|客户查找关闭
+sale.finderRegionOpen|展开地区筛选
+sale.finderChoose|选择客户
+sale.finderMore|显示更多客户
+sale.finderNew|使用新客户
+sale.finderRegion|选择地区
+sale.confirmBack|返回修改
+sale.confirm|确认开单*
+sale.option|选择颜色等选项
+sale.size|选择尺码
+sale.categoryAll|鞋类全部
+sale.categoryMen|鞋类男鞋
+sale.categoryWomen|鞋类女鞋
+sale.repeat|同款
+sale.clearLine|清除一行
+sale.removeLine|移除一行
+sale.skuPicker|选择进货型号
+sale.intake|入库明细
+sale.priceHelp|展开价格参考
+sale.contact|展开收货资料
+sale.supplierOther|选择其他供货商
+sale.intakeReserved|展开待发货锁定
+sale.intakeLot|展开本批库存
+sale.intakePhoto|展开附件照片
+sale.intakeOrder|展开入库单
+sale.intakeClose|入库明细关闭
+sale.sizePrices|个别尺码不同价格
+sale.priceHistory|展开历史价格
+sale.camera|拍照
+sale.album|相册选照片
+sale.moreInfo|展开更多信息
+sale.sizeSummary|修改尺码双数
+sale.supplierChoice|选择供货商
+sale.customers|客户管理
+sale.history|历史记录
+sale.addLine|添加一行
+sale.preview|预览开单
+saleEdit.remove|移除商品
+saleEdit.close|关闭
+saleEdit.add|添加商品
+saleEdit.save|保存修改*
+ship.confirmClose|确认发货窗口关闭
+ship.confirmSubmit|确认窗口确认发货*
+ship.ship|确认发货
+ship.wechat|发送配货单
+ship.notify|通知库房
+ship.address|修改或填写地址
+ship.logistics|物流登记
+ship.more|展开更多操作
+ship.detail|详情
+ship.records|发货记录
+ship.logisticsNew|顶部物流登记
+ship.prev|上一页
+ship.next|下一页
+stock.boxPurchase|箱子的采购详情
+stock.categoryCancel|标记鞋类取消
+stock.categorySave|标记鞋类保存*
+stock.clear|清除筛选
+stock.byBox|按箱看
+stock.filter|展开筛选条件
+stock.bySize|按尺码看
+stock.boxPrev|按箱上一页
+stock.boxNext|按箱下一页
+stock.incoming|展开在途待入库
+stock.sizeDetail|尺码详情
+stock.modelClose|库存详情关闭
+stock.modelDetail|库存详情
+stock.prev|上一页
+stock.next|下一页
+stock.hideZero|隐藏零库存
+return.edit|编辑
+return.withdraw|撤回*
+return.keep|登记退货差额
+return.unkeep|撤销退货差额*
+return.keepClose|退货差额窗口关闭
+return.keepSubmit|退货差额保存*
+return.detail|详情
+return.approve|确认收到鞋*
+return.reject|拒绝*
+return.refund|登记已退款
+return.keepRest|剩下的不退了
+return.new|新增退货
+return.prev|上一页
+return.next|下一页
+return.formClose|退货窗口关闭
+return.save|保存退货*
+return.filter-pending|筛选：待处理
+return.filter-review|筛选：待审核
+return.filter-all|筛选：全部
+return.filter-done|筛选：已结束
+finance.document|查看单据
+finance.party|展开往来单位
+finance.undated|展开日期待核
+finance.flowFilter|收支筛选
+finance.when-pick|自选日期
+finance.prevDay|前一天
+finance.nextDay|后一天
+finance.tab-unconfirmed|退款待核
+finance.tab-receivables|客户欠款
+finance.tab-payables|待付货款
+finance.tab-refunds|待退款
+finance.tab-flows|收付流水
+finance.tab-profit|毛利
+finance.tab-customers|客户对账
+finance.tab-monthly|按月对账
+finance.when-today|日期：今天
+finance.when-yesterday|日期：昨天
+finance.when-before|日期：前天
+finance.when-month|日期：本月
+finance.when-lastMonth|日期：上月
+debts.document|查看单据
+debts.history|收付款记录
+debts.party|展开往来单位
+debts.record|登记收付款
+debts.direction|切换升降序
+debts.prev|上一页
+debts.next|下一页
+debts.filter|欠款筛选
+statement.prevDay|前一天
+statement.nextDay|后一天
+statement.search|搜索
+statement.customer|打开客户对账
+statement.idle|展开当日无往来客户
+statement.back|返回全部客户
+statement.refund|登记退款
+statement.approveReturn|确认收到鞋*
+statement.day|打开某一天
+statement.more|显示更多
+statement.share|分享对账单
+statement.receipt|登记收款
+statement.pickClose|选择收款单关闭
+statement.pickReceipt|选择收款单
+statement.imageClose|对账图片关闭
+statement.imageShare|分享对账图片
+statement.imageSave|保存对账图片
+monthly.party|展开往来单位
+monthly.document|查看单据
+monthly.unconfirmed|查看待核
+monthly.pending|展开待核资料
+monthly.side|切换客户或供货商
+monthly.lock|锁定月份
+monthly.unlock|解锁月份
+monthly.lockClose|月份锁定窗口关闭
+monthly.lockSubmit|确认锁定或解锁*
+profit.direction|切换升降序
+profit.sort|按列排序
+profit.item|打开商品毛利
+profit.more|显示更多
+profit.back|返回全部商品
+profit.document|查看单据
+payment.cancelSaleClose|取消订单窗口关闭
+payment.cancelSaleSubmit|确认取消销售单*
+payment.refundClose|退款窗口关闭
+payment.refundSubmit|确认已退款*
+payment.receiptClose|收款窗口关闭
+payment.receiptSubmit|确认到账并登记*
+payment.payableClose|付款窗口关闭
+payment.payableSubmit|确认付款并登记*
+payment.receiptHistoryClose|收款记录关闭
+payment.receiptVoid|撤销收款误记
+payment.receiptVoidClose|撤销收款窗口关闭
+payment.receiptVoidSubmit|确认撤销收款误记*
+payment.payableHistoryClose|付款记录关闭
+payment.payableVoid|撤销付款误记
+payment.payableVoidClose|撤销付款窗口关闭
+payment.payableVoidSubmit|确认撤销付款误记*
+records.prev|上一页
+records.next|下一页
+records.detail|详情
+detail.boxes|展开整箱明细
+detail.productName|展开商品名称
+detail.supplierPayments|付款记录
+detail.purchaseNote|更正采购备注
+detail.voidPurchase|作废进货单
+detail.section|展开明细分组
+detail.copyShipmentNo|复制发货单号
+detail.related|关联单据
+detail.notify|通知库房
+detail.close|关闭
+detail.original|查看原单或详情
+detail.editSale|编辑订单
+detail.logistics|物流登记
+detail.cancelSale|取消订单
+detail.saleOriginal|销售详情查看原单
+detail.saleEdit|销售详情编辑订单
+detail.saleCancel|销售详情取消订单
+detail.historyBack|返回历史或交易记录
+detail.print|打印 / 存 PDF
+detail.linkedDoc|打开相关单据
+detail.pendingEdit|待发货编辑订单
+detail.pendingCancel|待发货取消订单
+detail.refund|登记已退款
+detail.shoeCategory|标记鞋类
+detail.adjustStock|盘亏调整
+detail.receipt|单据预览
+detail.closeTop|顶部关闭
+related.close|关闭
+related.open|打开关联单据
+receipt.detail|返回详情
+receipt.print|打印 / 存 PDF
+receipt.close|关闭
+transactions.close|客户交易记录关闭
+transactions.more|显示更多
+transactions.open|查看订单
+purchaseFix.history|展开更正记录
+purchaseFix.close|关闭
+purchaseFix.submit|确认保存*
+logistics.cancel|取消
+logistics.save|保存登记*
+logistics.dropOld|移除已有凭证
+logistics.dropNew|移除新选凭证
+logistics.camera|拍照
+logistics.album|相册导入
+picking.settingsClose|配货单设置关闭
+picking.settingsSave|保存配货单设置*
+picking.sent|确认已发送*
+picking.close|关闭
+picking.share|分享到微信群
+picking.copy|复制到剪贴板
+picking.notifyOnly|仅通知库房*
+picking.text|展开配货单文字
+picking.amountSwitch|显示实际金额
+parties.regionOpen|展开地区筛选
+parties.region|选择地区
+parties.copyWechat|复制微信号
+parties.rating|展开星级说明
+parties.supplierState|停用或恢复供货商
+parties.supplierDelete|删除供货商
+parties.sortClose|排序窗口关闭
+parties.sortSave|保存顺序*
+parties.sortUp|上移
+parties.sortDown|下移
+parties.sortOpen|排序
+parties.new|新增客户或供货商
+parties.customers|客户管理
+parties.suppliers|供货商管理
+parties.prev|上一页
+parties.next|下一页
+parties.customerState|停用、恢复或删除客户
+parties.transactions|交易记录
+parties.edit|编辑
+parties.confirmClose|客户确认窗口关闭
+parties.customerConfirm|确认变更客户状态*
+parties.supplierConfirmClose|供货商确认窗口关闭
+parties.supplierConfirm|确认变更供货商状态*
+parties.editClose|资料窗口关闭
+parties.save|保存资料*
+opening.saveDebt|保存这一笔*
+opening.saveStock|保存这一款*
+opening.close|关闭
+opening.detail|详情
+opening.unlock|解锁期初账
+opening.lock|全部录完，锁定*
+opening.reasonClose|原因窗口关闭
+opening.reasonSubmit|原因窗口确认*
+opening.detailClose|期初详情关闭
+opening.pay|登记收付款
+opening.paid|收付款记录
+opening.void|作废这笔期初
+opening.tab-stock|老库存
+opening.tab-customer|客户欠我的
+opening.tab-supplier|我欠供货商的
+manage.languageBack|语言返回管理
+manage.language|语言
+manage.guide|使用说明
+manage.showHelp|显示帮助
+manage.languagePick|选择语言
+manage.exit|退出
+manage.preferencesClose|偏好设置关闭
+manage.close|关闭
+manage.customers|客户管理
+manage.suppliers|供货商管理
+manage.receiving|收货人管理
+manage.warehouseAccounts|库房账号
+manage.opening|期初账
+manage.tickets|账票管理
+manage.wheelSound|滚轮音效
+manage.directIntake|允许直接入库*
+manage.sizePrices|个别尺码不同价格*
+manage.versions|历史版本
+manage.backupCheck|核对或恢复备份
+receiving.close|关闭
+receiving.edit|编辑
+receiving.default|设为默认*
+receiving.save|保存收货地址*
+receiving.cancel|取消编辑
+receiving.add|添加收货地址
+warehouseAccounts.close|关闭
+warehouseAccounts.save|新建账号或保存新密码
+warehouseAccounts.cancel|取消重置
+warehouseAccounts.refresh|刷新账号列表
+warehouseAccounts.reset|重置密码
+warehouseAccounts.disable|停用
+warehouseAccounts.supplierSwitch|库房能看到供货商*
+tickets.back|关闭账票页
+tickets.ticketOrder|订货单
+tickets.ticketIntake|采购入库单（未开放）
+tickets.ticketSale|销售单
+tickets.ticketPick|配货单金额设置
+tickets.ticketShip|出库单（未开放）
+tickets.ticketReturn|退货单（未开放）
+orderTicket.save|保存订货单模板*
+orderTicket.reset|恢复默认样式
+orderTicket.item|展开一项样式
+orderTicket.seal|点预览改章字
+saleTicket.save|保存设置*
+saleTicket.close|关闭
+saleTicket.retire|停用账票
+saleTicket.retireConfirm|确认停用
+saleTicket.retireCancel|取消停用
+saleTicket.reset|恢复默认版式
+saleTicket.new|新增账票
+saleTicket.default|设为默认
+saleTicket.moveBack|前移
+saleTicket.moveNext|后移
+saleTicket.open|打开账票
+saleTicket.seal|编辑印章文字
+appearance.open|换颜色和字号
+appearance.theme|选择颜色
+appearance.option|选择字号或间距
+appearance.followSystem|跟随手机深浅模式
+appearance.reset|恢复默认设置
+backup.photosClose|照片备份关闭
+backup.photosNext|下载下一份照片
+backup.check|核对备份
+backup.checkClose|核对备份关闭
+backup.restore|覆盖并恢复
+backup.versionsClose|历史版本关闭
+backup.viewVersion|查看这一版
+usage.open|使用情况统计
+usage.close|关闭
+usage.range|日、月、全部切换
+usage.prev|前一天或前一月
+usage.next|后一天或后一月
+usage.refresh|刷新
+usage.group|常用、少用筛选
+usage.order|切换排序
+usage.detail|查看各用户次数
+usage.switch|统计开关
+usage.clear|清理统计
+visits.close|关闭
+visits.refresh|刷新记录
+visits.clear|清空记录
+issues.close|关闭
+issues.new|展开新增问题
+issues.submit|发布问题
+issues.reply|提交答复
+warehouse.pickDetail|发货详情
+warehouse.ship|确认发货
+warehouse.history|发货记录
+warehouse.bySize|按尺码看
+warehouse.boxPrev|按箱上一页
+warehouse.boxNext|按箱下一页
+warehouse.stockClose|库存详情关闭
+warehouse.shipClose|发货窗口关闭
+warehouse.shipSubmit|库房确认发货*
+warehouse.pickClose|发货详情关闭
+warehouse.photo|发货照片
+login.installApp|添加桌面图标
+login.passkeySetup|开通通行密钥
+login.savePassword|保存新密码
+login.submit|登录
+login.register|注册账号
+login.forgot|忘记登录密码
+login.passkey|通行密钥登录
+login.signup|注册
+login.backFromSignup|注册页返回登录
+login.sendReset|发送重置邮件
+login.backFromReset|重置页返回登录
+login.trial|先试用，不保存
+login.exitNewShop|新账套页退出
+login.createLedger|启用或建立加密账套
+login.legacyBack|旧资料页返回登录
+login.legacyNew|另建空白账套
+login.unlock|进入云端系统
+login.backFromUnlock|解锁页返回登录
+login.demoClose|体验窗口关闭
+login.demoNickname|用昵称进入
+login.demoAnonymous|匿名进入
+login.warehouseSubmit|库房登录提交
+login.warehouseBack|返回店主登录
+login.showPassword|显示密码
+login.backFromRecovery|设新密码页返回登录
+login.guest|免登录体验
+login.warehouse|库房登录
+relogin.submit|继续使用
+relogin.passkey|通行密钥登录
+relogin.exit|退出账号
+password.submit|更改登录密码
+password.close|关闭
+passkey.close|关闭
+passkey.create|开通通行密钥
+enableCloud.close|关闭
+common.wheelCancel|滚轮取消
+common.wheelConfirm|滚轮确定
+common.zoomClose|关闭放大文字
+common.sortHead|按表头排序
+common.sort|列表排序
+common.dial|拨号
+common.update|打开最新版
+common.sortDirection|切换升降序
+common.messageOk|知道了
+common.help|帮助
+`;
+
+const USAGE_RETIRED = ``;
+
+// data/usage
+// 按钮使用次数。点一下只记在本机，攒一批再传，不排在业务请求里；这里出任何错都只丢统计，不影响开单。
+// 只记按钮编号、日期、次数和最后时间。是谁由服务器认，默认关闭，由开发者账号打开。
+const usage = (() => {
+  const API = "https://pswtuqtasfkthpahyudq.supabase.co/rest/v1/rpc/inventory_v3_usage_",
+    KEY = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
+    BATCH = "bailing-usage:",
+    STATES = "bailing-usage-states",
+    SEND_EVERY = 5 * 60e3,
+    ASK_EVERY = 30 * 60e3, // 多久问一次开关
+    LEFT_BEHIND = 30 * 60e3, // 别的标签页多久没动，就当它已经关了，代它上传
+    KEEP = 60 * 864e5,
+    CLAIM = 2 * 60e3;
+  const saves = new Set([...USAGE_LIST.matchAll(/^(\S+?)\|.*\*$/gm)].map((m) => m[1]));
+  let current = "",
+    pressed = null,
+    busy = false,
+    sentAt = Date.now(),
+    asked = {},
+    tried = {};
+
+  // 自动化测试、测试网址、本机打开的都不算
+  function counting() {
+    return (
+      !navigator.webdriver &&
+      location.origin === "https://syict001.github.io" &&
+      /^\/shoe-inventory\/v3-next\/(?:index\.html)?$/.test(location.pathname)
+    );
+  }
+  function login() {
+    return mode === "cloud" ? V3Cloud.usageLogin() : mode === "warehouse" ? warehouseAuth.usageLogin() : null;
+  }
+  function whoNow() {
+    if (mode === "demo" || mode === "preview") return "demo";
+    return login()?.who || "gate";
+  }
+  function load(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch (_) {
+      return null;
+    }
+  }
+  function store(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+  function batches() {
+    return Object.keys(localStorage).filter((k) => k.startsWith(BATCH));
+  }
+
+  function count(id, column) {
+    const who = whoNow(),
+      states = load(STATES) || {},
+      state = states[who];
+    // 刚登录还不知道这个账号的开关：先记着，问到了再决定留不留
+    if (!(state ? state.on : states.gate?.on)) return;
+    const epoch = state?.epoch ?? null,
+      now = Date.now();
+    let batch = current && load(current);
+    if (!batch || batch.sealed || batch.who !== who || batch.epoch !== epoch) {
+      current = BATCH + appRandomUUID();
+      batch = { who, epoch, rows: {} };
+    }
+    const row = (batch.rows[fdate(new Date()) + "|" + id] ||= [0, 0, ""]);
+    row[column]++;
+    row[2] = new Date(now).toISOString();
+    batch.touched = now;
+    store(current, batch);
+  }
+
+  async function call(name, body, token, keepalive = false) {
+    const ctl = appAbortController(),
+      timer = setTimeout(() => ctl.abort(), 20e3);
+    try {
+      const r = await fetch(API + name, {
+        method: "POST",
+        headers: {
+          apikey: KEY,
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: ctl.signal,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        keepalive,
+      });
+      if (!r.ok) throw Error("usage " + r.status);
+      return await r.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const envOf = (who) => (who === "demo" ? "demo" : "gate");
+
+  function learn(who, answer) {
+    if (typeof answer?.on !== "boolean" || typeof answer.epoch !== "string") throw Error("usage answer");
+    const states = load(STATES) || {};
+    states[who] = { on: answer.on, epoch: answer.epoch, at: Date.now() };
+    const kept = Object.entries(states).sort((a, b) => b[1].at - a[1].at);
+    store(STATES, Object.fromEntries(kept.filter(([k], i) => i < 12 || k === "gate" || k === "demo")));
+    asked[who] = Date.now();
+    for (const key of batches()) {
+      const batch = load(key);
+      if (batch?.who !== who || batch.epoch !== null) continue;
+      if (answer.on) store(key, { ...batch, epoch: answer.epoch });
+      else localStorage.removeItem(key);
+    }
+  }
+
+  async function send(keepalive) {
+    const token = login()?.token,
+      me = whoNow();
+    for (const who of new Set([me, "gate", "demo"])) {
+      const signed = who !== "gate" && who !== "demo";
+      const mine = batches().filter((k) => load(k)?.who === who);
+      if ((who === me || mine.length) && !(Date.now() - asked[who] < ASK_EVERY))
+        learn(who, await call("status", { p_env: envOf(who) }, signed ? token : "", keepalive));
+      for (const key of mine) {
+        const batch = load(key);
+        if (!batch || batch.epoch === null) continue;
+        if (!batch.sealed) {
+          if (key !== current && Date.now() - batch.touched < LEFT_BEHIND) continue; // 另一个标签页还在用
+          store(key, { ...batch, sealed: true }); // 封好以后内容不再变，重传多少次都是同一批
+        }
+        const rows = Object.entries(batch.rows).map(([k, v]) => [...k.split("|"), ...v]);
+        const answer = await call(
+          "add",
+          { p_batch: key.slice(BATCH.length), p_epoch: batch.epoch, p_env: envOf(who), p_rows: rows },
+          signed ? token : "",
+          keepalive,
+        );
+        if (answer?.status === "busy") return;
+        learn(who, answer);
+        localStorage.removeItem(key); // 收到确认才删；没收到就留着，下次用同一个批号再传
+      }
+    }
+  }
+
+  async function flush(keepalive = false) {
+    if (busy || !counting() || (!keepalive && (saving || syncing || document.hidden))) return;
+    busy = true;
+    sentAt = Date.now();
+    tried[whoNow()] = true; // 换了账号马上问一次；问不到就等下一个 5 分钟，不反复打扰服务器
+    try {
+      for (const key of batches()) {
+        const touched = load(key)?.touched;
+        if (!touched || Date.now() - touched > KEEP) localStorage.removeItem(key);
+      }
+      await send(keepalive);
+    } catch (_) {
+      // 断网或服务器不通：留在本机，下次再传
+    } finally {
+      busy = false;
+    }
+  }
+
+  // 只有真人点的才算；程序代点的 isTrusted 是 false
+  function onClick(ev) {
+    if (!ev.isTrusted) return;
+    try {
+      const id = ev.target.closest?.("[data-use]")?.dataset.use;
+      if (!id) return;
+      pressed = saves.has(id) ? { id, at: Date.now() } : null;
+      if (counting()) count(id, 0);
+    } catch (_) {}
+  }
+  // 保存开始时认领刚点的保存按钮；认领一次就清掉
+  function claim() {
+    const last = pressed;
+    pressed = null;
+    return last && Date.now() - last.at < CLAIM ? last.id : "";
+  }
+  function done(id) {
+    try {
+      if (id && counting()) count(id, 1);
+    } catch (_) {}
+  }
+  function forget() {
+    pressed = null;
+  }
+
+  function start() {
+    window.addEventListener("click", onClick, true);
+    document.addEventListener("visibilitychange", () => document.hidden && void flush(true));
+    setInterval(() => {
+      if (Date.now() - sentAt > SEND_EVERY || !tried[whoNow()]) void flush();
+    }, 15e3);
+    setTimeout(() => void flush(), 3e3);
+  }
+  return { start, claim, done, forget, flush };
+})();
+
+// data/visits
+const V3Visit = (() => {
+  const endpoint = "https://pswtuqtasfkthpahyudq.supabase.co/rest/v1/rpc/inventory_v3_visit_demo_network",
+    publicKey = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
+  function publicPage() {
+    return (
+      typeof location !== "undefined" &&
+      location.origin === "https://syict001.github.io" &&
+      /^\/shoe-inventory\/v3-test\/(?:index\.html)?$/.test(location.pathname)
+    );
+  }
+  function recordDemo(nick) {
+    if (!publicPage()) return;
+    try {
+      void fetch(endpoint, {
+        method: "POST",
+        headers: { apikey: publicKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_open: appRandomUUID(), p_nickname: nick || null }),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  function safeNickname(raw) {
+    const nickname = String(raw || "").trim();
+    return nickname && Array.from(nickname).length <= 24 && !/[@\x00-\x1f\x7f]|[0-9]{7,}/.test(nickname)
+      ? nickname
+      : "";
+  }
+  function enterDemo(onEnter) {
+    if (!publicPage()) return onEnter();
+    dlg.innerHTML =
+      '<div class="row"><h2>开始体验</h2>' +
+      btn("login.demoClose", "关闭", "close") +
+      '</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button data-use="login.demoNickname" type="submit">用昵称进入</button><button data-use="login.demoAnonymous" type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
+    const form = dlg.querySelector("#demoNicknameForm"),
+      skip = dlg.querySelector("#demoAnonymous"),
+      status = dlg.querySelector("#demoNicknameStatus");
+    ((form.onsubmit = (ev) => {
+      ev.preventDefault();
+      const nickname = safeNickname(form.elements.nickname.value);
+      if (!nickname) {
+        ((status.hidden = !1), (status.textContent = "请填昵称（不要填手机号或邮箱），或点匿名进入。"));
+        return;
+      }
+      return (dlg.close(), onEnter(nickname));
+    }),
+      (skip.onclick = () => (dlg.close(), onEnter(""))),
+      dlg.open || dlg.showModal(),
+      (dlg.scrollTop = 0));
+  }
+  async function offer() {
+    const host = document.getElementById("visitPrivateEntry");
+    if (!host || !(await V3Cloud.isVisitDeveloper()) || !host.isConnected) return;
+    try {
+      const permission = await V3Cloud.visitList(null, 0);
+      if (host.isConnected && permission?.status === "ok") host.innerHTML = btn("home.visits", "访问一览", "visit-private");
+    } catch (_) {}
+  }
+  function countryLabel(code) {
+    if (!/^[A-Z]{2}$/.test(code)) return "";
+    try {
+      return (
+        new Intl.DisplayNames([document.documentElement.lang || "zh"], { type: "region", fallback: "none" }).of(code) ||
+        code
+      );
+    } catch (_) {
+      return code;
+    }
+  }
+  function framework() {
+    return (
+      '<div class="row"><h2>访问一览</h2>' +
+      btn("visits.close", "关闭", "close") +
+      '</div><div id="visitPrivateBody"><p class="meta">正在读取访问记录…</p></div>'
+    );
+  }
+  function open() {
+    ((dlg.innerHTML = framework()), dlg.open || dlg.showModal(), (dlg.scrollTop = 0));
+    const area = dlg.querySelector("#visitPrivateBody");
+    show(area);
+  }
+  function hide() {
+    var _a;
+    const area = (_a = dlg.querySelector) == null ? void 0 : _a.call(dlg, "#visitPrivateBody");
+    area && ((area.textContent = ""), dlg.open && dlg.close());
+  }
+  function wire(area) {
+    const refresh = area.querySelector("[data-visit-refresh]"),
+      clear = area.querySelector("[data-visit-clear]"),
+      status = area.querySelector("[data-visit-status]");
+    const lock = (on) => [refresh, clear].forEach((b) => b && (b.disabled = on));
+    refresh.onclick = () => {
+      lock(true);
+      showMessage(status, "正在刷新…");
+      void show(area, "已刷新 " + beijingClock(new Date()).toISOString().slice(11, 19));
+    };
+    if (clear)
+      clear.onclick = async () => {
+        if (!appConfirm("清空全部访问记录？删除后不能恢复，账目不受影响。")) return;
+        lock(true);
+        showMessage(status, "正在删除…");
+        try {
+          const result = await V3Cloud.visitClear();
+          check(result?.status === "ok", "没有删除：只有开发者账号可以清空");
+          await show(area, "已删除 " + result.deleted + " 条记录");
+        } catch (err) {
+          if (!status.isConnected) return;
+          showMessage(status, err.message || "没有删除，请稍后再试");
+          lock(false);
+        }
+      };
+  }
+  // done：刚做完的事，画完列表后显示在上面
+  async function show(area, done) {
+    try {
+      const response = await V3Cloud.visitList(null);
+      if (!area.isConnected || !dlg.open) return;
+      if (response?.status !== "ok" || !Array.isArray(response.times)) {
+        area.textContent = "只有开发者账号可以查看。";
+        return;
+      }
+      const times = response.times
+        .filter((row) => typeof (row == null ? void 0 : row.opened_at) == "string" && beijingDateKey(row.opened_at))
+        .map((row) => ({
+          time: beijingClock(row.opened_at).toISOString().slice(0, 19).replace("T", " "),
+          nickname: typeof row.nickname == "string" ? row.nickname : "",
+          network: typeof row.network_label === "string" ? row.network_label : "",
+          country: typeof row.country_code === "string" ? row.country_code : "",
+        }));
+      ((area.innerHTML =
+        '<p class="meta">仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。</p><div class="actions"><button data-use="visits.refresh" type="button" class="secondary" data-visit-refresh>刷新记录</button>' +
+        (times.length ? '<button data-use="visits.clear" type="button" class="danger" data-visit-clear>清空记录</button>' : "") +
+        '</div><p role="status" data-visit-status hidden></p>' +
+        (times.length
+          ? '<ol class="visit-times">' +
+            times
+              .map(
+                (row) =>
+                  "<li><time>" +
+                  e(row.time) +
+                  "</time> <span" +
+                  (row.nickname ? ' translate="no"' : "") +
+                  ">" +
+                  e(
+                    row.nickname ||
+                      (row.network
+                        ? ["匿名", row.network, countryLabel(row.country)].filter(Boolean).join(" · ")
+                        : "匿名体验"),
+                  ) +
+                  "</span></li>",
+              )
+              .join("") +
+            "</ol>"
+          : '<p class="empty">暂无访问记录</p>')),
+        wire(area));
+      if (done) showMessage(area.querySelector("[data-visit-status]"), done, "ok");
+    } catch (e2) {
+      if (!area.isConnected || !dlg.open) return;
+      area.innerHTML = '<p class="meta">暂时读不到访问记录，请关闭后重试。</p>';
+    }
+  }
+  return { recordDemo, open, hide, enterDemo, offer };
+})();
+
+// domain/constants
+const TABLES = [
+    "shops",
+    "shop_members",
+    "products",
+    "variants",
+    "suppliers",
+    "customers",
+    "purchases",
+    "purchase_lines",
+    "sales",
+    "sale_lines",
+    "shipments",
+    "shipment_lines",
+    "returns",
+    "return_lines",
+    "inventory_movements",
+    "payments",
+    "attachments",
+    "notification_settings",
+    "notification_outbox",
+  ],
+  SHOP = "demo-shop",
+  shoeCategories = ["女鞋", "男鞋"],
+  BOX_WOMEN = [36, 37, 38, 39, 40],
+  BOX_MEN = [40, 41, 42, 43, 44],
+  BOX_MAX = 99,
+  BOX_SIZE_MAX = 20,
+  uid = () => {
+    var _a, _b;
+    return (
+      ((_b = (_a = globalThis.crypto) == null ? void 0 : _a.randomUUID) == null ? void 0 : _b.call(_a)) ||
+      Date.now().toString(36) + Math.random().toString(36).slice(2)
+    );
+  },
+  stamp = () => new Date().toISOString();
+
+const money = (n) => Math.round(Number(n) * 100) / 100;
+
+const PHONE_HINT = "手机号须为 11 位，座机请填写区号；国际号码以 + 开头。";
+
+const PHONE_MAX_DIGITS = 15,
+  PHONE_LIMIT_TEXT = "电话号码最多 15 位数字（含国家或地区代码），空格、横线和括号不计。";
+
+const MOBILE_PHONE_MAX = 11,
+  MOBILE_PHONE_HINT = "请输入 11 位中国大陆手机号，不带 +86。";
+
+const customerRegionKeys = ["province", "city", "district"],
+  customerRegionLabels = { province: "省份", city: "城市", district: "区县" };
+
+const customerWechatKeys = ["wechat_id", "wechat_nickname"];
+
 // data/encrypted-ledger
 const RelationalClient = (() => {
   const tables = Object.freeze([
@@ -1284,6 +2241,14 @@ const V3Cloud = (() => {
   async function visitList(device, limit = 200) {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_list", "POST", { p_device: device, p_limit: limit }));
   }
+  // 统计画面只有开发者账号能用，服务器会再核对一次
+  async function usageAdmin(name, args) {
+    return (await refresh(), req("/rest/v1/rpc/inventory_v3_usage_" + name, "POST", args));
+  }
+  // 按钮统计自己上传，不排在业务请求里，也不会触发重新登录
+  function usageLogin() {
+    return session?.access_token && session.user?.id ? { who: session.user.id, token: session.access_token } : null;
+  }
   async function visitClear() {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_clear", "POST", {}));
   }
@@ -1439,6 +2404,8 @@ const V3Cloud = (() => {
     clear,
     visitList,
     visitClear,
+    usageAdmin,
+    usageLogin,
     visitBind,
     encryptedBackup,
     encryptedPhotos,
@@ -1544,911 +2511,3 @@ const cents = (n) => Math.round(Number(n) * 100),
           day: "2-digit",
         }).format(t);
   };
-
-// app/state
-const businessListOrders = new Map();
-
-const ff = (n) => formatFinanceCents(n);
-
-("use strict");
-
-("use strict");
-
-const CASH_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
-
-const BUSINESS_TIMEZONE = "Asia/Shanghai";
-
-const businessDateFormat = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: BUSINESS_TIMEZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-const readOnlyFinanceState = { tab: "receivables", when: "today", search: "", flowKind: "all", from: "", to: "" };
-
-const readOnlyFinanceTabs = Object.freeze({
-  receivables: "客户欠款",
-  payables: "待付货款",
-  refunds: "待退款",
-  unconfirmed: "退款待核",
-  flows: "收付流水",
-  profit: "毛利",
-});
-
-const root = document.getElementById("app"),
-  nav = document.getElementById("nav"),
-  dlg = document.getElementById("detail");
-
-let d,
-  screen = "home",
-  mode = "gate",
-  saving = !1,
-  cloudBlocked = !1;
-
-// 客户欠款、待付货款、按月对账各自的筛选、排序和展开了哪几家
-const debtListState = {
-  sale: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
-  purchase: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
-};
-
-const monthlyStatementUI = {
-  month: "",
-  side: "customer",
-  customer: { page: 1, sort: "closing", direction: -1, open: new Set() },
-  supplier: { page: 1, sort: "closing", direction: -1, open: new Set() },
-};
-
-let navSession = "",
-  navState = null,
-  navClosePending = null,
-  draftTouched = false;
-
-const screenNames = new Set([
-  "home",
-  "purchase",
-  "sale",
-  "ship",
-  "stock",
-  "stockboxes",
-  "return",
-  "finance",
-  "customers",
-  "suppliers",
-  "records",
-  "mall",
-]);
-
-let shipFilterKey = "all";
-
-root.addEventListener("input", (ev) => {
-  if (ev.isTrusted && ["purchase", "sale"].includes(screen)) draftTouched = true;
-});
-
-root.addEventListener("change", (ev) => {
-  if (ev.isTrusted && ["purchase", "sale"].includes(screen)) draftTouched = true;
-});
-
-window.addEventListener("popstate", (ev) => {
-  if (mode === "gate" || !navSession) return;
-  const previous = navState,
-    target = ev.state;
-  if (!target || target.shoeNav !== navSession || !screenNames.has(target.screen)) {
-    if (previous && screen !== "home") {
-      navWrite(previous);
-      if (!saving) route("home");
-    }
-    return;
-  }
-  const pending = navClosePending;
-  navClosePending = null;
-  if (!saving && !pending && target.screen !== screen && offerSupplierWorkDraftBeforeLeave(() => history.back())) {
-    navWrite(previous || navSnapshot());
-    return;
-  }
-  if (saving || (!pending && target.screen !== screen && !mayLeaveDraft())) {
-    navWrite(previous || navSnapshot());
-    if (saving) appAlert("正在保存，请稍候再返回。", "note");
-    return;
-  }
-  if (!pending && dlg.open && !["detail", "zoom", "wheel"].includes(target.layer) && !mayLeaveDialog()) {
-    navWrite(previous || navSnapshot("detail"));
-    return;
-  }
-  navState = target;
-  const wheel = document.getElementById("shoeSelectWheel");
-  if (wheel?.open && target.layer !== "wheel") wheel.close();
-  const zoom = document.getElementById("textZoom");
-  if (zoom?.open && target.layer !== "zoom" && target.layer !== "wheel") zoom.close();
-  if (dlg.open && target.layer !== "detail" && target.layer !== "zoom" && target.layer !== "wheel") {
-    if (pending === "detail") {
-      navWrite(navSnapshot("detail", target.depth + 1));
-      return;
-    }
-    if (returnToManagement()) {
-      navWrite(navSnapshot("detail", target.depth + 1)); // 手机返回键也先回到管理
-      return;
-    }
-    dlg.close();
-  }
-  if (
-    (target.layer === "wheel" && !wheel?.open) ||
-    (target.layer === "zoom" && !zoom?.open) ||
-    (target.layer === "detail" && !dlg.open)
-  ) {
-    navWrite({ ...target, layer: "" }, true);
-  }
-  if (pending && target.screen !== screen) {
-    navWrite(navSnapshot("", target.depth + 1)); // 刚关弹窗就切了页：留在新页，不带回去
-  } else if (target.screen !== screen) {
-    filter = target.filter || "all";
-    shipFilterKey = target.shipFilter || "all";
-    returnView = target.returnFilter || "pending";
-    returnPageNo = 1;
-    route(target.screen, true);
-  } else if (screen === "records" && target.filter !== filter) {
-    // Closing a picker popped the old URL state, not a user request to restore the old selection.
-    if (pending === "wheel") navWrite({ ...target, filter }, true);
-    else {
-      filter = target.filter || "all";
-      render();
-    }
-  } else if (screen === "ship" && (target.shipFilter || "all") !== shipFilterKey) {
-    // 滚轮关闭也会走到这里，要留住刚选的状态
-    if (pending === "wheel") navWrite({ ...target, shipFilter: shipFilterKey }, true);
-    else {
-      shipFilterKey = target.shipFilter || "all";
-      render();
-    }
-  } else if (screen === "return" && (target.returnFilter || "pending") !== returnView) {
-    returnView = target.returnFilter || "pending";
-    returnPageNo = 1;
-    render();
-  }
-});
-
-navigationDialog(dlg, "detail");
-
-const e = (s) =>
-    String(s != null ? s : "").replace(
-      /[&<>"']/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-    ),
-  fmt = (n) => "¥" + money(n).toFixed(2),
-  dt = (x) =>
-    beijingDateKey(x) ? beijingClock(x).toISOString().slice(0, 19).replace("T", " ") + "（北京时间）" : "日期未记录",
-  items = [
-    ["home", "⌂", "首页"],
-    ["purchase", "↓", "进货"],
-    ["sale", "＋", "销售"],
-    ["ship", "⇢", "发货"],
-    ["stock", "▤", "库存"],
-    ["return", "↶", "退货"],
-    ["finance", "¥", "对账"],
-  ],
-  btn = (label2, action, cls = "secondary") =>
-    '<button type="button" class="' + cls + '" data-action="' + e(action) + '">' + e(label2) + "</button>";
-
-let loginDeadlineTimer = 0;
-
-const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, syncedAt: 0, error: "", problems: [] };
-
-// 客户商城：最近一次读到的展示商品和客户订单
-const mallDesk = {
-  loaded: false,
-  busy: false,
-  error: "",
-  seen: "",
-  readAt: 0,
-  revision: 0,
-  sentOpen: null, // 上次告诉客户页面的是开还是关
-  items: [],
-  orders: [],
-  tab: "orders",
-};
-
-let warehouseSnapshot = null,
-  warehouseLoading = false,
-  warehouseConfirming = false;
-
-// data/warehouse-auth
-const warehouseAuth = (() => {
-  function makeWarehouseAuth({ url, key, request = fetch }) {
-    let token = "",
-      appearanceUid = "";
-    async function post(path, body, bearer = "") {
-      const response = await request(url + path, {
-        method: "POST",
-        headers: {
-          apikey: key,
-          "Content-Type": "application/json",
-          ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
-        },
-        body: JSON.stringify(body),
-        cache: "no-store",
-      }).catch(() => {
-        throw Object.assign(Error("连不上服务器，请检查网络后再试。"), { offline: true });
-      });
-      if (!response.ok) throw Object.assign(new Error("库房请求未通过"), { status: response.status });
-      return response.status === 204 ? null : response.json();
-    }
-    async function login(username, password) {
-      const name = username.trim().toLowerCase();
-      if (!name || !password) throw Error("请输入用户名和密码。");
-      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)) throw Error("用户名或密码不正确。");
-      token = "";
-      appearanceUid = "";
-      let bearer = "",
-        verifiedUid = "";
-      try {
-        const session = await post("/auth/v1/token?grant_type=password", {
-          email: "warehouse-prod." + name + "@accounts.invalid",
-          password,
-        });
-        bearer = session?.access_token;
-        verifiedUid = session?.user?.id || "";
-        if (!bearer || (await post("/rest/v1/rpc/inventory_v3_wh_prod_session", {}, bearer)) !== true)
-          throw Error("denied");
-      } catch (e) {
-        if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
-        if (e.offline) throw e;
-        throw Error(e.status === 429 ? "尝试次数太多，请稍后重试。" : "用户名或密码不正确。可以勾「显示密码」核对。");
-      }
-      token = bearer;
-      appearanceUid = verifiedUid;
-    }
-    async function logout() {
-      const bearer = token;
-      token = "";
-      appearanceUid = "";
-      if (bearer) await post("/auth/v1/logout?scope=local", {}, bearer).catch(() => {});
-    }
-    async function rpc(name, args) {
-      if (!["read", "ship_logistics", "evidence", "search_logistics"].includes(name)) throw Error("不支持的库房操作。");
-      if (!token) throw Error("请重新登录。");
-      try {
-        return await post("/rest/v1/rpc/inventory_v3_wh_prod_" + name, args, token);
-      } catch (error) {
-        if ([401, 403].includes(error.status)) {
-          await logout();
-          throw Error("库房账号已退出，请重新登录。");
-        }
-        throw error;
-      }
-    }
-    return { login, logout, rpc, active: () => !!token, appearanceUid: () => (token ? appearanceUid : "") };
-  }
-
-  return makeWarehouseAuth({
-    url: "https://pswtuqtasfkthpahyudq.supabase.co",
-    key: "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
-  });
-})();
-
-const warehouseLogisticsFields = [
-  ["carrier", "物流公司", 80],
-  ["tracking_no", "物流单号", 80],
-  ["freight_fen", "实际运费（元）", 11, "decimal"],
-  ["courier_name", "快递员姓名", 60],
-  ["courier_phone", "快递员电话", 40, "tel"],
-];
-
-const testOwnerApiUrl = "https://pswtuqtasfkthpahyudq.supabase.co",
-  testOwnerApiKey = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
-
-// settings/appearance-store
-const appearancePreferences = (() => {
-  "use strict";
-  const THEMES = Object.freeze(["gray-white", "green", "blue", "minimal-white", "dark"]);
-  const DENSITIES = Object.freeze(["compact", "standard", "comfortable"]);
-  const FONTS = Object.freeze(["small", "standard", "large"]);
-  const FIELDS = Object.freeze(["theme", "density", "font", "followSystem"]);
-  const DEFAULTS = Object.freeze({ theme: "gray-white", density: "compact", font: "standard", followSystem: false });
-  const NAMESPACE = "bailing_ui_prod_v1";
-  const VERSION = 1;
-  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const own = (o, k) => Object.hasOwn(o, k);
-  const plain = (o) =>
-    !!o &&
-    typeof o === "object" &&
-    !Array.isArray(o) &&
-    (Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null);
-  function freezePrefs(value) {
-    return Object.freeze({ ...value });
-  }
-  function validField(key, value) {
-    return key === "theme"
-      ? THEMES.includes(value)
-      : key === "density"
-        ? DENSITIES.includes(value)
-        : key === "font"
-          ? FONTS.includes(value)
-          : key === "followSystem"
-            ? typeof value === "boolean"
-            : false;
-  }
-  function parsePatch(input) {
-    if (!plain(input)) return null;
-    const patch = {};
-    // Only own ordinary data properties; never evaluate accessor values.
-    for (const key of Reflect.ownKeys(input)) {
-      const descriptor = Object.getOwnPropertyDescriptor(input, key);
-      if (
-        typeof key !== "string" ||
-        !FIELDS.includes(key) ||
-        !own(descriptor, "value") ||
-        !validField(key, descriptor.value)
-      )
-        return null;
-      patch[key] = descriptor.value;
-    }
-    return Object.freeze(patch);
-  }
-  function parsePreferences(input) {
-    const value = parsePatch(input);
-    return value && FIELDS.every((k) => own(value, k)) ? value : null;
-  }
-  function normalizePreferences(input) {
-    return parsePreferences(input) || DEFAULTS;
-  }
-  function migrateLegacy(input, { confirmedOwnership = false } = {}) {
-    if (!confirmedOwnership || !plain(input)) return DEFAULTS;
-    const look = Object.getOwnPropertyDescriptor(input, "look")?.value;
-    const size = Object.getOwnPropertyDescriptor(input, "size")?.value;
-    const map = Object.freeze({ compact: "small", standard: "standard", large: "large" });
-    return freezePrefs({
-      ...DEFAULTS,
-      theme: look === "windows" ? "blue" : "gray-white",
-      font: typeof size === "string" && own(map, size) ? map[size] : DEFAULTS.font,
-    });
-  }
-  function validateScope(scope) {
-    if (!plain(scope)) throw TypeError("Invalid appearance identity");
-    function take(k) {
-      return Object.getOwnPropertyDescriptor(scope, k)?.value;
-    }
-    const env = take("env"),
-      kind = take("kind");
-    if (!["prod", "test"].includes(env)) throw TypeError("Invalid appearance environment");
-    if (kind === "account") {
-      const uid = take("uid");
-      if (typeof uid !== "string" || !UUID.test(uid)) throw TypeError("Invalid account UID");
-      return Object.freeze({ env, kind, uid: uid.toLowerCase() });
-    }
-    if (kind === "guest" && env === "test") {
-      const sessionId = take("sessionId");
-      if (typeof sessionId !== "string" || !UUID.test(sessionId)) throw TypeError("Invalid guest session ID");
-      return Object.freeze({ env, kind, sessionId: sessionId.toLowerCase() });
-    }
-    throw TypeError("Invalid appearance identity");
-  }
-  function scopeKey(scope) {
-    const s = validateScope(scope);
-    return ["bailing", "appearance", "v" + VERSION, s.env, s.kind, s.uid || s.sessionId].join(":");
-  }
-  function resolveAppearance(input, systemDark = false) {
-    const p = normalizePreferences(input);
-    return Object.freeze({
-      ...p,
-      effectiveTheme: p.followSystem ? (systemDark ? "dark" : p.theme === "dark" ? DEFAULTS.theme : p.theme) : p.theme,
-    });
-  }
-  function subscribeSystem(matchMedia, onDark) {
-    if (typeof matchMedia !== "function") {
-      onDark(false);
-      return () => {};
-    }
-    let media;
-    try {
-      media = matchMedia("(prefers-color-scheme: dark)");
-    } catch {
-      onDark(false);
-      return () => {};
-    }
-    if (!media) {
-      onDark(false);
-      return () => {};
-    }
-    const changed = (event) => onDark(Boolean(event?.matches ?? media.matches));
-    changed(media);
-    try {
-      if (typeof media.addEventListener === "function") {
-        media.addEventListener("change", changed);
-        return () => {
-          try {
-            media.removeEventListener("change", changed);
-          } catch {}
-        };
-      }
-      if (typeof media.addListener === "function") {
-        media.addListener(changed);
-        return () => {
-          try {
-            media.removeListener(changed);
-          } catch {}
-        };
-      }
-    } catch {}
-    return () => {};
-  }
-  function createAppearanceController({
-    accountStorage,
-    guestStorage,
-    adapter,
-    getAccountUid,
-    matchMedia,
-    onChange = () => {},
-  } = {}) {
-    let active = null,
-      serial = 0,
-      preferences = DEFAULTS,
-      systemDark = false,
-      revision = 0,
-      lastChanged = new Map(),
-      dirty = new Set(),
-      latestLoad = 0,
-      flushJob = null,
-      stopSystem = () => {},
-      localError = false,
-      abort = null;
-    const getStore = (scope) => (scope?.kind === "guest" ? guestStorage : accountStorage);
-    function scopeAuthorized(scope) {
-      if (!scope || scope.kind === "guest") return Boolean(scope);
-      try {
-        const getter =
-          typeof getAccountUid === "function"
-            ? () => getAccountUid(scope.env)
-            : scope.env === "prod" && typeof adapter?.getActiveUid === "function"
-              ? () => adapter.getActiveUid()
-              : null;
-        const uid = getter?.();
-        return typeof uid === "string" && uid.toLowerCase() === scope.uid;
-      } catch {
-        return false;
-      }
-    }
-    const snapshot = () => {
-      const valid = scopeAuthorized(active),
-        value = valid ? preferences : DEFAULTS;
-      return Object.freeze({
-        scope: valid ? active : null,
-        epoch: serial,
-        preferences: value,
-        effective: resolveAppearance(value, valid && systemDark),
-        pendingRemote: valid && eligible() && dirty.size > 0,
-        dirtyFields: Object.freeze(valid ? [...dirty] : []),
-        localError: valid && localError,
-      });
-    };
-    function note() {
-      try {
-        onChange(snapshot());
-      } catch {}
-    }
-    function persist() {
-      if (!scopeAuthorized(active)) return false;
-      const store = getStore(active);
-      if (!store) {
-        localError = true;
-        return false;
-      }
-      try {
-        store.setItem(scopeKey(active), JSON.stringify({ schema: VERSION, key: scopeKey(active), preferences }));
-        localError = false;
-        return true;
-      } catch {
-        localError = true;
-        return false;
-      }
-    }
-    function eligible() {
-      return Boolean(active?.env === "prod" && active?.kind === "account");
-    }
-    function verified(uid) {
-      try {
-        const current = adapter?.getActiveUid?.();
-        return typeof current === "string" && current.toLowerCase() === uid;
-      } catch {
-        return false;
-      }
-    }
-    function stale(ticket, scope) {
-      return serial !== ticket || active !== scope;
-    }
-    function invalidated(ticket, scope) {
-      return stale(ticket, scope) || !scopeAuthorized(scope) || !verified(scope.uid);
-    }
-    function replaceActive(next) {
-      const previous = active;
-      serial++;
-      latestLoad++;
-      flushJob = null;
-      try {
-        abort?.abort();
-      } catch {}
-      abort = null;
-      try {
-        stopSystem();
-      } catch {}
-      stopSystem = () => {};
-      if (previous?.kind === "guest") {
-        try {
-          getStore(previous)?.removeItem(scopeKey(previous));
-        } catch {}
-      }
-      active = next;
-      preferences = DEFAULTS;
-      systemDark = false;
-      revision = 0;
-      dirty = new Set();
-      lastChanged = new Map();
-      localError = false;
-      if (next) {
-        try {
-          abort = typeof AbortController === "function" ? new AbortController() : null;
-        } catch {}
-        const store = getStore(next);
-        if (store) {
-          try {
-            const raw = store.getItem(scopeKey(next));
-            if (raw !== null && raw !== undefined) {
-              const item = JSON.parse(raw);
-              const parsed =
-                item?.schema === VERSION && item.key === scopeKey(next) ? parsePreferences(item.preferences) : null;
-              if (parsed) preferences = parsed;
-              else localError = true;
-            }
-          } catch {
-            localError = true;
-          }
-        }
-        const ticket = serial;
-        stopSystem = subscribeSystem(matchMedia, (dark) => {
-          if (stale(ticket, next)) return;
-          if (systemDark === dark) return;
-          systemDark = dark;
-          note();
-        });
-      }
-      note();
-      return snapshot();
-    }
-    function enter(scope) {
-      const next = validateScope(scope);
-      if (!scopeAuthorized(next)) {
-        replaceActive(null);
-        throw Error("Appearance account identity unverified");
-      }
-      return replaceActive(next);
-    }
-    function leave() {
-      return replaceActive(null);
-    }
-    function applyPatch(input, { forceAll = false, expectedEpoch } = {}) {
-      if (expectedEpoch !== undefined && expectedEpoch !== serial) return result("stale");
-      if (!active) throw Error("No active appearance scope");
-      if (!scopeAuthorized(active)) {
-        replaceActive(null);
-        return result("identity-unverified");
-      }
-      const patch = parsePatch(input);
-      if (!patch) throw TypeError("Invalid appearance patch");
-      const next = { ...preferences };
-      for (const k of FIELDS) {
-        if (forceAll || (own(patch, k) && patch[k] !== next[k])) {
-          next[k] = patch[k];
-          lastChanged.set(k, ++revision);
-          if (eligible()) dirty.add(k);
-        }
-      }
-      preferences = freezePrefs(next);
-      const localPersisted = persist();
-      note();
-      return Object.freeze({ status: "applied", localPersisted, ...snapshot() });
-    }
-    function change(input, { expectedEpoch } = {}) {
-      return applyPatch(input, { expectedEpoch });
-    }
-    function selectTheme(theme, { expectedEpoch } = {}) {
-      return applyPatch({ theme, followSystem: false }, { expectedEpoch });
-    }
-    function reset({ expectedEpoch } = {}) {
-      return applyPatch(DEFAULTS, { forceAll: true, expectedEpoch });
-    }
-    const result = (status, extra = {}) => Object.freeze({ status, ...extra });
-    async function loadRemote() {
-      if (!eligible()) return result("not-eligible");
-      const ticket = serial,
-        scope = active,
-        loadNumber = ++latestLoad;
-      if (!scopeAuthorized(scope) || !verified(scope.uid) || typeof adapter?.load !== "function")
-        return result("identity-unverified");
-      const started = new Map(lastChanged),
-        dirtyAtStart = new Set(dirty);
-      try {
-        const reply = await adapter.load({ uid: scope.uid, namespace: NAMESPACE, signal: abort?.signal });
-        if (invalidated(ticket, scope) || loadNumber !== latestLoad) return result("stale");
-        if (!plain(reply) || reply.uid !== scope.uid || !own(reply, "preferences")) return result("invalid-response");
-        if (reply.preferences === null) return result("absent");
-        const p = parsePreferences(reply.preferences);
-        if (!p) return result("invalid-response");
-        const next = { ...preferences };
-        let applied = [];
-        for (const k of FIELDS) {
-          if (dirtyAtStart.has(k) || dirty.has(k) || started.get(k) !== lastChanged.get(k)) continue;
-          next[k] = p[k];
-          applied.push(k);
-        }
-        preferences = freezePrefs(next);
-        const localPersisted = persist();
-        note();
-        return result("loaded", { applied: Object.freeze(applied), localPersisted });
-      } catch {
-        return result(invalidated(ticket, scope) || loadNumber !== latestLoad ? "stale" : "remote-error");
-      }
-    }
-    function flushRemote() {
-      if (!eligible()) return Promise.resolve(result("not-eligible"));
-      const ticket = serial,
-        scope = active;
-      if (!scopeAuthorized(scope) || !verified(scope.uid) || typeof adapter?.save !== "function")
-        return Promise.resolve(result("identity-unverified"));
-      if (flushJob && flushJob.ticket === ticket) return flushJob.promise;
-      if (!dirty.size) return Promise.resolve(result("clean"));
-      const fields = [...dirty],
-        versions = new Map(fields.map((k) => [k, lastChanged.get(k)]));
-      const changes = Object.freeze(Object.fromEntries(fields.map((k) => [k, preferences[k]])));
-      const signal = abort?.signal,
-        job = { ticket, promise: null };
-      // Defer execution by a microtask so job identity is in place even if adapter throws synchronously.
-      job.promise = Promise.resolve()
-        .then(async () => {
-          if (invalidated(ticket, scope)) return result("stale");
-          try {
-            const reply = await adapter.save({ uid: scope.uid, namespace: NAMESPACE, changes, signal });
-            if (invalidated(ticket, scope)) return result("stale");
-            const applied = plain(reply) && reply.uid === scope.uid ? parsePatch(reply.applied) : null;
-            if (
-              !applied ||
-              Object.keys(applied).length !== fields.length ||
-              fields.some((k) => !own(applied, k) || applied[k] !== changes[k])
-            )
-              return result("invalid-response");
-            for (const k of fields) if (versions.get(k) === lastChanged.get(k)) dirty.delete(k);
-            note();
-            return result("saved", { pending: dirty.size > 0 });
-          } catch {
-            return result(invalidated(ticket, scope) ? "stale" : "remote-error", {
-              pending: !stale(ticket, scope) && dirty.size > 0,
-            });
-          }
-        })
-        .finally(() => {
-          if (flushJob === job) flushJob = null;
-        });
-      flushJob = job;
-      return job.promise;
-    }
-    return Object.freeze({ enter, leave, change, selectTheme, reset, loadRemote, flushRemote, snapshot });
-  }
-  return Object.freeze({
-    THEMES,
-    DENSITIES,
-    FONTS,
-    FIELDS,
-    DEFAULTS,
-    NAMESPACE,
-    VERSION,
-    parsePatch,
-    parsePreferences,
-    normalizePreferences,
-    migrateLegacy,
-    validateScope,
-    scopeKey,
-    resolveAppearance,
-    subscribeSystem,
-    createAppearanceController,
-  });
-})();
-
-// settings/setup
-const appearanceGuestIdKey = "bailing:appearance:v1:test:guest-session";
-
-let appearanceAccountUid = "",
-  appearanceAccountKind = "",
-  appearanceActiveGuestKey = "";
-
-const appearanceStorage = (kind) => {
-  try {
-    return kind === "session" ? window.sessionStorage : window.localStorage;
-  } catch {
-    return null;
-  }
-};
-
-const personalAppearance = appearancePreferences.createAppearanceController({
-  accountStorage: appearanceStorage("local"),
-  guestStorage: appearanceStorage("session"),
-  getAccountUid: () =>
-    appearanceAccountKind === "warehouse" ? warehouseAuth.appearanceUid?.() || null : appearanceAccountUid || null,
-  matchMedia: typeof window.matchMedia === "function" ? window.matchMedia.bind(window) : undefined,
-  onChange: applyAppearance,
-});
-
-const appearanceThemes = Object.freeze({
-  "gray-white": "灰白",
-  green: "绿色",
-  blue: "蓝色",
-  "minimal-white": "黑白",
-  dark: "深色",
-});
-
-const managementSymbols = Object.freeze({
-  customer: ["#246cce", "M4 19c0-4 3-6 8-6s8 2 8 6 M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7"],
-  supplier: ["#a44d13", "M3 9l9-5 9 5-9 5-9-5v7l9 5 9-5V9 M12 14v7"],
-  recipient: ["#197a65", "M12 21s6-5 6-10a6 6 0 1 0-12 0c0 5 6 10 6 10z M12 9a2 2 0 1 0 0 4 2 2 0 1 0 0-4"],
-  receipt: ["#6960c9", "M6 3h12v18l-3-2-3 2-3-2-3 2V3 M9 8h6 M9 12h6"],
-  ticketOrder: ["#6960c9", "M7 5H5v16h14V5h-2 M8 3h8v5H8z M8 12h8 M8 16h5"],
-  ticketIntake: ["#197a65", "M4 12h16v8H4z M9 16h6 M12 3v7 M9 7l3 3 3-3"],
-  ticketSale: ["#a44d13", "M3 9h10l1 11H2z M5 9V7a3 3 0 0 1 6 0v2 M15 12h7 M19 9l3 3-3 3"],
-  ticketPick: ["#246cce", "M6 3h12v18H6z M9 8l1 1 2-2 M14 8h2 M9 13l1 1 2-2 M14 13h2 M9 18h7"],
-  ticketShip: [
-    "#176785",
-    "M2 6h12v11H2z M14 10h4l4 4v3h-8 M7 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M18 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M5 3h6",
-  ],
-  ticketReturn: ["#a63f60", "M9 5 4 10l5 5 M4 10h11a5 5 0 0 1 0 10h-4"],
-  money: ["#246cce", "M4 6h16v12H4z M4 10h16 M7 14h4"],
-  language: ["#246cce", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M3 12h18 M12 3c-4 4-4 14 0 18 M12 3c4 4 4 14 0 18"],
-  help: ["#6960c9", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5 M12 17h.01"],
-  appearance: ["#626d7a", "M4 4h16v12H4z M8 21h8 M12 16v5 M7 8h10 M7 11h7"],
-  sound: ["#bc4160", "M4 10h4l5-4v12l-5-4H4z M16 9c2 2 2 4 0 6 M18 7c4 3 4 7 0 10"],
-  user: ["#616975", "M4 19c0-4 3-6 8-6s8 2 8 6 M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7"],
-});
-
-const helpVisibilityKey = "bailing-v3-test-show-help";
-
-const managementLanguages = Object.freeze({ zh: ["zh-CN", "中文"], en: ["en", "English"], ja: ["ja", "日本語"] });
-
-const testManagementScroll = createTestManagementScrollLock(document.body, window);
-
-restoreHelpVisibility(document.body);
-
-testSaleTextSize(document.body);
-
-document.getElementById("sessionPreferences").onclick = openSessionPreferences;
-
-new MutationObserver((records) => {
-  if (
-    records.some((r) =>
-      r.type === "attributes"
-        ? r.target.tagName === "DIALOG"
-        : [...r.addedNodes, ...r.removedNodes].some(
-            (n) => n.nodeType === 1 && (n.matches("dialog") || n.querySelector("dialog")),
-          ),
-    )
-  )
-    testManagementScroll.sync();
-}).observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true, childList: true });
-
-dlg.addEventListener("close", () => {
-  if (dlg.open) return;
-  dlg.oncancel = null;
-  if (managementReturn?.reopen) returnToManagement();
-  managementReturn = null;
-});
-
-// app/clock-check
-// 单据日期用的是手机时间。手机时间不对，单号、对账和月结都会错，所以和网站服务器的时间对一下。
-// clockGap：手机比实际快多少毫秒（慢是负数）；对不上时间的服务器就当没有误差，不影响使用。
-const CLOCK_WARN = 5 * 60e3,
-  CLOCK_STOP = 24 * 3600e3;
-let clockGap = 0;
-
-function noteServerTime(from, to = from) {
-  if (!Number.isFinite(from) || !Number.isFinite(to)) return;
-  const now = Date.now();
-  clockGap = now < from ? now - from : now > to ? now - to : 0;
-  paintClockWarning();
-}
-
-function clockGapText() {
-  const size = Math.abs(clockGap),
-    [n, unit] =
-      size >= 864e5
-        ? [Math.floor(size / 864e5), "天"]
-        : size >= 36e5
-          ? [Math.floor(size / 36e5), "小时"]
-          : [Math.floor(size / 6e4), "分钟"];
-  return "手机时间比实际时间" + (clockGap > 0 ? "快" : "慢") + " " + n + " " + unit;
-}
-
-// 差一天以上不让保存；返回原因，没问题返回空
-function clockBlock() {
-  return Math.abs(clockGap) < CLOCK_STOP
-    ? ""
-    : clockGapText() + "，单据日期会记错，没有保存。请到手机「设置」打开自动设置时间，再回到这里。";
-}
-
-function paintClockWarning() {
-  let line = document.getElementById("clockWarning");
-  if (!line) {
-    line = document.createElement("p");
-    line.id = "clockWarning";
-    line.setAttribute("role", "status");
-    line.hidden = true;
-    document.querySelector("header").after(line);
-  }
-  const wrong = Math.abs(clockGap) >= CLOCK_WARN;
-  showMessage(
-    line,
-    wrong ? clockGapText() + "。请到手机「设置」打开自动设置时间，不然单据日期会记错。" : "",
-    clockBlock() ? "error" : "note",
-  );
-}
-
-// 网页文件的回应里带有服务器时间。文件可能是缓存的，Date 加上 Age 之间都算对。
-async function checkClock() {
-  try {
-    const r = await fetch("./index.html?__clock=" + Date.now().toString(36), { method: "HEAD", cache: "no-store" }),
-      at = Date.parse(r.headers.get("date"));
-    if (r.ok && Number.isFinite(at)) noteServerTime(at - 2000, at + (Number(r.headers.get("age")) || 0) * 1000 + 2000);
-  } catch (_) {
-    /* 没网络时不判断 */
-  }
-}
-
-// app/sync-loop
-const saleTicketPreviewBusy = new WeakSet();
-
-let syncing = !1,
-  syncPending = null,
-  pendingRefresh = !1,
-  stockQuery = emptyStockQuery();
-
-(setInterval(() => syncCloud(!0), 5e3),
-  setInterval(() => void warehouseDeskTick(), 2e3),
-  setInterval(() => void mallTick(), 3e3),
-  document.addEventListener("visibilitychange", () => {
-    document.hidden || (syncCloud(!0), checkClock());
-  }),
-  void checkClock(),
-  setInterval(() => document.hidden || checkClock(), 30 * 60e3),
-  window.addEventListener("online", () => syncCloud(!0)),
-  dlg.addEventListener("close", () => syncCloud(!0)),
-  (document.getElementById("account").onclick = async () => {
-    if (!(saving || syncing)) {
-      if (unsavedEntry() && !appConfirm("当前单据尚未保存，退出会丢弃已填的内容。确定退出吗？")) return;
-      const leftDraft = unsavedEntry();
-      if (mode === "preview") {
-        if (previewHasRecords() && !appConfirm("试用时录的单没有保存，退出后就没有了。确定退出？")) return;
-        try {
-          await V3Cloud.logout();
-        } catch (err) {}
-        authGate();
-        return;
-      }
-      if (mode === "cloud") {
-        if (
-          (cloudBlocked || !leftDraft) &&
-          !appConfirm(
-            cloudBlocked
-              ? "此次操作尚未确认保存，退出前建议同步。仍要退出？"
-              : "退出后，要重新输入密码才能进来。确定退出？",
-          )
-        )
-          return;
-        try {
-          await V3Cloud.logout();
-        } catch (e2) {
-          V3Cloud.clear();
-        }
-      }
-      authGate();
-    }
-  }),
-  window.addEventListener("beforeunload", (ev) => {
-    (saving || previewHasRecords() || unsavedEntry() || (mode !== "gate" && dialogUnsaved())) &&
-      (ev.preventDefault(), (ev.returnValue = ""));
-  }));
-
-let cartonColorSerial = 0;

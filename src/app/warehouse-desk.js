@@ -75,6 +75,7 @@ async function bookWarehouseShipments(shipped) {
       break;
     }
     let reason = "";
+    usage.forget(); // 自动入账，不算在哪个按钮头上
     const done = await act(
       () => ship(d, row.sale_id, row.shipped_at),
       (message) => (reason = message),
@@ -104,7 +105,7 @@ function warehouseProblemNotice() {
         (p) =>
           "<p>" +
           e(p.number + "：" + p.reason) +
-          (p.keep ? "" : " " + btn("已核对", "wh-resolve:" + p.id, "secondary")) +
+          (p.keep ? "" : " " + btn("home.warehouseResolved", "已核对", "wh-resolve:" + p.id, "secondary")) +
           "</p>",
       )
       .join("") +
@@ -116,6 +117,7 @@ async function resolveWarehouseProblem(id) {
   if (!appConfirm("请先联系库房确认货物已追回或另行处理。确定已经核对？")) return;
   try {
     await V3Cloud.warehouse("resolve", { p_sale: id });
+    usage.done(usage.claim());
     warehouseDesk.problems = warehouseDesk.problems.filter((p) => p.id !== id);
     refreshView();
   } catch (err) {
@@ -127,8 +129,8 @@ function openWarehouseAccounts() {
   if (mode !== "cloud" || saving) return;
   dlg.innerHTML =
     '<div class="row"><h2>库房账号</h2>' +
-    btn("关闭", "close") +
-    '</div><p class="notice">开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会<b>不加密</b>保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="warehouseSupplierSwitch" style="width:20px;min-height:20px;flex:none;margin:0"' +
+    btn("warehouseAccounts.close", "关闭", "close") +
+    '</div><p class="notice">开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会<b>不加密</b>保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input data-use="warehouseAccounts.supplierSwitch" type="checkbox" id="warehouseSupplierSwitch" style="width:20px;min-height:20px;flex:none;margin:0"' +
     (warehouseSeesSupplier(d) ? " checked" : "") +
     '>库房能看到供货商</label><p class="meta" id="warehouseSupplierNote">打开后，库房可以按供货商配货、筛选和查库存，供货商名称会不加密保存。关掉后，已经给出去的也会清掉。</p><div id="warehouseAccounts"></div>';
   const supplierSwitch = dlg.querySelector("#warehouseSupplierSwitch");

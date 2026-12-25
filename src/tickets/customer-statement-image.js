@@ -104,10 +104,10 @@ function shareCustomerStatement(data, day, isToday) {
     shareable = canShareImages(files);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>客户对账单</h2>' +
-    btn("关闭", "close") +
+    btn("statement.imageClose", "关闭", "close") +
     "</div>" +
     imageSendHint(shareable) +
-    '<div class="actions"><button type="button" data-share-statement>分享图片</button><a class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
+    '<div class="actions"><button data-use="statement.imageShare" type="button" data-share-statement>分享图片</button><a data-use="statement.imageSave" class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="客户对账单图片">';
   dlg.querySelector("img").src = item.data;
   const link = dlg.querySelector("a"),
     share = dlg.querySelector("[data-share-statement]"),

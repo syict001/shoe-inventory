@@ -23,6 +23,7 @@ async function openTestOrderPaperSettings(host) {
       sample = el("div"),
       save = el("button", "保存订货单模板"),
       status = el("p");
+    save.dataset.use = "orderTicket.save";
     const legacyFooter = [SUPPLIER_ORDER_DEFAULT_FOOTER, base.receiptFooter].filter(Boolean).join("\n");
     footer.rows = 3;
     footer.maxLength = paper.paperFooterLimit("supplier_order");
@@ -39,6 +40,7 @@ async function openTestOrderPaperSettings(host) {
     const stylesBox = el("section"),
       restore = el("button", "恢复默认样式");
     restore.type = "button";
+    restore.dataset.use = "orderTicket.reset";
     restore.className = "secondary";
     const rows = [];
     const orderGroups = [
@@ -87,6 +89,7 @@ async function openTestOrderPaperSettings(host) {
           state = el("span"),
           arrow = el("span", "›"),
           controls = el("div");
+        summary.dataset.use = "orderTicket.item";
         summary.className = "ios-settings-row";
         main.className = "ios-settings-label";
         state.className = "ios-settings-tail";
@@ -190,6 +193,7 @@ async function openTestOrderPaperSettings(host) {
             if (page.sealHit) {
               const hit = el("button");
               hit.type = "button";
+              hit.dataset.use = "orderTicket.seal";
               hit.setAttribute("aria-label", "编辑预览章字");
               hit.style.cssText =
                 "position:absolute;min-height:0;padding:0;background:transparent;left:" +

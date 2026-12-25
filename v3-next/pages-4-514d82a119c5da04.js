@@ -59,7 +59,7 @@ function centeredPairPriceField(name, title, attrs) {
 
 function pairPriceSteps(kind, fieldMarkup) {
   const action = (step, label, title) =>
-    '<button type="button" class="secondary" data-pair-price-step="' +
+    '<button data-use="purchase.priceStep" type="button" class="secondary" data-pair-price-step="' +
     step +
     '" aria-label="' +
     kind +
@@ -81,8 +81,8 @@ function purchasePriceField(attrs) {
     '<div class="purchase-pair-price"><div class="purchase-pair-inline purchase-pair-captioned"><span class="purchase-pair-caption" aria-hidden="true">每双进价</span>' +
     pairPriceSteps("进价", centeredPairPriceField("cost", "每双进价", attrs)) +
     "</div>" +
-    '<div class="purchase-pair-secondary"><button type="button" class="secondary" data-pair-price-clear hidden>清空进价</button>' +
-    '<button type="button" class="secondary" data-pair-price-previous hidden><span>沿用上次</span> <span data-pair-price-value translate="no"></span></button></div></div>'
+    '<div class="purchase-pair-secondary"><button data-use="purchase.priceClear" type="button" class="secondary" data-pair-price-clear hidden>清空进价</button>' +
+    '<button data-use="purchase.pricePrevious" type="button" class="secondary" data-pair-price-previous hidden><span>沿用上次</span> <span data-pair-price-value translate="no"></span></button></div></div>'
   );
 }
 
@@ -144,7 +144,7 @@ function wirePurchasePriceControls(form, lines) {
 function purchaseLine() {
   return (
     '<div class="formline"><div class="row"><h3>进货明细</h3>' +
-    btn("移除", "remove") +
+    btn("purchase.removeLine", "移除", "remove") +
     '</div><div class="fields">' +
     field("sku", "型号", "text", "required") +
     field("name", "鞋名", "text", "required") +
@@ -229,7 +229,7 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     '<section class="sale-review"><div class="row sale-review-head"><h2>' +
     e(ordering ? "订货预览" : direct ? "直接入库预览" : "到货入库预览") +
     "</h2>" +
-    btn("返回修改", "close") +
+    btn("purchase.previewClose", "返回修改", "close") +
     '</div><p class="meta">' +
     e(
       ordering
@@ -243,10 +243,10 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     '<div class="sale-review-foot"><p class="meta" data-purchase-confirm-status role="status" aria-live="polite" hidden></p><div class="actions">' +
     (direct
       ? ""
-      : '<button type="button" class="secondary" data-purchase-draft-submit>' +
+      : '<button data-use="purchase.savePending" type="button" class="secondary" data-purchase-draft-submit>' +
         e(ordering ? "保存并生成订货单" : base ? "保存修改" : "保存待入库单") +
         "</button>") +
-    (ordering ? "" : '<button type="button" data-purchase-confirm-submit>确认入库</button>') +
+    (ordering ? "" : '<button data-use="purchase.confirm" type="button" data-purchase-confirm-submit>确认入库</button>') +
     "</div></div></section>";
   const buttons = [
       ...dlg.querySelectorAll("[data-purchase-draft-submit],[data-purchase-confirm-submit],[data-action=close]"),
@@ -527,13 +527,13 @@ function records() {
             "</tbody></table></div>"
           : '<div class="empty">暂无匹配记录</div>') +
         (pages > 1
-          ? '<div class="row record-paging"><button type="button" class="secondary" id="prevPage" ' +
+          ? '<div class="row record-paging"><button data-use="records.prev" type="button" class="secondary" id="prevPage" ' +
             (pageNo === 1 ? "disabled" : "") +
             ">上一页</button><small>" +
             pageNo +
             " / " +
             pages +
-            '</small><button type="button" class="secondary" id="nextPage" ' +
+            '</small><button data-use="records.next" type="button" class="secondary" id="nextPage" ' +
             (pageNo === pages ? "disabled" : "") +
             ">下一页</button></div>"
           : "");
@@ -609,7 +609,7 @@ function renderCompactRecordRow(x) {
     '">' +
     e(x.status) +
     "</small>" +
-    btn("详情", "detail:" + x.kind + ":" + x.id).replace(
+    btn("records.detail", "详情", "detail:" + x.kind + ":" + x.id).replace(
       ">详情</button>",
       '><span class="record-detail-chip">详情</span></button>',
     ) +
@@ -627,8 +627,8 @@ function pendingReturnActions(data, r) {
     return "";
   }
   return (
-    (draft.lines.length === 1 ? btn("编辑", "return-edit:" + r.id) : "") +
-    btn("撤回", "return-withdraw:" + r.id, "danger")
+    (draft.lines.length === 1 ? btn("return.edit", "编辑", "return-edit:" + r.id) : "") +
+    btn("return.withdraw", "撤回", "return-withdraw:" + r.id, "danger")
   );
 }
 
@@ -645,8 +645,8 @@ function returnDifferenceRows(r, fieldRow) {
 function returnDifferenceActions(r, f) {
   if (r.status !== "已收货") return "";
   return (
-    btn(f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
-    (returnDifferences(r).some((x) => !x.planned) ? btn("撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
+    btn("return.keep", f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
+    (returnDifferences(r).some((x) => !x.planned) ? btn("return.unkeep", "撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
   );
 }
 
@@ -654,7 +654,7 @@ function returnDifferenceDialog(id) {
   const f = returnRefundInfo(d, id);
   dlg.innerHTML =
     '<div class="row"><h2>退货差额</h2>' +
-    btn("关闭", "close") +
+    btn("return.keepClose", "关闭", "close") +
     "</div><p>" +
     (f.canRecord
       ? "还有 " + fmt(f.due) + " 没退。商量好不退的部分记在这里，就不再显示待退。"
@@ -667,7 +667,7 @@ function returnDifferenceDialog(id) {
       'inputmode="decimal" required step=".01" min=".01"' + (f.canRecord ? ' value="' + f.due + '"' : ""),
     ) +
     field("reason", "差额原因", "text", 'required maxlength="120"') +
-    '<button type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
+    '<button data-use="return.keepSubmit" type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
   const form = dlg.querySelector("form"),
     send = form.querySelector("button"),
     status = form.querySelector("[role=status]");
@@ -725,13 +725,13 @@ function returnPage() {
     .map(({ r, sale: sale2, client, f, qty: qty2 }) => {
       const needsReceipt = r.status === "待收货审核",
         badge = needsReceipt ? "待收货审核" : f.canRecord ? f.status : returnState(r),
-        detail = btn("详情", "detail:return:" + r.id),
+        detail = btn("return.detail", "详情", "detail:return:" + r.id),
         action = needsReceipt
-          ? btn("确认收到鞋", "approve:" + r.id, "") +
-            btn("拒绝", "reject:" + r.id, "danger") +
+          ? btn("return.approve", "确认收到鞋", "approve:" + r.id, "") +
+            btn("return.reject", "拒绝", "reject:" + r.id, "danger") +
             pendingReturnActions(d, r)
           : f.canRecord
-            ? btn("登记已退款", "refund:" + r.id, "") + btn("剩下的不退了", "return-keep:" + r.id)
+            ? btn("return.refund", "登记已退款", "refund:" + r.id, "") + btn("return.keepRest", "剩下的不退了", "return-keep:" + r.id)
             : "",
         desc =
           "退货单号 " +
@@ -754,7 +754,7 @@ function returnPage() {
     filters
       .map(
         ([key, label2, rows2]) =>
-          '<button type="button" data-return-filter="' +
+          '<button data-use="return.filter-' + key + '" type="button" data-return-filter="' +
           key +
           '" aria-pressed="' +
           (key === returnView) +
@@ -768,7 +768,7 @@ function returnPage() {
       )
       .join("") +
     "</div>" +
-    (btn("新增退货", "return-new", "return-create") + "</div>") +
+    (btn("return.new", "新增退货", "return-new", "return-create") + "</div>") +
     businessCardSortBar("return-cards", [
       ["date", "日期"],
       ["customer", "客户"],
@@ -779,13 +779,13 @@ function returnPage() {
     (rows || '<div class="empty">' + (returnView === "pending" ? "没有待处理退货" : "暂无退货记录") + "</div>") +
     "</div>" +
     (pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" id="returnPrev" ' +
+      ? '<div class="row record-paging"><button data-use="return.prev" type="button" class="secondary" id="returnPrev" ' +
         (returnPageNo <= 1 ? "disabled" : "") +
         ">上一页</button><small>" +
         returnPageNo +
         " / " +
         pages +
-        '</small><button type="button" class="secondary" id="returnNext" ' +
+        '</small><button data-use="return.next" type="button" class="secondary" id="returnNext" ' +
         (returnPageNo >= pages ? "disabled" : "") +
         ">下一页</button></div>"
       : "")),
@@ -837,7 +837,7 @@ function newReturnDialog(editId) {
       '<div class="row"><h2>' +
       (editId ? returnActionLabel("编辑退货", "Edit return", "返品を編集") : "新增退货") +
       "</h2>" +
-      btn("关闭", "close") +
+      btn("return.formClose", "关闭", "close") +
       "</div>";
   if (!available.length) {
     ((dlg.innerHTML = title + '<p class="meta">没有可退的已发货商品。请先确认原销售单已发货。</p>'),
@@ -876,7 +876,7 @@ function newReturnDialog(editId) {
     "</div>" +
     field("resale_price", "折价再售单价", "number", 'inputmode="decimal" min="0" step=".01" required') +
     field("reason", "退货原因", "text", 'required maxlength="120"') +
-    '</div><div class="actions"><button type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
+    '</div><div class="actions"><button data-use="return.save" type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
   const f = dlg.querySelector("form"),
     save = f.querySelector('[type="submit"]'),
     close = dlg.querySelector('[data-action="close"]'),
@@ -1027,12 +1027,12 @@ function openSaleConfirm(form, draft, photo, trial = null) {
   const paidDateLabel = "填写的收款日期：";
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
-    btn("返回修改", "close") +
+    btn("sale.confirmBack", "返回修改", "close") +
     '</div><p class="meta">请核对，确认后才会生成销售单。</p>' +
     (draft.occurredOn ? '<p class="meta">' + paidDateLabel + e(draft.occurredOn) + "</p>" : "") +
     review +
     (photo ? '<img class="sale-review-photo" alt="附件照片" src="' + e(photo) + '">' : "") +
-    '<div class="sale-review-foot"><p class="meta" data-sale-confirm-status role="status" hidden></p><button type="button" data-sale-confirm-submit>确认开单</button></div></section>';
+    '<div class="sale-review-foot"><p class="meta" data-sale-confirm-status role="status" hidden></p><button data-use="sale.confirm" type="button" data-sale-confirm-submit>确认开单</button></div></section>';
   const confirm = dlg.querySelector("[data-sale-confirm-submit]"),
     back = dlg.querySelector('[data-action="close"]'),
     note = dlg.querySelector("[data-sale-confirm-status]");
@@ -1168,7 +1168,7 @@ function pendingSaleEditor(id) {
   const lineMarkup = (line) =>
     '<fieldset data-reopen-line data-line-id="' +
     e(line?.id || "") +
-    '"><div class="row"><strong>商品明细</strong><button type="button" class="secondary" data-reopen-remove>移除</button></div><label>商品及供货商<select name="reopenLot" data-reopen-lot required>' +
+    '"><div class="row"><strong>商品明细</strong><button data-use="saleEdit.remove" type="button" class="secondary" data-reopen-remove>移除</button></div><label>商品及供货商<select name="reopenLot" data-reopen-lot required>' +
     lotOptions(line ? pendingSaleReopenChoiceKey(line, source) : "") +
     '</select></label><div class="row"><label>双数<input name="reopenQty" data-reopen-qty type="number" inputmode="numeric" required min="0" max="1000000" step="1" value="' +
     e(line?.qty ?? "") +
@@ -1180,7 +1180,7 @@ function pendingSaleEditor(id) {
     '<div class="row"><h2>编辑销售单 · ' +
     e(orderNumber(order)) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("saleEdit.close", "关闭", "close") +
     '</div><form id="pendingSaleEdit" class="panel" data-sale-reopen><p class="meta">原单日期：' +
     e(dt(order.created_at)) +
     "</p>" +
@@ -1198,7 +1198,7 @@ function pendingSaleEditor(id) {
     (attachmentCount ? '<p class="meta">原附件 ' + attachmentCount + " 张继续保留。</p>" : "") +
     '<p class="meta">整单重新录入，可增删商品并重新选供货商。原单在保存成功前保持不变，已收退款不重复登记。</p><div data-reopen-lines>' +
     original.map(lineMarkup).join("") +
-    '</div><button type="button" class="secondary" data-reopen-add>＋ 添加商品</button><p data-edit-total aria-live="polite"></p><p class="meta" data-edit-status role="status" hidden></p><button type="submit">保存修改</button></form>';
+    '</div><button data-use="saleEdit.add" type="button" class="secondary" data-reopen-add>＋ 添加商品</button><p data-edit-total aria-live="polite"></p><p class="meta" data-edit-status role="status" hidden></p><button data-use="saleEdit.save" type="submit">保存修改</button></form>';
   const f = dlg.querySelector("form"),
     holder = f.querySelector("[data-reopen-lines]"),
     save = f.querySelector('[type="submit"]'),

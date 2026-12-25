@@ -6,12 +6,12 @@ function confirmShipment(id) {
   if (order.status !== "待发货") return;
   dlg.innerHTML =
     '<div class="row"><h2>确认发货</h2>' +
-    btn("关闭", "close") +
+    btn("ship.confirmClose", "关闭", "close") +
     "</div><p><b>" +
     e(orderNumber(order)) +
     "</b> · " +
     e(get(d, "customers", order.customer_id).name) +
-    '</p><p>确认仓库已配货并发出？</p><div class="actions"><button type="button" data-confirm-this-shipment>确认发货</button></div><p class="notice" data-ship-result role="status" tabindex="-1" hidden></p>';
+    '</p><p>确认仓库已配货并发出？</p><div class="actions"><button data-use="ship.confirmSubmit" type="button" data-confirm-this-shipment>确认发货</button></div><p class="notice" data-ship-result role="status" tabindex="-1" hidden></p>';
   const go = dlg.querySelector("[data-confirm-this-shipment]"),
     close = dlg.querySelector('[data-action="close"]'),
     status = dlg.querySelector("[data-ship-result]");
@@ -75,26 +75,26 @@ function shipmentActions(s) {
   return s.status !== "待发货"
     ? ""
     : s.warehouse_notified_at
-      ? btn("确认发货", "ship:" + s.id, "") + btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-      : btn("通知库房", "notify:" + s.id, "");
+      ? btn("ship.ship", "确认发货", "ship:" + s.id, "") + btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
+      : btn("ship.notify", "通知库房", "notify:" + s.id, "");
   return s.status !== "待发货"
     ? ""
     : s.delivery_address
       ? s.warehouse_notified_at
-        ? btn("确认发货", "ship:" + s.id, "") +
-          btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-        : btn("通知库房", "notify:" + s.id, "") + btn("修改地址", "address:" + s.id)
-      : btn("填写地址", "address:" + s.id);
+        ? btn("ship.ship", "确认发货", "ship:" + s.id, "") +
+          btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
+        : btn("ship.notify", "通知库房", "notify:" + s.id, "") + btn("ship.address", "修改地址", "address:" + s.id)
+      : btn("ship.address", "填写地址", "address:" + s.id);
 }
 
 function shipmentMoreActions(order, shipment) {
   if (mode === "warehouse" || mode === "gate") return "";
   const actions =
-    (canRegisterLogistics(order) ? btn(order.logistics ? "修改物流" : "物流登记", "logistics:" + order.id) : "") +
+    (canRegisterLogistics(order) ? btn("ship.logistics", order.logistics ? "修改物流" : "物流登记", "logistics:" + order.id) : "") +
     sellerSaleRowActions(order) +
     relatedDocumentAction(shipment ? "shipment" : "sale", shipment?.id || order.id);
   return actions
-    ? '<details class="ship-more-actions"><summary>' +
+    ? '<details class="ship-more-actions"><summary data-use="ship.more">' +
         e(returnActionLabel("更多", "More", "その他")) +
         '</summary><div class="ship-more-items">' +
         actions +
@@ -271,9 +271,9 @@ function pickingCards(rows, logisticsFor, warehouse = true, ownerItems) {
           note = original.picking_note,
           actor = original.shipped_by_name;
         const actions = warehouse
-          ? btn("详情", "wh-pick:" + s.id) +
-            (valid && !shipped && s.status === "待发货" ? btn("确认发货", "wh-ship:" + s.id, "") : "")
-          : btn("详情", "detail:" + (sh ? "shipment:" + sh.id : "sale:" + s.id)) + shipmentActions(s);
+          ? btn("warehouse.pickDetail", "详情", "wh-pick:" + s.id) +
+            (valid && !shipped && s.status === "待发货" ? btn("warehouse.ship", "确认发货", "wh-ship:" + s.id, "") : "")
+          : btn("ship.detail", "详情", "detail:" + (sh ? "shipment:" + sh.id : "sale:" + s.id)) + shipmentActions(s);
         return (
           '<article class="warehouse-picking-order" data-picking-order="' +
           e(s.id) +
@@ -405,8 +405,8 @@ function shipping() {
     (canTrack ? "、物流信息" : "") +
     '"></label>' +
     (wh
-      ? btn("发货记录", "wh-shipment-history")
-      : btn("发货记录", "records-shipment") + btn("物流登记", "logistics:")) +
+      ? btn("warehouse.history", "发货记录", "wh-shipment-history")
+      : btn("ship.records", "发货记录", "records-shipment") + btn("ship.logisticsNew", "物流登记", "logistics:")) +
     "</div>" +
     (canTrack
       ? '<small class="meta" style="grid-column:1/-1">也可搜物流单号、公司、快递员、电话后四位、运费或备注。</small><small class="meta" style="grid-column:1/-1" role="status" aria-live="polite" data-logistics-search-status translate="no"></small>'
@@ -507,13 +507,13 @@ function shipping() {
               )
             : '<div class="empty">暂无匹配订单</div>') +
           (pages > 1
-            ? '<div class="row record-paging"><button id="shipPrev" ' +
+            ? '<div class="row record-paging"><button data-use="ship.prev" id="shipPrev" ' +
               (page === 1 ? "disabled" : "") +
               ">上一页</button><small>" +
               page +
               " / " +
               pages +
-              '</small><button id="shipNext" ' +
+              '</small><button data-use="ship.next" id="shipNext" ' +
               (page === pages ? "disabled" : "") +
               ">下一页</button></div>"
             : "")));
@@ -681,15 +681,15 @@ function stockFilterPanel(box) {
     placeholder +
     '" value="' +
     e(stockQuery[name]) +
-    '"><button type="button" class="secondary" data-stock-clear>清除筛选</button>' +
-    (box ? "" : btn("按箱看", "stock-boxes")) +
+    '"><button data-use="stock.clear" type="button" class="secondary" data-stock-clear>清除筛选</button>' +
+    (box ? "" : btn("stock.byBox", "按箱看", "stock-boxes")) +
     '</div><div class="stock-option-row"><details class="stock-advanced"' +
     (stockDetailsOpen ? " open" : "") +
-    '><summary><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label' +
+    '><summary data-use="stock.filter"><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label' +
     (mode === "warehouse" && !d.suppliers.length ? " hidden" : "") +
     '>供货商<select data-stock-query="supplier">' +
     saleSupplierOptions() +
-    '</select></label><label>颜色<select data-stock-query="color"></select></label><label>尺码<select data-stock-query="size"></select></label></div></details><label class="stock-zero-option"><input type="checkbox" data-stock-hide-zero' +
+    '</select></label><label>颜色<select data-stock-query="color"></select></label><label>尺码<select data-stock-query="size"></select></label></div></details><label class="stock-zero-option"><input data-use="stock.hideZero" type="checkbox" data-stock-hide-zero' +
     (stockQuery.hideZero ? " checked" : "") +
     "> <span>隐藏零库存</span></label></div></section>"
   );
@@ -773,7 +773,7 @@ function wireStockViewOptions(box, draw) {
 
 function stockBoxes() {
   root.innerHTML =
-    head("按箱查库存", btn("按尺码看", "stock-sizes")) + stockFilterPanel(!0) + '<div id="boxList"></div>';
+    head("按箱查库存", btn("stock.bySize", "按尺码看", "stock-sizes")) + stockFilterPanel(!0) + '<div id="boxList"></div>';
   const list = document.getElementById("boxList");
   let page = 1;
   function draw() {
@@ -820,13 +820,13 @@ function stockBoxes() {
               .map((b) => boxCard(b, !0))
               .join("")
           : '<div class="empty">暂无整箱记录</div>') +
-        '<div class="row record-paging"><button data-box-prev ' +
+        '<div class="row record-paging"><button data-use="stock.boxPrev" data-box-prev ' +
         (page === 1 ? "disabled" : "") +
         ">上一页</button><small>" +
         page +
         " / " +
         pages +
-        "</small><button data-box-next " +
+        "</small><button data-use=stock.boxNext data-box-next " +
         (page === pages ? "disabled" : "") +
         ">下一页</button></div>"),
       wireBusinessListSort(list, "stock-boxes", () => {
@@ -987,7 +987,7 @@ function stock() {
     const rows = [...byModel.values()],
       sum = rows.reduce((n, r) => n + r.qty, 0);
     return (
-      '<details class="stock-transit"><summary>在途待入库 ' +
+      '<details class="stock-transit"><summary data-use="stock.incoming">在途待入库 ' +
       e(sum) +
       " 双（不计入库存）" +
       (unknown ? " · 部分数量待核" : "") +
@@ -1019,7 +1019,7 @@ function stock() {
                 e(v.size) +
                 " · 可用 " +
                 e(v.available) +
-                ' 双</span><button type="button" data-stock-size-detail="' +
+                ' 双</span><button data-use="stock.sizeDetail" type="button" data-stock-size-detail="' +
                 choices.findIndex((c) => c.id === v.id) +
                 '">详情</button></div>',
             )
@@ -1027,7 +1027,7 @@ function stock() {
       )
       .join("");
     dlg.innerHTML =
-      '<div class="row" data-view-only><h2>' + e(m.title) + "</h2>" + btn("关闭", "close") + "</div>" + colorRows;
+      '<div class="row" data-view-only><h2>' + e(m.title) + "</h2>" + btn("stock.modelClose", "关闭", "close") + "</div>" + colorRows;
     dlg.querySelectorAll("[data-stock-size-detail]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -1054,7 +1054,7 @@ function stock() {
     return (
       '<article class="stock-model" data-stock-model><div class="stock-model-title"><strong>' +
       e(m.title) +
-      '</strong><button type="button" class="secondary" data-stock-model-detail="' +
+      '</strong><button data-use="stock.modelDetail" type="button" class="secondary" data-stock-model-detail="' +
       index +
       '"><span>库存详情</span></button></div>' +
       [...m.colors]
@@ -1162,13 +1162,13 @@ function stock() {
         .join("") +
       "</div>" +
       (pages.length > 1
-        ? '<div class="row record-paging"><button id="stockPrev" ' +
+        ? '<div class="row record-paging"><button data-use="stock.prev" id="stockPrev" ' +
           (page === 1 ? "disabled" : "") +
           ">上一页</button><small>" +
           page +
           " / " +
           pages.length +
-          '</small><button id="stockNext" ' +
+          '</small><button data-use="stock.next" id="stockNext" ' +
           (page >= pages.length ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
@@ -1193,7 +1193,7 @@ function stock() {
 
 function warehouseStockBoxes() {
   root.innerHTML =
-    head("按箱查库存", btn("按尺码看", "stock-sizes")) + stockFilterPanel(true) + '<div id="boxList"></div>';
+    head("按箱查库存", btn("warehouse.bySize", "按尺码看", "stock-sizes")) + stockFilterPanel(true) + '<div id="boxList"></div>';
   const host = document.getElementById("boxList");
   let page = 1;
   function draw() {
@@ -1269,13 +1269,13 @@ function warehouseStockBoxes() {
             .join("")
         : '<div class="empty">没有符合条件的箱库存</div>') +
       (pages > 1
-        ? '<div class="row record-paging"><button id="whBoxPrev" ' +
+        ? '<div class="row record-paging"><button data-use="warehouse.boxPrev" id="whBoxPrev" ' +
           (page === 1 ? "disabled" : "") +
           ">上一页</button><small>" +
           page +
           " / " +
           pages +
-          '</small><button id="whBoxNext" ' +
+          '</small><button data-use="warehouse.boxNext" id="whBoxNext" ' +
           (page === pages ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
@@ -1342,7 +1342,7 @@ function supplierOrderData(pending) {
 function supplierWorkDraftList(data) {
   const rows = supplierWorkDrafts(data);
   return rows.length
-    ? '<details class="panel purchase-work-drafts" data-order-work-list><summary>订货草稿 · ' +
+    ? '<details class="panel purchase-work-drafts" data-order-work-list><summary data-use="order.drafts">订货草稿 · ' +
         rows.length +
         "</summary>" +
         rows
@@ -1353,7 +1353,7 @@ function supplierWorkDraftList(data) {
               " · " +
               e(row.lines?.find((x) => x.fields?.sku)?.fields.sku || "未填型号") +
               "</b>" +
-              btn("继续填写", "supplier-work-draft:" + row.id) +
+              btn("order.draftContinue", "继续填写", "supplier-work-draft:" + row.id) +
               "</div>",
           )
           .join("") +
@@ -1458,7 +1458,7 @@ function offerSupplierWorkDraftBeforeLeave(proceed) {
     interfaceLanguage.watch(dialog);
   }
   dialog.innerHTML =
-    '<div class="row"><h2 id="supplierWorkLeaveTitle">订货单尚未保存</h2></div><p>还没填完也可以保存草稿，下次继续填写。</p><p data-work-leave-status class="meta" role="status" hidden></p><div class="actions"><button type="button" data-work-save>保存草稿</button><button type="button" class="secondary" data-work-continue>继续填写</button><button type="button" class="danger" data-work-discard>不保存离开</button></div>';
+    '<div class="row"><h2 id="supplierWorkLeaveTitle">订货单尚未保存</h2></div><p>还没填完也可以保存草稿，下次继续填写。</p><p data-work-leave-status class="meta" role="status" hidden></p><div class="actions"><button data-use="order.leaveSave" type="button" data-work-save>保存草稿</button><button data-use="order.leaveContinue" type="button" class="secondary" data-work-continue>继续填写</button><button data-use="order.leaveDiscard" type="button" class="danger" data-work-discard>不保存离开</button></div>';
   const save = dialog.querySelector("[data-work-save]"),
     status = dialog.querySelector("[data-work-leave-status]"),
     buttons = [...dialog.querySelectorAll("button")];
@@ -1512,6 +1512,7 @@ function configurePurchaseOrderForm(form) {
     more.className = "purchase-more-info";
     const summary = document.createElement("summary");
     summary.setAttribute("translate", "no");
+    summary.dataset.use = "purchase.moreInfo";
     summary.dataset.purchaseMoreSummary = "";
     more.append(summary);
     const putLabel = () => {
@@ -1575,7 +1576,7 @@ function setDirectIntake(data, on) {
 function mountPurchaseModeSwitch(form, payment, calc) {
   form.insertAdjacentHTML(
     "afterbegin",
-    '<div class="sale-collection-buttons" role="group" aria-label="进货方式" data-purchase-mode><button type="button" data-purchase-mode-choice="order">先订货</button><button type="button" data-purchase-mode-choice="direct">货已到，直接入库</button></div>',
+    '<div class="sale-collection-buttons" role="group" aria-label="进货方式" data-purchase-mode><button data-use="purchase.modeOrder" type="button" data-purchase-mode-choice="order">先订货</button><button data-use="purchase.modeDirect" type="button" data-purchase-mode-choice="direct">货已到，直接入库</button></div>',
   );
   const orderOnly = () => [
     form.querySelector("[data-supplier-order-fields]"),
@@ -1653,10 +1654,10 @@ async function openSavedSupplierOrder(id) {
       shareable = canShareImages(files);
     dlg.innerHTML =
       '<div class="row"><h2>订货图片预览</h2>' +
-      btn("关闭", "close") +
+      btn("order.imageClose", "关闭", "close") +
       "</div>" +
       imageSendHint(shareable) +
-      '<div class="actions"><button type="button" data-share-order>分享图片</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
+      '<div class="actions"><button data-use="order.imageShare" type="button" data-share-order>分享图片</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
     const host = dlg.querySelector("[data-order-image]"),
       status = dlg.querySelector("[data-share-order-status]"),
       share = dlg.querySelector("[data-share-order]"); // Keep sharing errors inside the dialog.
@@ -1669,7 +1670,7 @@ async function openSavedSupplierOrder(id) {
         const card = document.createElement("section"); // A long order may have several image pages.
         card.className = "picking-image-card"; // Use the existing mobile layout.
         card.innerHTML =
-          '<div class="actions"><a class="picking-download" download>保存图片</a></div><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
+          '<div class="actions"><a data-use="order.imageSave" class="picking-download" download>保存图片</a></div><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
         card.querySelector("img").src = item.data; // Display the same file that will be shared.
         const link = card.querySelector("a");
         link.href = item.data;
@@ -1731,10 +1732,10 @@ function openCustomerOrderHistory(name, options = {}) {
     '<div class="row"><h2>' +
     (fromManagement ? "交易记录" : "历史订单") +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("transactions.close", "关闭", "close") +
     "</div><p><strong>" +
     e(customer.name) +
-    '</strong></p><input type="search" data-sale-history-search aria-label="搜索历史订单" placeholder="输入单号、日期或型号"><p class="meta" data-sale-history-count role="status"></p><div data-sale-history-list></div><button class="secondary" type="button" data-sale-history-more hidden>显示更多</button>';
+    '</strong></p><input type="search" data-sale-history-search aria-label="搜索历史订单" placeholder="输入单号、日期或型号"><p class="meta" data-sale-history-count role="status"></p><div data-sale-history-list></div><button data-use="transactions.more" class="secondary" type="button" data-sale-history-more hidden>显示更多</button>';
   const q = dlg.querySelector("[data-sale-history-search]"),
     count = dlg.querySelector("[data-sale-history-count]"),
     list = dlg.querySelector("[data-sale-history-list]"),
@@ -1802,7 +1803,7 @@ function openCustomerOrderHistory(name, options = {}) {
                     "</small>",
                 )
                 .join("") +
-              '<button class="secondary" type="button" data-customer-tx-sale="' +
+              '<button data-use="transactions.open" class="secondary" type="button" data-customer-tx-sale="' +
               e(s.id) +
               '">查看订单</button>' +
               "</div>"
@@ -1836,7 +1837,7 @@ function openCustomerOrderHistory(name, options = {}) {
 function purchaseEntryBack(pending) {
   return (
     '<div class="purchase-entry-back">' +
-    btn("‹ 返回列表", "purchase-list") +
+    btn("order.back", "‹ 返回列表", "purchase-list") +
     (pending ? '<b translate="no">' + e(pending.doc_no + " · " + pending.supplier) + "</b>" : "") +
     "</div>"
   );
@@ -1861,9 +1862,9 @@ function pendingPurchaseList() {
               e(beijingDateKey(p.created_at)) +
               (p.arrival ? " · 希望到货：" + e(p.arrival) : "") +
               '</p><div class="actions pending-purchase-actions">' +
-              btn("到货入库", "pending-purchase:" + p.id) +
-              btn("订货图片", "saved-supplier-order:" + p.id) +
-              btn("删除", "delete-pending-purchase:" + p.id, "danger") +
+              btn("order.receive", "到货入库", "pending-purchase:" + p.id) +
+              btn("order.image", "订货图片", "saved-supplier-order:" + p.id) +
+              btn("order.delete", "删除", "delete-pending-purchase:" + p.id, "danger") +
               "</div></div>",
           )
           .join("") +
@@ -2234,7 +2235,7 @@ function openSupplierReceivingSettings() {
   if (!["cloud", "demo", "preview"].includes(mode) || saving) return;
   dlg.innerHTML =
     '<div class="row"><h2>收货人管理</h2>' +
-    btn("关闭", "close") +
+    btn("receiving.close", "关闭", "close") +
     '</div><p class="meta">只有一个地址时自动带入；多个地址时先用默认，也可单次切换。</p><div data-receiving-book></div><p class="meta" data-receiving-settings-status role="status" hidden></p>';
   const host = dlg.querySelector("[data-receiving-book]"),
     status = dlg.querySelector("[data-receiving-settings-status]");
@@ -2255,11 +2256,11 @@ function openSupplierReceivingSettings() {
           e(x.recipient + " · " + x.phone) +
           '</p><p style="overflow-wrap:anywhere">' +
           e(x.address) +
-          '</p><div class="actions"><button type="button" class="secondary" data-receiving-edit="' +
+          '</p><div class="actions"><button data-use="receiving.edit" type="button" class="secondary" data-receiving-edit="' +
           e(x.id) +
           '">编辑</button>' +
           (x.id !== book.defaultId
-            ? '<button type="button" class="secondary" data-receiving-default="' + e(x.id) + '">设为默认</button>'
+            ? '<button data-use="receiving.default" type="button" class="secondary" data-receiving-default="' + e(x.id) + '">设为默认</button>'
             : "") +
           "</div></div>",
       )
@@ -2272,12 +2273,12 @@ function openSupplierReceivingSettings() {
           e(existing?.label || "") +
           '" placeholder="例如总店、分店"></label>' +
           supplierDeliveryFields(existing) +
-          '<div class="actions"><button type="submit">保存收货地址</button>' +
+          '<div class="actions"><button data-use="receiving.save" type="submit">保存收货地址</button>' +
           (book.contacts.length
-            ? '<button type="button" class="secondary" data-receiving-cancel>取消编辑</button>'
+            ? '<button data-use="receiving.cancel" type="button" class="secondary" data-receiving-cancel>取消编辑</button>'
             : "") +
           "</div></form>"
-        : '<button type="button" data-receiving-add>添加收货地址</button>');
+        : '<button data-use="receiving.add" type="button" data-receiving-add>添加收货地址</button>');
     async function save(change, success) {
       if (saving) return;
       const controls = [...host.querySelectorAll("button")];

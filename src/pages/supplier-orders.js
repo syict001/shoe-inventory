@@ -46,7 +46,7 @@ function supplierOrderData(pending) {
 function supplierWorkDraftList(data) {
   const rows = supplierWorkDrafts(data);
   return rows.length
-    ? '<details class="panel purchase-work-drafts" data-order-work-list><summary>订货草稿 · ' +
+    ? '<details class="panel purchase-work-drafts" data-order-work-list><summary data-use="order.drafts">订货草稿 · ' +
         rows.length +
         "</summary>" +
         rows
@@ -57,7 +57,7 @@ function supplierWorkDraftList(data) {
               " · " +
               e(row.lines?.find((x) => x.fields?.sku)?.fields.sku || "未填型号") +
               "</b>" +
-              btn("继续填写", "supplier-work-draft:" + row.id) +
+              btn("order.draftContinue", "继续填写", "supplier-work-draft:" + row.id) +
               "</div>",
           )
           .join("") +
@@ -162,7 +162,7 @@ function offerSupplierWorkDraftBeforeLeave(proceed) {
     interfaceLanguage.watch(dialog);
   }
   dialog.innerHTML =
-    '<div class="row"><h2 id="supplierWorkLeaveTitle">订货单尚未保存</h2></div><p>还没填完也可以保存草稿，下次继续填写。</p><p data-work-leave-status class="meta" role="status" hidden></p><div class="actions"><button type="button" data-work-save>保存草稿</button><button type="button" class="secondary" data-work-continue>继续填写</button><button type="button" class="danger" data-work-discard>不保存离开</button></div>';
+    '<div class="row"><h2 id="supplierWorkLeaveTitle">订货单尚未保存</h2></div><p>还没填完也可以保存草稿，下次继续填写。</p><p data-work-leave-status class="meta" role="status" hidden></p><div class="actions"><button data-use="order.leaveSave" type="button" data-work-save>保存草稿</button><button data-use="order.leaveContinue" type="button" class="secondary" data-work-continue>继续填写</button><button data-use="order.leaveDiscard" type="button" class="danger" data-work-discard>不保存离开</button></div>';
   const save = dialog.querySelector("[data-work-save]"),
     status = dialog.querySelector("[data-work-leave-status]"),
     buttons = [...dialog.querySelectorAll("button")];
@@ -216,6 +216,7 @@ function configurePurchaseOrderForm(form) {
     more.className = "purchase-more-info";
     const summary = document.createElement("summary");
     summary.setAttribute("translate", "no");
+    summary.dataset.use = "purchase.moreInfo";
     summary.dataset.purchaseMoreSummary = "";
     more.append(summary);
     const putLabel = () => {
@@ -279,7 +280,7 @@ function setDirectIntake(data, on) {
 function mountPurchaseModeSwitch(form, payment, calc) {
   form.insertAdjacentHTML(
     "afterbegin",
-    '<div class="sale-collection-buttons" role="group" aria-label="进货方式" data-purchase-mode><button type="button" data-purchase-mode-choice="order">先订货</button><button type="button" data-purchase-mode-choice="direct">货已到，直接入库</button></div>',
+    '<div class="sale-collection-buttons" role="group" aria-label="进货方式" data-purchase-mode><button data-use="purchase.modeOrder" type="button" data-purchase-mode-choice="order">先订货</button><button data-use="purchase.modeDirect" type="button" data-purchase-mode-choice="direct">货已到，直接入库</button></div>',
   );
   const orderOnly = () => [
     form.querySelector("[data-supplier-order-fields]"),
@@ -357,10 +358,10 @@ async function openSavedSupplierOrder(id) {
       shareable = canShareImages(files);
     dlg.innerHTML =
       '<div class="row"><h2>订货图片预览</h2>' +
-      btn("关闭", "close") +
+      btn("order.imageClose", "关闭", "close") +
       "</div>" +
       imageSendHint(shareable) +
-      '<div class="actions"><button type="button" data-share-order>分享图片</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
+      '<div class="actions"><button data-use="order.imageShare" type="button" data-share-order>分享图片</button></div><p class="meta" data-share-order-status role="status" hidden></p><section data-order-image></section>'; // 打开图片是只读；只有明确保存才修改收货资料。
     const host = dlg.querySelector("[data-order-image]"),
       status = dlg.querySelector("[data-share-order-status]"),
       share = dlg.querySelector("[data-share-order]"); // Keep sharing errors inside the dialog.
@@ -373,7 +374,7 @@ async function openSavedSupplierOrder(id) {
         const card = document.createElement("section"); // A long order may have several image pages.
         card.className = "picking-image-card"; // Use the existing mobile layout.
         card.innerHTML =
-          '<div class="actions"><a class="picking-download" download>保存图片</a></div><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
+          '<div class="actions"><a data-use="order.imageSave" class="picking-download" download>保存图片</a></div><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
         card.querySelector("img").src = item.data; // Display the same file that will be shared.
         const link = card.querySelector("a");
         link.href = item.data;
@@ -435,10 +436,10 @@ function openCustomerOrderHistory(name, options = {}) {
     '<div class="row"><h2>' +
     (fromManagement ? "交易记录" : "历史订单") +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("transactions.close", "关闭", "close") +
     "</div><p><strong>" +
     e(customer.name) +
-    '</strong></p><input type="search" data-sale-history-search aria-label="搜索历史订单" placeholder="输入单号、日期或型号"><p class="meta" data-sale-history-count role="status"></p><div data-sale-history-list></div><button class="secondary" type="button" data-sale-history-more hidden>显示更多</button>';
+    '</strong></p><input type="search" data-sale-history-search aria-label="搜索历史订单" placeholder="输入单号、日期或型号"><p class="meta" data-sale-history-count role="status"></p><div data-sale-history-list></div><button data-use="transactions.more" class="secondary" type="button" data-sale-history-more hidden>显示更多</button>';
   const q = dlg.querySelector("[data-sale-history-search]"),
     count = dlg.querySelector("[data-sale-history-count]"),
     list = dlg.querySelector("[data-sale-history-list]"),
@@ -506,7 +507,7 @@ function openCustomerOrderHistory(name, options = {}) {
                     "</small>",
                 )
                 .join("") +
-              '<button class="secondary" type="button" data-customer-tx-sale="' +
+              '<button data-use="transactions.open" class="secondary" type="button" data-customer-tx-sale="' +
               e(s.id) +
               '">查看订单</button>' +
               "</div>"
@@ -540,7 +541,7 @@ function openCustomerOrderHistory(name, options = {}) {
 function purchaseEntryBack(pending) {
   return (
     '<div class="purchase-entry-back">' +
-    btn("‹ 返回列表", "purchase-list") +
+    btn("order.back", "‹ 返回列表", "purchase-list") +
     (pending ? '<b translate="no">' + e(pending.doc_no + " · " + pending.supplier) + "</b>" : "") +
     "</div>"
   );
@@ -565,9 +566,9 @@ function pendingPurchaseList() {
               e(beijingDateKey(p.created_at)) +
               (p.arrival ? " · 希望到货：" + e(p.arrival) : "") +
               '</p><div class="actions pending-purchase-actions">' +
-              btn("到货入库", "pending-purchase:" + p.id) +
-              btn("订货图片", "saved-supplier-order:" + p.id) +
-              btn("删除", "delete-pending-purchase:" + p.id, "danger") +
+              btn("order.receive", "到货入库", "pending-purchase:" + p.id) +
+              btn("order.image", "订货图片", "saved-supplier-order:" + p.id) +
+              btn("order.delete", "删除", "delete-pending-purchase:" + p.id, "danger") +
               "</div></div>",
           )
           .join("") +

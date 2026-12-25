@@ -61,14 +61,14 @@ function openingForm(tab) {
       (tab === "customer" ? "现在还欠我多少（元）" : "我现在还欠他多少（元）") +
       '<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
       note +
-      '<button type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
+      '<button data-use="opening.saveDebt" type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
     );
   return (
     '<form id="openingForm"><label>供货商<input name="party" list="openingNames" maxlength="120" autocomplete="off"></label>' +
     names(d.suppliers) +
     '<label style="display:flex;align-items:center;gap:8px"><input name="unknown" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>不记得是哪家供货商</span></label><div class="fields"><label>型号<input name="sku" maxlength="120" required></label><label>鞋名（可不填）<input name="name" maxlength="120"></label><label>颜色<input name="color" maxlength="120" required></label><label>鞋类<select name="category" required><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option></select></label></div><label>每双进价（元）<input name="cost" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label style="display:flex;align-items:center;gap:8px"><input name="estimated" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>进价记不清，这是估计的</span></label><p class="meta">每个尺码现在有几双，没有就空着</p><div id="openingSizes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px"></div><div class="fields"><label>其他尺码<input name="extraSize" inputmode="decimal" maxlength="10"></label><label>双数<input name="extraQty" type="number" inputmode="numeric" min="1" step="1"></label></div>' +
     note +
-    '<button type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
+    '<button data-use="opening.saveStock" type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
   );
 }
 
@@ -80,7 +80,7 @@ function openOpeningBooks(tab = "stock") {
     limit = 30;
   dlg.innerHTML =
     '<div class="row"><h2>期初账</h2>' +
-    btn("关闭", "close") +
+    btn("opening.close", "关闭", "close") +
     '</div><p class="meta">开始用系统以前就有的库存和欠款，录在这里。不算新进货，也不算新销售。</p><p><b>老库存 ' +
     e(sum.pairs) +
     " 双 · " +
@@ -92,7 +92,7 @@ function openOpeningBooks(tab = "stock") {
     '</p><div class="actions">' +
     OPENING_TABS.map(
       ([key, label]) =>
-        '<button type="button" class="' +
+        '<button data-use="opening.tab-' + key + '" type="button" class="' +
         (key === tab ? "" : "secondary") +
         '" data-opening-tab="' +
         key +
@@ -116,7 +116,7 @@ function openOpeningBooks(tab = "stock") {
           "</b> · " +
           e(r.text) +
           (r.off ? " · 已作废" : "") +
-          '</p><button type="button" class="secondary" data-opening-detail="' +
+          '</p><button data-use="opening.detail" type="button" class="secondary" data-opening-detail="' +
           e(r.kind + ":" + r.row.id) +
           '">详情</button></div>',
       )
@@ -124,8 +124,8 @@ function openOpeningBooks(tab = "stock") {
     (rows.length > limit ? '<p class="meta">只显示最近 30 笔，其余到“业务记录”里查。</p>' : "") +
     '</div><div class="actions">' +
     (locked
-      ? '<button type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
-      : '<button type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
+      ? '<button data-use="opening.unlock" type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
+      : '<button data-use="opening.lock" type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
     "</div>";
   dlg
     .querySelectorAll("[data-opening-tab]")
@@ -277,10 +277,10 @@ function openOpeningReason(title, label, write, done) {
     '<div class="row"><h2>' +
     e(title) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("opening.reasonClose", "关闭", "close") +
     '</div><form id="openingReason"><label>' +
     e(label) +
-    '<textarea name="reason" maxlength="120" required></textarea></label><button type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
+    '<textarea name="reason" maxlength="120" required></textarea></label><button data-use="opening.reasonSubmit" type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("form"),
     status = form.querySelector("[role=status]"),
     send = form.querySelector("button");
@@ -320,7 +320,7 @@ function showOpeningDetail(kind, id) {
     '<div class="row" data-view-only><h2>' +
     (stock ? "期初库存" : customer ? "期初欠款（客户）" : "期初欠款（供货商）") +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("opening.detailClose", "关闭", "close") +
     "</div>" +
     line("单号", orderNumber(row)) +
     line(customer ? "客户" : "供货商", owner) +
@@ -341,13 +341,13 @@ function showOpeningDetail(kind, id) {
     '<div class="actions">' +
     (!stock && !off && write
       ? (order.balance > 0
-          ? '<button type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
+          ? '<button data-use="opening.pay" type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
           : "") +
-        '<button type="button" class="secondary" id="openingPaid">' +
+        '<button data-use="opening.paid" type="button" class="secondary" id="openingPaid">' +
         (customer ? "收款记录" : "付款记录") +
         "</button>"
       : "") +
-    (off || openingLocked(d) ? "" : '<button type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
+    (off || openingLocked(d) ? "" : '<button data-use="opening.void" type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
     "</div>";
   const on = (name, run) => {
     const b = dlg.querySelector(name);
@@ -397,7 +397,7 @@ function wireCustomerRegionFilters(box, rows, onChange) {
       .map((k, i) => {
         const options = i && !selected[customerRegionKeys[i - 1]] ? [] : customerRegionOptions(rows, k, selected);
         return options.length
-          ? "<details><summary>" +
+          ? "<details><summary data-use=parties.regionOpen>" +
               customerRegionLabels[k] +
               "：" +
               e(selected[k] || interfaceLanguage.translate("全部")) +
@@ -405,7 +405,7 @@ function wireCustomerRegionFilters(box, rows, onChange) {
               ["", ...options]
                 .map(
                   (value) =>
-                    '<button type="button" class="secondary" data-region-key="' +
+                    '<button data-use="parties.region" type="button" class="secondary" data-region-key="' +
                     k +
                     '" data-region-value="' +
                     e(value) +
@@ -467,7 +467,7 @@ function customerWechatDisplay(c) {
     (id
       ? '<div class="customer-wechat-id"><small>微信号：<span translate="no">' +
         e(id) +
-        '</span></small><button type="button" class="secondary" data-copy-customer-wechat="' +
+        '</span></small><button data-use="parties.copyWechat" type="button" class="secondary" data-copy-customer-wechat="' +
         e(c.id) +
         '">复制微信号</button><span class="meta" data-copy-wechat-status role="status" hidden></span><input readonly data-copy-wechat-fallback aria-label="微信号" value="' +
         e(id) +
@@ -568,14 +568,14 @@ function customerRatingBadge(r) {
 }
 
 function customerRatingHelp() {
-  return '<details class="customer-rating-help"><summary>星级怎么算</summary><p class="meta">只算已发货的单，已收货的退货按原售价扣减；全退的单不计。成交单数和成交净额各占一半，最高五星。</p><p class="meta">有成交先记一星。单数档位：3、10、25、50 单。净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。</p></details>';
+  return '<details class="customer-rating-help"><summary data-use="parties.rating">星级怎么算</summary><p class="meta">只算已发货的单，已收货的退货按原售价扣减；全退的单不计。成交单数和成交净额各占一半，最高五星。</p><p class="meta">有成交先记一星。单数档位：3、10、25、50 单。净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。</p></details>';
 }
 
 function supplierRowActions(supplier, used) {
   const action = supplier.inactive_at ? "restore" : used ? "disable" : "";
   return (
-    (action ? btn(action === "restore" ? "恢复使用" : "停用", "supplier-state:" + action + ":" + supplier.id) : "") +
-    btn("删除", "supplier-state:delete:" + supplier.id, used ? "secondary" : "danger")
+    (action ? btn("parties.supplierState", action === "restore" ? "恢复使用" : "停用", "supplier-state:" + action + ":" + supplier.id) : "") +
+    btn("parties.supplierDelete", "删除", "supplier-state:delete:" + supplier.id, used ? "secondary" : "danger")
   );
 }
 
@@ -603,8 +603,8 @@ function showSupplierOrder() {
   }
   dlg.innerHTML =
     '<div class="row"><h2>供货商排序</h2>' +
-    btn("关闭", "close") +
-    '</div><p>拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。</p><div class="supplier-order-list" data-supplier-order-list></div><p class="meta" data-supplier-order-status role="status"></p><button type="button" data-supplier-order-save>保存顺序</button>';
+    btn("parties.sortClose", "关闭", "close") +
+    '</div><p>拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。</p><div class="supplier-order-list" data-supplier-order-list></div><p class="meta" data-supplier-order-status role="status"></p><button data-use="parties.sortSave" type="button" data-supplier-order-save>保存顺序</button>';
   const list = dlg.querySelector("[data-supplier-order-list]"),
     status = dlg.querySelector("[data-supplier-order-status]"),
     save = dlg.querySelector("[data-supplier-order-save]"),
@@ -617,7 +617,7 @@ function showSupplierOrder() {
         '"><span class="supplier-sort-grip" data-sort-grip aria-hidden="true">⠿</span><span>' +
         e(s.name) +
         (s.inactive_at ? "（已停用）" : "") +
-        '</span><button type="button" class="secondary" data-sort-step="-1" aria-label="上移">↑</button><button type="button" class="secondary" data-sort-step="1" aria-label="下移">↓</button></div>',
+        '</span><button data-use="parties.sortUp" type="button" class="secondary" data-sort-step="-1" aria-label="上移">↑</button><button data-use="parties.sortDown" type="button" class="secondary" data-sort-step="1" aria-label="下移">↓</button></div>',
     )
     .join("");
   function boundaries() {
@@ -713,12 +713,12 @@ function partiesPage(table) {
   root.innerHTML =
     head(
       label2 + "管理",
-      (customer ? "" : '<button type="button" class="secondary" data-open-supplier-order>排序</button>') +
-        btn("新增" + label2, "partynew:" + table, ""),
+      (customer ? "" : '<button data-use="parties.sortOpen" type="button" class="secondary" data-open-supplier-order>排序</button>') +
+        btn("parties.new", "新增" + label2, "partynew:" + table, ""),
     ) +
     '<div class="actions" style="margin:0 0 12px">' +
-    btn("客户管理", "customers", customer ? "" : "secondary") +
-    btn("供货商管理", "suppliers", customer ? "secondary" : "") +
+    btn("parties.customers", "客户管理", "customers", customer ? "" : "secondary") +
+    btn("parties.suppliers", "供货商管理", "suppliers", customer ? "secondary" : "") +
     '</div><div class="panel record-filters"><label>搜索' +
     label2 +
     '<input id="partySearch" placeholder="' +
@@ -784,13 +784,13 @@ function partiesPage(table) {
     const visible = ordered.slice(page * pageSize, (page + 1) * pageSize),
       pager =
         pageCount > 1
-          ? '<div class="row" style="justify-content:space-between;gap:6px;margin:8px 0"><button type="button" class="secondary" data-party-page="prev" ' +
+          ? '<div class="row" style="justify-content:space-between;gap:6px;margin:8px 0"><button data-use="parties.prev" type="button" class="secondary" data-party-page="prev" ' +
             (page === 0 ? "disabled" : "") +
             '>上一页</button><span class="meta">第 ' +
             (page + 1) +
             " / " +
             pageCount +
-            ' 页</span><button type="button" class="secondary" data-party-page="next" ' +
+            ' 页</span><button data-use="parties.next" type="button" class="secondary" data-party-page="next" ' +
             (page + 1 >= pageCount ? "disabled" : "") +
             ">下一页</button></div>"
           : "";
@@ -811,7 +811,7 @@ function partiesPage(table) {
                 action = c.inactive_at ? "restore" : used ? "disable" : "delete",
                 actionLabel = action === "restore" ? "恢复使用" : action === "disable" ? "停用" : "删除";
               const actions = customer
-                ? btn(
+                ? btn("parties.customerState", 
                     actionLabel,
                     "customer-state:" + action + ":" + c.id,
                     action === "delete" ? "danger" : "secondary",
@@ -832,8 +832,8 @@ function partiesPage(table) {
                 "</td><td>" +
                 e((customer ? c.delivery_address : c.address) || "未填写") +
                 "</td><td>" +
-                (customer ? btn("交易记录", "customer-transactions:" + c.id) : "") +
-                btn("编辑", "partyedit:" + table + ":" + c.id) +
+                (customer ? btn("parties.transactions", "交易记录", "customer-transactions:" + c.id) : "") +
+                btn("parties.edit", "编辑", "partyedit:" + table + ":" + c.id) +
                 actions +
                 "</td></tr>"
               );
@@ -918,7 +918,7 @@ function customerStateDialog(action, id) {
     '<div class="row"><h2>' +
     label2 +
     "客户</h2>" +
-    btn("关闭", "close") +
+    btn("parties.confirmClose", "关闭", "close") +
     "</div><p><strong>" +
     e(customer.name) +
     "</strong></p><p>" +
@@ -926,7 +926,7 @@ function customerStateDialog(action, id) {
     "</p>" +
     (pending
       ? ""
-      : '<button type="button" data-party-confirm class="' +
+      : '<button data-use="parties.customerConfirm" type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         label2 +
@@ -954,7 +954,7 @@ function supplierStateDialog(action, id) {
     '<div class="row"><h2>' +
     title +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("parties.supplierConfirmClose", "关闭", "close") +
     "</div><p><strong>" +
     e(supplier.name) +
     "</strong></p><p>" +
@@ -962,7 +962,7 @@ function supplierStateDialog(action, id) {
     "</p>" +
     (blocked
       ? ""
-      : '<button type="button" data-party-confirm class="' +
+      : '<button data-use="parties.supplierConfirm" type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         buttonText +
@@ -982,7 +982,7 @@ function partyEditor(table, id) {
     (id ? "编辑" : "新增") +
     label2 +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("parties.editClose", "关闭", "close") +
     '</div><form id="partyForm">' +
     field("name", label2 + "名称", "text", 'required maxlength="120" value="' + e(c.name || "") + '"') +
     field("contact", "联系人", "text", 'maxlength="120" value="' + e(c.contact || "") + '"') +
@@ -995,7 +995,7 @@ function partyEditor(table, id) {
     e((customer ? c.delivery_address : c.address) || "") +
     '</textarea></label><label>备注<textarea name="notes" maxlength="300" rows="2">' +
     e(c.notes || "") +
-    '</textarea></label><button type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
+    '</textarea></label><button data-use="parties.save" type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
   const f = dlg.querySelector("form"),
     button = f.querySelector("button"),
     message = f.querySelector("[data-save-status]"),
@@ -1052,10 +1052,10 @@ function partyPicker(buy) {
     label2 +
     '名称</label></div><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择' +
     label2 +
-    '" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开' +
+    '" aria-controls="partyOptions" aria-expanded="false"><button data-use="sale.partyToggle" type="button" class="secondary" id="partyToggle" aria-label="展开' +
     label2 +
     '列表">▾</button>' +
-    (buy ? "" : '<button type="button" class="secondary" data-open-customer-history disabled>历史订单</button>') +
+    (buy ? "" : '<button data-use="sale.customerHistory" type="button" class="secondary" data-open-customer-history disabled>历史订单</button>') +
     '</div><div class="party-options" id="partyOptions" hidden></div></div>'
   );
 }
@@ -1107,8 +1107,8 @@ function openCustomerFinder(value, choose, trigger) {
     selected = { province: "", city: "", district: "" };
   dlg.innerHTML =
     '<div class="row"><h2>选择客户</h2>' +
-    btn("关闭", "close") +
-    '</div><input type="search" maxlength="120" data-customer-key aria-label="搜索客户" placeholder="店名、联系人、手机号后四位"><details class="purchase-detail-more" data-customer-regions><summary>按地区筛选</summary><div data-customer-chips></div></details><p class="meta" data-customer-summary role="status"></p><div class="customer-finder-results" data-customer-results></div>';
+    btn("sale.finderClose", "关闭", "close") +
+    '</div><input type="search" maxlength="120" data-customer-key aria-label="搜索客户" placeholder="店名、联系人、手机号后四位"><details class="purchase-detail-more" data-customer-regions><summary data-use="sale.finderRegionOpen">按地区筛选</summary><div data-customer-chips></div></details><p class="meta" data-customer-summary role="status"></p><div class="customer-finder-results" data-customer-results></div>';
   const search = dlg.querySelector("[data-customer-key]"),
     chips = dlg.querySelector("[data-customer-chips]"),
     results = dlg.querySelector("[data-customer-results]"),
@@ -1161,7 +1161,7 @@ function openCustomerFinder(value, choose, trigger) {
             sameName.get(c.name) > 1 ? "编号 " + c.id : "",
           ].filter((x, i, a) => x && a.indexOf(x) === i);
           return (
-            '<button type="button" class="secondary customer-finder-choice" data-customer-choice="' +
+            '<button data-use="sale.finderChoose" type="button" class="secondary customer-finder-choice" data-customer-choice="' +
             e(c.id) +
             '"><strong>' +
             e(c.name) +
@@ -1172,14 +1172,14 @@ function openCustomerFinder(value, choose, trigger) {
         })
         .join("") +
       (scoped && filtered.length > shown.length
-        ? '<button type="button" class="secondary" data-customer-more>显示更多</button>'
+        ? '<button data-use="sale.finderMore" type="button" class="secondary" data-customer-more>显示更多</button>'
         : "") +
       (!shown.length ? '<p class="meta">' + e(tr("没有匹配的客户")) + "</p>" : "") +
       (raw &&
       !regions.some((k) => selected[k]) &&
       !all.some((r) => r.c.name === raw) &&
       !d.customers.some((c) => c.inactive_at && c.name === raw)
-        ? '<button type="button" class="secondary" data-customer-new>' + e(tr("使用新客户") + "：" + raw) + "</button>"
+        ? '<button data-use="sale.finderNew" type="button" class="secondary" data-customer-new>' + e(tr("使用新客户") + "：" + raw) + "</button>"
         : "");
   }
   function drawChips() {
@@ -1198,7 +1198,7 @@ function openCustomerFinder(value, choose, trigger) {
         const items = ["", ...choices]
           .map(
             (v) =>
-              '<button type="button" class="secondary" data-region-key="' +
+              '<button data-use="sale.finderRegion" type="button" class="secondary" data-region-key="' +
               key +
               '" data-region-value="' +
               e(v) +
@@ -1404,7 +1404,7 @@ function supplierPickerSlot(kind, item) {
   return (
     '<span class="sale-supplier-slot"' +
     full +
-    '><button type="button" class="secondary' +
+    '><button data-use="' + (kind === "sale" ? "sale" : "purchase") + '.supplierChoice" type="button" class="secondary' +
     selectedClass +
     '" data-' +
     kind +
@@ -1502,7 +1502,7 @@ function showPurchaseSupplierHistory(supplier) {
   const rows = purchaseSupplierHistoryRows(d, supplier.id);
   dlg.innerHTML =
     '<div class="row"><h2>交易记录</h2>' +
-    btn("关闭", "close") +
+    btn("purchase.supplierHistoryClose", "关闭", "close") +
     "</div><p><b>" +
     e(supplier.name) +
     "</b></p><div data-purchase-history></div>";
@@ -1528,19 +1528,19 @@ function showPurchaseSupplierHistory(supplier) {
                 " 双 · " +
                 e(fmt(cost / 100)) +
                 "</p>" +
-                btn("进货详情", "detail:purchase:" + p.id) +
+                btn("purchase.supplierHistoryDetail", "进货详情", "detail:purchase:" + p.id) +
                 "</div>",
             )
             .join("")
         : '<p class="empty">这家供货商还没有已入库记录。</p>') +
       (pages > 1
-        ? '<div class="row record-paging"><button data-history-prev ' +
+        ? '<div class="row record-paging"><button data-use="purchase.supplierHistoryPrev" data-history-prev ' +
           (page === 0 ? "disabled" : "") +
           ">上一页</button><small>" +
           (page + 1) +
           " / " +
           pages +
-          "</small><button data-history-next " +
+          "</small><button data-use=purchase.supplierHistoryNext data-history-next " +
           (page === pages - 1 ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
@@ -1704,7 +1704,7 @@ function cancelSaleDialog(id) {
   );
   dlg.innerHTML =
     '<div class="row"><h2>取消销售单</h2>' +
-    btn("关闭", "close") +
+    btn("payment.cancelSaleClose", "关闭", "close") +
     '</div><p>取消后释放全部预占库存，保留原单及操作记录。已通知库房的订单，请先让库房停止发货。</p><form id="cancelSaleForm">' +
     field("reason", "取消原因", "text", 'required maxlength="120"') +
     (paid > 0
@@ -1715,7 +1715,7 @@ function cancelSaleDialog(id) {
         field("refund_date", "实际退款日期", "date", 'required max="' + fdate(new Date()) + '"') +
         '<label><input name="refund" type="checkbox" required> 已实际全额退款</label>'
       : "") +
-    '<button class="danger" type="submit">确认取消销售单</button><p role="status" class="meta"></p></form>';
+    '<button data-use="payment.cancelSaleSubmit" class="danger" type="submit">确认取消销售单</button><p role="status" class="meta"></p></form>';
   const f = dlg.querySelector("form");
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -1742,7 +1742,7 @@ function refundDialog(id) {
   f.canRecord &&
     ((dlg.innerHTML =
       '<div class="row"><h2>登记已退款</h2>' +
-      btn("关闭", "close") +
+      btn("payment.refundClose", "关闭", "close") +
       "</div><p>尚未退 " +
       fmt(f.due) +
       '。实际把钱退给客户后，再记录这笔退款。少退的，先按实际退的填，剩下的再点“剩下的不退了”。</p><form id="refundPayment">' +
@@ -1755,7 +1755,7 @@ function refundDialog(id) {
       paymentMethods() +
       field("refund_date", "实际退款日期", "date", 'required max="' + fdate(new Date()) + '"') +
       field("note", "备注", "text", 'maxlength="150"') +
-      '<button type="submit" data-save-label="确认已退款">确认已退款</button><p class="meta" role="status" hidden></p></form>'),
+      '<button data-use="payment.refundSubmit" type="submit" data-save-label="确认已退款">确认已退款</button><p class="meta" role="status" hidden></p></form>'),
     wireMoneyDialog(
       (value, method, note, date, token) =>
         recordConfirmedReturnRefund(d, id, { value, method, notes: note, date, token }),
@@ -1906,7 +1906,7 @@ function openCustomerReceipt(id, choices = [], auto = choices.length > 1) {
   const token = appRandomUUID(); // 同一打开的表单重试使用同一收款编号。
   dlg.innerHTML =
     '<div class="row"><h2>登记收款</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptClose", "关闭", "close") +
     "</div><p>" +
     e(order.party) +
     (auto ? " · " + choices.length + " 张未结单" : " · " + e(orderNumber(sale))) +
@@ -1920,7 +1920,7 @@ function openCustomerReceipt(id, choices = [], auto = choices.length > 1) {
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
-    '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
+    '<label>备注<input name="notes" maxlength="300"></label><button data-use="payment.receiptSubmit" type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
   const form = dlg.querySelector("#customerReceiptForm"), // 表单不允许脱离销售单保存。
     amount = form.elements.amount,
     fen = () => (/^\d{1,10}(?:\.\d{1,2})?$/.test(amount.value.trim()) ? cents(Number(amount.value)) : 0);
@@ -1971,7 +1971,7 @@ function openSupplierPayment(id, choices = []) {
     token = appRandomUUID(); // 表单内失败重试使用同一编号。
   dlg.innerHTML =
     '<div class="row"><h2>登记付款</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableClose", "关闭", "close") +
     "</div><p>" +
     e(order.party + " · " + orderNumber(purchase)) +
     " · 当前待付 " +
@@ -1986,7 +1986,7 @@ function openSupplierPayment(id, choices = []) {
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
-    '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认付款并登记</button><p role="status" class="notice" hidden></p></form>';
+    '<label>备注<input name="notes" maxlength="300"></label><button data-use="payment.payableSubmit" type="submit">确认付款并登记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#supplierPaymentForm");
   wireDebtChoice(form, (x) => openSupplierPayment(x, choices));
   form.onsubmit = (ev) => {
@@ -2039,7 +2039,7 @@ function showCustomerReceiptHistory(id) {
   const payments = d.payments.filter((p) => p.sale_id === id && p.direction === "收入" && !p.return_id); // 原始收款与撤销保留在本单历史。
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>收款记录</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptHistoryClose", "关闭", "close") +
     "</div><p>" +
     e(orderNumber(sale)) +
     "</p>" +
@@ -2057,7 +2057,7 @@ function showCustomerReceiptHistory(id) {
           (p.voided_at
             ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
             : canWriteReceiptAudit() && canVoidCustomerReceipt(d, p)
-              ? '<button type="button" class="secondary" data-void-receipt="' + e(p.id) + '">撤销误记</button>'
+              ? '<button data-use="payment.receiptVoid" type="button" class="secondary" data-void-receipt="' + e(p.id) + '">撤销误记</button>'
               : "") +
           "</div>",
       )
@@ -2078,10 +2078,10 @@ function openVoidCustomerReceipt(saleId, paymentId) {
   }
   dlg.innerHTML =
     '<div class="row"><h2>撤销误记</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptVoidClose", "关闭", "close") +
     "</div><p>只有实际没收到这笔钱才撤销。原记录保留，不会退钱给客户。</p><p>原收款：" +
     receiptAuditAmount(cents(payment.amount)) +
-    ' 元</p><form id="voidCustomerReceiptForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
+    ' 元</p><form id="voidCustomerReceiptForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button data-use="payment.receiptVoidSubmit" type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#voidCustomerReceiptForm");
   form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -2256,7 +2256,7 @@ function showSupplierPaymentHistory(id) {
     payments = d.payments.filter((p) => p.purchase_id === id);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>付款记录</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableHistoryClose", "关闭", "close") +
     "</div><p>" +
     e(order.party + " · " + orderNumber(purchase)) +
     " · 当前待付 " +
@@ -2276,7 +2276,7 @@ function showSupplierPaymentHistory(id) {
           (p.voided_at
             ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
             : canWriteReceiptAudit() && canVoidSupplierPayment(d, p)
-              ? '<button type="button" class="secondary" data-void-payment="' + e(p.id) + '">撤销误记</button>'
+              ? '<button data-use="payment.payableVoid" type="button" class="secondary" data-void-payment="' + e(p.id) + '">撤销误记</button>'
               : "") +
           "</div>",
       )
@@ -2297,10 +2297,10 @@ function openVoidSupplierPayment(purchaseId, paymentId) {
   }
   dlg.innerHTML =
     '<div class="row"><h2>撤销误记</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableVoidClose", "关闭", "close") +
     "</div><p>只有实际没付出这笔钱才撤销。原记录保留，待付金额会加回来。</p><p>原付款：" +
     receiptAuditAmount(cents(payment.amount)) +
-    ' 元</p><form id="voidSupplierPaymentForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
+    ' 元</p><form id="voidSupplierPaymentForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button data-use="payment.payableVoidSubmit" type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#voidSupplierPaymentForm");
   form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -2318,7 +2318,7 @@ function openVoidSupplierPayment(purchaseId, paymentId) {
 function purchaseCorrectionHistory(p) {
   const history = p.note_corrections ?? [];
   return history.length
-    ? '<details class="purchase-detail-more"><summary>备注更正记录 · ' +
+    ? '<details class="purchase-detail-more"><summary data-use="purchaseFix.history">备注更正记录 · ' +
         history.length +
         " 条</summary>" +
         history
@@ -2346,12 +2346,12 @@ function correctionDialog(title, body, save, kind, id, reasonLabel = "更正原�
     '<div class="row"><h2>' +
     e(title) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("purchaseFix.close", "关闭", "close") +
     "</div><form>" +
     body +
     "<label>" +
     e(reasonLabel) +
-    '<input name="reason" maxlength="120" required></label><button type="submit">确认保存</button><p class="meta" role="status"></p></form>';
+    '<input name="reason" maxlength="120" required></label><button data-use="purchaseFix.submit" type="submit">确认保存</button><p class="meta" role="status"></p></form>';
   const form = dlg.querySelector("form"),
     submit = form.querySelector('[type="submit"]'),
     status = form.querySelector('[role="status"]');

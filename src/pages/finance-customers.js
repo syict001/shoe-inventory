@@ -38,7 +38,7 @@ function customerStatementDay(today) {
 
 function customerDateBar(day, today) {
   return (
-    '<div class="statement-date"><button type="button" class="secondary" data-cs-day="' +
+    '<div class="statement-date"><button data-use="statement.prevDay" type="button" class="secondary" data-cs-day="' +
     financeShiftDay(day, -1) +
     '" aria-label="前一天">‹</button><label><b data-cs-title>' +
     statementDayTitle(day) +
@@ -46,7 +46,7 @@ function customerDateBar(day, today) {
     today +
     '" value="' +
     day +
-    '"></label><button type="button" class="secondary" data-cs-day="' +
+    '"></label><button data-use="statement.nextDay" type="button" class="secondary" data-cs-day="' +
     financeShiftDay(day, 1) +
     '" aria-label="后一天"' +
     (day >= today ? " disabled" : "") +
@@ -58,7 +58,7 @@ function renderCustomerStatement(book, today) {
   const day = customerStatementDay(today);
   if (customerStatementUI.id) return customerStatementDetail(book, day, today);
   return (
-    '<div class="row"><h2>客户对账</h2><button type="button" class="secondary" data-cs-search aria-expanded="' +
+    '<div class="row"><h2>客户对账</h2><button data-use="statement.search" type="button" class="secondary" data-cs-search aria-expanded="' +
     customerStatementUI.searching +
     '">搜索</button></div>' +
     '<input class="finance-preview-search" id="customerStatementSearch" type="search" placeholder="搜客户名" value="' +
@@ -75,7 +75,7 @@ function renderCustomerStatement(book, today) {
 
 function customerNameButton(x) {
   return (
-    '<button type="button" class="statement-name" data-customer-statement="' +
+    '<button data-use="statement.customer" type="button" class="statement-name" data-customer-statement="' +
     e(x.id) +
     '"><span translate="no">' +
     e(x.party) +
@@ -155,7 +155,7 @@ function customerStatementList(book, day) {
     (idle.length
       ? '<details class="finance-preview-party" data-statement-idle' +
         (key || !rows.length ? " open" : "") +
-        "><summary>当日无往来、仍有余额的客户（" +
+        "><summary data-use=statement.idle>当日无往来、仍有余额的客户（" +
         idle.length +
         '）</summary><table class="statement-table"><tbody>' +
         idle
@@ -247,7 +247,7 @@ function statementEventName(x) {
 }
 
 function customerStatementDetail(book, day, today) {
-  const back = '<button type="button" class="secondary" data-customer-statement="">‹ 全部客户</button>',
+  const back = '<button data-use="statement.back" type="button" class="secondary" data-customer-statement="">‹ 全部客户</button>',
     data = customerStatementData(book, day, today);
   if (!data) return back + '<p class="finance-preview-empty">该客户暂无往来。</p>';
   const { all, one, more, unknown } = data,
@@ -299,7 +299,7 @@ function customerStatementDetail(book, day, today) {
               (refund?.canRecord
                 ? '<tr class="statement-extra"><td colspan="4">待退款 ' +
                   statementMoney(cents(refund.due)) +
-                  (write ? " " + btn("登记退款", "refund:" + x.id) : "") +
+                  (write ? " " + btn("statement.refund", "登记退款", "refund:" + x.id) : "") +
                   "</td></tr>"
                 : "")
             );
@@ -319,7 +319,7 @@ function customerStatementDetail(book, day, today) {
               "</td><td>" +
               r.qty +
               " 双</td><td>" +
-              (write ? btn("确认收到鞋", "approve:" + r.id) : "") +
+              (write ? btn("statement.approveReturn", "确认收到鞋", "approve:" + r.id) : "") +
               "</td></tr>",
           )
           .join("") +
@@ -331,7 +331,7 @@ function customerStatementDetail(book, day, today) {
         (x) =>
           "<tr" +
           (x.date === day ? ' aria-current="date"' : "") +
-          '><td><button type="button" class="statement-name" data-cs-day="' +
+          '><td><button data-use="statement.day" type="button" class="statement-name" data-cs-day="' +
           x.date +
           '">' +
           (x.date.slice(0, 4) === today.slice(0, 4) ? x.date.slice(5) : x.date).replaceAll("-", "/") +
@@ -363,10 +363,10 @@ function customerStatementDetail(book, day, today) {
       .join("") +
     "</tbody></table>" +
     (history.length > shown.length
-      ? '<button type="button" class="secondary" data-statement-more>显示更多</button>'
+      ? '<button data-use="statement.more" type="button" class="secondary" data-statement-more>显示更多</button>'
       : "") +
     customerStatementNote(unknown) +
-    '<div class="statement-actions"><button type="button" class="secondary statement-share" data-statement-share>分享对账单</button><button type="button" data-statement-receipt' +
+    '<div class="statement-actions"><button data-use="statement.share" type="button" class="secondary statement-share" data-statement-share>分享对账单</button><button data-use="statement.receipt" type="button" data-statement-receipt' +
     (write && more.unpaid.length ? "" : " disabled") +
     ">登记收款</button></div>"
   );
@@ -377,7 +377,7 @@ function chooseStatementReceipt(unpaid) {
   if (unpaid.length === 1) return openCustomerReceipt(unpaid[0].id);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>选择收款的销售单</h2>' +
-    btn("关闭", "close") +
+    btn("statement.pickClose", "关闭", "close") +
     '</div><table class="statement-table"><tbody>' +
     unpaid
       .map(
@@ -388,7 +388,7 @@ function chooseStatementReceipt(unpaid) {
           e(orderNumber(get(d, "sales", o.id))) +
           "</td><td>未收 " +
           statementMoney(o.left) +
-          '</td><td><button type="button" data-pick-receipt="' +
+          '</td><td><button data-use="statement.pickReceipt" type="button" data-pick-receipt="' +
           e(o.id) +
           '">收款</button></td></tr>',
       )

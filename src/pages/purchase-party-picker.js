@@ -10,7 +10,7 @@ partyPicker = function (buy) {
   return (
     '<div class="party-picker purchase-party-picker"><div class="purchase-supplier-current"><label for="partyInput">供货商</label>' +
     '<input id="partyInput" name="party" required autocomplete="off" maxlength="120" placeholder="点选供货商，或手填名称">' +
-    '<button type="button" class="secondary" data-purchase-supplier-history disabled>交易记录</button></div>' +
+    '<button data-use="purchase.supplierHistory" type="button" class="secondary" data-purchase-supplier-history disabled>交易记录</button></div>' +
     '<div class="purchase-supplier-bar"><div data-purchase-suppliers role="group" aria-label="选择供货商"></div></div>' +
     '<div class="meta" data-purchase-supplier-contact style="margin:6px 0 0;overflow-wrap:anywhere" aria-live="polite" hidden></div>' +
     "</div>"
@@ -34,7 +34,7 @@ wirePartyPicker = function (form, buy) {
   host.innerHTML = supplierPickerMarkup(
     "purchase",
     shortcuts.map((p) => ({ id: p.id, name: p.name })),
-    '<button type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>',
+    '<button data-use="purchase.supplierOther" type="button" class="secondary supplier-picker-other" data-purchase-supplier-other aria-haspopup="dialog" aria-label="其他供应商">其他 ▾</button>',
   );
   // 独立隐藏选项只用于现有滚轮，不改变收集与保存原有供货商名称的控件。
   const picker = document.createElement("select");

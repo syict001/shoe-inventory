@@ -41,7 +41,7 @@ function head(t, extra = "", className = "") {
     (className ? " " + className : "") +
     '"><div class="page-title">' +
     (screen !== "home" && !primaryNavItems().some(([key]) => key === screen)
-      ? btn("返回", "back", "secondary page-back")
+      ? btn("nav.back", "返回", "back", "secondary page-back")
       : "") +
     "<h1>" +
     e(t) +
@@ -93,7 +93,7 @@ function renderTopNav() {
   nav.innerHTML = allowed
     .map(
       ([k, , label]) =>
-        '<button type="button" data-go="' +
+        '<button data-use="nav.' + k + '" type="button" data-go="' +
         k +
         '"' +
         (active === k ? ' class="active" aria-current="page"' : "") +

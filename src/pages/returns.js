@@ -9,8 +9,8 @@ function pendingReturnActions(data, r) {
     return "";
   }
   return (
-    (draft.lines.length === 1 ? btn("编辑", "return-edit:" + r.id) : "") +
-    btn("撤回", "return-withdraw:" + r.id, "danger")
+    (draft.lines.length === 1 ? btn("return.edit", "编辑", "return-edit:" + r.id) : "") +
+    btn("return.withdraw", "撤回", "return-withdraw:" + r.id, "danger")
   );
 }
 
@@ -27,8 +27,8 @@ function returnDifferenceRows(r, fieldRow) {
 function returnDifferenceActions(r, f) {
   if (r.status !== "已收货") return "";
   return (
-    btn(f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
-    (returnDifferences(r).some((x) => !x.planned) ? btn("撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
+    btn("return.keep", f.canRecord ? "剩下的不退了" : "登记退货差额", "return-keep:" + r.id) +
+    (returnDifferences(r).some((x) => !x.planned) ? btn("return.unkeep", "撤销退货差额", "return-unkeep:" + r.id, "danger") : "")
   );
 }
 
@@ -36,7 +36,7 @@ function returnDifferenceDialog(id) {
   const f = returnRefundInfo(d, id);
   dlg.innerHTML =
     '<div class="row"><h2>退货差额</h2>' +
-    btn("关闭", "close") +
+    btn("return.keepClose", "关闭", "close") +
     "</div><p>" +
     (f.canRecord
       ? "还有 " + fmt(f.due) + " 没退。商量好不退的部分记在这里，就不再显示待退。"
@@ -49,7 +49,7 @@ function returnDifferenceDialog(id) {
       'inputmode="decimal" required step=".01" min=".01"' + (f.canRecord ? ' value="' + f.due + '"' : ""),
     ) +
     field("reason", "差额原因", "text", 'required maxlength="120"') +
-    '<button type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
+    '<button data-use="return.keepSubmit" type="submit">保存</button><p class="notice" role="status" hidden></p></form>';
   const form = dlg.querySelector("form"),
     send = form.querySelector("button"),
     status = form.querySelector("[role=status]");
@@ -107,13 +107,13 @@ function returnPage() {
     .map(({ r, sale: sale2, client, f, qty: qty2 }) => {
       const needsReceipt = r.status === "待收货审核",
         badge = needsReceipt ? "待收货审核" : f.canRecord ? f.status : returnState(r),
-        detail = btn("详情", "detail:return:" + r.id),
+        detail = btn("return.detail", "详情", "detail:return:" + r.id),
         action = needsReceipt
-          ? btn("确认收到鞋", "approve:" + r.id, "") +
-            btn("拒绝", "reject:" + r.id, "danger") +
+          ? btn("return.approve", "确认收到鞋", "approve:" + r.id, "") +
+            btn("return.reject", "拒绝", "reject:" + r.id, "danger") +
             pendingReturnActions(d, r)
           : f.canRecord
-            ? btn("登记已退款", "refund:" + r.id, "") + btn("剩下的不退了", "return-keep:" + r.id)
+            ? btn("return.refund", "登记已退款", "refund:" + r.id, "") + btn("return.keepRest", "剩下的不退了", "return-keep:" + r.id)
             : "",
         desc =
           "退货单号 " +
@@ -136,7 +136,7 @@ function returnPage() {
     filters
       .map(
         ([key, label2, rows2]) =>
-          '<button type="button" data-return-filter="' +
+          '<button data-use="return.filter-' + key + '" type="button" data-return-filter="' +
           key +
           '" aria-pressed="' +
           (key === returnView) +
@@ -150,7 +150,7 @@ function returnPage() {
       )
       .join("") +
     "</div>" +
-    (btn("新增退货", "return-new", "return-create") + "</div>") +
+    (btn("return.new", "新增退货", "return-new", "return-create") + "</div>") +
     businessCardSortBar("return-cards", [
       ["date", "日期"],
       ["customer", "客户"],
@@ -161,13 +161,13 @@ function returnPage() {
     (rows || '<div class="empty">' + (returnView === "pending" ? "没有待处理退货" : "暂无退货记录") + "</div>") +
     "</div>" +
     (pages > 1
-      ? '<div class="row record-paging"><button type="button" class="secondary" id="returnPrev" ' +
+      ? '<div class="row record-paging"><button data-use="return.prev" type="button" class="secondary" id="returnPrev" ' +
         (returnPageNo <= 1 ? "disabled" : "") +
         ">上一页</button><small>" +
         returnPageNo +
         " / " +
         pages +
-        '</small><button type="button" class="secondary" id="returnNext" ' +
+        '</small><button data-use="return.next" type="button" class="secondary" id="returnNext" ' +
         (returnPageNo >= pages ? "disabled" : "") +
         ">下一页</button></div>"
       : "")),
@@ -219,7 +219,7 @@ function newReturnDialog(editId) {
       '<div class="row"><h2>' +
       (editId ? returnActionLabel("编辑退货", "Edit return", "返品を編集") : "新增退货") +
       "</h2>" +
-      btn("关闭", "close") +
+      btn("return.formClose", "关闭", "close") +
       "</div>";
   if (!available.length) {
     ((dlg.innerHTML = title + '<p class="meta">没有可退的已发货商品。请先确认原销售单已发货。</p>'),
@@ -258,7 +258,7 @@ function newReturnDialog(editId) {
     "</div>" +
     field("resale_price", "折价再售单价", "number", 'inputmode="decimal" min="0" step=".01" required') +
     field("reason", "退货原因", "text", 'required maxlength="120"') +
-    '</div><div class="actions"><button type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
+    '</div><div class="actions"><button data-use="return.save" type="submit">保存退货</button></div><p class="meta" data-return-save-status role="status" aria-live="polite" hidden></p></form>';
   const f = dlg.querySelector("form"),
     save = f.querySelector('[type="submit"]'),
     close = dlg.querySelector('[data-action="close"]'),

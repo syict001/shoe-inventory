@@ -18,7 +18,7 @@ function wireCustomerRegionFilters(box, rows, onChange) {
       .map((k, i) => {
         const options = i && !selected[customerRegionKeys[i - 1]] ? [] : customerRegionOptions(rows, k, selected);
         return options.length
-          ? "<details><summary>" +
+          ? "<details><summary data-use=parties.regionOpen>" +
               customerRegionLabels[k] +
               "：" +
               e(selected[k] || interfaceLanguage.translate("全部")) +
@@ -26,7 +26,7 @@ function wireCustomerRegionFilters(box, rows, onChange) {
               ["", ...options]
                 .map(
                   (value) =>
-                    '<button type="button" class="secondary" data-region-key="' +
+                    '<button data-use="parties.region" type="button" class="secondary" data-region-key="' +
                     k +
                     '" data-region-value="' +
                     e(value) +
@@ -88,7 +88,7 @@ function customerWechatDisplay(c) {
     (id
       ? '<div class="customer-wechat-id"><small>微信号：<span translate="no">' +
         e(id) +
-        '</span></small><button type="button" class="secondary" data-copy-customer-wechat="' +
+        '</span></small><button data-use="parties.copyWechat" type="button" class="secondary" data-copy-customer-wechat="' +
         e(c.id) +
         '">复制微信号</button><span class="meta" data-copy-wechat-status role="status" hidden></span><input readonly data-copy-wechat-fallback aria-label="微信号" value="' +
         e(id) +
@@ -189,14 +189,14 @@ function customerRatingBadge(r) {
 }
 
 function customerRatingHelp() {
-  return '<details class="customer-rating-help"><summary>星级怎么算</summary><p class="meta">只算已发货的单，已收货的退货按原售价扣减；全退的单不计。成交单数和成交净额各占一半，最高五星。</p><p class="meta">有成交先记一星。单数档位：3、10、25、50 单。净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。</p></details>';
+  return '<details class="customer-rating-help"><summary data-use="parties.rating">星级怎么算</summary><p class="meta">只算已发货的单，已收货的退货按原售价扣减；全退的单不计。成交单数和成交净额各占一半，最高五星。</p><p class="meta">有成交先记一星。单数档位：3、10、25、50 单。净额档位：1,000、5,000、15,000、50,000 元。过一档加半星，最后取整。</p></details>';
 }
 
 function supplierRowActions(supplier, used) {
   const action = supplier.inactive_at ? "restore" : used ? "disable" : "";
   return (
-    (action ? btn(action === "restore" ? "恢复使用" : "停用", "supplier-state:" + action + ":" + supplier.id) : "") +
-    btn("删除", "supplier-state:delete:" + supplier.id, used ? "secondary" : "danger")
+    (action ? btn("parties.supplierState", action === "restore" ? "恢复使用" : "停用", "supplier-state:" + action + ":" + supplier.id) : "") +
+    btn("parties.supplierDelete", "删除", "supplier-state:delete:" + supplier.id, used ? "secondary" : "danger")
   );
 }
 
@@ -224,8 +224,8 @@ function showSupplierOrder() {
   }
   dlg.innerHTML =
     '<div class="row"><h2>供货商排序</h2>' +
-    btn("关闭", "close") +
-    '</div><p>拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。</p><div class="supplier-order-list" data-supplier-order-list></div><p class="meta" data-supplier-order-status role="status"></p><button type="button" data-supplier-order-save>保存顺序</button>';
+    btn("parties.sortClose", "关闭", "close") +
+    '</div><p>拖动左侧把手，或点上下箭头。保存后，进货和销售会同步更新。</p><div class="supplier-order-list" data-supplier-order-list></div><p class="meta" data-supplier-order-status role="status"></p><button data-use="parties.sortSave" type="button" data-supplier-order-save>保存顺序</button>';
   const list = dlg.querySelector("[data-supplier-order-list]"),
     status = dlg.querySelector("[data-supplier-order-status]"),
     save = dlg.querySelector("[data-supplier-order-save]"),
@@ -238,7 +238,7 @@ function showSupplierOrder() {
         '"><span class="supplier-sort-grip" data-sort-grip aria-hidden="true">⠿</span><span>' +
         e(s.name) +
         (s.inactive_at ? "（已停用）" : "") +
-        '</span><button type="button" class="secondary" data-sort-step="-1" aria-label="上移">↑</button><button type="button" class="secondary" data-sort-step="1" aria-label="下移">↓</button></div>',
+        '</span><button data-use="parties.sortUp" type="button" class="secondary" data-sort-step="-1" aria-label="上移">↑</button><button data-use="parties.sortDown" type="button" class="secondary" data-sort-step="1" aria-label="下移">↓</button></div>',
     )
     .join("");
   function boundaries() {
@@ -334,12 +334,12 @@ function partiesPage(table) {
   root.innerHTML =
     head(
       label2 + "管理",
-      (customer ? "" : '<button type="button" class="secondary" data-open-supplier-order>排序</button>') +
-        btn("新增" + label2, "partynew:" + table, ""),
+      (customer ? "" : '<button data-use="parties.sortOpen" type="button" class="secondary" data-open-supplier-order>排序</button>') +
+        btn("parties.new", "新增" + label2, "partynew:" + table, ""),
     ) +
     '<div class="actions" style="margin:0 0 12px">' +
-    btn("客户管理", "customers", customer ? "" : "secondary") +
-    btn("供货商管理", "suppliers", customer ? "secondary" : "") +
+    btn("parties.customers", "客户管理", "customers", customer ? "" : "secondary") +
+    btn("parties.suppliers", "供货商管理", "suppliers", customer ? "secondary" : "") +
     '</div><div class="panel record-filters"><label>搜索' +
     label2 +
     '<input id="partySearch" placeholder="' +
@@ -405,13 +405,13 @@ function partiesPage(table) {
     const visible = ordered.slice(page * pageSize, (page + 1) * pageSize),
       pager =
         pageCount > 1
-          ? '<div class="row" style="justify-content:space-between;gap:6px;margin:8px 0"><button type="button" class="secondary" data-party-page="prev" ' +
+          ? '<div class="row" style="justify-content:space-between;gap:6px;margin:8px 0"><button data-use="parties.prev" type="button" class="secondary" data-party-page="prev" ' +
             (page === 0 ? "disabled" : "") +
             '>上一页</button><span class="meta">第 ' +
             (page + 1) +
             " / " +
             pageCount +
-            ' 页</span><button type="button" class="secondary" data-party-page="next" ' +
+            ' 页</span><button data-use="parties.next" type="button" class="secondary" data-party-page="next" ' +
             (page + 1 >= pageCount ? "disabled" : "") +
             ">下一页</button></div>"
           : "";
@@ -432,7 +432,7 @@ function partiesPage(table) {
                 action = c.inactive_at ? "restore" : used ? "disable" : "delete",
                 actionLabel = action === "restore" ? "恢复使用" : action === "disable" ? "停用" : "删除";
               const actions = customer
-                ? btn(
+                ? btn("parties.customerState", 
                     actionLabel,
                     "customer-state:" + action + ":" + c.id,
                     action === "delete" ? "danger" : "secondary",
@@ -453,8 +453,8 @@ function partiesPage(table) {
                 "</td><td>" +
                 e((customer ? c.delivery_address : c.address) || "未填写") +
                 "</td><td>" +
-                (customer ? btn("交易记录", "customer-transactions:" + c.id) : "") +
-                btn("编辑", "partyedit:" + table + ":" + c.id) +
+                (customer ? btn("parties.transactions", "交易记录", "customer-transactions:" + c.id) : "") +
+                btn("parties.edit", "编辑", "partyedit:" + table + ":" + c.id) +
                 actions +
                 "</td></tr>"
               );
@@ -539,7 +539,7 @@ function customerStateDialog(action, id) {
     '<div class="row"><h2>' +
     label2 +
     "客户</h2>" +
-    btn("关闭", "close") +
+    btn("parties.confirmClose", "关闭", "close") +
     "</div><p><strong>" +
     e(customer.name) +
     "</strong></p><p>" +
@@ -547,7 +547,7 @@ function customerStateDialog(action, id) {
     "</p>" +
     (pending
       ? ""
-      : '<button type="button" data-party-confirm class="' +
+      : '<button data-use="parties.customerConfirm" type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         label2 +
@@ -575,7 +575,7 @@ function supplierStateDialog(action, id) {
     '<div class="row"><h2>' +
     title +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("parties.supplierConfirmClose", "关闭", "close") +
     "</div><p><strong>" +
     e(supplier.name) +
     "</strong></p><p>" +
@@ -583,7 +583,7 @@ function supplierStateDialog(action, id) {
     "</p>" +
     (blocked
       ? ""
-      : '<button type="button" data-party-confirm class="' +
+      : '<button data-use="parties.supplierConfirm" type="button" data-party-confirm class="' +
         (action === "delete" ? "danger" : "") +
         '">' +
         buttonText +
@@ -603,7 +603,7 @@ function partyEditor(table, id) {
     (id ? "编辑" : "新增") +
     label2 +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("parties.editClose", "关闭", "close") +
     '</div><form id="partyForm">' +
     field("name", label2 + "名称", "text", 'required maxlength="120" value="' + e(c.name || "") + '"') +
     field("contact", "联系人", "text", 'maxlength="120" value="' + e(c.contact || "") + '"') +
@@ -616,7 +616,7 @@ function partyEditor(table, id) {
     e((customer ? c.delivery_address : c.address) || "") +
     '</textarea></label><label>备注<textarea name="notes" maxlength="300" rows="2">' +
     e(c.notes || "") +
-    '</textarea></label><button type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
+    '</textarea></label><button data-use="parties.save" type="submit">保存</button><p class="meta" data-save-status role="status" aria-live="polite" hidden></p></form>';
   const f = dlg.querySelector("form"),
     button = f.querySelector("button"),
     message = f.querySelector("[data-save-status]"),

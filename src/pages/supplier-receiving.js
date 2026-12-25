@@ -132,7 +132,7 @@ function openSupplierReceivingSettings() {
   if (!["cloud", "demo", "preview"].includes(mode) || saving) return;
   dlg.innerHTML =
     '<div class="row"><h2>收货人管理</h2>' +
-    btn("关闭", "close") +
+    btn("receiving.close", "关闭", "close") +
     '</div><p class="meta">只有一个地址时自动带入；多个地址时先用默认，也可单次切换。</p><div data-receiving-book></div><p class="meta" data-receiving-settings-status role="status" hidden></p>';
   const host = dlg.querySelector("[data-receiving-book]"),
     status = dlg.querySelector("[data-receiving-settings-status]");
@@ -153,11 +153,11 @@ function openSupplierReceivingSettings() {
           e(x.recipient + " · " + x.phone) +
           '</p><p style="overflow-wrap:anywhere">' +
           e(x.address) +
-          '</p><div class="actions"><button type="button" class="secondary" data-receiving-edit="' +
+          '</p><div class="actions"><button data-use="receiving.edit" type="button" class="secondary" data-receiving-edit="' +
           e(x.id) +
           '">编辑</button>' +
           (x.id !== book.defaultId
-            ? '<button type="button" class="secondary" data-receiving-default="' + e(x.id) + '">设为默认</button>'
+            ? '<button data-use="receiving.default" type="button" class="secondary" data-receiving-default="' + e(x.id) + '">设为默认</button>'
             : "") +
           "</div></div>",
       )
@@ -170,12 +170,12 @@ function openSupplierReceivingSettings() {
           e(existing?.label || "") +
           '" placeholder="例如总店、分店"></label>' +
           supplierDeliveryFields(existing) +
-          '<div class="actions"><button type="submit">保存收货地址</button>' +
+          '<div class="actions"><button data-use="receiving.save" type="submit">保存收货地址</button>' +
           (book.contacts.length
-            ? '<button type="button" class="secondary" data-receiving-cancel>取消编辑</button>'
+            ? '<button data-use="receiving.cancel" type="button" class="secondary" data-receiving-cancel>取消编辑</button>'
             : "") +
           "</div></form>"
-        : '<button type="button" data-receiving-add>添加收货地址</button>');
+        : '<button data-use="receiving.add" type="button" data-receiving-add>添加收货地址</button>');
     async function save(change, success) {
       if (saving) return;
       const controls = [...host.querySelectorAll("button")];

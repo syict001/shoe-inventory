@@ -48,6 +48,7 @@
   const message = document.createElement("span"),
     button = document.createElement("button");
   button.type = "button";
+  button.dataset.use = "common.update";
   button.className = "secondary";
   nudge.append(message, button);
   const style = document.createElement("style");

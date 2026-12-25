@@ -34,15 +34,15 @@ function issueWaitingText(topic) {
 function showTestIssueList() {
   dlg.innerHTML =
     '<div class="row"><h2>问题一览</h2>' +
-    btn("关闭", "close") +
+    btn("issues.close", "关闭", "close") +
     "</div>" +
     '<p class="meta">提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>' +
-    '<details class="panel" id="testNewIssue"><summary>新增问题</summary><form id="testCreateIssue">' +
+    '<details class="panel" id="testNewIssue"><summary data-use="issues.new">新增问题</summary><form id="testCreateIssue">' +
     issueRoleField("提问人") +
     '<label>问题标题<input name="title" maxlength="120" required></label>' +
     '<label>问题描述<textarea name="body" rows="2" maxlength="800" required></textarea></label>' +
     '<label>建议解决方案（选填）<textarea name="solution" rows="2" maxlength="800"></textarea></label>' +
-    '<button type="submit">发布问题</button><p class="meta" role="status"></p></form></details>' +
+    '<button data-use="issues.submit" type="submit">发布问题</button><p class="meta" role="status"></p></form></details>' +
     '<div id="testIssueBoard" aria-live="polite">正在读取问题…</div>';
   const close = dlg.querySelector('[data-action="close"]');
   close.onclick = (evt) => {
@@ -97,7 +97,7 @@ function showTestIssueList() {
     '">' +
     issueRoleField("答复人", questionCounterpart(x.asked_by)) +
     '<label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>' +
-    '<button type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
+    '<button data-use="issues.reply" type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
   async function refresh() {
     const topics = await testIssueRequest("topics");
     if (!board.isConnected || !Array.isArray(topics)) return;

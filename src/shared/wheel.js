@@ -57,7 +57,7 @@ function initShoeWheel() {
       let b = nativeToButton.get(s);
       if (!b) {
         b = document.createElement("button");
-        b.type = "button";
+        b.type = "button"; // 等于下拉框，不计入按钮统计
         b.className = "wheel-trigger";
         b.setAttribute("aria-haspopup", "dialog");
         b.setAttribute("translate", "no");

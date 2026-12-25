@@ -179,6 +179,7 @@ function mountSaleLineSummary(form) {
     if (!button) {
       button = document.createElement("button");
       button.type = "button";
+      button.dataset.use = "sale.sizeSummary";
       button.className = "sale-detail-summary";
       button.dataset.saleEditSummary = "";
       button.innerHTML = '<span data-sale-summary-text translate="no"></span><span>展开编辑</span>';
@@ -260,7 +261,7 @@ function prepareSaleSizeMatrix(row) {
   });
   const details = document.createElement("details");
   details.className = "sale-matrix-prices";
-  details.innerHTML = "<summary>个别尺码不同价格</summary><div data-matrix-overrides></div>";
+  details.innerHTML = "<summary data-use=sale.sizePrices>个别尺码不同价格</summary><div data-matrix-overrides></div>";
   const cost = document.createElement("section");
   cost.className = "sale-matrix-cost";
   cost.setAttribute("aria-label", "预计进货成本和毛利");
@@ -662,7 +663,7 @@ function paintMatrixCustomerPrices(lines) {
           .join(" · ")
       : "";
     host.innerHTML = entries?.length
-      ? '<details class="sale-matrix-history"><summary><span>' +
+      ? '<details class="sale-matrix-history"><summary data-use="sale.priceHistory"><span>' +
         e(title) +
         "</span><small>" +
         e(latest) +

@@ -82,7 +82,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
     (preview || p.voided_at ? "" : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     (boxed.length
-      ? '<details class="purchase-detail-more"><summary>整箱明细 · ' +
+      ? '<details class="purchase-detail-more"><summary data-use="detail.boxes">整箱明细 · ' +
         boxed.length +
         " 箱</summary>" +
         boxed
@@ -102,7 +102,7 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
         "</dd></div></dl>"
       : "") +
     (productNames.size
-      ? '<details class="purchase-detail-more"><summary>商品名称</summary>' +
+      ? '<details class="purchase-detail-more"><summary data-use="detail.productName">商品名称</summary>' +
         [...productNames.values()].map(([sku, name]) => "<p><b>" + e(sku) + "</b> " + e(name) + "</p>").join("") +
         "</details>"
       : "") +
@@ -112,9 +112,9 @@ function purchaseDetail(id, flow, data = d, preview = false, previewNumber = "",
         (readOnly
           ? ""
           : '<div class="actions">' +
-            btn("付款记录", "supplier-payments:" + id) +
-            btn("更正采购备注", "edit-purchase-note:" + id) +
-            (p.voided_at ? "" : btn("作废进货单", "void-purchase:" + id, "danger")) +
+            btn("detail.supplierPayments", "付款记录", "supplier-payments:" + id) +
+            btn("detail.purchaseNote", "更正采购备注", "edit-purchase-note:" + id) +
+            (p.voided_at ? "" : btn("detail.voidPurchase", "作废进货单", "void-purchase:" + id, "danger")) +
             "</div>")) +
     "</section>"
   );
@@ -196,7 +196,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
   }
   const slip = receiptData(data, "sale", id),
     folded = (title, body) =>
-      '<details class="purchase-detail-more"><summary>' + e(title) + "</summary>" + body + "</details>",
+      '<details class="purchase-detail-more"><summary data-use="detail.section">' + e(title) + "</summary>" + body + "</details>",
     delivery =
       fieldRow("收货人", sale2.recipient || "未填写") +
       '<div class="detail-field"><span>电话</span><b>' +
@@ -233,7 +233,7 @@ function shipmentNumberField(sh) {
   return (
     '<div class="detail-field shipment-number-field"><span>发货单号</span><div class="shipment-number-copy"><b>' +
     e(orderNumber(sh)) +
-    '</b><button type="button" class="secondary" data-action="shipment-no-copy:' +
+    '</b><button data-use="detail.copyShipmentNo" type="button" class="secondary" data-action="shipment-no-copy:' +
     e(sh.id) +
     '" aria-label="复制发货单号">复制</button></div></div><input class="shipment-copy-fallback" aria-label="发货单号" type="text" readonly hidden><p id="shipmentCopyStatus" class="meta" role="status" aria-live="polite" hidden></p>'
   );
@@ -317,7 +317,7 @@ function relatedDocumentRows(kind, id) {
 
 function relatedDocumentAction(kind, id) {
   return mode !== "warehouse" && mode !== "gate" && ["purchase", "sale", "shipment", "return"].includes(kind)
-    ? btn("关联单据", "related-docs:" + kind + ":" + id)
+    ? btn("detail.related", "关联单据", "related-docs:" + kind + ":" + id)
     : "";
 }
 
@@ -391,7 +391,7 @@ function showRecordOverview(kind, id) {
     shipment = d.shipments.find((r) => (kind === "sale" ? r.sale_id : kind === "shipment" && r.id) === id),
     shippedSale = shipment && ["cloud", "demo"].includes(mode) ? shipment.sale_id : "",
     registered = sale || (shipment && get(d, "sales", shipment.sale_id)),
-    notify = sale && !sale.opening && x.status === "待通知库房" ? btn("通知库房", "notify:" + id) : "",
+    notify = sale && !sale.opening && x.status === "待通知库房" ? btn("detail.notify", "通知库房", "notify:" + id) : "",
     canEdit = sale && !sale.opening && canEditPendingSale(d, sale),
     canCancel = sale && !sale.opening && sale.status === "待发货" && !d.shipments.some((r) => r.sale_id === id);
   dlg.innerHTML =
@@ -401,7 +401,7 @@ function showRecordOverview(kind, id) {
     (x.type === "期初" ? "opening" : kind) +
     '"><div class="row" data-view-only><h2>业务详情 <b class="doc-type">' +
     { purchase: "进货单", sale: "销售单", shipment: "发货单", return: "退货单" }[kind] +
-    '</b></h2><button type="button" class="secondary record-close" data-action="close" aria-label="关闭">×</button></div>' +
+    '</b></h2><button data-use="detail.close" type="button" class="secondary record-close" data-action="close" aria-label="关闭">×</button></div>' +
     '<div class="row record-party"><h3 translate="no">' +
     e(x.title) +
     '</h3><b class="' +
@@ -448,12 +448,12 @@ function showRecordOverview(kind, id) {
       : "") +
     (shippedSale ? "<div data-owner-wh-evidence hidden></div>" : "") +
     '<div class="record-actions">' +
-    btn(kind === "sale" ? "查看原单" : "查看详情", "detail:" + kind + ":" + id) +
+    btn("detail.original", kind === "sale" ? "查看原单" : "查看详情", "detail:" + kind + ":" + id) +
     relatedDocumentAction(kind, id) +
-    (canEdit ? btn("编辑订单", "edit-sale:" + id) : "") +
+    (canEdit ? btn("detail.editSale", "编辑订单", "edit-sale:" + id) : "") +
     notify +
-    (canRegisterLogistics(sale) ? btn(sale.logistics ? "修改物流" : "物流登记", "logistics:" + id) : "") +
-    (canCancel ? btn("取消订单", "cancel-sale:" + id, "danger") : "") +
+    (canRegisterLogistics(sale) ? btn("detail.logistics", sale.logistics ? "修改物流" : "物流登记", "logistics:" + id) : "") +
+    (canCancel ? btn("detail.cancelSale", "取消订单", "cancel-sale:" + id, "danger") : "") +
     "</div></section>";
   if (!dlg.open) {
     rememberScreen();
@@ -516,13 +516,13 @@ function showRelatedDocumentRows(kind, id) {
     : "";
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>关联单据</h2>' +
-    btn("关闭", "close") +
+    btn("related.close", "关闭", "close") +
     '</div><div class="record-list">' +
     (rows.length
       ? rows
           .map(
             (r) =>
-              '<div class="record">' + btn(r.label + " · " + r.number, "receipt:" + r.type + ":" + r.id) + "</div>",
+              '<div class="record">' + btn("related.open", r.label + " · " + r.number, "receipt:" + r.type + ":" + r.id) + "</div>",
           )
           .join("")
       : '<p class="meta">暂无关联单据</p>') +
@@ -538,9 +538,9 @@ function sellerSaleRowActions(order, { showOriginal = true } = {}) {
   const canEdit = canEditPendingSale(d, order);
   const canCancel = order.status === "待发货" && !d.shipments.some((row) => row.sale_id === order.id);
   return (
-    (showOriginal && salesThermalOrder("sale", order.id) ? btn("查看原单", "receipt:sale:" + order.id) : "") +
-    (canEdit ? btn("编辑订单", "edit-sale:" + order.id) : "") +
-    (canCancel ? btn("取消订单", "cancel-sale:" + order.id, "danger") : "")
+    (showOriginal && salesThermalOrder("sale", order.id) ? btn("detail.saleOriginal", "查看原单", "receipt:sale:" + order.id) : "") +
+    (canEdit ? btn("detail.saleEdit", "编辑订单", "edit-sale:" + order.id) : "") +
+    (canCancel ? btn("detail.saleCancel", "取消订单", "cancel-sale:" + order.id, "danger") : "")
   );
 }
 
@@ -572,11 +572,11 @@ function showTapSaleTicket(id) {
     order || previousHistory
       ? '<div class="row receipt-controls" data-tap-sale-command>' +
         (previousHistory
-          ? '<button type="button" class="secondary" data-history-back>‹ ' +
+          ? '<button data-use="detail.historyBack" type="button" class="secondary" data-history-back>‹ ' +
             interfaceLanguage.translate(previousHistory.fromSale ? "返回历史订单" : "返回交易记录") +
             "</button>"
           : "") +
-        (order ? btn("打印 / 存 PDF", "receipt-print", "") : "") +
+        (order ? btn("detail.print", "打印 / 存 PDF", "receipt-print", "") : "") +
         "</div>"
       : "";
   dlg.innerHTML =
@@ -686,7 +686,7 @@ function showDetail(kind, id) {
     },
     lines = (title, arr, render2) =>
       "<h2>" + title + "</h2>" + (arr.length ? arr.map(render2).join("") : '<p class="meta">暂无记录</p>'),
-    link = (t, k, i) => btn(t, "detail:" + k + ":" + i),
+    link = (t, k, i) => btn("detail.linkedDoc", t, "detail:" + k + ":" + i),
     flow = (l) =>
       '<div class="record"><p>' +
       e(
@@ -730,8 +730,8 @@ function showDetail(kind, id) {
         saleDetail(id, fieldRow, link) +
         (get(d, "sales", id).status === "待发货"
           ? '<div class="actions">' +
-            (canEditPendingSale(d, get(d, "sales", id)) ? btn("编辑订单", "edit-sale:" + id) : "") +
-            btn("取消订单", "cancel-sale:" + id, "danger") +
+            (canEditPendingSale(d, get(d, "sales", id)) ? btn("detail.pendingEdit", "编辑订单", "edit-sale:" + id) : "") +
+            btn("detail.pendingCancel", "取消订单", "cancel-sale:" + id, "danger") +
             "</div>"
           : get(d, "sales", id).status === "已取消"
             ? fieldRow("取消原因", get(d, "sales", id).cancel_reason) +
@@ -797,7 +797,7 @@ function showDetail(kind, id) {
       fieldRow("实际已退", fmt(f.paid)) +
       fieldRow("退款状态", f.status) +
       returnDifferenceRows(r, fieldRow) +
-      (f.canRecord ? btn("登记已退款", "refund:" + id, "") : "") +
+      (f.canRecord ? btn("detail.refund", "登记已退款", "refund:" + id, "") : "") +
       returnDifferenceActions(r, f) +
       fieldRow("折价单价", fmt(l.resale_price)) +
       "" +
@@ -818,8 +818,8 @@ function showDetail(kind, id) {
         : fieldRow("供货商", [...(stockSupplierNames(d).get(id) || [])].join("、") || "未记录")) +
       fieldRow("鞋类", shoeCategories.includes(p.category) ? p.category : "未标记") +
       '<div class="actions">' +
-      btn("标记鞋类", "shoe-category:" + id) +
-      btn("盘亏调整", "adjust-stock-lot:" + id) +
+      btn("detail.shoeCategory", "标记鞋类", "shoe-category:" + id) +
+      btn("detail.adjustStock", "盘亏调整", "adjust-stock-lot:" + id) +
       "</div>" +
       fieldRow("实物库存", inv.physical + " 双") +
       fieldRow("可用库存", inv.available + " 双") +
@@ -847,13 +847,13 @@ function showDetail(kind, id) {
       !(kind === "sale" && get(d, "sales", id).status === "已取消") &&
       !(kind === "purchase" && get(d, "purchases", id).voided_at)
         ? '<div class="actions" style="margin:0">' +
-          btn(
+          btn("detail.receipt", 
             kind === "sale" ? "查看原单" : kind === "purchase" ? "单据预览" : SLIP_TYPES[kind].title + "预览",
             "receipt:" + kind + ":" + id,
           ) +
-          btn("关闭", "close") +
+          btn("detail.closeTop", "关闭", "close") +
           "</div>"
-        : btn("关闭", "close")) +
+        : btn("detail.closeTop", "关闭", "close")) +
       "</div>" +
       h),
     dlg.querySelectorAll(".photo").forEach(
@@ -878,7 +878,7 @@ function requiredTestEntryCash() {
 
 function testEntryCashFields(buy) {
   const states = buy
-    ? '<div class="sale-collection-label"><span>付款情况（必选）</span><select name="payment_state" hidden aria-hidden="true"><option value="">请选择付款情况</option><option value="none">未付款</option><option value="partial">部分付款</option><option value="full">已付清</option></select><div class="sale-collection-buttons" role="group" aria-label="付款情况"><button type="button" data-purchase-payment="none" aria-pressed="false">未付款</button><button type="button" data-purchase-payment="partial" aria-pressed="false">部分付款</button><button type="button" data-purchase-payment="full" aria-pressed="false">已付清</button></div></div>'
+    ? '<div class="sale-collection-label"><span>付款情况（必选）</span><select name="payment_state" hidden aria-hidden="true"><option value="">请选择付款情况</option><option value="none">未付款</option><option value="partial">部分付款</option><option value="full">已付清</option></select><div class="sale-collection-buttons" role="group" aria-label="付款情况"><button data-use="purchase.payNone" type="button" data-purchase-payment="none" aria-pressed="false">未付款</button><button data-use="purchase.payPartial" type="button" data-purchase-payment="partial" aria-pressed="false">部分付款</button><button data-use="purchase.payFull" type="button" data-purchase-payment="full" aria-pressed="false">已付清</button></div></div>'
     : ""; // 销售已有三个状态；进货移除默认付清。
   return (
     states +
@@ -946,12 +946,12 @@ function entry(buy, pending = null, workDraft = null) {
   const groupedContact = !buy;
   const saleMatrix = !buy;
   const title = buy ? (stagedPurchase ? (pending ? "到货入库" : "订货") : purchaseEntryLabel()) : "销售开单";
-  const essential = buy && !stagedPurchase ? btn("订货", "supplier-order") : "";
+  const essential = buy && !stagedPurchase ? btn("purchase.order", "订货", "supplier-order") : "";
   const shortcuts =
     mode === "demo"
       ? ""
-      : btn(buy ? "供货商管理" : "客户管理", buy ? "suppliers" : "customers") +
-        btn("历史记录", buy ? "records-purchase" : "records-sale");
+      : btn(buy ? "purchase.suppliers" : "sale.customers", buy ? "供货商管理" : "客户管理", buy ? "suppliers" : "customers") +
+        btn(buy ? "purchase.history" : "sale.history", "历史记录", buy ? "records-purchase" : "records-sale");
   root.innerHTML =
     (pending || workDraft
       ? head(title, essential + shortcuts, buy ? "purchase-entry-head" : "")
@@ -969,11 +969,11 @@ function entry(buy, pending = null, workDraft = null) {
     (buy ? boxLine() : saleLine()) +
     "</div>" +
     (buy
-      ? '<div class="actions">' + btn("＋ 添加整箱", "add-box") + btn("＋ 添加散双", "add") + "</div>"
-      : btn("＋ 添加一行", "add") + (groupedContact ? "" : deliveryFields())) +
+      ? '<div class="actions">' + btn("purchase.addCarton", "＋ 添加整箱", "add-box") + btn("purchase.addPairs", "＋ 添加散双", "add") + "</div>"
+      : btn(buy ? "purchase.addLine" : "sale.addLine", "＋ 添加一行", "add") + (groupedContact ? "" : deliveryFields())) +
     (buy
       ? ""
-      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况<small data-collection-ask>请选一个</small></span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
+      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况<small data-collection-ask>请选一个</small></span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button data-use="sale.collectFull" type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button data-use="sale.collectPartial" type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button data-use="sale.collectNone" type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
     (requireCash ? testEntryCashFields(buy) : "") +
     '<div class="fields' +
     (buy ? "" : " sale-payment") +
@@ -999,7 +999,7 @@ function entry(buy, pending = null, workDraft = null) {
     (buy
       ? ""
       : '<label>配货备注（给库房看，别写价格）<input name="pickingNote" maxlength="200" autocomplete="off"></label>') +
-    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryCamera"><span class="entry-photo-button">拍照</span><input class="entry-photo-input" id="entryCamera" type="file" accept="image/*" capture="environment" aria-describedby="entryPhotoStatus"></label><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">相册选择</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
+    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryCamera"><span class="entry-photo-button">拍照</span><input data-use="' + (buy ? "purchase.camera" : "sale.camera") + '" class="entry-photo-input" id="entryCamera" type="file" accept="image/*" capture="environment" aria-describedby="entryPhotoStatus"></label><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">相册选择</span><input data-use="' + (buy ? "purchase.album" : "sale.album") + '" class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-use="' + (buy ? "purchase.preview" : "sale.preview") + '" data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
   if (!buy && mode === "demo") root.dataset.saleDemoTheme = testSaleLook(root);
@@ -1569,7 +1569,7 @@ function entry(buy, pending = null, workDraft = null) {
       const footer = f.querySelector("[data-entry-preview]");
       footer.insertAdjacentHTML(
         "beforebegin",
-        '<button type="button" class="secondary" data-entry-work-save>保存草稿</button>',
+        '<button data-use="purchase.saveDraft" type="button" class="secondary" data-entry-work-save>保存草稿</button>',
       );
       const save = f.querySelector("[data-entry-work-save]"),
         status = f.querySelector("#entryStatus");
@@ -1710,6 +1710,7 @@ function mountFinanceAdaptiveSort(host) {
     label.append(select);
     const direction = document.createElement("button");
     direction.type = "button";
+    direction.dataset.use = "common.sortDirection";
     direction.className = "secondary";
     direction.setAttribute("aria-label", "切换升降序");
     direction.disabled = !active;
@@ -1740,7 +1741,7 @@ function readOnlyOriginalButton(kind, id, label) {
   if (!id || !["sale", "purchase", "shipment", "return"].includes(kind)) return ""; // 来历不明的旧记录不误导用户打开错单。
   const name = label || { sale: "销售单", purchase: "进货单", shipment: "发货单", return: "退货单" }[kind]; // 用实际单据类型替代内部缩写。
   return (
-    '<button type="button" class="secondary" data-ro-doc="' +
+    '<button data-use="finance.document" type="button" class="secondary" data-ro-doc="' +
     e(kind) +
     '" data-ro-id="' +
     e(id) +
@@ -1767,7 +1768,7 @@ function readOnlyRefundRows(groups, query = "") {
   return matched
     .map(
       (group) =>
-        '<details class="finance-preview-party"><summary><div class="finance-preview-line"><div><b>' +
+        '<details class="finance-preview-party"><summary data-use="finance.party"><div class="finance-preview-line"><div><b>' +
         e(group.party) +
         "</b><br><small>" +
         group.orders.length +
@@ -1887,7 +1888,7 @@ function readOnlyFinanceContent(view, book, state, today) {
     readOnlyFinanceTile("现金净流入", net, net < 0) +
     "</div>"; // 金额卡片只反映已知日期记录。
   const legacy = cash.dateUnconfirmed.length
-    ? '<details class="panel" data-cash-unconfirmed><summary>日期待核 ' +
+    ? '<details class="panel" data-cash-unconfirmed><summary data-use="finance.undated">日期待核 ' +
       cash.dateUnconfirmed.length +
       " 笔（不计入上述金额）</summary>" +
       readOnlyCashRows(cash.dateUnconfirmed, "cash-unconfirmed") +
@@ -1908,7 +1909,7 @@ function readOnlyFinanceContent(view, book, state, today) {
     ]
       .map(
         ([key, label]) =>
-          '<button type="button" data-ro-filter="' +
+          '<button data-use="finance.flowFilter" type="button" data-ro-filter="' +
           e(key) +
           '" aria-pressed="' +
           ((state.flowKind ?? "all") === key) +
@@ -1936,7 +1937,7 @@ function readOnlyProfitLink(kind, doc, label) {
   if (!doc?.id) return ""; // 缺少关联时不提供指向其他单据的链接。
   const target = "#receipt-" + kind + "-" + encodeURIComponent(doc.id); // 提供可聚焦的链接，点击时交给现有原单预览。
   return (
-    '<a href="' + e(target) + '" data-ro-doc="' + e(kind) + '" data-ro-id="' + e(doc.id) + '">' + e(label) + "</a>"
+    '<a data-use="profit.document" href="' + e(target) + '" data-ro-doc="' + e(kind) + '" data-ro-id="' + e(doc.id) + '">' + e(label) + "</a>"
   ); // 数据只进入已转义属性和文本。
 }
 
@@ -1964,7 +1965,7 @@ function financeDateControls(state, today) {
     ranges
       .map(
         (x) =>
-          '<button type="button" data-ro-when="' +
+          '<button data-use="finance.when-' + x.key + '" type="button" data-ro-when="' +
           x.key +
           '" aria-pressed="' +
           (!state.pick && x === chosen) +
@@ -1973,18 +1974,18 @@ function financeDateControls(state, today) {
           "</button>",
       )
       .join("") +
-    '<button type="button" data-ro-when="pick" aria-pressed="' +
+    '<button data-use="finance.when-pick" type="button" data-ro-when="pick" aria-pressed="' +
     picking +
     '">自选</button></div>';
   // 看某一天时可以一天一天翻；看一段日期时只写起止
   const range = '<b data-ro-range translate="no">' + e(from === to ? to : from + " ~ " + to) + "</b>",
     turn =
       from === to
-        ? '<div class="row finance-date-turn"><button type="button" class="secondary" data-ro-day="' +
+        ? '<div class="row finance-date-turn"><button data-use="finance.prevDay" type="button" class="secondary" data-ro-day="' +
           financeShiftDay(to, -1) +
           '">‹ 前一天</button>' +
           range +
-          '<button type="button" class="secondary" data-ro-day="' +
+          '<button data-use="finance.nextDay" type="button" class="secondary" data-ro-day="' +
           financeShiftDay(to, 1) +
           '"' +
           (to >= today ? " disabled" : "") +
@@ -2038,7 +2039,7 @@ function renderTestFinanceReadOnly() {
       const total = groups.reduce((sum, item) => addCents(sum, item.amount), 0); // 合计仍用整数分。
       const count = key === "refunds" ? groups.reduce((sum, item) => sum + item.orders.length, 0) : groups.length; // 退款显示笔数，另外两张显示单位数。
       return (
-        '<button type="button" class="finance-preview-tile" data-ro-tab="' +
+        '<button data-use="finance.tab-' + key + '" type="button" class="finance-preview-tile" data-ro-tab="' +
         key +
         '" aria-pressed="' +
         (readOnlyFinanceState.tab === key) +
@@ -2064,7 +2065,7 @@ function renderTestFinanceReadOnly() {
   ]
     .map(
       ([key, label]) =>
-        '<button type="button" data-ro-tab="' +
+        '<button data-use="finance.tab-' + key + '" type="button" data-ro-tab="' +
         key +
         '" aria-pressed="' +
         (readOnlyFinanceState.tab === key) +
@@ -2074,7 +2075,7 @@ function renderTestFinanceReadOnly() {
     )
     .join(""); // 和已确认原型一致，不必横向滑。
   const pending = view.unconfirmed.length
-    ? '<div class="finance-preview-note"><button type="button" class="secondary" data-ro-tab="unconfirmed">退款待核（' +
+    ? '<div class="finance-preview-note"><button data-use="finance.tab-unconfirmed" type="button" class="secondary" data-ro-tab="unconfirmed">退款待核（' +
       view.unconfirmed.length +
       "）</button></div>"
     : ""; // 仅有分歧时提醒，不挤掉主入口。

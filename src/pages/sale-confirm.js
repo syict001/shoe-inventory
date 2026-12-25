@@ -72,12 +72,12 @@ function openSaleConfirm(form, draft, photo, trial = null) {
   const paidDateLabel = "填写的收款日期：";
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
-    btn("返回修改", "close") +
+    btn("sale.confirmBack", "返回修改", "close") +
     '</div><p class="meta">请核对，确认后才会生成销售单。</p>' +
     (draft.occurredOn ? '<p class="meta">' + paidDateLabel + e(draft.occurredOn) + "</p>" : "") +
     review +
     (photo ? '<img class="sale-review-photo" alt="附件照片" src="' + e(photo) + '">' : "") +
-    '<div class="sale-review-foot"><p class="meta" data-sale-confirm-status role="status" hidden></p><button type="button" data-sale-confirm-submit>确认开单</button></div></section>';
+    '<div class="sale-review-foot"><p class="meta" data-sale-confirm-status role="status" hidden></p><button data-use="sale.confirm" type="button" data-sale-confirm-submit>确认开单</button></div></section>';
   const confirm = dlg.querySelector("[data-sale-confirm-submit]"),
     back = dlg.querySelector('[data-action="close"]'),
     note = dlg.querySelector("[data-sale-confirm-status]");

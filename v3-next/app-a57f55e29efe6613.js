@@ -41,7 +41,7 @@ function head(t, extra = "", className = "") {
     (className ? " " + className : "") +
     '"><div class="page-title">' +
     (screen !== "home" && !primaryNavItems().some(([key]) => key === screen)
-      ? btn("返回", "back", "secondary page-back")
+      ? btn("nav.back", "返回", "back", "secondary page-back")
       : "") +
     "<h1>" +
     e(t) +
@@ -93,7 +93,7 @@ function renderTopNav() {
   nav.innerHTML = allowed
     .map(
       ([k, , label]) =>
-        '<button type="button" data-go="' +
+        '<button data-use="nav.' + k + '" type="button" data-go="' +
         k +
         '"' +
         (active === k ? ' class="active" aria-current="page"' : "") +
@@ -408,6 +408,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
     if (renderAfter) render();
     return Promise.resolve(!0);
   }
+  const pressed = usage.claim(); // 是哪个保存按钮引起的，存好后记一次成功
   return (
     lockUI(!0),
     showCloudStatus("正在保存…"),
@@ -415,6 +416,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
       .save(d)
       .then(
         () => (
+          usage.done(pressed),
           showCloudStatus(mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
           afterSave && afterSave(),
           renderAfter && render(),
@@ -581,7 +583,7 @@ async function passwordRecovery() {
   let token = p.get("access_token") || "";
   history.replaceState(null, "", location.pathname);
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>重置登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><p>账号：<b data-recovery-email></b></p><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button type="submit">保存新密码</button></form><a href="./">返回登录</a></section>';
+    '<section class="panel auth-panel"><h1>重置登录密码</h1><p class="meta" id="recoveryMsg" role="status">正在核对邮件链接…</p><form id="recoveryForm" hidden><p>账号：<b data-recovery-email></b></p><label>新密码<input name="nextPassword" required minlength="12" type="password" autocomplete="new-password"></label><label>再输一次<input name="repeatPassword" required minlength="12" type="password" autocomplete="new-password"></label><button data-use="login.savePassword" type="submit">保存新密码</button></form><a data-use="login.backFromRecovery" href="./">返回登录</a></section>';
   const f = document.getElementById("recoveryForm"),
     msg = document.getElementById("recoveryMsg");
   addPasswordToggle(f);
@@ -720,6 +722,7 @@ async function bookWarehouseShipments(shipped) {
       break;
     }
     let reason = "";
+    usage.forget(); // 自动入账，不算在哪个按钮头上
     const done = await act(
       () => ship(d, row.sale_id, row.shipped_at),
       (message) => (reason = message),
@@ -749,7 +752,7 @@ function warehouseProblemNotice() {
         (p) =>
           "<p>" +
           e(p.number + "：" + p.reason) +
-          (p.keep ? "" : " " + btn("已核对", "wh-resolve:" + p.id, "secondary")) +
+          (p.keep ? "" : " " + btn("home.warehouseResolved", "已核对", "wh-resolve:" + p.id, "secondary")) +
           "</p>",
       )
       .join("") +
@@ -761,6 +764,7 @@ async function resolveWarehouseProblem(id) {
   if (!appConfirm("请先联系库房确认货物已追回或另行处理。确定已经核对？")) return;
   try {
     await V3Cloud.warehouse("resolve", { p_sale: id });
+    usage.done(usage.claim());
     warehouseDesk.problems = warehouseDesk.problems.filter((p) => p.id !== id);
     refreshView();
   } catch (err) {
@@ -772,8 +776,8 @@ function openWarehouseAccounts() {
   if (mode !== "cloud" || saving) return;
   dlg.innerHTML =
     '<div class="row"><h2>库房账号</h2>' +
-    btn("关闭", "close") +
-    '</div><p class="notice">开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会<b>不加密</b>保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="warehouseSupplierSwitch" style="width:20px;min-height:20px;flex:none;margin:0"' +
+    btn("warehouseAccounts.close", "关闭", "close") +
+    '</div><p class="notice">开通后，待发货单的收货人、电话、地址，还有库存双数、入库批次和箱号会<b>不加密</b>保存在服务器，供库房查看。价格、客户名不会给库房。停用全部库房账号后，待发货资料会从服务器删除。</p><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input data-use="warehouseAccounts.supplierSwitch" type="checkbox" id="warehouseSupplierSwitch" style="width:20px;min-height:20px;flex:none;margin:0"' +
     (warehouseSeesSupplier(d) ? " checked" : "") +
     '>库房能看到供货商</label><p class="meta" id="warehouseSupplierNote">打开后，库房可以按供货商配货、筛选和查库存，供货商名称会不加密保存。关掉后，已经给出去的也会清掉。</p><div id="warehouseAccounts"></div>';
   const supplierSwitch = dlg.querySelector("#warehouseSupplierSwitch");

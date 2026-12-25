@@ -180,8 +180,13 @@ const e = (s) =>
     ["return", "↶", "退货"],
     ["finance", "¥", "对账"],
   ],
-  btn = (label2, action, cls = "secondary") =>
-    '<button type="button" class="' + cls + '" data-action="' + e(action) + '">' + e(label2) + "</button>";
+  // use 是按钮的固定编号（见 data/usage-buttons.js），改名字、换语言都不要改它
+  btn = (use, label2, action, cls = "secondary") =>
+    '<button type="button"' +
+    (use ? ' data-use="' + use + '"' : "") +
+    ' class="' +
+    cls +
+    '" data-action="' + e(action) + '">' + e(label2) + "</button>";
 
 let loginDeadlineTimer = 0;
 

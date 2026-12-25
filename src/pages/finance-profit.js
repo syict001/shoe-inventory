@@ -86,7 +86,7 @@ function renderProfit(book, state, today) {
     estimatedCostNote(d, period) +
     '<div class="row"><h3>毛利明细</h3>' +
     (items.length
-      ? '<button type="button" class="statement-name" data-profit-direction aria-label="切换升降序">' +
+      ? '<button data-use="profit.direction" type="button" class="statement-name" data-profit-direction aria-label="切换升降序">' +
         column[1] +
         arrow +
         "</button>"
@@ -98,7 +98,7 @@ function renderProfit(book, state, today) {
           ([key, label]) =>
             "<th" +
             (key === column[0] ? ' aria-sort="' + profitView.direction + '"' : "") +
-            '><button type="button" class="statement-name" data-profit-sort="' +
+            '><button data-use="profit.sort" type="button" class="statement-name" data-profit-sort="' +
             key +
             '">' +
             label +
@@ -108,7 +108,7 @@ function renderProfit(book, state, today) {
         shown
           .map(
             (x) =>
-              '<tr><td><button type="button" class="statement-name" data-profit-item="' +
+              '<tr><td><button data-use="profit.item" type="button" class="statement-name" data-profit-item="' +
               e(x.key) +
               '"><span translate="no">' +
               e(x.sku) +
@@ -131,7 +131,7 @@ function renderProfit(book, state, today) {
           .join("") +
         "</tbody></table>" +
         (items.length > shown.length
-          ? '<button type="button" class="secondary" data-profit-more>显示更多</button>'
+          ? '<button data-use="profit.more" type="button" class="secondary" data-profit-more>显示更多</button>'
           : "")
       : '<p class="finance-preview-empty">所选日期内无已发货或已收货退货的记录。</p>') +
     '<p class="meta">仅计算已发货及已收货退货，不含房租、人工等费用。</p>'
@@ -141,7 +141,7 @@ function renderProfit(book, state, today) {
 function renderProfitItem(rows, dates) {
   const mine = rows.filter((r) => JSON.stringify([r.sku, r.color]) === profitView.item),
     [sku, color] = JSON.parse(profitView.item),
-    back = '<button type="button" class="secondary" data-profit-item="">‹ 全部商品</button>',
+    back = '<button data-use="profit.back" type="button" class="secondary" data-profit-item="">‹ 全部商品</button>',
     title =
       '<h2 class="statement-title" translate="no">' + e([sku || "未记录", color].filter(Boolean).join(" · ")) + "</h2>",
     each = (value) => (value == null ? "未记录" : statementMoney(cents(value)));

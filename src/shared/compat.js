@@ -88,6 +88,7 @@ function appAlert(message, tone = "error") {
   else {
     const ok = document.createElement("button");
     ok.type = "button";
+    ok.dataset.use = "common.messageOk";
     ok.autofocus = true;
     ok.textContent = interfaceLanguage.translate("知道了");
     ok.onclick = () => box.close();

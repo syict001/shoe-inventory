@@ -60,7 +60,7 @@ function testSaleTextSize(host) {
 
 function saleAppearanceSettings() {
   return (
-    '<button type="button" class="ios-settings-row" data-appearance-settings>' +
+    '<button data-use="appearance.open" type="button" class="ios-settings-row" data-appearance-settings>' +
     managementIcon("appearance") +
     '<span class="ios-settings-label">换颜色和字号</span><span class="ios-language-status"><span class="ios-settings-tail" data-ui-current-theme></span><span class="ios-settings-arrow" aria-hidden="true">›</span></span></button>'
   );
@@ -70,7 +70,7 @@ function appearanceOptions() {
   const themes = Object.entries(appearanceThemes)
     .map(
       ([id, title]) =>
-        '<button type="button" data-ui-preference-theme="' +
+        '<button data-use="appearance.theme" type="button" data-ui-preference-theme="' +
         e(id) +
         '" aria-pressed="false"><span class="ui-theme-swatch" data-ui-swatch="' +
         e(id) +
@@ -86,7 +86,7 @@ function appearanceOptions() {
     Object.entries(labels)
       .map(
         ([key, label]) =>
-          '<button type="button" data-ui-preference-' +
+          '<button data-use="appearance.option" type="button" data-ui-preference-' +
           field +
           '="' +
           e(key) +
@@ -100,12 +100,12 @@ function appearanceOptions() {
     '<div class="ios-settings-card ui-appearance-options"><div class="ui-theme-tiles" role="group" aria-label="颜色">' +
     themes +
     "</div>" +
-    '<button type="button" class="ios-settings-row" data-ui-follow-system role="switch" aria-checked="false"><span class="ios-settings-label">跟随手机深浅模式</span><span class="ios-switch" aria-hidden="true"></span></button>' +
+    '<button data-use="appearance.followSystem" type="button" class="ios-settings-row" data-ui-follow-system role="switch" aria-checked="false"><span class="ios-settings-label">跟随手机深浅模式</span><span class="ios-switch" aria-hidden="true"></span></button>' +
     '<div class="ui-appearance-row"><span>页面密度</span>' +
     group("density", { compact: "紧凑", standard: "标准", comfortable: "舒适" }) +
     "</div>" +
     '<div class="ios-text-size-demo" data-text-sample="standard"><div class="ios-text-size-sample"><b>销售开单</b><span>预览文字</span></div><div class="ios-text-size-scale"><span aria-hidden="true">字</span><div class="ios-text-size-track"><input type="range" data-sale-text-size min="0" max="2" step="1" value="1" aria-label="界面字号"></div><span aria-hidden="true">字</span></div><output data-sale-text-current hidden></output></div>' +
-    '<p class="meta">点一下马上换，只改这台手机。单据和打印的样子不变。</p><button type="button" class="secondary ui-appearance-reset" data-ui-reset>恢复默认设置</button></div>'
+    '<p class="meta">点一下马上换，只改这台手机。单据和打印的样子不变。</p><button data-use="appearance.reset" type="button" class="secondary ui-appearance-reset" data-ui-reset>恢复默认设置</button></div>'
   );
 }
 

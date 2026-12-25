@@ -67,7 +67,7 @@ async function startWarehouse(status) {
 
 function warehouseLogin() {
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button type="submit">登录</button><button type="button" class="secondary" id="warehouseBack">返回店主登录</button></div><p class="meta" role="status"></p></form></section>';
+    '<section class="panel auth-panel"><h1>库房登录</h1><form id="warehouseLogin"><label>用户名<input name="username" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>密码<input name="password" type="password" maxlength="72" autocomplete="current-password"></label><div class="actions"><button data-use="login.warehouseSubmit" type="submit">登录</button><button data-use="login.warehouseBack" type="button" class="secondary" id="warehouseBack">返回店主登录</button></div><p class="meta" role="status"></p></form></section>';
   const f = root.querySelector("form"),
     note = (addPasswordToggle(f), f.querySelector("[role=status]")),
     buttons = [...f.querySelectorAll("button")];
@@ -153,7 +153,7 @@ function warehouseStockDetail(id) {
   const row = stockBySupplier(d, stockQuery.supplier).find((x) => x.id === id) || raw;
   dlg.innerHTML =
     '<style>#detail .detail-field{display:grid;grid-template-columns:32% 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #edf0ee}#detail .detail-field b{text-align:right;overflow-wrap:anywhere}</style><div class="row" data-view-only><h2>库存商品详情</h2>' +
-    btn("关闭", "close") +
+    btn("warehouse.stockClose", "关闭", "close") +
     "</div><p><b>" +
     e(warehouseDesc(row)) +
     "</b></p>" +
@@ -314,14 +314,14 @@ function warehouseShipEvidence(id, button) {
     .join("");
   dlg.innerHTML =
     '<div class="row"><h2>确认发货</h2>' +
-    btn("关闭", "close") +
+    btn("warehouse.shipClose", "关闭", "close") +
     "</div><p>" +
     e(order.number) +
     "</p>" +
     warehouseDeliveryFields(order) +
     '<p class="meta">以下物流信息全部选填。确认后立即扣减库存，不能撤回。</p>' +
     fields +
-    '<label>发货照片<input type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
+    '<label>发货照片<input data-use="warehouse.photo" type="file" accept="image/*" id="whPhoto"></label><label>物流备注<textarea id="whNote" maxlength="500" placeholder="例如：分两箱发出"></textarea></label><button data-use="warehouse.shipSubmit" type="button" id="whSave">确认发货</button><p class="meta" role="status"></p>';
   const go = dlg.querySelector("#whSave"),
     photo = dlg.querySelector("#whPhoto"),
     note = dlg.querySelector("#whNote"),
@@ -367,6 +367,7 @@ function warehouseShipEvidence(id, button) {
       });
       if (result.status === "saved") {
         committed = true;
+        usage.done(usage.claim());
         shoeConfirmMark(go, "已发货");
         showMessage(status, "发货已保存。关闭后刷新一览。");
       } else
@@ -425,7 +426,7 @@ function warehousePickDetail(id) {
     '<div class="row receipt-controls" data-view-only><span>库房查看 · ' +
     e(order.status) +
     "</span>" +
-    btn("关闭", "close") +
+    btn("warehouse.pickClose", "关闭", "close") +
     "</div>";
   const logistics =
     (order.picking_note ? warehouseDetailField("配货备注", order.picking_note) : "") +
@@ -490,9 +491,10 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
     if (label !== undefined) x.textContent = label;
     return x;
   };
-  const button = (label) => {
+  const button = (use, label) => {
     const x = node("button", label);
     x.type = "button";
+    x.dataset.use = use;
     return x;
   };
   const section = node("section"),
@@ -521,11 +523,11 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
     passLabel = node("label", "密码（至少 12 个字符）");
   nameLabel.append(username);
   passLabel.append(password);
-  const save = button("新建账号");
+  const save = button("warehouseAccounts.save", "新建账号");
   save.type = "submit";
-  const cancel = button("取消重置");
+  const cancel = button("warehouseAccounts.cancel", "取消重置");
   cancel.hidden = true;
-  const refresh = button("刷新账号列表");
+  const refresh = button("warehouseAccounts.refresh", "刷新账号列表");
   const hint = node(
     "p",
     "用户名用 3–32 个英文字母、数字、点、下划线或短横线；第一位须是字母或数字。密码至少 12 个字符。",
@@ -557,7 +559,7 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
         state = { active: "启用", resetting: "重置未完成", disabled: "已停用" }[a.state];
       row.append(node("span", a.username + " · " + state));
       if (a.state === "active") {
-        const reset = button("重置密码");
+        const reset = button("warehouseAccounts.reset", "重置密码");
         reset.onclick = () => {
           edit(a.username);
           password.focus();
@@ -565,7 +567,7 @@ function mountWarehouseAccounts(root, { call, confirmDisable = globalThis.confir
         row.append(reset);
       }
       if (a.state !== "disabled") {
-        const disable = button("停用");
+        const disable = button("warehouseAccounts.disable", "停用");
         disable.onclick = () => {
           if (!busy && confirmDisable?.("停用后，" + a.username + " 将不能继续使用库房账号。确定停用？"))
             void job(async () => {

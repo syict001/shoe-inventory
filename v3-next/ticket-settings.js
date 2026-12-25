@@ -175,7 +175,8 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
  const inks=[["original","默认"],["black","黑色"],["gray","深灰"],["red","红色"]];
  const inkStyle={black:"#151515",gray:"#505050",red:"#a5252c"};
  const act=fn=>async()=>{if(pending)return;status.textContent="";try{await fn();}catch(error){status.textContent=error.message;}draw();};
- const btn=(name,fn,disabled=false)=>{const b=el("button",name);b.type="button";b.disabled=disabled||pending;b.onclick=act(fn);return b;};
+ const uses={"保存设置":"save","关闭（返回账票管理）":"close","关闭":"close","停用账票":"retire","确认停用":"retireConfirm","取消":"retireCancel","恢复默认版式":"reset","新增账票":"new","设为默认":"default","左移":"moveBack","上移":"moveBack","右移":"moveNext","下移":"moveNext"}; // 按钮固定编号
+ const btn=(name,fn,disabled=false)=>{const b=el("button",name);b.type="button";b.dataset.use="saleTicket."+(Object.hasOwn(uses,name)?uses[name]:"open");b.disabled=disabled||pending;b.onclick=act(fn);return b;};
  const control=(opts,value,label,cb)=>{const s=el("select");s.setAttribute("aria-label",label);s.disabled=pending;
   for(const x of opts){const [k,v]=Array.isArray(x)?x:[x,x];const o=el("option",v);o.value=k;s.append(o);}s.value=value;
   if(cb)s.onchange=act(()=>cb(s.value));return s;};
@@ -246,7 +247,7 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
    if(paperLayout){
     const editorLabel=el("label","印章文字（留空用销售专用章）"),field=el("input");editorLabel.hidden=true;field.maxLength=12;field.setAttribute("aria-label","印章文字");field.value=ticket.sealText??"";editorLabel.append(field);
     const editSeal=()=>{editorLabel.hidden=false;field.focus();field.select();};
-    const sealButton=el("button","编辑印章文字");sealButton.type="button";sealButton.onclick=editSeal;if(markup)preview.append(sealButton);
+    const sealButton=el("button","编辑印章文字");sealButton.type="button";sealButton.dataset.use="saleTicket.seal";sealButton.onclick=editSeal;if(markup)preview.append(sealButton);
     paper.addEventListener("dblclick",event=>{if(event.target.closest?.("[data-seal-kind]"))editSeal();});
     paper.addEventListener("click",event=>{if(event.target.closest?.("[data-seal-kind]")&&doc.defaultView?.matchMedia("(pointer:coarse)").matches)editSeal();});
     field.addEventListener("input",()=>{editor.setSealText(target,field.value);const next=editor.getState().tickets.find(t=>t.id===target);const html=renderPreview({...editor.preview(target),paperLayout:2,receiptFooter:next.receiptFooter??"",sealText:next.sealText??""});if(html)paper.innerHTML=html;});

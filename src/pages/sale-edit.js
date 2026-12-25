@@ -57,7 +57,7 @@ function pendingSaleEditor(id) {
   const lineMarkup = (line) =>
     '<fieldset data-reopen-line data-line-id="' +
     e(line?.id || "") +
-    '"><div class="row"><strong>商品明细</strong><button type="button" class="secondary" data-reopen-remove>移除</button></div><label>商品及供货商<select name="reopenLot" data-reopen-lot required>' +
+    '"><div class="row"><strong>商品明细</strong><button data-use="saleEdit.remove" type="button" class="secondary" data-reopen-remove>移除</button></div><label>商品及供货商<select name="reopenLot" data-reopen-lot required>' +
     lotOptions(line ? pendingSaleReopenChoiceKey(line, source) : "") +
     '</select></label><div class="row"><label>双数<input name="reopenQty" data-reopen-qty type="number" inputmode="numeric" required min="0" max="1000000" step="1" value="' +
     e(line?.qty ?? "") +
@@ -69,7 +69,7 @@ function pendingSaleEditor(id) {
     '<div class="row"><h2>编辑销售单 · ' +
     e(orderNumber(order)) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("saleEdit.close", "关闭", "close") +
     '</div><form id="pendingSaleEdit" class="panel" data-sale-reopen><p class="meta">原单日期：' +
     e(dt(order.created_at)) +
     "</p>" +
@@ -87,7 +87,7 @@ function pendingSaleEditor(id) {
     (attachmentCount ? '<p class="meta">原附件 ' + attachmentCount + " 张继续保留。</p>" : "") +
     '<p class="meta">整单重新录入，可增删商品并重新选供货商。原单在保存成功前保持不变，已收退款不重复登记。</p><div data-reopen-lines>' +
     original.map(lineMarkup).join("") +
-    '</div><button type="button" class="secondary" data-reopen-add>＋ 添加商品</button><p data-edit-total aria-live="polite"></p><p class="meta" data-edit-status role="status" hidden></p><button type="submit">保存修改</button></form>';
+    '</div><button data-use="saleEdit.add" type="button" class="secondary" data-reopen-add>＋ 添加商品</button><p data-edit-total aria-live="polite"></p><p class="meta" data-edit-status role="status" hidden></p><button data-use="saleEdit.save" type="submit">保存修改</button></form>';
   const f = dlg.querySelector("form"),
     holder = f.querySelector("[data-reopen-lines]"),
     save = f.querySelector('[type="submit"]'),

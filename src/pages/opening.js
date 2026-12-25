@@ -61,14 +61,14 @@ function openingForm(tab) {
       (tab === "customer" ? "现在还欠我多少（元）" : "我现在还欠他多少（元）") +
       '<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
       note +
-      '<button type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
+      '<button data-use="opening.saveDebt" type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
     );
   return (
     '<form id="openingForm"><label>供货商<input name="party" list="openingNames" maxlength="120" autocomplete="off"></label>' +
     names(d.suppliers) +
     '<label style="display:flex;align-items:center;gap:8px"><input name="unknown" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>不记得是哪家供货商</span></label><div class="fields"><label>型号<input name="sku" maxlength="120" required></label><label>鞋名（可不填）<input name="name" maxlength="120"></label><label>颜色<input name="color" maxlength="120" required></label><label>鞋类<select name="category" required><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option></select></label></div><label>每双进价（元）<input name="cost" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label style="display:flex;align-items:center;gap:8px"><input name="estimated" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>进价记不清，这是估计的</span></label><p class="meta">每个尺码现在有几双，没有就空着</p><div id="openingSizes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px"></div><div class="fields"><label>其他尺码<input name="extraSize" inputmode="decimal" maxlength="10"></label><label>双数<input name="extraQty" type="number" inputmode="numeric" min="1" step="1"></label></div>' +
     note +
-    '<button type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
+    '<button data-use="opening.saveStock" type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
   );
 }
 
@@ -80,7 +80,7 @@ function openOpeningBooks(tab = "stock") {
     limit = 30;
   dlg.innerHTML =
     '<div class="row"><h2>期初账</h2>' +
-    btn("关闭", "close") +
+    btn("opening.close", "关闭", "close") +
     '</div><p class="meta">开始用系统以前就有的库存和欠款，录在这里。不算新进货，也不算新销售。</p><p><b>老库存 ' +
     e(sum.pairs) +
     " 双 · " +
@@ -92,7 +92,7 @@ function openOpeningBooks(tab = "stock") {
     '</p><div class="actions">' +
     OPENING_TABS.map(
       ([key, label]) =>
-        '<button type="button" class="' +
+        '<button data-use="opening.tab-' + key + '" type="button" class="' +
         (key === tab ? "" : "secondary") +
         '" data-opening-tab="' +
         key +
@@ -116,7 +116,7 @@ function openOpeningBooks(tab = "stock") {
           "</b> · " +
           e(r.text) +
           (r.off ? " · 已作废" : "") +
-          '</p><button type="button" class="secondary" data-opening-detail="' +
+          '</p><button data-use="opening.detail" type="button" class="secondary" data-opening-detail="' +
           e(r.kind + ":" + r.row.id) +
           '">详情</button></div>',
       )
@@ -124,8 +124,8 @@ function openOpeningBooks(tab = "stock") {
     (rows.length > limit ? '<p class="meta">只显示最近 30 笔，其余到“业务记录”里查。</p>' : "") +
     '</div><div class="actions">' +
     (locked
-      ? '<button type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
-      : '<button type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
+      ? '<button data-use="opening.unlock" type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
+      : '<button data-use="opening.lock" type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
     "</div>";
   dlg
     .querySelectorAll("[data-opening-tab]")
@@ -277,10 +277,10 @@ function openOpeningReason(title, label, write, done) {
     '<div class="row"><h2>' +
     e(title) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("opening.reasonClose", "关闭", "close") +
     '</div><form id="openingReason"><label>' +
     e(label) +
-    '<textarea name="reason" maxlength="120" required></textarea></label><button type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
+    '<textarea name="reason" maxlength="120" required></textarea></label><button data-use="opening.reasonSubmit" type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("form"),
     status = form.querySelector("[role=status]"),
     send = form.querySelector("button");
@@ -320,7 +320,7 @@ function showOpeningDetail(kind, id) {
     '<div class="row" data-view-only><h2>' +
     (stock ? "期初库存" : customer ? "期初欠款（客户）" : "期初欠款（供货商）") +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("opening.detailClose", "关闭", "close") +
     "</div>" +
     line("单号", orderNumber(row)) +
     line(customer ? "客户" : "供货商", owner) +
@@ -341,13 +341,13 @@ function showOpeningDetail(kind, id) {
     '<div class="actions">' +
     (!stock && !off && write
       ? (order.balance > 0
-          ? '<button type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
+          ? '<button data-use="opening.pay" type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
           : "") +
-        '<button type="button" class="secondary" id="openingPaid">' +
+        '<button data-use="opening.paid" type="button" class="secondary" id="openingPaid">' +
         (customer ? "收款记录" : "付款记录") +
         "</button>"
       : "") +
-    (off || openingLocked(d) ? "" : '<button type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
+    (off || openingLocked(d) ? "" : '<button data-use="opening.void" type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
     "</div>";
   const on = (name, run) => {
     const b = dlg.querySelector(name);

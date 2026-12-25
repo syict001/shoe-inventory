@@ -2214,6 +2214,173 @@ def test_dates_shown(b, s):
     equal(page.locator(".finance-preview-party", has_text="日期厂").locator("[data-order-date]").first.inner_text(), "进货 " + today, "应付明细有进货日期")
 
 
+class UsageServer:
+    """假的统计服务器：认批号，同一批只算一次"""
+    def __init__(self):
+        self.on, self.epoch, self.batches, self.totals, self.calls, self.fail, self.lose = True, "0.0", set(), {}, [], False, False
+
+    def handle(self, route):
+        if route.request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=CORS)
+        name, body = route.request.url.split("inventory_v3_usage_")[-1], json.loads(route.request.post_data or "{}")
+        self.calls.append((name, body, route.request.headers.get("authorization")))
+        if self.fail:
+            return route.fulfill(status=500, headers=CORS, body="x")
+        answer = {"on": self.on, "epoch": self.epoch}
+        if name == "add":
+            answer["status"] = "ok" if self.on and body["p_epoch"] == self.epoch else "off"
+            if answer["status"] == "ok" and body["p_batch"] not in self.batches:
+                self.batches.add(body["p_batch"])
+                for _, button, clicks, done, _ in body["p_rows"]:
+                    old = self.totals.get(button, (0, 0))
+                    self.totals[button] = (old[0] + clicks, old[1] + done)
+            if self.lose:
+                self.lose = False
+                return route.abort()
+        if name == "read":
+            u1, w1 = "u1", "w1"
+            at = "2026-12-25T03:20:00Z"
+            answer = {"status": "ok", "on": self.on, "switches": [["2026-12-24T01:00:00Z", True]], "users": [{"who": u1, "role": "owner", "name": "ab***", "boss": None}, {"who": w1, "role": "warehouse", "name": "ck9", "boss": "ab***"}, {"who": "demo", "role": "demo", "name": None, "boss": None}],
+                      "rows": [] if body["p_from"] == body["p_to"] != None else [[u1, "sale.confirm", 86, 71, at], [u1, "nav.sale", 40, 0, at], ["demo", "nav.sale", 6, 0, at], [w1, "warehouse.ship", 3, 0, at], [u1, "没登记.x", 9, 0, at]]}
+        if name in ("switch", "clear"):
+            answer = {"status": "ok", "deleted": 3}
+            if name == "switch":
+                self.on = body["p_on"]
+        route.fulfill(status=200, headers=CORS, content_type="application/json", body=json.dumps(answer))
+
+
+def test_usage_counts(b, s):
+    """按钮次数：真人点才算，先记本机再批量传，断网补传不重复，点击和成功分开"""
+    page, u = enter(b, s), UsageServer()
+    page.route("**/rpc/inventory_v3_usage_*", u.handle)
+    until(page, "!saving&&!syncing", "空闲")
+    page.click('#nav [data-go="sale"]')
+    page.evaluate("usage.flush()")
+    equal([u.calls, page.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('bailing-usage')).length")], [[], 0], "自动化测试不计数")
+    page.evaluate("Object.defineProperty(navigator,'webdriver',{get:()=>false,configurable:true})")
+    flush = lambda: page.evaluate("(async()=>{while(saving||syncing)await new Promise(r=>setTimeout(r,50));await usage.flush()})()")
+    flush()
+    equal([u.calls[0][0], u.calls[0][2]], ["status", "Bearer t"], "先问开关")
+    asked = len(u.calls)
+    page.click('#nav [data-go="stock"]')
+    page.click('#nav [data-go="sale"]')
+    page.evaluate("document.querySelector('#nav [data-go=\"stock\"]').click()")
+    equal(len(u.calls), asked, "每次点击不单独请求")
+    # 点保存两次，成功一次
+    page.evaluate("partyEditor('customers')")
+    page.click("#partyForm [type=submit]")
+    page.fill("#partyForm [name=name]", "统计客户")
+    page.fill("#partyForm [name=phone]", "13900000001")
+    page.click("#partyForm [type=submit]")
+    until(page, "!dlg.open&&!saving&&d.customers.some(x=>x.name==='统计客户')", "客户保存成功")
+    act(page, customer("程序存的客户"))
+    u.lose = True  # 服务器收到了，但回复丢了
+    flush()
+    equal([u.totals.get("nav.stock"), u.totals.get("nav.sale"), u.totals.get("parties.save")], [(1, 0), (1, 0), (2, 1)], "点击和成功分开，程序代点和程序保存不算")
+    sent = [c[1]["p_batch"] for c in u.calls if c[0] == "add"]
+    flush()
+    again = [c[1]["p_batch"] for c in u.calls if c[0] == "add"]
+    equal([again.count(sent[0]), u.totals["parties.save"]], [2, (2, 1)], "重传用同一个批号，不重复算")
+    if "统计客户" in json.dumps([c[1] for c in u.calls], ensure_ascii=False) or "13900000001" in json.dumps([c[1] for c in u.calls]):
+        raise AssertionError("统计里出现业务内容")
+    # 统计服务器坏了，业务照常，之后补上
+    u.fail = True
+    page.click('#nav [data-go="stock"]')
+    flush()
+    equal(act(page, customer("服务器坏时存的客户")), True, "统计不通时照常保存")
+    u.fail = False
+    page.evaluate("(()=>{const x=document.getElementById('interfaceLanguage');x.value='en';x.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    page.click('#nav [data-go="stock"]')
+    flush()
+    equal(u.totals["nav.stock"], (3, 0), "补传，换语言后仍是同一个按钮")
+    # 关掉后不再记
+    u.on = False
+    page.click('#nav [data-go="sale"]')
+    flush()
+    before = page.evaluate("JSON.stringify(localStorage)")
+    page.click('#nav [data-go="stock"]')
+    equal([u.totals["nav.sale"], page.evaluate("JSON.stringify(localStorage)")], [(1, 0), before], "关闭后不再计数")
+    page.close()
+
+
+def test_every_button_registered(b, s):
+    """打开各个画面，页面上的按钮都有编号，编号都在清单里"""
+    page = enter(b, s)
+    until(page, "!saving&&!syncing", "空闲")
+    look = """(()=>{const known=new Set((USAGE_LIST+USAGE_RETIRED).trim().split('\\n').map(x=>x.split('|')[0]));
+        return [...document.querySelectorAll('button,summary,[data-use]')].filter(x=>!known.has(x.dataset.use)&&!x.matches('.wheel-trigger,.shoe-wheel *,#shoeSelectWheel *')).map(x=>x.outerHTML.slice(0,140))})()"""
+    for go in ("home", "purchase", "sale", "ship", "stock", "stockboxes", "return", "finance", "customers", "suppliers", "records"):
+        page.evaluate("route('%s')" % go)
+        page.wait_for_timeout(150)
+        equal(page.evaluate(look), [], go + " 的按钮")
+    for tab in ("receivables", "payables", "refunds", "flows", "profit", "customers", "monthly"):
+        page.evaluate("route('finance')")
+        page.locator('[data-ro-tab="%s"]' % tab).first.click()
+        page.wait_for_timeout(100)
+        equal(page.evaluate(look), [], "对账 " + tab)
+    for go in ("showTestOwnerManagement()", "showTestOwnerManagement('tickets')", "openOpeningBooks()", "openWarehouseAccounts()", "partyEditor('customers')", "showDetail('sale',d.sales.at(-1).id)", "showDetail('purchase',d.purchases.at(-1).id)"):
+        page.evaluate("dlg.open&&dlg.close();try{" + go + "}catch(e){if(!/undefined/.test(e.message))throw e};void 0")
+        page.wait_for_timeout(200)
+        equal(page.evaluate(look), [], go)
+    for name in ("订货单", "销售单"):
+        page.evaluate("showTestOwnerManagement('tickets')")
+        page.locator("#ticketSettingsMenu button").filter(has_text=name).first.click()
+        page.wait_for_timeout(900)
+        equal(page.evaluate(look), [], name + "模板")
+    page.close()
+
+
+def test_usage_page(b, s):
+    page, u = enter(b, s), UsageServer()
+    page.route("**/rpc/inventory_v3_usage_*", u.handle)
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#testOwnerManage")
+    page.wait_for_timeout(300)
+    equal(page.locator("#openUsage").count(), 0, "店主看不到入口")
+    page.evaluate("dlg.close();V3Cloud.isVisitDeveloper=async()=>true;void 0")
+    page.wait_for_timeout(300)
+    page.click("#testOwnerManage")
+    page.click("#openUsage")
+    page.wait_for_selector(".usage-table")
+    rows = lambda: [r.replace("\n", " ").replace("\t", " ") for r in page.locator(".usage-table tbody tr").all_inner_texts()]
+    first = rows()
+    equal([first[0].split()[:2], first[0].split()[-4:], "没登记" in " ".join(first)], [["1", "确认开单"], ["86", "71", "12-25", "11:20"], False], "点击、成功、最后时间")
+    equal([first[1].split()[1], first[1].split()[3:5]], ["销售", ["46", "—"]], "几个用户合计；没有保存结果的显示 —")
+    equal(len(first) > 400 and "没点过" in first[-1], True, "没点过的也列出来")
+    page.locator("[data-usage-open]").nth(1).click()
+    equal(rows()[2].strip(), "店主 ab***：点击 40 体验环境：点击 6", "看每个用户")
+    choose = lambda sel, v: page.evaluate("([s,v])=>{const x=document.querySelector(s);x.value=v;x.dispatchEvent(new Event('change',{bubbles:true}))}", [sel, v])
+    choose("[data-usage-who]", "w1")
+    equal(rows()[0].split()[1:4], ["确认发货", "库房", "3"], "只看一个库房账号")
+    choose("[data-usage-who]", "")
+    choose("[data-usage-screen]", "nav")
+    equal(all("导航栏" in r or "点击" in r for r in rows()), True, "按画面看")
+    choose("[data-usage-screen]", "")
+    page.click('[data-usage-group="seldom"]')
+    equal([r.split()[1] for r in rows()], ["确认发货"], "少用")
+    page.click('[data-usage-group=""]')
+    overflow = page.evaluate("[dlg.scrollWidth-dlg.clientWidth,document.querySelector('.usage-table').getBoundingClientRect().right<=dlg.getBoundingClientRect().right]")
+    equal(overflow, [0, True], "手机上不用横着滑")
+    if os.environ.get("SHOT"):
+        page.screenshot(path=os.environ["SHOT"])
+    page.click('[data-usage-unit="day"]')
+    until(page, "document.querySelector('.usage-table tbody td:nth-child(3)').textContent==='0'", "按日读取")
+    equal(u.calls[-1][1]["p_from"], u.calls[-1][1]["p_to"], "只读那一天")
+    page.click('[data-usage-unit="all"]')
+    until(page, "document.querySelector('.usage-table tbody td:nth-child(3)').textContent==='86'", "全部时间")
+    equal([u.calls[-1][1]["p_from"], u.calls[-1][1]["p_to"]], [None, None], "全部时间不限日期")
+    page.click("#usageSwitch")
+    until(page, "document.querySelector('[data-usage-status]').textContent==='统计已关闭'", "开关")
+    equal([u.on, page.get_attribute("#usageSwitch", "aria-checked")], [False, "false"], "开关状态")
+    choose("[data-usage-who]", "u1")
+    page.click("[data-usage-clear]")
+    until(page, "document.querySelector('[data-usage-status]').textContent.startsWith('已清理「店主 ab***」')", "清理一个用户")
+    equal([c[1] for c in u.calls if c[0] == "clear"], [{"p_who": "u1"}], "只清理选中的用户")
+    page.locator('dialog[open] [data-action="close"]').first.click()
+    until(page, "!!document.querySelector('dialog[open] #openUserGuide')", "关掉后回到管理")
+    page.close()
+
+
 def test_clear_visits(b, s):
     rows = [{"opened_at": "2026-12-23T03:00:00Z", "nickname": "店主"}] * 3
     calls = []
