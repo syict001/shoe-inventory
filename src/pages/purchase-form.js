@@ -59,7 +59,7 @@ function centeredPairPriceField(name, title, attrs) {
 
 function pairPriceSteps(kind, fieldMarkup) {
   const action = (step, label, title) =>
-    '<button type="button" class="secondary" data-pair-price-step="' +
+    '<button data-use="purchase.priceStep" type="button" class="secondary" data-pair-price-step="' +
     step +
     '" aria-label="' +
     kind +
@@ -81,8 +81,8 @@ function purchasePriceField(attrs) {
     '<div class="purchase-pair-price"><div class="purchase-pair-inline purchase-pair-captioned"><span class="purchase-pair-caption" aria-hidden="true">每双进价</span>' +
     pairPriceSteps("进价", centeredPairPriceField("cost", "每双进价", attrs)) +
     "</div>" +
-    '<div class="purchase-pair-secondary"><button type="button" class="secondary" data-pair-price-clear hidden>清空进价</button>' +
-    '<button type="button" class="secondary" data-pair-price-previous hidden><span>沿用上次</span> <span data-pair-price-value translate="no"></span></button></div></div>'
+    '<div class="purchase-pair-secondary"><button data-use="purchase.priceClear" type="button" class="secondary" data-pair-price-clear hidden>清空进价</button>' +
+    '<button data-use="purchase.pricePrevious" type="button" class="secondary" data-pair-price-previous hidden><span>沿用上次</span> <span data-pair-price-value translate="no"></span></button></div></div>'
   );
 }
 
@@ -144,7 +144,7 @@ function wirePurchasePriceControls(form, lines) {
 function purchaseLine() {
   return (
     '<div class="formline"><div class="row"><h3>进货明细</h3>' +
-    btn("移除", "remove") +
+    btn("purchase.removeLine", "移除", "remove") +
     '</div><div class="fields">' +
     field("sku", "型号", "text", "required") +
     field("name", "鞋名", "text", "required") +
@@ -229,7 +229,7 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     '<section class="sale-review"><div class="row sale-review-head"><h2>' +
     e(ordering ? "订货预览" : direct ? "直接入库预览" : "到货入库预览") +
     "</h2>" +
-    btn("返回修改", "close") +
+    btn("purchase.previewClose", "返回修改", "close") +
     '</div><p class="meta">' +
     e(
       ordering
@@ -243,10 +243,10 @@ async function openPurchaseConfirm(form, draft, groups, photo) {
     '<div class="sale-review-foot"><p class="meta" data-purchase-confirm-status role="status" aria-live="polite" hidden></p><div class="actions">' +
     (direct
       ? ""
-      : '<button type="button" class="secondary" data-purchase-draft-submit>' +
+      : '<button data-use="purchase.savePending" type="button" class="secondary" data-purchase-draft-submit>' +
         e(ordering ? "保存并生成订货单" : base ? "保存修改" : "保存待入库单") +
         "</button>") +
-    (ordering ? "" : '<button type="button" data-purchase-confirm-submit>确认入库</button>') +
+    (ordering ? "" : '<button data-use="purchase.confirm" type="button" data-purchase-confirm-submit>确认入库</button>') +
     "</div></div></section>";
   const buttons = [
       ...dlg.querySelectorAll("[data-purchase-draft-submit],[data-purchase-confirm-submit],[data-action=close]"),

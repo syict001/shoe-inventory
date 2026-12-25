@@ -88,13 +88,13 @@ function openWarehousePickingAmountSettings(goBack) {
   dlg.innerHTML =
     '<div class="ios-management"><div class="ios-settings-head"><h2>微信配货单设置</h2>' +
     (typeof goBack === "function"
-      ? '<button id="closePickingSettings" type="button" class="secondary">关闭（返回账票管理）</button>'
-      : btn("关闭", "close")) +
+      ? '<button data-use="picking.settingsClose" id="closePickingSettings" type="button" class="secondary">关闭（返回账票管理）</button>'
+      : btn("picking.settingsClose", "关闭", "close")) +
     '</div><div class="ios-settings-card"><label class="ios-settings-row">' +
     managementIcon("money") +
-    '<span class="ios-settings-label">显示实际金额</span><input type="checkbox" role="switch" class="ios-money-toggle" id="warehousePickingAmountsEnabled"' +
+    '<span class="ios-settings-label">显示实际金额</span><input data-use="picking.amountSwitch" type="checkbox" role="switch" class="ios-money-toggle" id="warehousePickingAmountsEnabled"' +
     (warehousePickingAmountEnabled(d) ? " checked" : "") +
-    '></label></div><p class="notice">开启后，新生成的微信配货图片和复制文字会显示销售金额、累计实收及大写，收到转发的人都能看到。关闭后，这三项均显示 ***。库房账号的系统权限不变。</p><div class="actions"><button type="button" id="saveWarehousePickingAmounts">保存设置</button></div><p id="warehousePickingAmountsStatus" role="status" hidden></p></div>'; // 把信息披露范围在保存前说清。
+    '></label></div><p class="notice">开启后，新生成的微信配货图片和复制文字会显示销售金额、累计实收及大写，收到转发的人都能看到。关闭后，这三项均显示 ***。库房账号的系统权限不变。</p><div class="actions"><button data-use="picking.settingsSave" type="button" id="saveWarehousePickingAmounts">保存设置</button></div><p id="warehousePickingAmountsStatus" role="status" hidden></p></div>'; // 把信息披露范围在保存前说清。
   const close = dlg.querySelector("#closePickingSettings");
   if (close)
     close.onclick = () => {
@@ -427,7 +427,7 @@ function warehouseReminder(id) {
   const confirmMarkup =
     '<div id="pickingWeChatConfirm"' +
     (confirmed ? " hidden" : "") +
-    '><p class="meta">确认配货单已在微信群发出后，再点下方按钮。重新打开这里也能确认。</p><button type="button" id="pickingSent" style="width:100%">' +
+    '><p class="meta">确认配货单已在微信群发出后，再点下方按钮。重新打开这里也能确认。</p><button data-use="picking.sent" type="button" id="pickingSent" style="width:100%">' +
     e(tr(confirmationLabel)) +
     "</button></div>"; // 测试入口在票据预览上方操作，关闭再开也不丢。
   const moneyHint = ticket
@@ -443,14 +443,14 @@ function warehouseReminder(id) {
     : ""; // 外发前让操作者确认本次图文的披露范围。
   dlg.innerHTML =
     '<div class="row"><h2>通知库房</h2>' +
-    btn("关闭", "close") +
+    btn("picking.close", "关闭", "close") +
     '</div><div class="notice" id="pickingSentState">' +
     e(tr(state)) +
     "</div>" +
     moneyHint +
-    '<div class="actions picking-primary"><button type="button" id="pickingShareImage">分享到微信群</button><button type="button" class="secondary" id="pickingCopy">复制到剪贴板</button><button type="button" class="secondary" id="pickingDirect">仅通知库房</button></div><p class="meta">仅通知库房：加入系统待发货队列，不发微信。</p><p id="pickingSentFeedback" role="status" aria-live="polite" class="notice" hidden></p>' +
+    '<div class="actions picking-primary"><button data-use="picking.share" type="button" id="pickingShareImage">分享到微信群</button><button data-use="picking.copy" type="button" class="secondary" id="pickingCopy">复制到剪贴板</button><button data-use="picking.notifyOnly" type="button" class="secondary" id="pickingDirect">仅通知库房</button></div><p class="meta">仅通知库房：加入系统待发货队列，不发微信。</p><p id="pickingSentFeedback" role="status" aria-live="polite" class="notice" hidden></p>' +
     confirmMarkup +
-    '<div id="pickingImages"></div><details class="purchase-detail-more"><summary>配货单文字</summary><textarea class="picking-preview" id="pickingPreview" readonly rows="9" spellcheck="false"></textarea></details>' +
+    '<div id="pickingImages"></div><details class="purchase-detail-more"><summary data-use="picking.text">配货单文字</summary><textarea class="picking-preview" id="pickingPreview" readonly rows="9" spellcheck="false"></textarea></details>' +
     ""; // 测试入口把确认按钮放到预览前；正式入口仍由原操作显示。
   const preview = dlg.querySelector("#pickingPreview"),
     copy = dlg.querySelector("#pickingCopy"),

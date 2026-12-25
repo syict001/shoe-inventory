@@ -6,7 +6,7 @@ function requiredTestEntryCash() {
 
 function testEntryCashFields(buy) {
   const states = buy
-    ? '<div class="sale-collection-label"><span>付款情况（必选）</span><select name="payment_state" hidden aria-hidden="true"><option value="">请选择付款情况</option><option value="none">未付款</option><option value="partial">部分付款</option><option value="full">已付清</option></select><div class="sale-collection-buttons" role="group" aria-label="付款情况"><button type="button" data-purchase-payment="none" aria-pressed="false">未付款</button><button type="button" data-purchase-payment="partial" aria-pressed="false">部分付款</button><button type="button" data-purchase-payment="full" aria-pressed="false">已付清</button></div></div>'
+    ? '<div class="sale-collection-label"><span>付款情况（必选）</span><select name="payment_state" hidden aria-hidden="true"><option value="">请选择付款情况</option><option value="none">未付款</option><option value="partial">部分付款</option><option value="full">已付清</option></select><div class="sale-collection-buttons" role="group" aria-label="付款情况"><button data-use="purchase.payNone" type="button" data-purchase-payment="none" aria-pressed="false">未付款</button><button data-use="purchase.payPartial" type="button" data-purchase-payment="partial" aria-pressed="false">部分付款</button><button data-use="purchase.payFull" type="button" data-purchase-payment="full" aria-pressed="false">已付清</button></div></div>'
     : ""; // 销售已有三个状态；进货移除默认付清。
   return (
     states +
@@ -74,12 +74,12 @@ function entry(buy, pending = null, workDraft = null) {
   const groupedContact = !buy;
   const saleMatrix = !buy;
   const title = buy ? (stagedPurchase ? (pending ? "到货入库" : "订货") : purchaseEntryLabel()) : "销售开单";
-  const essential = buy && !stagedPurchase ? btn("订货", "supplier-order") : "";
+  const essential = buy && !stagedPurchase ? btn("purchase.order", "订货", "supplier-order") : "";
   const shortcuts =
     mode === "demo"
       ? ""
-      : btn(buy ? "供货商管理" : "客户管理", buy ? "suppliers" : "customers") +
-        btn("历史记录", buy ? "records-purchase" : "records-sale");
+      : btn(buy ? "purchase.suppliers" : "sale.customers", buy ? "供货商管理" : "客户管理", buy ? "suppliers" : "customers") +
+        btn(buy ? "purchase.history" : "sale.history", "历史记录", buy ? "records-purchase" : "records-sale");
   root.innerHTML =
     (pending || workDraft
       ? head(title, essential + shortcuts, buy ? "purchase-entry-head" : "")
@@ -97,11 +97,11 @@ function entry(buy, pending = null, workDraft = null) {
     (buy ? boxLine() : saleLine()) +
     "</div>" +
     (buy
-      ? '<div class="actions">' + btn("＋ 添加整箱", "add-box") + btn("＋ 添加散双", "add") + "</div>"
-      : btn("＋ 添加一行", "add") + (groupedContact ? "" : deliveryFields())) +
+      ? '<div class="actions">' + btn("purchase.addCarton", "＋ 添加整箱", "add-box") + btn("purchase.addPairs", "＋ 添加散双", "add") + "</div>"
+      : btn(buy ? "purchase.addLine" : "sale.addLine", "＋ 添加一行", "add") + (groupedContact ? "" : deliveryFields())) +
     (buy
       ? ""
-      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况<small data-collection-ask>请选一个</small></span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
+      : '<div class="sale-collection-label"><span class="sale-sku-label">收款情况<small data-collection-ask>请选一个</small></span><select name="collection_state" hidden aria-hidden="true"><option value="">请选择收款情况</option><option value="full">已收齐</option><option value="partial">只收一部分</option><option value="none">还没收</option></select><div class="sale-collection-buttons" role="group" aria-label="收款情况"><button data-use="sale.collectFull" type="button" data-collection-choice="full" aria-pressed="false">已收齐</button><button data-use="sale.collectPartial" type="button" data-collection-choice="partial" aria-pressed="false">只收一部分</button><button data-use="sale.collectNone" type="button" data-collection-choice="none" aria-pressed="false">还没收</button></div></div>') +
     (requireCash ? testEntryCashFields(buy) : "") +
     '<div class="fields' +
     (buy ? "" : " sale-payment") +
@@ -127,7 +127,7 @@ function entry(buy, pending = null, workDraft = null) {
     (buy
       ? ""
       : '<label>配货备注（给库房看，别写价格）<input name="pickingNote" maxlength="200" autocomplete="off"></label>') +
-    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryCamera"><span class="entry-photo-button">拍照</span><input class="entry-photo-input" id="entryCamera" type="file" accept="image/*" capture="environment" aria-describedby="entryPhotoStatus"></label><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">相册选择</span><input class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-entry-preview style="width:100%;margin-top:10px">' +
+    '</div><div class="entry-photo"><label class="entry-photo-label" for="entryCamera"><span class="entry-photo-button">拍照</span><input data-use="' + (buy ? "purchase.camera" : "sale.camera") + '" class="entry-photo-input" id="entryCamera" type="file" accept="image/*" capture="environment" aria-describedby="entryPhotoStatus"></label><label class="entry-photo-label" for="entryPhoto"><span class="entry-photo-button">相册选择</span><input data-use="' + (buy ? "purchase.album" : "sale.album") + '" class="entry-photo-input" id="entryPhoto" type="file" name="image" accept="image/*" aria-describedby="entryPhotoStatus"></label><span id="entryPhotoStatus" class="meta" role="status">未选照片（可不填）</span></div><p class="meta" id="total">合计 0 双 · ¥0.00</p><p class="meta" id="entryStatus" role="status" hidden></p><button data-use="' + (buy ? "purchase.preview" : "sale.preview") + '" data-entry-preview style="width:100%;margin-top:10px">' +
     (buy ? "预览进货" : "预览开单") +
     "</button></form>";
   if (!buy && mode === "demo") root.dataset.saleDemoTheme = testSaleLook(root);
@@ -697,7 +697,7 @@ function entry(buy, pending = null, workDraft = null) {
       const footer = f.querySelector("[data-entry-preview]");
       footer.insertAdjacentHTML(
         "beforebegin",
-        '<button type="button" class="secondary" data-entry-work-save>保存草稿</button>',
+        '<button data-use="purchase.saveDraft" type="button" class="secondary" data-entry-work-save>保存草稿</button>',
       );
       const save = f.querySelector("[data-entry-work-save]"),
         status = f.querySelector("#entryStatus");

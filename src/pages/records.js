@@ -207,13 +207,13 @@ function records() {
             "</tbody></table></div>"
           : '<div class="empty">暂无匹配记录</div>') +
         (pages > 1
-          ? '<div class="row record-paging"><button type="button" class="secondary" id="prevPage" ' +
+          ? '<div class="row record-paging"><button data-use="records.prev" type="button" class="secondary" id="prevPage" ' +
             (pageNo === 1 ? "disabled" : "") +
             ">上一页</button><small>" +
             pageNo +
             " / " +
             pages +
-            '</small><button type="button" class="secondary" id="nextPage" ' +
+            '</small><button data-use="records.next" type="button" class="secondary" id="nextPage" ' +
             (pageNo === pages ? "disabled" : "") +
             ">下一页</button></div>"
           : "");
@@ -289,7 +289,7 @@ function renderCompactRecordRow(x) {
     '">' +
     e(x.status) +
     "</small>" +
-    btn("详情", "detail:" + x.kind + ":" + x.id).replace(
+    btn("records.detail", "详情", "detail:" + x.kind + ":" + x.id).replace(
       ">详情</button>",
       '><span class="record-detail-chip">详情</span></button>',
     ) +

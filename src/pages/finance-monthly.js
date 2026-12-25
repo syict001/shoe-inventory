@@ -22,7 +22,7 @@ function monthlyPartyCard(row, fields, state) {
     e(row.id) +
     '"' +
     (open ? " open" : "") +
-    '><summary><div><b translate="no">' +
+    '><summary data-use="monthly.party"><div><b translate="no">' +
     e(row.party) +
     "</b><small>" +
     (row.events.length ? row.events.length + " 笔往来" : "本月没有往来") +
@@ -50,7 +50,7 @@ function monthlyPartyCard(row, fields, state) {
               readOnlyFinanceAmount(event.movement) +
               "</strong>" +
               (["sale", "purchase", "return"].includes(event.kind)
-                ? '<button type="button" class="debt-link" data-ro-doc="' +
+                ? '<button data-use="monthly.document" type="button" class="debt-link" data-ro-doc="' +
                   event.kind +
                   '" data-ro-id="' +
                   e(event.id) +
@@ -112,10 +112,10 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
     "</div>";
   const refundWarning =
     isCustomer && unconfirmed.length
-      ? '<p class="meta">有退款金额口径待核。此表仍按退货原单和实际退款记录计算。 <button type="button" class="secondary" data-ro-tab="unconfirmed">查看待核</button></p>'
+      ? '<p class="meta">有退款金额口径待核。此表仍按退货原单和实际退款记录计算。 <button data-use="monthly.unconfirmed" type="button" class="secondary" data-ro-tab="unconfirmed">查看待核</button></p>'
       : ""; // 不把此表当成退款规则已经确认。
   const warning = relevant.length
-    ? '<details class="panel" id="monthlyNeedsReview"><summary>有 ' +
+    ? '<details class="panel" id="monthlyNeedsReview"><summary data-use="monthly.pending">有 ' +
       relevant.length +
       " 笔资料待核，未计入上述余额</summary>" +
       financeTable(
@@ -152,7 +152,7 @@ function renderMonthlyStatement(book, today, unconfirmed = []) {
     ]
       .map(
         ([key, label]) =>
-          '<button type="button" class="secondary" data-monthly-side="' +
+          '<button data-use="monthly.side" type="button" class="secondary" data-monthly-side="' +
           key +
           '" aria-pressed="' +
           (monthlyStatementUI.side === key) +

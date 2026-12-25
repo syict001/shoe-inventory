@@ -148,6 +148,7 @@ function appAlert(message, tone = "error") {
   else {
     const ok = document.createElement("button");
     ok.type = "button";
+    ok.dataset.use = "common.messageOk";
     ok.autofocus = true;
     ok.textContent = interfaceLanguage.translate("知道了");
     ok.onclick = () => box.close();
@@ -186,7 +187,7 @@ function businessListHead(group, key, label) {
   return (
     '<th scope="col"' +
     (active ? ' aria-sort="' + (selected.direction === 1 ? "ascending" : "descending") + '"' : "") +
-    '><button type="button" class="business-sort-head" data-list-sort-group="' +
+    '><button data-use="common.sortHead" type="button" class="business-sort-head" data-list-sort-group="' +
     e(group) +
     '" data-list-sort-key="' +
     e(key) +
@@ -223,7 +224,7 @@ function businessCardSortBar(group, fields) {
     fields
       .map(
         ([key, label]) =>
-          '<button type="button" class="secondary" data-list-sort-group="' +
+          '<button data-use="common.sort" type="button" class="secondary" data-list-sort-group="' +
           e(group) +
           '" data-list-sort-key="' +
           e(key) +
@@ -335,7 +336,7 @@ function phoneDialHref(raw) {
 
 function phoneDialAnchor(href) {
   return (
-    '<a class="phone-dial-button" data-phone-dial' +
+    '<a data-use="common.dial" class="phone-dial-button" data-phone-dial' +
     (href ? ' href="' + e(href) + '"' : ' aria-disabled="true"') +
     ">拨号</a>"
   );
@@ -451,7 +452,7 @@ function initShoeWheel() {
       let b = nativeToButton.get(s);
       if (!b) {
         b = document.createElement("button");
-        b.type = "button";
+        b.type = "button"; // 等于下拉框，不计入按钮统计
         b.className = "wheel-trigger";
         b.setAttribute("aria-haspopup", "dialog");
         b.setAttribute("translate", "no");

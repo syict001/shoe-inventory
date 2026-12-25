@@ -28,8 +28,8 @@ function openPhotoBackup(revision, ids, lost = 0) {
     part = 1;
   dlg.innerHTML =
     '<div class="row"><h2>还有照片没下载</h2>' +
-    btn("关闭", "close") +
-    '</div><p>账目已经全部下载。照片比较多，要分成几个文件，请点下面的按钮一份一份下载，和账目文件放在一起保存。</p><p id="photoBackupLeft" role="status"></p><button type="button" id="photoBackupNext">下载下一份照片</button>';
+    btn("backup.photosClose", "关闭", "close") +
+    '</div><p>账目已经全部下载。照片比较多，要分成几个文件，请点下面的按钮一份一份下载，和账目文件放在一起保存。</p><p id="photoBackupLeft" role="status"></p><button data-use="backup.photosNext" type="button" id="photoBackupNext">下载下一份照片</button>';
   const left = dlg.querySelector("#photoBackupLeft"),
     next = dlg.querySelector("#photoBackupNext"),
     show = () => {
@@ -79,9 +79,9 @@ async function splitBackupFiles(files) {
 function openFormalBackupPrecheck() {
   if (mode !== "cloud" || !V3Cloud.hasBackupPrecheck() || saving) return;
   dlg.innerHTML =
-    '<h2>核对或恢复备份</h2><p>先核对备份，不会改动账套。核对通过后可以选择恢复。只能恢复本账号自己的备份。</p><form id="formalBackupPrecheck"><label>备份文件（照片分成几份的，请一起选上）<input name="archive" type="file" required multiple accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
+    '<h2>核对或恢复备份</h2><p>先核对备份，不会改动账套。核对通过后可以选择恢复。只能恢复本账号自己的备份。</p><form id="formalBackupPrecheck"><label>备份文件（照片分成几份的，请一起选上）<input name="archive" type="file" required multiple accept=".json"></label><label>原账套加密密码<input name="password" type="password" minlength="12" maxlength="512" autocomplete="off" required></label><button data-use="backup.check" type="submit">核对备份</button><output role="status" style="display:block;white-space:pre-wrap"></output></form>' +
     restorePanel() +
-    btn("关闭", "close");
+    btn("backup.checkClose", "关闭", "close");
   const form = dlg.querySelector("#formalBackupPrecheck"),
     out = form.querySelector("output");
   const current = () => dlg.open && form.isConnected && mode === "cloud" && V3Cloud.hasBackupPrecheck();
@@ -165,7 +165,7 @@ function openFormalBackupPrecheck() {
 }
 
 function restorePanel() {
-  return '<section id="restoreBackup" hidden><p class="notice">恢复会用选中的版本<b>覆盖现在的整个账套</b>，那之后录的单据都会消失，包括月结锁定状态。恢复前会先下载一份现在的账套，请保存好。</p><label>请输入“恢复”两个字确认<input name="confirmRestore" autocomplete="off"></label><button type="button" id="restoreNow">覆盖并恢复</button><p role="status" class="notice" hidden></p></section>';
+  return '<section id="restoreBackup" hidden><p class="notice">恢复会用选中的版本<b>覆盖现在的整个账套</b>，那之后录的单据都会消失，包括月结锁定状态。恢复前会先下载一份现在的账套，请保存好。</p><label>请输入“恢复”两个字确认<input name="confirmRestore" autocomplete="off"></label><button data-use="backup.restore" type="button" id="restoreNow">覆盖并恢复</button><p role="status" class="notice" hidden></p></section>';
 }
 
 function wireRestore(panel, getData) {
@@ -206,7 +206,7 @@ function openLedgerHistory() {
   if (mode !== "cloud" || !V3Cloud.hasBackupPrecheck() || saving) return;
   dlg.innerHTML =
     '<div class="row"><h2>历史版本</h2>' +
-    btn("关闭", "close") +
+    btn("backup.versionsClose", "关闭", "close") +
     '</div><p class="meta">最近 100 次保存都留在云端；更早的每天留最后一次，保留 60 天。</p><div id="ledgerVersions" role="status">正在读取…</div>' +
     restorePanel();
   const list = dlg.querySelector("#ledgerVersions"),
@@ -241,7 +241,7 @@ function openLedgerHistory() {
               " 版</option>",
           )
           .join("") +
-        '</select></label><button type="button" class="secondary" id="viewVersion">查看这一版</button><p id="versionReport" role="status"></p>';
+        '</select></label><button data-use="backup.viewVersion" type="button" class="secondary" id="viewVersion">查看这一版</button><p id="versionReport" role="status"></p>';
       const view = list.querySelector("#viewVersion"),
         select = list.querySelector("#ledgerVersion"),
         out = list.querySelector("#versionReport"),

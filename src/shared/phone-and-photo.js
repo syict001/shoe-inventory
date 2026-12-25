@@ -95,7 +95,7 @@ function phoneDialHref(raw) {
 
 function phoneDialAnchor(href) {
   return (
-    '<a class="phone-dial-button" data-phone-dial' +
+    '<a data-use="common.dial" class="phone-dial-button" data-phone-dial' +
     (href ? ' href="' + e(href) + '"' : ' aria-disabled="true"') +
     ">拨号</a>"
   );

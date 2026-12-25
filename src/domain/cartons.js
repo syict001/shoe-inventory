@@ -174,7 +174,7 @@ function boxLine() {
   const colorName = "carton_color_" + ++cartonColorSerial;
   return (
     '<div class="formline" data-box-row><div class="row"><h3>整箱进货 <span class="carton-range" translate="no"><span data-carton-range="zh"></span><span data-carton-range="en"></span><span data-carton-range="ja"></span></span></h3>' +
-    btn("移除", "remove") +
+    btn("purchase.removeCarton", "移除", "remove") +
     '</div><div class="fields">' +
     field("sku", "型号", "text", "required") +
     field("name", "鞋名", "text", "required") +
@@ -182,8 +182,8 @@ function boxLine() {
     brandEditField() +
     '<div class="line-camera"><label class="entry-photo-label" for="entryCamera">拍照</label></div>' +
     "</div>" +
-    '<div class="carton-inline"><input type="hidden" name="category" value=""><div class="carton-genders" role="group" aria-label="鞋类"><button type="button" class="secondary" data-carton-gender="女鞋" aria-pressed="false">女鞋</button><button type="button" class="secondary" data-carton-gender="男鞋" aria-pressed="false">男鞋</button></div>' +
-    '<div class="carton-controls"><div class="carton-capacity-choice" role="group" aria-label="每箱规格"><span class="carton-box-label">每箱规格</span><div class="carton-capacity-options"><button type="button" class="secondary" data-carton-capacity-value="20" aria-pressed="true">20 双</button><button type="button" class="secondary" data-carton-capacity-value="30" aria-pressed="false">30 双</button></div><select data-carton-capacity hidden aria-hidden="true" tabindex="-1"><option value="20">20 双</option><option value="30">30 双</option></select></div><div><span class="carton-box-label">箱数</span><div class="carton-stepper" role="group" aria-label="箱数"><button type="button" class="secondary" data-carton-less aria-label="减少一箱">−</button><output data-carton-boxes aria-live="polite">1</output><button type="button" class="secondary" data-carton-more aria-label="增加一箱">+</button></div></div></div>' +
+    '<div class="carton-inline"><input type="hidden" name="category" value=""><div class="carton-genders" role="group" aria-label="鞋类"><button data-use="purchase.cartonWomen" type="button" class="secondary" data-carton-gender="女鞋" aria-pressed="false">女鞋</button><button data-use="purchase.cartonMen" type="button" class="secondary" data-carton-gender="男鞋" aria-pressed="false">男鞋</button></div>' +
+    '<div class="carton-controls"><div class="carton-capacity-choice" role="group" aria-label="每箱规格"><span class="carton-box-label">每箱规格</span><div class="carton-capacity-options"><button data-use="purchase.carton20" type="button" class="secondary" data-carton-capacity-value="20" aria-pressed="true">20 双</button><button data-use="purchase.carton30" type="button" class="secondary" data-carton-capacity-value="30" aria-pressed="false">30 双</button></div><select data-carton-capacity hidden aria-hidden="true" tabindex="-1"><option value="20">20 双</option><option value="30">30 双</option></select></div><div><span class="carton-box-label">箱数</span><div class="carton-stepper" role="group" aria-label="箱数"><button data-use="purchase.cartonLess" type="button" class="secondary" data-carton-less aria-label="减少一箱">−</button><output data-carton-boxes aria-live="polite">1</output><button data-use="purchase.cartonMore" type="button" class="secondary" data-carton-more aria-label="增加一箱">+</button></div></div></div>' +
     '<p class="meta carton-status" data-carton-status role="status"></p><div data-carton-fields hidden></div></div>' +
     purchasePriceField('min="0" max="1000000000" step=".01" inputmode="decimal" required') +
     '<span class="meta carton-amount" data-carton-amount role="status" hidden></span></div>'
@@ -329,6 +329,7 @@ function wireCartonPriceInput(row) {
   const tr = (message) => interfaceLanguage.translate(message);
   const button = document.createElement("button");
   button.type = "button";
+  button.dataset.use = "purchase.cartonPrice";
   button.className = "secondary";
   button.dataset.cartonPriceInput = "";
   button.setAttribute("aria-label", "输入每箱金额");
@@ -418,9 +419,9 @@ function wireCartonPriceInput(row) {
       e(tr("双")) +
       '</p><p class="meta">' +
       e(tr("每箱金额按分均摊，最后一双补齐尾差。")) +
-      '</p><p data-carton-price-error role="alert" class="meta" hidden></p><div class="actions"><button type="button" data-carton-price-cancel class="secondary">' +
+      '</p><p data-carton-price-error role="alert" class="meta" hidden></p><div class="actions"><button data-use="purchase.cartonPriceCancel" type="button" data-carton-price-cancel class="secondary">' +
       e(tr("取消")) +
-      '</button><button type="submit">' +
+      '</button><button data-use="purchase.cartonPriceConfirm" type="submit">' +
       e(tr("确定")) +
       "</button></div></form>";
     const form = dlg.querySelector("[data-carton-price-form]"),
@@ -543,7 +544,7 @@ function wireCartonRow(row, calc) {
     const active = drafts[category.value]; // 只渲染当前鞋类。
     fields.hidden = false;
     fields.innerHTML =
-      '<div class="box-size-grid"><button type="button" class="secondary" data-add-carton-size aria-label="添加鞋码" aria-expanded="false">＋</button></div><div class="fields" data-carton-size-editor hidden style="display:none"><label>鞋码<input type="text" inputmode="decimal" maxlength="6" autocomplete="off" data-custom-carton-size></label><button type="button" class="secondary" data-confirm-carton-size>添加</button><p class="meta" data-custom-carton-error role="status" hidden></p></div>';
+      '<div class="box-size-grid"><button data-use="purchase.cartonSizeOpen" type="button" class="secondary" data-add-carton-size aria-label="添加鞋码" aria-expanded="false">＋</button></div><div class="fields" data-carton-size-editor hidden style="display:none"><label>鞋码<input type="text" inputmode="decimal" maxlength="6" autocomplete="off" data-custom-carton-size></label><button data-use="purchase.cartonSizeConfirm" type="button" class="secondary" data-confirm-carton-size>添加</button><p class="meta" data-custom-carton-error role="status" hidden></p></div>';
     const grid = fields.querySelector(".box-size-grid"),
       toggle = fields.querySelector("[data-add-carton-size]"),
       editor = fields.querySelector("[data-carton-size-editor]"),
@@ -720,7 +721,7 @@ function boxCard(box, includeDoc = !1) {
     '</p><div class="meta">' +
     e(box.sizes.map((s) => s.size + "码×" + s.physical).join(" · ")) +
     "</div>" +
-    (includeDoc ? btn("采购详情", "detail:purchase:" + box.doc) : "") +
+    (includeDoc ? btn("stock.boxPurchase", "采购详情", "detail:purchase:" + box.doc) : "") +
     "</div>"
   );
 }

@@ -18,10 +18,10 @@ function partyPicker(buy) {
     label2 +
     '名称</label></div><div class="party-input"><input id="partyInput" required name="party" autocomplete="off" maxlength="120" placeholder="输入或选择' +
     label2 +
-    '" aria-controls="partyOptions" aria-expanded="false"><button type="button" class="secondary" id="partyToggle" aria-label="展开' +
+    '" aria-controls="partyOptions" aria-expanded="false"><button data-use="sale.partyToggle" type="button" class="secondary" id="partyToggle" aria-label="展开' +
     label2 +
     '列表">▾</button>' +
-    (buy ? "" : '<button type="button" class="secondary" data-open-customer-history disabled>历史订单</button>') +
+    (buy ? "" : '<button data-use="sale.customerHistory" type="button" class="secondary" data-open-customer-history disabled>历史订单</button>') +
     '</div><div class="party-options" id="partyOptions" hidden></div></div>'
   );
 }
@@ -73,8 +73,8 @@ function openCustomerFinder(value, choose, trigger) {
     selected = { province: "", city: "", district: "" };
   dlg.innerHTML =
     '<div class="row"><h2>选择客户</h2>' +
-    btn("关闭", "close") +
-    '</div><input type="search" maxlength="120" data-customer-key aria-label="搜索客户" placeholder="店名、联系人、手机号后四位"><details class="purchase-detail-more" data-customer-regions><summary>按地区筛选</summary><div data-customer-chips></div></details><p class="meta" data-customer-summary role="status"></p><div class="customer-finder-results" data-customer-results></div>';
+    btn("sale.finderClose", "关闭", "close") +
+    '</div><input type="search" maxlength="120" data-customer-key aria-label="搜索客户" placeholder="店名、联系人、手机号后四位"><details class="purchase-detail-more" data-customer-regions><summary data-use="sale.finderRegionOpen">按地区筛选</summary><div data-customer-chips></div></details><p class="meta" data-customer-summary role="status"></p><div class="customer-finder-results" data-customer-results></div>';
   const search = dlg.querySelector("[data-customer-key]"),
     chips = dlg.querySelector("[data-customer-chips]"),
     results = dlg.querySelector("[data-customer-results]"),
@@ -127,7 +127,7 @@ function openCustomerFinder(value, choose, trigger) {
             sameName.get(c.name) > 1 ? "编号 " + c.id : "",
           ].filter((x, i, a) => x && a.indexOf(x) === i);
           return (
-            '<button type="button" class="secondary customer-finder-choice" data-customer-choice="' +
+            '<button data-use="sale.finderChoose" type="button" class="secondary customer-finder-choice" data-customer-choice="' +
             e(c.id) +
             '"><strong>' +
             e(c.name) +
@@ -138,14 +138,14 @@ function openCustomerFinder(value, choose, trigger) {
         })
         .join("") +
       (scoped && filtered.length > shown.length
-        ? '<button type="button" class="secondary" data-customer-more>显示更多</button>'
+        ? '<button data-use="sale.finderMore" type="button" class="secondary" data-customer-more>显示更多</button>'
         : "") +
       (!shown.length ? '<p class="meta">' + e(tr("没有匹配的客户")) + "</p>" : "") +
       (raw &&
       !regions.some((k) => selected[k]) &&
       !all.some((r) => r.c.name === raw) &&
       !d.customers.some((c) => c.inactive_at && c.name === raw)
-        ? '<button type="button" class="secondary" data-customer-new>' + e(tr("使用新客户") + "：" + raw) + "</button>"
+        ? '<button data-use="sale.finderNew" type="button" class="secondary" data-customer-new>' + e(tr("使用新客户") + "：" + raw) + "</button>"
         : "");
   }
   function drawChips() {
@@ -164,7 +164,7 @@ function openCustomerFinder(value, choose, trigger) {
         const items = ["", ...choices]
           .map(
             (v) =>
-              '<button type="button" class="secondary" data-region-key="' +
+              '<button data-use="sale.finderRegion" type="button" class="secondary" data-region-key="' +
               key +
               '" data-region-value="' +
               e(v) +
@@ -370,7 +370,7 @@ function supplierPickerSlot(kind, item) {
   return (
     '<span class="sale-supplier-slot"' +
     full +
-    '><button type="button" class="secondary' +
+    '><button data-use="' + (kind === "sale" ? "sale" : "purchase") + '.supplierChoice" type="button" class="secondary' +
     selectedClass +
     '" data-' +
     kind +
@@ -468,7 +468,7 @@ function showPurchaseSupplierHistory(supplier) {
   const rows = purchaseSupplierHistoryRows(d, supplier.id);
   dlg.innerHTML =
     '<div class="row"><h2>交易记录</h2>' +
-    btn("关闭", "close") +
+    btn("purchase.supplierHistoryClose", "关闭", "close") +
     "</div><p><b>" +
     e(supplier.name) +
     "</b></p><div data-purchase-history></div>";
@@ -494,19 +494,19 @@ function showPurchaseSupplierHistory(supplier) {
                 " 双 · " +
                 e(fmt(cost / 100)) +
                 "</p>" +
-                btn("进货详情", "detail:purchase:" + p.id) +
+                btn("purchase.supplierHistoryDetail", "进货详情", "detail:purchase:" + p.id) +
                 "</div>",
             )
             .join("")
         : '<p class="empty">这家供货商还没有已入库记录。</p>') +
       (pages > 1
-        ? '<div class="row record-paging"><button data-history-prev ' +
+        ? '<div class="row record-paging"><button data-use="purchase.supplierHistoryPrev" data-history-prev ' +
           (page === 0 ? "disabled" : "") +
           ">上一页</button><small>" +
           (page + 1) +
           " / " +
           pages +
-          "</small><button data-history-next " +
+          "</small><button data-use=purchase.supplierHistoryNext data-history-next " +
           (page === pages - 1 ? "disabled" : "") +
           ">下一页</button></div>"
         : "");

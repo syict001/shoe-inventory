@@ -617,6 +617,7 @@
     widget.setAttribute("translate", "no");
     widget.append(document.createElement("summary"), document.createElement("p"));
     widget.dataset.helpKey = key;
+    widget.firstElementChild.dataset.use = "common.help";
     refreshHelp(widget, key);
     if (auth) anchor.insertAdjacentElement("afterend", widget);
     else {
@@ -807,6 +808,7 @@
   const message = document.createElement("span"),
     button = document.createElement("button");
   button.type = "button";
+  button.dataset.use = "common.update";
   button.className = "secondary";
   nudge.append(message, button);
   const style = document.createElement("style");
@@ -921,4 +923,5 @@ if (window.__bailingSplitState === "starting")
   window.__bailingStartTestApp = () => {
     authGate();
     initTestInterface();
+    usage.start();
   };

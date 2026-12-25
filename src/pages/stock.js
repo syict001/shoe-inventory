@@ -78,15 +78,15 @@ function stockFilterPanel(box) {
     placeholder +
     '" value="' +
     e(stockQuery[name]) +
-    '"><button type="button" class="secondary" data-stock-clear>清除筛选</button>' +
-    (box ? "" : btn("按箱看", "stock-boxes")) +
+    '"><button data-use="stock.clear" type="button" class="secondary" data-stock-clear>清除筛选</button>' +
+    (box ? "" : btn("stock.byBox", "按箱看", "stock-boxes")) +
     '</div><div class="stock-option-row"><details class="stock-advanced"' +
     (stockDetailsOpen ? " open" : "") +
-    '><summary><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label' +
+    '><summary data-use="stock.filter"><span>筛选条件</span> <span data-stock-active translate="no"></span></summary><div class="fields stock-query-fields"><label>鞋类<select data-stock-query="category"><option value="">全部鞋类</option><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option><option value="unknown">未标记</option></select></label><label' +
     (mode === "warehouse" && !d.suppliers.length ? " hidden" : "") +
     '>供货商<select data-stock-query="supplier">' +
     saleSupplierOptions() +
-    '</select></label><label>颜色<select data-stock-query="color"></select></label><label>尺码<select data-stock-query="size"></select></label></div></details><label class="stock-zero-option"><input type="checkbox" data-stock-hide-zero' +
+    '</select></label><label>颜色<select data-stock-query="color"></select></label><label>尺码<select data-stock-query="size"></select></label></div></details><label class="stock-zero-option"><input data-use="stock.hideZero" type="checkbox" data-stock-hide-zero' +
     (stockQuery.hideZero ? " checked" : "") +
     "> <span>隐藏零库存</span></label></div></section>"
   );
@@ -170,7 +170,7 @@ function wireStockViewOptions(box, draw) {
 
 function stockBoxes() {
   root.innerHTML =
-    head("按箱查库存", btn("按尺码看", "stock-sizes")) + stockFilterPanel(!0) + '<div id="boxList"></div>';
+    head("按箱查库存", btn("stock.bySize", "按尺码看", "stock-sizes")) + stockFilterPanel(!0) + '<div id="boxList"></div>';
   const list = document.getElementById("boxList");
   let page = 1;
   function draw() {
@@ -217,13 +217,13 @@ function stockBoxes() {
               .map((b) => boxCard(b, !0))
               .join("")
           : '<div class="empty">暂无整箱记录</div>') +
-        '<div class="row record-paging"><button data-box-prev ' +
+        '<div class="row record-paging"><button data-use="stock.boxPrev" data-box-prev ' +
         (page === 1 ? "disabled" : "") +
         ">上一页</button><small>" +
         page +
         " / " +
         pages +
-        "</small><button data-box-next " +
+        "</small><button data-use=stock.boxNext data-box-next " +
         (page === pages ? "disabled" : "") +
         ">下一页</button></div>"),
       wireBusinessListSort(list, "stock-boxes", () => {
@@ -384,7 +384,7 @@ function stock() {
     const rows = [...byModel.values()],
       sum = rows.reduce((n, r) => n + r.qty, 0);
     return (
-      '<details class="stock-transit"><summary>在途待入库 ' +
+      '<details class="stock-transit"><summary data-use="stock.incoming">在途待入库 ' +
       e(sum) +
       " 双（不计入库存）" +
       (unknown ? " · 部分数量待核" : "") +
@@ -416,7 +416,7 @@ function stock() {
                 e(v.size) +
                 " · 可用 " +
                 e(v.available) +
-                ' 双</span><button type="button" data-stock-size-detail="' +
+                ' 双</span><button data-use="stock.sizeDetail" type="button" data-stock-size-detail="' +
                 choices.findIndex((c) => c.id === v.id) +
                 '">详情</button></div>',
             )
@@ -424,7 +424,7 @@ function stock() {
       )
       .join("");
     dlg.innerHTML =
-      '<div class="row" data-view-only><h2>' + e(m.title) + "</h2>" + btn("关闭", "close") + "</div>" + colorRows;
+      '<div class="row" data-view-only><h2>' + e(m.title) + "</h2>" + btn("stock.modelClose", "关闭", "close") + "</div>" + colorRows;
     dlg.querySelectorAll("[data-stock-size-detail]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -451,7 +451,7 @@ function stock() {
     return (
       '<article class="stock-model" data-stock-model><div class="stock-model-title"><strong>' +
       e(m.title) +
-      '</strong><button type="button" class="secondary" data-stock-model-detail="' +
+      '</strong><button data-use="stock.modelDetail" type="button" class="secondary" data-stock-model-detail="' +
       index +
       '"><span>库存详情</span></button></div>' +
       [...m.colors]
@@ -559,13 +559,13 @@ function stock() {
         .join("") +
       "</div>" +
       (pages.length > 1
-        ? '<div class="row record-paging"><button id="stockPrev" ' +
+        ? '<div class="row record-paging"><button data-use="stock.prev" id="stockPrev" ' +
           (page === 1 ? "disabled" : "") +
           ">上一页</button><small>" +
           page +
           " / " +
           pages.length +
-          '</small><button id="stockNext" ' +
+          '</small><button data-use="stock.next" id="stockNext" ' +
           (page >= pages.length ? "disabled" : "") +
           ">下一页</button></div>"
         : "");
@@ -590,7 +590,7 @@ function stock() {
 
 function warehouseStockBoxes() {
   root.innerHTML =
-    head("按箱查库存", btn("按尺码看", "stock-sizes")) + stockFilterPanel(true) + '<div id="boxList"></div>';
+    head("按箱查库存", btn("warehouse.bySize", "按尺码看", "stock-sizes")) + stockFilterPanel(true) + '<div id="boxList"></div>';
   const host = document.getElementById("boxList");
   let page = 1;
   function draw() {
@@ -666,13 +666,13 @@ function warehouseStockBoxes() {
             .join("")
         : '<div class="empty">没有符合条件的箱库存</div>') +
       (pages > 1
-        ? '<div class="row record-paging"><button id="whBoxPrev" ' +
+        ? '<div class="row record-paging"><button data-use="warehouse.boxPrev" id="whBoxPrev" ' +
           (page === 1 ? "disabled" : "") +
           ">上一页</button><small>" +
           page +
           " / " +
           pages +
-          '</small><button id="whBoxNext" ' +
+          '</small><button data-use="warehouse.boxNext" id="whBoxNext" ' +
           (page === pages ? "disabled" : "") +
           ">下一页</button></div>"
         : "");

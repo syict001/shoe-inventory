@@ -3,7 +3,7 @@
 function purchaseCorrectionHistory(p) {
   const history = p.note_corrections ?? [];
   return history.length
-    ? '<details class="purchase-detail-more"><summary>备注更正记录 · ' +
+    ? '<details class="purchase-detail-more"><summary data-use="purchaseFix.history">备注更正记录 · ' +
         history.length +
         " 条</summary>" +
         history
@@ -31,12 +31,12 @@ function correctionDialog(title, body, save, kind, id, reasonLabel = "更正原�
     '<div class="row"><h2>' +
     e(title) +
     "</h2>" +
-    btn("关闭", "close") +
+    btn("purchaseFix.close", "关闭", "close") +
     "</div><form>" +
     body +
     "<label>" +
     e(reasonLabel) +
-    '<input name="reason" maxlength="120" required></label><button type="submit">确认保存</button><p class="meta" role="status"></p></form>';
+    '<input name="reason" maxlength="120" required></label><button data-use="purchaseFix.submit" type="submit">确认保存</button><p class="meta" role="status"></p></form>';
   const form = dlg.querySelector("form"),
     submit = form.querySelector('[type="submit"]'),
     status = form.querySelector('[role="status"]');

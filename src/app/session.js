@@ -56,6 +56,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
     if (renderAfter) render();
     return Promise.resolve(!0);
   }
+  const pressed = usage.claim(); // 是哪个保存按钮引起的，存好后记一次成功
   return (
     lockUI(!0),
     showCloudStatus("正在保存…"),
@@ -63,6 +64,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
       .save(d)
       .then(
         () => (
+          usage.done(pressed),
           showCloudStatus(mode === "demo" ? "公开体验 · 已保存" : "已保存至云端"),
           afterSave && afterSave(),
           renderAfter && render(),

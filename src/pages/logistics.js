@@ -96,7 +96,7 @@ function openLogistics(saleId = "") {
     ">" +
     (sale ? "" : '<option value="">请选择</option>') +
     options +
-    '</select></label><div class="logistics-photo-actions"><label class="secondary">拍照<input type="file" accept="image/*" capture="environment" data-logistics-photo></label><label class="secondary">相册导入<input type="file" accept="image/*" multiple data-logistics-photo></label></div><div class="logistics-photos" data-logistics-photos></div>' +
+    '</select></label><div class="logistics-photo-actions"><label class="secondary">拍照<input data-use="logistics.camera" type="file" accept="image/*" capture="environment" data-logistics-photo></label><label class="secondary">相册导入<input data-use="logistics.album" type="file" accept="image/*" multiple data-logistics-photo></label></div><div class="logistics-photos" data-logistics-photos></div>' +
     text.carrier +
     text.goods_no +
     text.recipient +
@@ -115,8 +115,8 @@ function openLogistics(saleId = "") {
     '<p class="meta">运费只作登记，不计入欠款和毛利。' +
     (mode === "demo" ? "" : "照片加密保存。") +
     '</p><p class="notice" role="status" hidden></p><div class="logistics-buttons">' +
-    btn("取消", "close") +
-    '<button type="submit">保存登记</button></div></form>';
+    btn("logistics.cancel", "取消", "close") +
+    '<button data-use="logistics.save" type="submit">保存登记</button></div></form>';
   const form = dlg.querySelector("form"),
     status = form.querySelector("[role=status]"),
     strip = form.querySelector("[data-logistics-photos]"),
@@ -139,7 +139,7 @@ function openLogistics(saleId = "") {
           (a) =>
             "<figure>" +
             attachmentPhotoTag(a, "photo") +
-            '<button type="button" class="secondary" data-drop-old="' +
+            '<button data-use="logistics.dropOld" type="button" class="secondary" data-drop-old="' +
             e(a.id) +
             '">移除</button></figure>',
         )
@@ -149,7 +149,7 @@ function openLogistics(saleId = "") {
           (photo, i) =>
             '<figure><img class="photo" alt="物流照片" src="' +
             photo +
-            '"><button type="button" class="secondary" data-drop-new="' +
+            '"><button data-use="logistics.dropNew" type="button" class="secondary" data-drop-new="' +
             i +
             '">移除</button></figure>',
         )

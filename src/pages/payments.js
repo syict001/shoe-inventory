@@ -149,7 +149,7 @@ function cancelSaleDialog(id) {
   );
   dlg.innerHTML =
     '<div class="row"><h2>取消销售单</h2>' +
-    btn("关闭", "close") +
+    btn("payment.cancelSaleClose", "关闭", "close") +
     '</div><p>取消后释放全部预占库存，保留原单及操作记录。已通知库房的订单，请先让库房停止发货。</p><form id="cancelSaleForm">' +
     field("reason", "取消原因", "text", 'required maxlength="120"') +
     (paid > 0
@@ -160,7 +160,7 @@ function cancelSaleDialog(id) {
         field("refund_date", "实际退款日期", "date", 'required max="' + fdate(new Date()) + '"') +
         '<label><input name="refund" type="checkbox" required> 已实际全额退款</label>'
       : "") +
-    '<button class="danger" type="submit">确认取消销售单</button><p role="status" class="meta"></p></form>';
+    '<button data-use="payment.cancelSaleSubmit" class="danger" type="submit">确认取消销售单</button><p role="status" class="meta"></p></form>';
   const f = dlg.querySelector("form");
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -187,7 +187,7 @@ function refundDialog(id) {
   f.canRecord &&
     ((dlg.innerHTML =
       '<div class="row"><h2>登记已退款</h2>' +
-      btn("关闭", "close") +
+      btn("payment.refundClose", "关闭", "close") +
       "</div><p>尚未退 " +
       fmt(f.due) +
       '。实际把钱退给客户后，再记录这笔退款。少退的，先按实际退的填，剩下的再点“剩下的不退了”。</p><form id="refundPayment">' +
@@ -200,7 +200,7 @@ function refundDialog(id) {
       paymentMethods() +
       field("refund_date", "实际退款日期", "date", 'required max="' + fdate(new Date()) + '"') +
       field("note", "备注", "text", 'maxlength="150"') +
-      '<button type="submit" data-save-label="确认已退款">确认已退款</button><p class="meta" role="status" hidden></p></form>'),
+      '<button data-use="payment.refundSubmit" type="submit" data-save-label="确认已退款">确认已退款</button><p class="meta" role="status" hidden></p></form>'),
     wireMoneyDialog(
       (value, method, note, date, token) =>
         recordConfirmedReturnRefund(d, id, { value, method, notes: note, date, token }),
@@ -351,7 +351,7 @@ function openCustomerReceipt(id, choices = [], auto = choices.length > 1) {
   const token = appRandomUUID(); // 同一打开的表单重试使用同一收款编号。
   dlg.innerHTML =
     '<div class="row"><h2>登记收款</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptClose", "关闭", "close") +
     "</div><p>" +
     e(order.party) +
     (auto ? " · " + choices.length + " 张未结单" : " · " + e(orderNumber(sale))) +
@@ -365,7 +365,7 @@ function openCustomerReceipt(id, choices = [], auto = choices.length > 1) {
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
-    '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
+    '<label>备注<input name="notes" maxlength="300"></label><button data-use="payment.receiptSubmit" type="submit">确认到账并登记</button><p role="status" class="notice" hidden></p></form>'; // 明确是已到账，不把约定付款当成实收。
   const form = dlg.querySelector("#customerReceiptForm"), // 表单不允许脱离销售单保存。
     amount = form.elements.amount,
     fen = () => (/^\d{1,10}(?:\.\d{1,2})?$/.test(amount.value.trim()) ? cents(Number(amount.value)) : 0);
@@ -416,7 +416,7 @@ function openSupplierPayment(id, choices = []) {
     token = appRandomUUID(); // 表单内失败重试使用同一编号。
   dlg.innerHTML =
     '<div class="row"><h2>登记付款</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableClose", "关闭", "close") +
     "</div><p>" +
     e(order.party + " · " + orderNumber(purchase)) +
     " · 当前待付 " +
@@ -431,7 +431,7 @@ function openSupplierPayment(id, choices = []) {
     e(fdate(new Date())) +
     '" required></label>' +
     paymentMethods() +
-    '<label>备注<input name="notes" maxlength="300"></label><button type="submit">确认付款并登记</button><p role="status" class="notice" hidden></p></form>';
+    '<label>备注<input name="notes" maxlength="300"></label><button data-use="payment.payableSubmit" type="submit">确认付款并登记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#supplierPaymentForm");
   wireDebtChoice(form, (x) => openSupplierPayment(x, choices));
   form.onsubmit = (ev) => {
@@ -484,7 +484,7 @@ function showCustomerReceiptHistory(id) {
   const payments = d.payments.filter((p) => p.sale_id === id && p.direction === "收入" && !p.return_id); // 原始收款与撤销保留在本单历史。
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>收款记录</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptHistoryClose", "关闭", "close") +
     "</div><p>" +
     e(orderNumber(sale)) +
     "</p>" +
@@ -502,7 +502,7 @@ function showCustomerReceiptHistory(id) {
           (p.voided_at
             ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
             : canWriteReceiptAudit() && canVoidCustomerReceipt(d, p)
-              ? '<button type="button" class="secondary" data-void-receipt="' + e(p.id) + '">撤销误记</button>'
+              ? '<button data-use="payment.receiptVoid" type="button" class="secondary" data-void-receipt="' + e(p.id) + '">撤销误记</button>'
               : "") +
           "</div>",
       )
@@ -523,10 +523,10 @@ function openVoidCustomerReceipt(saleId, paymentId) {
   }
   dlg.innerHTML =
     '<div class="row"><h2>撤销误记</h2>' +
-    btn("关闭", "close") +
+    btn("payment.receiptVoidClose", "关闭", "close") +
     "</div><p>只有实际没收到这笔钱才撤销。原记录保留，不会退钱给客户。</p><p>原收款：" +
     receiptAuditAmount(cents(payment.amount)) +
-    ' 元</p><form id="voidCustomerReceiptForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
+    ' 元</p><form id="voidCustomerReceiptForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button data-use="payment.receiptVoidSubmit" type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#voidCustomerReceiptForm");
   form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -701,7 +701,7 @@ function showSupplierPaymentHistory(id) {
     payments = d.payments.filter((p) => p.purchase_id === id);
   dlg.innerHTML =
     '<div class="row" data-view-only><h2>付款记录</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableHistoryClose", "关闭", "close") +
     "</div><p>" +
     e(order.party + " · " + orderNumber(purchase)) +
     " · 当前待付 " +
@@ -721,7 +721,7 @@ function showSupplierPaymentHistory(id) {
           (p.voided_at
             ? '<p class="meta">已撤销 · ' + e(dt(p.voided_at)) + " · " + e(p.void_reason || "") + "</p>"
             : canWriteReceiptAudit() && canVoidSupplierPayment(d, p)
-              ? '<button type="button" class="secondary" data-void-payment="' + e(p.id) + '">撤销误记</button>'
+              ? '<button data-use="payment.payableVoid" type="button" class="secondary" data-void-payment="' + e(p.id) + '">撤销误记</button>'
               : "") +
           "</div>",
       )
@@ -742,10 +742,10 @@ function openVoidSupplierPayment(purchaseId, paymentId) {
   }
   dlg.innerHTML =
     '<div class="row"><h2>撤销误记</h2>' +
-    btn("关闭", "close") +
+    btn("payment.payableVoidClose", "关闭", "close") +
     "</div><p>只有实际没付出这笔钱才撤销。原记录保留，待付金额会加回来。</p><p>原付款：" +
     receiptAuditAmount(cents(payment.amount)) +
-    ' 元</p><form id="voidSupplierPaymentForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
+    ' 元</p><form id="voidSupplierPaymentForm"><label>撤销原因<textarea name="reason" maxlength="300" required></textarea></label><button data-use="payment.payableVoidSubmit" type="submit">确认撤销误记</button><p role="status" class="notice" hidden></p></form>';
   const form = dlg.querySelector("#voidSupplierPaymentForm");
   form.onsubmit = (ev) => {
     ev.preventDefault();

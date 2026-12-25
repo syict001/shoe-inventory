@@ -18,8 +18,8 @@ function openPasskeySetup() {
   if (saving || !V3Cloud.canUsePasskeys()) return;
   dlg.innerHTML =
     '<div class="row"><h2>开通通行密钥</h2>' +
-    btn("关闭", "close") +
-    '</div><p class="meta">使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。不开通也能一直用密码登录。</p><button id="createPasskey" type="button" disabled>开通通行密钥</button><p id="passkeySetupStatus" role="status"></p>';
+    btn("passkey.close", "关闭", "close") +
+    '</div><p class="meta">使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。不开通也能一直用密码登录。</p><button data-use="passkey.create" id="createPasskey" type="button" disabled>开通通行密钥</button><p id="passkeySetupStatus" role="status"></p>';
   const b = dlg.querySelector("#createPasskey"),
     status = dlg.querySelector("#passkeySetupStatus");
   let ready = null;
@@ -122,11 +122,11 @@ function lockLogin(lost = false) {
       : "已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。") +
     '</p><p class="meta">' +
     e(V3Cloud.accountEmail()) +
-    '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button type="submit">继续使用</button>' +
+    '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button data-use="relogin.submit" type="submit">继续使用</button>' +
     (V3Cloud.canUsePasskeys()
-      ? '<button type="button" class="secondary" data-lock-passkey>通行密钥登录</button>'
+      ? '<button data-use="relogin.passkey" type="button" class="secondary" data-lock-passkey>通行密钥登录</button>'
       : "") +
-    '<button type="button" class="secondary" data-lock-exit>退出账号</button></div></form>';
+    '<button data-use="relogin.exit" type="button" class="secondary" data-lock-exit>退出账号</button></div></form>';
   const form = lock.querySelector("form"),
     status = lock.querySelector("[role=status]"),
     buttons = [...lock.querySelectorAll("button")];

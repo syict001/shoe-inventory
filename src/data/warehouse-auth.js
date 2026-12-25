@@ -64,7 +64,8 @@ const warehouseAuth = (() => {
         throw error;
       }
     }
-    return { login, logout, rpc, active: () => !!token, appearanceUid: () => (token ? appearanceUid : "") };
+    const usageLogin = () => (token && appearanceUid ? { who: appearanceUid, token } : null);
+    return { login, logout, rpc, usageLogin, active: () => !!token, appearanceUid: () => (token ? appearanceUid : "") };
   }
 
   return makeWarehouseAuth({

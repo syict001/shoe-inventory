@@ -56,6 +56,7 @@ function mountFinanceAdaptiveSort(host) {
     label.append(select);
     const direction = document.createElement("button");
     direction.type = "button";
+    direction.dataset.use = "common.sortDirection";
     direction.className = "secondary";
     direction.setAttribute("aria-label", "切换升降序");
     direction.disabled = !active;
@@ -86,7 +87,7 @@ function readOnlyOriginalButton(kind, id, label) {
   if (!id || !["sale", "purchase", "shipment", "return"].includes(kind)) return ""; // 来历不明的旧记录不误导用户打开错单。
   const name = label || { sale: "销售单", purchase: "进货单", shipment: "发货单", return: "退货单" }[kind]; // 用实际单据类型替代内部缩写。
   return (
-    '<button type="button" class="secondary" data-ro-doc="' +
+    '<button data-use="finance.document" type="button" class="secondary" data-ro-doc="' +
     e(kind) +
     '" data-ro-id="' +
     e(id) +
@@ -113,7 +114,7 @@ function readOnlyRefundRows(groups, query = "") {
   return matched
     .map(
       (group) =>
-        '<details class="finance-preview-party"><summary><div class="finance-preview-line"><div><b>' +
+        '<details class="finance-preview-party"><summary data-use="finance.party"><div class="finance-preview-line"><div><b>' +
         e(group.party) +
         "</b><br><small>" +
         group.orders.length +
@@ -233,7 +234,7 @@ function readOnlyFinanceContent(view, book, state, today) {
     readOnlyFinanceTile("现金净流入", net, net < 0) +
     "</div>"; // 金额卡片只反映已知日期记录。
   const legacy = cash.dateUnconfirmed.length
-    ? '<details class="panel" data-cash-unconfirmed><summary>日期待核 ' +
+    ? '<details class="panel" data-cash-unconfirmed><summary data-use="finance.undated">日期待核 ' +
       cash.dateUnconfirmed.length +
       " 笔（不计入上述金额）</summary>" +
       readOnlyCashRows(cash.dateUnconfirmed, "cash-unconfirmed") +
@@ -254,7 +255,7 @@ function readOnlyFinanceContent(view, book, state, today) {
     ]
       .map(
         ([key, label]) =>
-          '<button type="button" data-ro-filter="' +
+          '<button data-use="finance.flowFilter" type="button" data-ro-filter="' +
           e(key) +
           '" aria-pressed="' +
           ((state.flowKind ?? "all") === key) +
@@ -282,7 +283,7 @@ function readOnlyProfitLink(kind, doc, label) {
   if (!doc?.id) return ""; // 缺少关联时不提供指向其他单据的链接。
   const target = "#receipt-" + kind + "-" + encodeURIComponent(doc.id); // 提供可聚焦的链接，点击时交给现有原单预览。
   return (
-    '<a href="' + e(target) + '" data-ro-doc="' + e(kind) + '" data-ro-id="' + e(doc.id) + '">' + e(label) + "</a>"
+    '<a data-use="profit.document" href="' + e(target) + '" data-ro-doc="' + e(kind) + '" data-ro-id="' + e(doc.id) + '">' + e(label) + "</a>"
   ); // 数据只进入已转义属性和文本。
 }
 
@@ -310,7 +311,7 @@ function financeDateControls(state, today) {
     ranges
       .map(
         (x) =>
-          '<button type="button" data-ro-when="' +
+          '<button data-use="finance.when-' + x.key + '" type="button" data-ro-when="' +
           x.key +
           '" aria-pressed="' +
           (!state.pick && x === chosen) +
@@ -319,18 +320,18 @@ function financeDateControls(state, today) {
           "</button>",
       )
       .join("") +
-    '<button type="button" data-ro-when="pick" aria-pressed="' +
+    '<button data-use="finance.when-pick" type="button" data-ro-when="pick" aria-pressed="' +
     picking +
     '">自选</button></div>';
   // 看某一天时可以一天一天翻；看一段日期时只写起止
   const range = '<b data-ro-range translate="no">' + e(from === to ? to : from + " ~ " + to) + "</b>",
     turn =
       from === to
-        ? '<div class="row finance-date-turn"><button type="button" class="secondary" data-ro-day="' +
+        ? '<div class="row finance-date-turn"><button data-use="finance.prevDay" type="button" class="secondary" data-ro-day="' +
           financeShiftDay(to, -1) +
           '">‹ 前一天</button>' +
           range +
-          '<button type="button" class="secondary" data-ro-day="' +
+          '<button data-use="finance.nextDay" type="button" class="secondary" data-ro-day="' +
           financeShiftDay(to, 1) +
           '"' +
           (to >= today ? " disabled" : "") +
@@ -384,7 +385,7 @@ function renderTestFinanceReadOnly() {
       const total = groups.reduce((sum, item) => addCents(sum, item.amount), 0); // 合计仍用整数分。
       const count = key === "refunds" ? groups.reduce((sum, item) => sum + item.orders.length, 0) : groups.length; // 退款显示笔数，另外两张显示单位数。
       return (
-        '<button type="button" class="finance-preview-tile" data-ro-tab="' +
+        '<button data-use="finance.tab-' + key + '" type="button" class="finance-preview-tile" data-ro-tab="' +
         key +
         '" aria-pressed="' +
         (readOnlyFinanceState.tab === key) +
@@ -410,7 +411,7 @@ function renderTestFinanceReadOnly() {
   ]
     .map(
       ([key, label]) =>
-        '<button type="button" data-ro-tab="' +
+        '<button data-use="finance.tab-' + key + '" type="button" data-ro-tab="' +
         key +
         '" aria-pressed="' +
         (readOnlyFinanceState.tab === key) +
@@ -420,7 +421,7 @@ function renderTestFinanceReadOnly() {
     )
     .join(""); // 和已确认原型一致，不必横向滑。
   const pending = view.unconfirmed.length
-    ? '<div class="finance-preview-note"><button type="button" class="secondary" data-ro-tab="unconfirmed">退款待核（' +
+    ? '<div class="finance-preview-note"><button data-use="finance.tab-unconfirmed" type="button" class="secondary" data-ro-tab="unconfirmed">退款待核（' +
       view.unconfirmed.length +
       "）</button></div>"
     : ""; // 仅有分歧时提醒，不挤掉主入口。

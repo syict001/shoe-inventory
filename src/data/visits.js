@@ -34,8 +34,8 @@ const V3Visit = (() => {
     if (!publicPage()) return onEnter();
     dlg.innerHTML =
       '<div class="row"><h2>开始体验</h2>' +
-      btn("关闭", "close") +
-      '</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button type="submit">用昵称进入</button><button type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
+      btn("login.demoClose", "关闭", "close") +
+      '</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button data-use="login.demoNickname" type="submit">用昵称进入</button><button data-use="login.demoAnonymous" type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
     const form = dlg.querySelector("#demoNicknameForm"),
       skip = dlg.querySelector("#demoAnonymous"),
       status = dlg.querySelector("#demoNicknameStatus");
@@ -57,7 +57,7 @@ const V3Visit = (() => {
     if (!host || !(await V3Cloud.isVisitDeveloper()) || !host.isConnected) return;
     try {
       const permission = await V3Cloud.visitList(null, 0);
-      if (host.isConnected && permission?.status === "ok") host.innerHTML = btn("访问一览", "visit-private");
+      if (host.isConnected && permission?.status === "ok") host.innerHTML = btn("home.visits", "访问一览", "visit-private");
     } catch (_) {}
   }
   function countryLabel(code) {
@@ -74,7 +74,7 @@ const V3Visit = (() => {
   function framework() {
     return (
       '<div class="row"><h2>访问一览</h2>' +
-      btn("关闭", "close") +
+      btn("visits.close", "关闭", "close") +
       '</div><div id="visitPrivateBody"><p class="meta">正在读取访问记录…</p></div>'
     );
   }
@@ -132,8 +132,8 @@ const V3Visit = (() => {
           country: typeof row.country_code === "string" ? row.country_code : "",
         }));
       ((area.innerHTML =
-        '<p class="meta">仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。</p><div class="actions"><button type="button" class="secondary" data-visit-refresh>刷新记录</button>' +
-        (times.length ? '<button type="button" class="danger" data-visit-clear>清空记录</button>' : "") +
+        '<p class="meta">仅开发者账号可见。显示近 30 天最近 200 条登录或体验记录（北京时间）。</p><div class="actions"><button data-use="visits.refresh" type="button" class="secondary" data-visit-refresh>刷新记录</button>' +
+        (times.length ? '<button data-use="visits.clear" type="button" class="danger" data-visit-clear>清空记录</button>' : "") +
         '</div><p role="status" data-visit-status hidden></p>' +
         (times.length
           ? '<ol class="visit-times">' +

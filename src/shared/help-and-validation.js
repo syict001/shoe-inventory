@@ -617,6 +617,7 @@
     widget.setAttribute("translate", "no");
     widget.append(document.createElement("summary"), document.createElement("p"));
     widget.dataset.helpKey = key;
+    widget.firstElementChild.dataset.use = "common.help";
     refreshHelp(widget, key);
     if (auth) anchor.insertAdjacentElement("afterend", widget);
     else {

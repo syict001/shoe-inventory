@@ -506,6 +506,14 @@ const V3Cloud = (() => {
   async function visitList(device, limit = 200) {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_list", "POST", { p_device: device, p_limit: limit }));
   }
+  // 统计画面只有开发者账号能用，服务器会再核对一次
+  async function usageAdmin(name, args) {
+    return (await refresh(), req("/rest/v1/rpc/inventory_v3_usage_" + name, "POST", args));
+  }
+  // 按钮统计自己上传，不排在业务请求里，也不会触发重新登录
+  function usageLogin() {
+    return session?.access_token && session.user?.id ? { who: session.user.id, token: session.access_token } : null;
+  }
   async function visitClear() {
     return (await refresh(), req("/rest/v1/rpc/inventory_v3_visit_clear", "POST", {}));
   }
@@ -661,6 +669,8 @@ const V3Cloud = (() => {
     clear,
     visitList,
     visitClear,
+    usageAdmin,
+    usageLogin,
     visitBind,
     encryptedBackup,
     encryptedPhotos,

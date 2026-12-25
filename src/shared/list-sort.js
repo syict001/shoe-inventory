@@ -24,7 +24,7 @@ function businessListHead(group, key, label) {
   return (
     '<th scope="col"' +
     (active ? ' aria-sort="' + (selected.direction === 1 ? "ascending" : "descending") + '"' : "") +
-    '><button type="button" class="business-sort-head" data-list-sort-group="' +
+    '><button data-use="common.sortHead" type="button" class="business-sort-head" data-list-sort-group="' +
     e(group) +
     '" data-list-sort-key="' +
     e(key) +
@@ -61,7 +61,7 @@ function businessCardSortBar(group, fields) {
     fields
       .map(
         ([key, label]) =>
-          '<button type="button" class="secondary" data-list-sort-group="' +
+          '<button data-use="common.sort" type="button" class="secondary" data-list-sort-group="' +
           e(group) +
           '" data-list-sort-key="' +
           e(key) +

@@ -21,7 +21,7 @@ function managementIcon(key) {
   );
 }
 
-function managementLine(label, icon, attrs = "", tail = "arrow") {
+function managementLine(use, label, icon, attrs = "", tail = "arrow") {
   const end =
     tail === "switch"
       ? '<span class="ios-switch" aria-hidden="true"></span>'
@@ -29,7 +29,9 @@ function managementLine(label, icon, attrs = "", tail = "arrow") {
         ? '<span class="ios-settings-tail ios-settings-arrow" aria-hidden="true">›</span>'
         : '<span class="ios-settings-tail">' + e(tail) + "</span>";
   return (
-    '<button type="button" class="ios-settings-row" ' +
+    '<button type="button"' +
+    (use ? ' data-use="' + use + '"' : "") +
+    ' class="ios-settings-row" ' +
     attrs +
     ">" +
     managementIcon(icon) +
@@ -62,7 +64,7 @@ function openManagementLayer(view, entry, title, body, onBack) {
   layer.innerHTML =
     '<div class="ios-settings-head"><h2>' +
     e(title) +
-    '</h2><button type="button" class="secondary" data-language-back>关闭（返回管理）</button></div>' +
+    '</h2><button data-use="manage.languageBack" type="button" class="secondary" data-language-back>关闭（返回管理）</button></div>' +
     body;
   const back = () => {
     layer.remove();
@@ -89,11 +91,11 @@ function openManagementLayer(view, entry, title, body, onBack) {
 
 function businessPreferenceRows() {
   return (
-    '<button type="button" class="ios-settings-row ios-language-picker" data-language-settings>' +
+    '<button data-use="manage.language" type="button" class="ios-settings-row ios-language-picker" data-language-settings>' +
     managementIcon("language") +
     '<span class="ios-settings-label">语言</span><span class="ios-language-status"><span class="ios-settings-tail" data-settings-current-language translate="no"></span><span class="ios-settings-arrow" aria-hidden="true">›</span></span></button>' +
-    managementLine("使用说明", "help", 'id="openUserGuide"') +
-    managementLine("显示帮助", "help", 'data-settings-help role="switch" aria-checked="true"', "switch")
+    managementLine("manage.guide", "使用说明", "help", 'id="openUserGuide"') +
+    managementLine("manage.showHelp", "显示帮助", "help", 'data-settings-help role="switch" aria-checked="true"', "switch")
   );
 }
 
@@ -122,7 +124,7 @@ function wireBusinessPreferences(
     const items = Object.entries(managementLanguages)
       .map(
         ([key, [lang, name]]) =>
-          '<button type="button" class="ios-settings-row" data-settings-language="' +
+          '<button data-use="manage.languagePick" type="button" class="ios-settings-row" data-settings-language="' +
           key +
           '" aria-pressed="' +
           String(picker.value === key) +
@@ -167,7 +169,7 @@ function wireBusinessPreferences(
 }
 
 function sessionExitRow() {
-  return managementLine("退出", "user", "data-session-exit", "arrow");
+  return managementLine("manage.exit", "退出", "user", "data-session-exit", "arrow");
 }
 
 function wireSessionExit(view) {
@@ -186,7 +188,7 @@ function openSessionPreferences() {
   dlg.oncancel = null;
   dlg.innerHTML =
     '<div class="ios-management ui-shell-management"><div class="ios-settings-head"><h2>管理</h2>' +
-    btn("关闭", "close") +
+    btn("manage.preferencesClose", "关闭", "close") +
     '</div><section class="ios-settings-group"><h3>偏好设置</h3><div class="ios-settings-card">' +
     businessPreferenceRows() +
     saleAppearanceSettings() +
@@ -283,6 +285,17 @@ function createTestManagementScrollLock(body, win) {
 }
 
 // 从管理打开的弹窗（期初账、历史版本等），关掉后回到管理原来的位置
+// 离开管理页进到下一层，关掉时能回来
+function leaveManagementFor() {
+  managementReturn = { top: dlg.scrollTop };
+  dlg.oncancel = (event) => {
+    if (event.target !== dlg || !managementReturn) return;
+    if (!event.cancelable)
+      managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
+    else if (returnToManagement()) event.preventDefault();
+  };
+}
+
 const managementChildren =
   '[data-action="supplier-receiving-settings"],#openOpeningBooks,#warehouseAccountsLine,#ledgerHistory,#formalBackupCheck';
 let managementReturn = null;
@@ -319,39 +332,39 @@ function showTestOwnerManagement(view = "main") {
     (ticketsView ? "" : " ui-shell-management") +
     '">' +
     (ticketsView
-      ? '<div class="ios-settings-head"><h2>账票管理</h2><button type="button" id="ticketSettingsBack">关闭（返回管理）</button></div><div class="ios-settings-card" id="ticketSettingsMenu"></div>'
+      ? '<div class="ios-settings-head"><h2>账票管理</h2><button data-use="tickets.back" type="button" id="ticketSettingsBack">关闭（返回管理）</button></div><div class="ios-settings-card" id="ticketSettingsMenu"></div>'
       : '<div class="ios-settings-head"><h2>管理</h2>' +
-        btn("关闭", "close") +
+        btn("manage.close", "关闭", "close") +
         "</div>" +
         group(
           "基础资料",
-          managementLine("客户管理", "customer", 'data-action="customers"') +
-            managementLine("供货商管理", "supplier", 'data-action="suppliers"') +
-            (mode === "demo" && mallOpen(d) ? managementLine("客户商城", "customer", 'data-action="mall"') : "") +
-            managementLine("收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
-            managementLine("库房账号", "user", 'id="warehouseAccountsLine"') +
-            managementLine("期初账", "receipt", 'id="openOpeningBooks"'),
+          managementLine("manage.customers", "客户管理", "customer", 'data-action="customers"') +
+            managementLine("manage.suppliers", "供货商管理", "supplier", 'data-action="suppliers"') +
+            (mode === "demo" && mallOpen(d) ? managementLine("", "客户商城", "customer", 'data-action="mall"') : "") +
+            managementLine("manage.receiving", "收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
+            managementLine("manage.warehouseAccounts", "库房账号", "user", 'id="warehouseAccountsLine"') +
+            managementLine("manage.opening", "期初账", "receipt", 'id="openOpeningBooks"'),
         ) +
-        group("单据", managementLine("账票管理", "receipt", 'id="openTicketSettings"')) +
+        group("单据", managementLine("manage.tickets", "账票管理", "receipt", 'id="openTicketSettings"')) +
         group(
           "偏好设置",
           saleAppearanceSettings() +
-            managementLine("滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
+            managementLine("manage.wheelSound", "滚轮音效", "sound", 'data-wheel-sound role="switch" aria-checked="false"', "switch") +
             businessPreferenceRows() +
-            managementLine(
+            managementLine("manage.directIntake", 
               "允许直接入库",
               "receipt",
               'id="directIntakeLine" role="switch" aria-checked="' + directIntakeAllowed(d) + '"',
               "switch",
             ) +
-            managementLine(
+            managementLine("manage.sizePrices", 
               "个别尺码不同价格",
               "receipt",
               'id="sizePricesLine" role="switch" aria-checked="' + sizePricesAllowed(d) + '"',
               "switch",
             ) +
             (mode === "demo"
-              ? managementLine(
+              ? managementLine("", 
                   "启用客户商城",
                   "customer",
                   'id="mallOpenLine" role="switch" aria-checked="' + mallOpen(d) + '"',
@@ -362,8 +375,8 @@ function showTestOwnerManagement(view = "main") {
         group(
           "账号",
           (mode === "cloud" && V3Cloud.hasBackupPrecheck()
-            ? managementLine("历史版本", "receipt", 'id="ledgerHistory"') +
-              managementLine("核对或恢复备份", "receipt", 'id="formalBackupCheck"')
+            ? managementLine("manage.versions", "历史版本", "receipt", 'id="ledgerHistory"') +
+              managementLine("manage.backupCheck", "核对或恢复备份", "receipt", 'id="formalBackupCheck"')
             : "") + sessionExitRow(),
         ) +
         '<p class="meta" id="appVersion">版本 ' +
@@ -416,7 +429,7 @@ function showTestOwnerManagement(view = "main") {
     const link = (label, icon, callback, disabled = false) => {
       menu.insertAdjacentHTML(
         "beforeend",
-        managementLine(label, icon, disabled ? "disabled" : "", disabled ? "未开放" : "arrow"),
+        managementLine("tickets." + icon, label, icon, disabled ? "disabled" : "", disabled ? "未开放" : "arrow"),
       );
       const b = menu.lastElementChild;
       b.onclick = callback;
@@ -456,7 +469,7 @@ function showTestOwnerManagement(view = "main") {
       layout.disabled = true;
       layout.querySelector(".ios-settings-label").textContent = "正在加载账票设置…";
       try {
-        const ticket = await import("./ticket-settings.js?v=ask1");
+        const ticket = await import("./ticket-settings.js?v=use1");
         if (!here()) return;
         const host = document.createElement("section"),
           notice = document.createElement("p");
@@ -527,19 +540,8 @@ function showTestOwnerManagement(view = "main") {
   const check = dlg.querySelector("#formalBackupCheck");
   if (check) check.onclick = openFormalBackupPrecheck;
   for (const line of dlg.querySelectorAll(managementChildren))
-    line.addEventListener(
-      "click",
-      () => {
-        managementReturn = { top: dlg.scrollTop };
-        dlg.oncancel = (event) => {
-          if (event.target !== dlg || !managementReturn) return;
-          if (!event.cancelable)
-            managementReturn.reopen = true; // 浏览器有时不让拦，关掉后再打开
-          else if (returnToManagement()) event.preventDefault();
-        };
-      },
-      true,
-    );
+    line.addEventListener("click", leaveManagementFor, true);
+  if (!ticketsView) void offerUsage(dlg.querySelector("#appVersion"));
   dlg.open || dlg.showModal();
   testManagementScroll.lock(dlg);
 }
@@ -548,6 +550,7 @@ function mountTestOwnerManagementButton() {
   document.getElementById("testOwnerManage")?.remove();
   const button = document.createElement("button");
   button.type = "button";
+  button.dataset.use = "nav.manage";
   button.className = "secondary";
   button.id = "testOwnerManage";
   button.textContent = "管理";

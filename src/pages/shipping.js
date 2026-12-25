@@ -6,12 +6,12 @@ function confirmShipment(id) {
   if (order.status !== "待发货") return;
   dlg.innerHTML =
     '<div class="row"><h2>确认发货</h2>' +
-    btn("关闭", "close") +
+    btn("ship.confirmClose", "关闭", "close") +
     "</div><p><b>" +
     e(orderNumber(order)) +
     "</b> · " +
     e(get(d, "customers", order.customer_id).name) +
-    '</p><p>确认仓库已配货并发出？</p><div class="actions"><button type="button" data-confirm-this-shipment>确认发货</button></div><p class="notice" data-ship-result role="status" tabindex="-1" hidden></p>';
+    '</p><p>确认仓库已配货并发出？</p><div class="actions"><button data-use="ship.confirmSubmit" type="button" data-confirm-this-shipment>确认发货</button></div><p class="notice" data-ship-result role="status" tabindex="-1" hidden></p>';
   const go = dlg.querySelector("[data-confirm-this-shipment]"),
     close = dlg.querySelector('[data-action="close"]'),
     status = dlg.querySelector("[data-ship-result]");
@@ -75,26 +75,26 @@ function shipmentActions(s) {
   return s.status !== "待发货"
     ? ""
     : s.warehouse_notified_at
-      ? btn("确认发货", "ship:" + s.id, "") + btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-      : btn("通知库房", "notify:" + s.id, "");
+      ? btn("ship.ship", "确认发货", "ship:" + s.id, "") + btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
+      : btn("ship.notify", "通知库房", "notify:" + s.id, "");
   return s.status !== "待发货"
     ? ""
     : s.delivery_address
       ? s.warehouse_notified_at
-        ? btn("确认发货", "ship:" + s.id, "") +
-          btn(s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-        : btn("通知库房", "notify:" + s.id, "") + btn("修改地址", "address:" + s.id)
-      : btn("填写地址", "address:" + s.id);
+        ? btn("ship.ship", "确认发货", "ship:" + s.id, "") +
+          btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
+        : btn("ship.notify", "通知库房", "notify:" + s.id, "") + btn("ship.address", "修改地址", "address:" + s.id)
+      : btn("ship.address", "填写地址", "address:" + s.id);
 }
 
 function shipmentMoreActions(order, shipment) {
   if (mode === "warehouse" || mode === "gate") return "";
   const actions =
-    (canRegisterLogistics(order) ? btn(order.logistics ? "修改物流" : "物流登记", "logistics:" + order.id) : "") +
+    (canRegisterLogistics(order) ? btn("ship.logistics", order.logistics ? "修改物流" : "物流登记", "logistics:" + order.id) : "") +
     sellerSaleRowActions(order) +
     relatedDocumentAction(shipment ? "shipment" : "sale", shipment?.id || order.id);
   return actions
-    ? '<details class="ship-more-actions"><summary>' +
+    ? '<details class="ship-more-actions"><summary data-use="ship.more">' +
         e(returnActionLabel("更多", "More", "その他")) +
         '</summary><div class="ship-more-items">' +
         actions +
@@ -271,9 +271,9 @@ function pickingCards(rows, logisticsFor, warehouse = true, ownerItems) {
           note = original.picking_note,
           actor = original.shipped_by_name;
         const actions = warehouse
-          ? btn("详情", "wh-pick:" + s.id) +
-            (valid && !shipped && s.status === "待发货" ? btn("确认发货", "wh-ship:" + s.id, "") : "")
-          : btn("详情", "detail:" + (sh ? "shipment:" + sh.id : "sale:" + s.id)) + shipmentActions(s);
+          ? btn("warehouse.pickDetail", "详情", "wh-pick:" + s.id) +
+            (valid && !shipped && s.status === "待发货" ? btn("warehouse.ship", "确认发货", "wh-ship:" + s.id, "") : "")
+          : btn("ship.detail", "详情", "detail:" + (sh ? "shipment:" + sh.id : "sale:" + s.id)) + shipmentActions(s);
         return (
           '<article class="warehouse-picking-order" data-picking-order="' +
           e(s.id) +
@@ -405,8 +405,8 @@ function shipping() {
     (canTrack ? "、物流信息" : "") +
     '"></label>' +
     (wh
-      ? btn("发货记录", "wh-shipment-history")
-      : btn("发货记录", "records-shipment") + btn("物流登记", "logistics:")) +
+      ? btn("warehouse.history", "发货记录", "wh-shipment-history")
+      : btn("ship.records", "发货记录", "records-shipment") + btn("ship.logisticsNew", "物流登记", "logistics:")) +
     "</div>" +
     (canTrack
       ? '<small class="meta" style="grid-column:1/-1">也可搜物流单号、公司、快递员、电话后四位、运费或备注。</small><small class="meta" style="grid-column:1/-1" role="status" aria-live="polite" data-logistics-search-status translate="no"></small>'
@@ -507,13 +507,13 @@ function shipping() {
               )
             : '<div class="empty">暂无匹配订单</div>') +
           (pages > 1
-            ? '<div class="row record-paging"><button id="shipPrev" ' +
+            ? '<div class="row record-paging"><button data-use="ship.prev" id="shipPrev" ' +
               (page === 1 ? "disabled" : "") +
               ">上一页</button><small>" +
               page +
               " / " +
               pages +
-              '</small><button id="shipNext" ' +
+              '</small><button data-use="ship.next" id="shipNext" ' +
               (page === pages ? "disabled" : "") +
               ">下一页</button></div>"
             : "")));
