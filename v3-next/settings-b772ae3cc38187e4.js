@@ -1039,7 +1039,7 @@ async function offerUsage(anchor) {
 }
 
 function openUsage() {
-  usageView = { unit: "month", day: fdate(new Date()), who: "", screen: "", group: "", up: false, open: "", data: null };
+  usageView = { unit: "month", day: fdate(new Date()), who: "", screen: "", group: "", up: false, data: null };
   dlg.innerHTML =
     '<div class="row"><h2>使用情况统计</h2>' +
     btn("usage.close", "关闭", "close") +
@@ -1068,6 +1068,10 @@ async function loadUsage(done = "") {
       area.textContent = "只有开发者账号可以查看。";
       return;
     }
+    // 体验环境不统计；还没刷新的旧页面传来的也不显示
+    data.users = data.users.filter((u) => u.role !== "demo");
+    const shown = new Set(data.users.map((u) => u.who));
+    data.rows = data.rows.filter(([who]) => shown.has(who));
     view.data = data;
     drawUsage(done);
   } catch (err) {
@@ -1078,10 +1082,23 @@ async function loadUsage(done = "") {
 }
 
 function usageUserName(user) {
-  if (user.role === "demo") return "体验环境";
   if (user.role === "gate") return "未登录";
+  if (user.main) return "店主";
   const name = user.name || "已删除的账号";
-  return user.role === "warehouse" ? "库房 " + name + (user.boss ? "（" + user.boss + "）" : "") : "店主 " + name;
+  return user.role === "warehouse" ? "库房 " + name + (user.boss ? "（" + user.boss + "）" : "") : "其他用户 " + name;
+}
+
+// 名称一样的，后面加注册日期和编号，免得分不清
+function usageNames(users) {
+  const names = users.map(usageUserName);
+  return new Map(
+    users.map((u, i) => [
+      u.who,
+      names.filter((x) => x === names[i]).length < 2
+        ? names[i]
+        : names[i] + "（" + (u.since ? u.since + " 注册 · " : "") + u.who.slice(0, 4) + "）",
+    ]),
+  );
 }
 
 function usageTime(at) {
@@ -1113,7 +1130,7 @@ function usageRows({ data, who, screen, group, up }) {
       });
   const all = [...lines(USAGE_LIST), ...lines(USAGE_RETIRED, true)]
     .map((x) => ({ ...x, screen: x.id.split(".")[0], clicks: 0, done: 0, at: "", users: [], ...totals.get(x.id) }))
-    .filter((x) => (!screen || x.screen === screen) && (!x.retired || x.clicks))
+    .filter((x) => (!screen || screen === "*" || x.screen === screen) && (!x.retired || x.clicks))
     .sort((a, b) => b.clicks - a.clicks);
   const line = (all[0]?.clicks || 0) / 10;
   all.forEach((x, i) => {
@@ -1124,13 +1141,54 @@ function usageRows({ data, who, screen, group, up }) {
   return { rows: up ? kept.reverse() : kept, all };
 }
 
+// 每个画面一行：里面所有按钮加起来
+function usageScreens({ all }, up) {
+  const rows = Object.entries(USAGE_SCREENS)
+    .map(([key, name]) => {
+      const inside = all.filter((x) => x.screen === key),
+        users = new Map();
+      for (const x of inside) for (const [who, clicks] of x.users) users.set(who, (users.get(who) || 0) + clicks);
+      return {
+        key,
+        name,
+        total: inside.filter((x) => !x.retired).length,
+        used: inside.filter((x) => !x.retired && x.clicks).length,
+        clicks: inside.reduce((n, x) => n + x.clicks, 0),
+        at: inside.reduce((t, x) => (x.at && (!t || new Date(x.at) > new Date(t)) ? x.at : t), ""),
+        users: [...users],
+      };
+    })
+    .sort((a, b) => b.clicks - a.clicks);
+  rows.forEach((x, i) => (x.rank = i && rows[i - 1].clicks === x.clicks ? rows[i - 1].rank : i + 1));
+  return up ? rows.reverse() : rows;
+}
+
+// 是谁点的，直接写在名称下面
+function usageWho(users, names, saves = false) {
+  return users
+    .slice()
+    .sort((a, b) => b[1] - a[1])
+    .map(
+      ([who, clicks, done]) =>
+        '<br><small class="usage-who">' +
+        e(names.get(who)) +
+        "：" +
+        clicks +
+        " 次" +
+        (saves ? "，成功 " + done : "") +
+        "</small>",
+    )
+    .join("");
+}
+
 function drawUsage(done = "") {
   const area = dlg.querySelector("#usageBody"),
     view = usageView,
     { data } = view,
     { rows, all } = usageRows(view),
+    summary = !view.screen,
     first = data.switches[0],
-    names = new Map(data.users.map((u) => [u.who, usageUserName(u)]));
+    names = usageNames(data.users);
   const option = (value, label, now) =>
     '<option value="' + e(value) + '"' + (value === now ? " selected" : "") + ">" + e(label) + "</option>";
   const press = (use, attr, value, label, on) =>
@@ -1178,7 +1236,7 @@ function drawUsage(done = "") {
     '<div class="fields"><label>用户<select data-usage-who>' +
     option("", "全部用户", view.who) +
     [
-      ["owner", "全部店主"],
+      ["owner", "店主和其他用户"],
       ["warehouse", "全部库房"],
     ]
       .filter(([role]) => data.users.filter((u) => u.role === role).length > 1)
@@ -1186,58 +1244,80 @@ function drawUsage(done = "") {
       .join("") +
     data.users.map((u) => option(u.who, names.get(u.who), view.who)).join("") +
     "</select></label><label>画面<select data-usage-screen>" +
-    option("", "全部画面", view.screen) +
+    option("", "按画面汇总", view.screen) +
+    option("*", "全部按钮", view.screen) +
     Object.entries(USAGE_SCREENS)
       .map(([key, label]) => option(key, label, view.screen))
       .join("") +
-    '</select></label></div><div class="actions" role="group" aria-label="使用频率">' +
-    Object.entries(groups)
-      .map(([key, label]) => press("usage.group", "data-usage-group", key, label + " " + size(key), view.group === key))
-      .join("") +
-    '</div><div class="actions"><button data-use="usage.order" type="button" class="secondary" data-usage-order>' +
+    "</select></label></div>" +
+    (summary
+      ? ""
+      : '<div class="actions" role="group" aria-label="使用频率">' +
+        Object.entries(groups)
+          .map(([key, label]) =>
+            press("usage.group", "data-usage-group", key, label + " " + size(key), view.group === key),
+          )
+          .join("") +
+        "</div>") +
+    '<div class="actions">' +
+    (summary
+      ? ""
+      : '<button data-use="usage.back" type="button" class="secondary" data-usage-back>‹ 全部画面</button>') +
+    '<button data-use="usage.order" type="button" class="secondary" data-usage-order>' +
     (view.up ? "从少到多 ↑" : "从多到少 ↓") +
     '</button><button data-use="usage.refresh" type="button" class="secondary" data-usage-refresh>刷新</button></div>' +
     '<p role="status" data-usage-status hidden></p>' +
-    (rows.length
-      ? '<table class="usage-table"><thead><tr><th>排行</th><th>按钮</th><th>点击</th><th>成功</th><th>最后使用</th></tr></thead><tbody>' +
-        rows
+    (summary
+      ? '<table class="usage-table"><thead><tr><th>排行</th><th>画面</th><th>点击</th><th>用过的按钮</th><th>最后使用</th></tr></thead><tbody>' +
+        usageScreens({ all }, view.up)
           .map(
             (x) =>
               "<tr><td>" +
               x.rank +
-              '</td><td><button data-use="usage.detail" type="button" class="statement-name" data-usage-open="' +
-              e(x.id) +
-              '" aria-expanded="' +
-              (view.open === x.id) +
+              '</td><td><button data-use="usage.screen" type="button" data-usage-open="' +
+              x.key +
               '">' +
               e(x.name) +
-              "</button><br><small>" +
-              e(USAGE_SCREENS[x.screen]) +
-              "</small></td><td>" +
+              " ›</button>" +
+              usageWho(x.users, names) +
+              "</td><td>" +
               x.clicks +
               "</td><td>" +
-              (x.saves ? x.done : "—") +
+              x.used +
+              "/" +
+              x.total +
               "</td><td>" +
               (x.at ? e(usageTime(x.at)) : "没点过") +
-              "</td></tr>" +
-              (view.open === x.id
-                ? '<tr class="usage-detail"><td></td><td colspan="4">' +
-                  (x.users.length
-                    ? x.users
-                        .sort((a, b) => b[1] - a[1])
-                        .map(
-                          ([who, clicks, ok]) =>
-                            e(names.get(who)) + "：点击 " + clicks + (x.saves ? "，成功 " + ok : ""),
-                        )
-                        .join("<br>")
-                    : "这段时间没有人点过") +
-                  "</td></tr>"
-                : ""),
+              "</td></tr>",
           )
           .join("") +
         "</tbody></table>"
-      : '<p class="empty">没有符合条件的按钮</p>') +
-    '<p class="meta">点按钮名称，看每个用户各点了几次。达到最高次数十分之一的算常用。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>' +
+      : rows.length
+        ? '<table class="usage-table"><thead><tr><th>排行</th><th>按钮</th><th>点击</th><th>成功</th><th>最后使用</th></tr></thead><tbody>' +
+          rows
+            .map(
+              (x) =>
+                "<tr><td>" +
+                x.rank +
+                "</td><td><b>" +
+                e(x.name) +
+                "</b>" +
+                (view.screen === "*" ? "<br><small>" + e(USAGE_SCREENS[x.screen]) + "</small>" : "") +
+                usageWho(x.users, names, x.saves) +
+                "</td><td>" +
+                x.clicks +
+                "</td><td>" +
+                (x.saves ? x.done : "—") +
+                "</td><td>" +
+                (x.at ? e(usageTime(x.at)) : "没点过") +
+                "</td></tr>",
+            )
+            .join("") +
+          "</tbody></table>"
+        : '<p class="empty">没有符合条件的按钮</p>') +
+    '<p class="meta">' +
+    (summary ? "点画面名称，看里面每个按钮。" : "达到最高次数十分之一的算常用。") +
+    "免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>" +
     (data.switches.length > 1
       ? '<p class="meta">开关记录：' +
         data.switches
@@ -1300,7 +1380,9 @@ function wireUsage(area, names) {
   area.querySelector("[data-usage-refresh]").onclick = () => reload({});
   area
     .querySelectorAll("[data-usage-open]")
-    .forEach((b) => (b.onclick = () => set({ open: view.open === b.dataset.usageOpen ? "" : b.dataset.usageOpen })));
+    .forEach((b) => (b.onclick = () => set({ screen: b.dataset.usageOpen, group: "" })));
+  const back = area.querySelector("[data-usage-back]");
+  if (back) back.onclick = () => set({ screen: "", group: "" });
   area.querySelector("#usageSwitch").onclick = () => {
     const on = !view.data.on;
     if (!on && !appConfirm("关闭后不再统计，已有的数字保留。确定关闭？")) return;

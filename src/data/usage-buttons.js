@@ -473,7 +473,8 @@ usage.next|后一天或后一月
 usage.refresh|刷新
 usage.group|常用、少用筛选
 usage.order|切换排序
-usage.detail|查看各用户次数
+usage.screen|打开一个画面
+usage.back|返回画面汇总
 usage.switch|统计开关
 usage.clear|清理统计
 visits.close|关闭
@@ -541,4 +542,6 @@ common.messageOk|知道了
 common.help|帮助
 `;
 
-const USAGE_RETIRED = ``;
+const USAGE_RETIRED = `
+usage.detail|查看各用户次数
+`;

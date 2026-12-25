@@ -60,6 +60,9 @@ node --test              # 检查业务规则，以及成品和源码是否一�
 
 `011` 是按钮使用次数，**先执行再发布网页**（没执行时网页照常用，只是不统计）。单独一个 schema，不碰业务账套；默认关闭，开发者账号在「管理 → 使用情况统计」里打开、查看和清理。
 
+
+`012` 让统计分清店主和其他注册用户，在 `011` 之后执行；店主账号记在 `inventory_v3_usage_private.main_owner`，换店主账号时改这一行。
+
 - 每个按钮都要有固定编号 `data-use="画面.动作"`，登记在 `data/usage-buttons.js`；`btn` 和 `managementLine` 的第一个参数就是编号。漏了或重复，`tests/usage.test.mjs` 会报错。
 - 改按钮文字不要改编号；按钮删掉后把它移到 `USAGE_RETIRED`。
 - 名称后面带 `*` 的是保存类按钮：`act` 存好以后记一次成功。不经过 `act` 的保存，要自己调用 `usage.done(usage.claim())`；程序自动保存前先调用 `usage.forget()`。

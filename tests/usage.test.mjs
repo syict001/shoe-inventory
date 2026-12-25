@@ -17,7 +17,7 @@ const PREFIXES = ["nav.", "home.tile-", "finance.when-", "finance.tab-", "openin
 test("清单没有重复，写法正确", () => {
   const all = [...known, ...old];
   assert.deepEqual(all.filter((x, i) => all.indexOf(x) !== i), []);
-  for (const line of (list + retired).trim().split("\n")) assert.match(line, /^[a-z][A-Za-z]{0,30}\.[A-Za-z0-9-]{1,40}\|[^|*]+\*?$/);
+  for (const line of (list + retired).split("\n").filter(Boolean)) assert.match(line, /^[a-z][A-Za-z]{0,30}\.[A-Za-z0-9-]{1,40}\|[^|*]+\*?$/);
   assert.deepEqual([...new Set(all.map((x) => x.split(".")[0]))].filter((x) => !screens[x]), [], "画面没有名称");
 });
 
