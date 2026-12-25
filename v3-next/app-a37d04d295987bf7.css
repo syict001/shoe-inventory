@@ -2430,5 +2430,5 @@ label.show-password input{width:20px;height:20px;min-height:20px;flex:none;margi
 #usageBody .usage-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 #usageBody .usage-table :is(th, td) { padding: 6px 4px; border-bottom: 1px solid #ddd; text-align: right; vertical-align: top; white-space: nowrap; }
 #usageBody .usage-table :is(th, td):nth-child(2) { text-align: left; white-space: normal; }
-#usageBody .usage-table .usage-detail td { text-align: left; white-space: normal; }
+#usageBody .usage-table .usage-who { color: #17633e; }
 #usageBody .usage-table button { min-height: 28px; padding: 0; background: none; color: inherit; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

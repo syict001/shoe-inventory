@@ -31,6 +31,7 @@ const usage = (() => {
   function login() {
     return mode === "cloud" ? V3Cloud.usageLogin() : mode === "warehouse" ? warehouseAuth.usageLogin() : null;
   }
+  // 免登录体验和「先试用，不保存」分不出是谁，不统计
   function whoNow() {
     if (mode === "demo" || mode === "preview") return "demo";
     return login()?.who || "gate";
@@ -50,8 +51,9 @@ const usage = (() => {
   }
 
   function count(id, column) {
-    const who = whoNow(),
-      states = load(STATES) || {},
+    const who = whoNow();
+    if (who === "demo") return;
+    const states = load(STATES) || {},
       state = states[who];
     // 刚登录还不知道这个账号的开关：先记着，问到了再决定留不留
     if (!(state ? state.on : states.gate?.on)) return;
@@ -93,14 +95,13 @@ const usage = (() => {
       clearTimeout(timer);
     }
   }
-  const envOf = (who) => (who === "demo" ? "demo" : "gate");
 
   function learn(who, answer) {
     if (typeof answer?.on !== "boolean" || typeof answer.epoch !== "string") throw Error("usage answer");
     const states = load(STATES) || {};
     states[who] = { on: answer.on, epoch: answer.epoch, at: Date.now() };
     const kept = Object.entries(states).sort((a, b) => b[1].at - a[1].at);
-    store(STATES, Object.fromEntries(kept.filter(([k], i) => i < 12 || k === "gate" || k === "demo")));
+    store(STATES, Object.fromEntries(kept.filter(([k], i) => i < 12 || k === "gate")));
     asked[who] = Date.now();
     for (const key of batches()) {
       const batch = load(key);
@@ -113,11 +114,12 @@ const usage = (() => {
   async function send(keepalive) {
     const token = login()?.token,
       me = whoNow();
-    for (const who of new Set([me, "gate", "demo"])) {
-      const signed = who !== "gate" && who !== "demo";
+    for (const who of new Set([me, "gate"])) {
+      if (who === "demo") continue;
+      const signed = who !== "gate";
       const mine = batches().filter((k) => load(k)?.who === who);
       if ((who === me || mine.length) && !(Date.now() - asked[who] < ASK_EVERY))
-        learn(who, await call("status", { p_env: envOf(who) }, signed ? token : "", keepalive));
+        learn(who, await call("status", { p_env: "gate" }, signed ? token : "", keepalive));
       for (const key of mine) {
         const batch = load(key);
         if (!batch || batch.epoch === null) continue;
@@ -128,7 +130,7 @@ const usage = (() => {
         const rows = Object.entries(batch.rows).map(([k, v]) => [...k.split("|"), ...v]);
         const answer = await call(
           "add",
-          { p_batch: key.slice(BATCH.length), p_epoch: batch.epoch, p_env: envOf(who), p_rows: rows },
+          { p_batch: key.slice(BATCH.length), p_epoch: batch.epoch, p_env: "gate", p_rows: rows },
           signed ? token : "",
           keepalive,
         );
@@ -146,8 +148,8 @@ const usage = (() => {
     tried[whoNow()] = true; // 换了账号马上问一次；问不到就等下一个 5 分钟，不反复打扰服务器
     try {
       for (const key of batches()) {
-        const touched = load(key)?.touched;
-        if (!touched || Date.now() - touched > KEEP) localStorage.removeItem(key);
+        const batch = load(key);
+        if (!batch?.touched || batch.who === "demo" || Date.now() - batch.touched > KEEP) localStorage.removeItem(key);
       }
       await send(keepalive);
     } catch (_) {
