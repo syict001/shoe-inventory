@@ -801,7 +801,6 @@ function showTestOwnerManagement(view = "main") {
           "基础资料",
           managementLine("manage.customers", "客户管理", "customer", 'data-action="customers"') +
             managementLine("manage.suppliers", "供货商管理", "supplier", 'data-action="suppliers"') +
-            (mode === "demo" && mallOpen(d) ? managementLine("", "客户商城", "customer", 'data-action="mall"') : "") +
             managementLine("manage.receiving", "收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
             managementLine("manage.warehouseAccounts", "库房账号", "user", 'id="warehouseAccountsLine"') +
             managementLine("manage.opening", "期初账", "receipt", 'id="openOpeningBooks"'),
@@ -823,15 +822,7 @@ function showTestOwnerManagement(view = "main") {
               "receipt",
               'id="sizePricesLine" role="switch" aria-checked="' + sizePricesAllowed(d) + '"',
               "switch",
-            ) +
-            (mode === "demo"
-              ? managementLine("", 
-                  "启用客户商城",
-                  "customer",
-                  'id="mallOpenLine" role="switch" aria-checked="' + mallOpen(d) + '"',
-                  "switch",
-                )
-              : ""),
+            ),
         ) +
         group(
           "账号",
@@ -872,14 +863,6 @@ function showTestOwnerManagement(view = "main") {
     };
     wireShopSwitch("#directIntakeLine", directIntakeAllowed, setDirectIntake);
     wireShopSwitch("#sizePricesLine", sizePricesAllowed, setSizePrices);
-    if (mode === "demo")
-      wireShopSwitch("#mallOpenLine", mallOpen, setMallOpen, () => {
-        void mallTick(); // 马上告诉客户页面
-        if (["home", "mall"].includes(screen)) refreshView();
-        const top = dlg.scrollTop;
-        showTestOwnerManagement();
-        dlg.scrollTop = top;
-      });
     dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {

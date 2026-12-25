@@ -520,7 +520,6 @@ login.warehouseSubmit|库房登录提交
 login.warehouseBack|返回店主登录
 login.showPassword|显示密码
 login.backFromRecovery|设新密码页返回登录
-login.guest|免登录体验
 login.warehouse|库房登录
 relogin.submit|继续使用
 relogin.passkey|通行密钥登录
@@ -744,57 +743,6 @@ const usage = (() => {
 
 // data/visits
 const V3Visit = (() => {
-  const endpoint = "https://gyetpewkngwpcpckcfex.supabase.co/rest/v1/rpc/inventory_v3_visit_demo_network",
-    publicKey = "sb_publishable_lqAjpkJ_e5ti9t7S-8q7XA_Ax7xIWJu";
-  function publicPage() {
-    return (
-      typeof location !== "undefined" &&
-      location.origin === "https://syict001.github.io" &&
-      /^\/shoe-inventory\/v3-test\/(?:index\.html)?$/.test(location.pathname)
-    );
-  }
-  function recordDemo(nick) {
-    if (!publicPage()) return;
-    try {
-      void fetch(endpoint, {
-        method: "POST",
-        headers: { apikey: publicKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_open: appRandomUUID(), p_nickname: nick || null }),
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        cache: "no-store",
-        keepalive: true,
-      }).catch(() => {});
-    } catch (_) {}
-  }
-  function safeNickname(raw) {
-    const nickname = String(raw || "").trim();
-    return nickname && Array.from(nickname).length <= 24 && !/[@\x00-\x1f\x7f]|[0-9]{7,}/.test(nickname)
-      ? nickname
-      : "";
-  }
-  function enterDemo(onEnter) {
-    if (!publicPage()) return onEnter();
-    dlg.innerHTML =
-      '<div class="row"><h2>开始体验</h2>' +
-      btn("login.demoClose", "关闭", "close") +
-      '</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button data-use="login.demoNickname" type="submit">用昵称进入</button><button data-use="login.demoAnonymous" type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
-    const form = dlg.querySelector("#demoNicknameForm"),
-      skip = dlg.querySelector("#demoAnonymous"),
-      status = dlg.querySelector("#demoNicknameStatus");
-    ((form.onsubmit = (ev) => {
-      ev.preventDefault();
-      const nickname = safeNickname(form.elements.nickname.value);
-      if (!nickname) {
-        ((status.hidden = !1), (status.textContent = "请填昵称（不要填手机号或邮箱），或点匿名进入。"));
-        return;
-      }
-      return (dlg.close(), onEnter(nickname));
-    }),
-      (skip.onclick = () => (dlg.close(), onEnter(""))),
-      dlg.open || dlg.showModal(),
-      (dlg.scrollTop = 0));
-  }
   async function offer() {
     const host = document.getElementById("visitPrivateEntry");
     if (!host || !(await V3Cloud.isVisitDeveloper()) || !host.isConnected) return;
@@ -906,7 +854,7 @@ const V3Visit = (() => {
       area.innerHTML = '<p class="meta">暂时读不到访问记录，请关闭后重试。</p>';
     }
   }
-  return { recordDemo, open, hide, enterDemo, offer };
+  return { open, hide, offer };
 })();
 
 // domain/constants
@@ -2427,80 +2375,6 @@ const V3Cloud = (() => {
   };
 })();
 
-// data/demo-ledger
-const V3Demo = (() => {
-  const API = "https://gyetpewkngwpcpckcfex.supabase.co/rest/v1/rpc/",
-    PUBLIC = "sb_publishable_lqAjpkJ_e5ti9t7S-8q7XA_Ax7xIWJu";
-  let revision = null;
-  async function rpc(name, body) {
-    const ctl = appAbortController(),
-      timer = setTimeout(() => ctl.abort(), 15e3);
-    try {
-      const r = await fetch(API + name, {
-        method: "POST",
-        headers: { apikey: PUBLIC, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        cache: "no-store",
-        signal: ctl.signal,
-      });
-      if (!r.ok)
-        throw Error(r.status === 429 ? "访问太频繁，请稍后再试" : "体验数据库暂时无法连接（" + r.status + "）");
-      return await r.json();
-    } catch (err) {
-      if (err?.name === "AbortError") throw Error("网络太慢或已经断开，请换个网络再试。");
-      if (err instanceof TypeError || err instanceof SyntaxError) throw Error("连不上服务器，请检查网络后再试。");
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  function accept(row) {
-    if (
-      !Number.isSafeInteger(row == null ? void 0 : row.revision) ||
-      row.revision < 1 ||
-      !row.payload ||
-      !TABLES.every((t) => Array.isArray(row.payload[t]))
-    )
-      throw Error("体验云端资料格式异常");
-    return ((revision = row.revision), row.payload);
-  }
-  async function sync(onlyChanges = !1) {
-    const row = await rpc("inventory_v3_guest_read", { p_revision: onlyChanges ? revision : null });
-    return (row == null ? void 0 : row.revision) === revision && onlyChanges && row.payload === void 0
-      ? null
-      : accept(row);
-  }
-  async function save(data) {
-    if (revision === null) throw Error("请先连接体验数据库");
-    const current = revision,
-      writeId = appRandomUUID();
-    if (new TextEncoder().encode(JSON.stringify(data)).length > 3e6) throw Error("体验空间不足，请减少样例图片");
-    let result;
-    try {
-      result = await rpc("inventory_v3_guest_write", { p_expected: current, p_write_id: writeId, p_payload: data });
-    } catch (err) {
-      try {
-        const row = await rpc("inventory_v3_guest_read", { p_revision: null });
-        if ((row == null ? void 0 : row.write_id) === writeId) {
-          accept(row);
-          return;
-        }
-      } catch (e2) {}
-      throw err;
-    }
-    if ((result == null ? void 0 : result.status) === "conflict")
-      throw Error("其他设备已更新，本次没有覆盖云端，系统将自动更新，请重新操作");
-    if ((result == null ? void 0 : result.status) === "rate") throw Error("体验区保存太频繁，请稍后再试");
-    if ((result == null ? void 0 : result.status) !== "saved" || result.revision !== current + 1)
-      throw Error("体验保存未成功");
-    revision = result.revision;
-  }
-  function clear() {
-    revision = null;
-  }
-  return { sync, save, clear, rpc, revision: () => revision };
-})();
-
 // domain/money
 const cents = (n) => Math.round(Number(n) * 100),
   yuan = (n) => n / 100,
@@ -2516,3 +2390,199 @@ const cents = (n) => Math.round(Number(n) * 100),
           day: "2-digit",
         }).format(t);
   };
+
+// app/state
+const businessListOrders = new Map();
+
+const ff = (n) => formatFinanceCents(n);
+
+("use strict");
+
+("use strict");
+
+const CASH_DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+
+const BUSINESS_TIMEZONE = "Asia/Shanghai";
+
+const businessDateFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: BUSINESS_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const readOnlyFinanceState = { tab: "receivables", when: "today", search: "", flowKind: "all", from: "", to: "" };
+
+const readOnlyFinanceTabs = Object.freeze({
+  receivables: "客户欠款",
+  payables: "待付货款",
+  refunds: "待退款",
+  unconfirmed: "退款待核",
+  flows: "收付流水",
+  profit: "毛利",
+});
+
+const root = document.getElementById("app"),
+  nav = document.getElementById("nav"),
+  dlg = document.getElementById("detail");
+
+let d,
+  screen = "home",
+  mode = "gate",
+  saving = !1,
+  cloudBlocked = !1;
+
+// 客户欠款、待付货款、按月对账各自的筛选、排序和展开了哪几家
+const debtListState = {
+  sale: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
+  purchase: { filter: "open", page: 1, sort: "debt", direction: -1, open: new Set() },
+};
+
+const monthlyStatementUI = {
+  month: "",
+  side: "customer",
+  customer: { page: 1, sort: "closing", direction: -1, open: new Set() },
+  supplier: { page: 1, sort: "closing", direction: -1, open: new Set() },
+};
+
+let navSession = "",
+  navState = null,
+  navClosePending = null,
+  draftTouched = false;
+
+const screenNames = new Set([
+  "home",
+  "purchase",
+  "sale",
+  "ship",
+  "stock",
+  "stockboxes",
+  "return",
+  "finance",
+  "customers",
+  "suppliers",
+  "records",
+]);
+
+let shipFilterKey = "all";
+
+root.addEventListener("input", (ev) => {
+  if (ev.isTrusted && ["purchase", "sale"].includes(screen)) draftTouched = true;
+});
+
+root.addEventListener("change", (ev) => {
+  if (ev.isTrusted && ["purchase", "sale"].includes(screen)) draftTouched = true;
+});
+
+window.addEventListener("popstate", (ev) => {
+  if (mode === "gate" || !navSession) return;
+  const previous = navState,
+    target = ev.state;
+  if (!target || target.shoeNav !== navSession || !screenNames.has(target.screen)) {
+    if (previous && screen !== "home") {
+      navWrite(previous);
+      if (!saving) route("home");
+    }
+    return;
+  }
+  const pending = navClosePending;
+  navClosePending = null;
+  if (!saving && !pending && target.screen !== screen && offerSupplierWorkDraftBeforeLeave(() => history.back())) {
+    navWrite(previous || navSnapshot());
+    return;
+  }
+  if (saving || (!pending && target.screen !== screen && !mayLeaveDraft())) {
+    navWrite(previous || navSnapshot());
+    if (saving) appAlert("正在保存，请稍候再返回。", "note");
+    return;
+  }
+  if (!pending && dlg.open && !["detail", "zoom", "wheel"].includes(target.layer) && !mayLeaveDialog()) {
+    navWrite(previous || navSnapshot("detail"));
+    return;
+  }
+  navState = target;
+  const wheel = document.getElementById("shoeSelectWheel");
+  if (wheel?.open && target.layer !== "wheel") wheel.close();
+  const zoom = document.getElementById("textZoom");
+  if (zoom?.open && target.layer !== "zoom" && target.layer !== "wheel") zoom.close();
+  if (dlg.open && target.layer !== "detail" && target.layer !== "zoom" && target.layer !== "wheel") {
+    if (pending === "detail") {
+      navWrite(navSnapshot("detail", target.depth + 1));
+      return;
+    }
+    if (returnToManagement()) {
+      navWrite(navSnapshot("detail", target.depth + 1)); // 手机返回键也先回到管理
+      return;
+    }
+    dlg.close();
+  }
+  if (
+    (target.layer === "wheel" && !wheel?.open) ||
+    (target.layer === "zoom" && !zoom?.open) ||
+    (target.layer === "detail" && !dlg.open)
+  ) {
+    navWrite({ ...target, layer: "" }, true);
+  }
+  if (pending && target.screen !== screen) {
+    navWrite(navSnapshot("", target.depth + 1)); // 刚关弹窗就切了页：留在新页，不带回去
+  } else if (target.screen !== screen) {
+    filter = target.filter || "all";
+    shipFilterKey = target.shipFilter || "all";
+    returnView = target.returnFilter || "pending";
+    returnPageNo = 1;
+    route(target.screen, true);
+  } else if (screen === "records" && target.filter !== filter) {
+    // Closing a picker popped the old URL state, not a user request to restore the old selection.
+    if (pending === "wheel") navWrite({ ...target, filter }, true);
+    else {
+      filter = target.filter || "all";
+      render();
+    }
+  } else if (screen === "ship" && (target.shipFilter || "all") !== shipFilterKey) {
+    // 滚轮关闭也会走到这里，要留住刚选的状态
+    if (pending === "wheel") navWrite({ ...target, shipFilter: shipFilterKey }, true);
+    else {
+      shipFilterKey = target.shipFilter || "all";
+      render();
+    }
+  } else if (screen === "return" && (target.returnFilter || "pending") !== returnView) {
+    returnView = target.returnFilter || "pending";
+    returnPageNo = 1;
+    render();
+  }
+});
+
+navigationDialog(dlg, "detail");
+
+const e = (s) =>
+    String(s != null ? s : "").replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    ),
+  fmt = (n) => "¥" + money(n).toFixed(2),
+  dt = (x) =>
+    beijingDateKey(x) ? beijingClock(x).toISOString().slice(0, 19).replace("T", " ") + "（北京时间）" : "日期未记录",
+  items = [
+    ["home", "⌂", "首页"],
+    ["purchase", "↓", "进货"],
+    ["sale", "＋", "销售"],
+    ["ship", "⇢", "发货"],
+    ["stock", "▤", "库存"],
+    ["return", "↶", "退货"],
+    ["finance", "¥", "对账"],
+  ],
+  // use 是按钮的固定编号（见 data/usage-buttons.js），改名字、换语言都不要改它
+  btn = (use, label2, action, cls = "secondary") =>
+    '<button type="button"' +
+    (use ? ' data-use="' + use + '"' : "") +
+    ' class="' +
+    cls +
+    '" data-action="' + e(action) + '">' + e(label2) + "</button>";
+
+let loginDeadlineTimer = 0;
+
+const warehouseDesk = { busy: false, enabled: false, version: 0, checkedAt: 0, syncedAt: 0, error: "", problems: [] };
+
+let warehouseSnapshot = null,
+  warehouseLoading = false,
+  warehouseConfirming = false;

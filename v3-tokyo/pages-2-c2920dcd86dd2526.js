@@ -1582,7 +1582,6 @@ function home() {
     '<div class="tiles home-summary-strip">' +
     homeOwnerStats() +
     "</div>" +
-    mallTile() +
     '<div class="row home-pending-head"><h2>待发货订单</h2>' +
     btn("home.moreOrders", "更多", "ship-pending") +
     "</div>" +
@@ -1624,179 +1623,13 @@ function homeOrderRows(orders) {
 }
 
 // pages/issues
-async function testIssueRequest(action, body = {}) {
-  const response = await fetch(testOwnerApiUrl + "/rest/v1/rpc/inventory_v3_test_issue_" + action, {
-    method: "POST",
-    cache: "no-store",
-    headers: { apikey: testOwnerApiKey, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) throw Error("暂时无法连接，请稍后重试。");
-  return response.json();
-}
-
-function questionCounterpart(author) {
-  return author === "开发者" ? "店主" : author === "店主" ? "开发者" : "";
-}
-
-function issueRoleField(label, preferred = "") {
-  const roles = ["开发者", "店主"];
-  return (
-    "<label>" +
-    label +
-    '<select name="author" required><option value="">请选择</option>' +
-    roles.map((role) => "<option" + (role === preferred ? " selected" : "") + ">" + role + "</option>").join("") +
-    "</select></label>"
-  );
-}
-
-function issueWaitingText(topic) {
-  const expected = questionCounterpart(topic.asked_by);
-  return expected && !topic.replies.some((r) => r.answered_by === expected) ? "待" + expected + "回答" : "";
-}
-
-function showTestIssueList() {
-  dlg.innerHTML =
-    '<div class="row"><h2>问题一览</h2>' +
-    btn("issues.close", "关闭", "close") +
-    "</div>" +
-    '<p class="meta">提问和答复会公开显示在测试版，不用登录。请勿填写电话、客户资料或账套信息。</p>' +
-    '<details class="panel" id="testNewIssue"><summary data-use="issues.new">新增问题</summary><form id="testCreateIssue">' +
-    issueRoleField("提问人") +
-    '<label>问题标题<input name="title" maxlength="120" required></label>' +
-    '<label>问题描述<textarea name="body" rows="2" maxlength="800" required></textarea></label>' +
-    '<label>建议解决方案（选填）<textarea name="solution" rows="2" maxlength="800"></textarea></label>' +
-    '<button data-use="issues.submit" type="submit">发布问题</button><p class="meta" role="status"></p></form></details>' +
-    '<div id="testIssueBoard" aria-live="polite">正在读取问题…</div>';
-  const close = dlg.querySelector('[data-action="close"]');
-  close.onclick = (evt) => {
-    evt.stopPropagation();
-    dlg.close();
-  };
-  dlg.open || dlg.showModal();
-  dlg.scrollTop = 0;
-  const board = dlg.querySelector("#testIssueBoard"),
-    form = dlg.querySelector("#testCreateIssue");
-  const submitStatus = (r, fallback) => {
-    if (r.status !== "saved") throw Error(r.status === "rate" ? "提交太频繁，请稍后再试。" : fallback);
-  };
-  const replyList = (rows) =>
-    rows.length
-      ? "<ul>" +
-        rows
-          .map(
-            (x) =>
-              '<li style="white-space:pre-wrap;overflow-wrap:anywhere">' +
-              "<b>答复人：" +
-              e(x.answered_by || "未署名") +
-              "</b> <small>" +
-              e(dt(x.time)) +
-              "</small><br>" +
-              e(x.answer) +
-              "</li>",
-          )
-          .join("") +
-        "</ul>"
-      : "还没有答复。";
-  const block = (x) =>
-    '<section class="panel" data-topic="' +
-    e(x.id) +
-    '"><h3>' +
-    e(x.title) +
-    "</h3>" +
-    '<p class="meta">提问人：' +
-    e(x.asked_by || "未署名") +
-    (x.time ? " · " + e(dt(x.time)) : "") +
-    "</p>" +
-    (x.body ? '<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>问题描述：</b>' + e(x.body) + "</p>" : "") +
-    '<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>建议解决方案：</b>' +
-    e(x.solution || "待讨论") +
-    "</p>" +
-    '<p class="meta" data-issue-waiting>' +
-    e(issueWaitingText(x)) +
-    '</p><div class="meta" data-reply-list>' +
-    replyList(x.replies) +
-    '</div><form data-test-issue="' +
-    e(x.id) +
-    '">' +
-    issueRoleField("答复人", questionCounterpart(x.asked_by)) +
-    '<label>你的答复<textarea name="answer" rows="2" maxlength="800" required></textarea></label>' +
-    '<button data-use="issues.reply" type="submit">提交答复</button><p class="meta" role="status"></p></form></section>';
-  async function refresh() {
-    const topics = await testIssueRequest("topics");
-    if (!board.isConnected || !Array.isArray(topics)) return;
-    const existing = new Map([...board.querySelectorAll("[data-topic]")].map((n) => [n.dataset.topic, n]));
-    if (!existing.size) board.textContent = topics.length ? "" : "还没有问题。";
-    for (const x of [...topics].reverse()) {
-      const found = existing.get(x.id);
-      if (found) {
-        found.querySelector("[data-reply-list]").innerHTML = replyList(x.replies);
-        found.querySelector("[data-issue-waiting]").textContent = issueWaitingText(x);
-        existing.delete(x.id);
-        continue;
-      }
-      board.insertAdjacentHTML("afterbegin", block(x));
-    }
-    for (const n of existing.values()) n.remove();
-  }
-  const sub = async (target, work) => {
-    const button = target.querySelector('button[type="submit"]'),
-      status = target.querySelector("[role=status]");
-    button.disabled = true;
-    showMessage(status, "正在保存…");
-    try {
-      showMessage(status, await work(), "ok");
-      target.reset();
-      await refresh().catch(() => {});
-    } catch (err) {
-      showMessage(status, err.message);
-    } finally {
-      button.disabled = false;
-    }
-  };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    void sub(form, async () => {
-      submitStatus(
-        await testIssueRequest("create_named", {
-          p_title: form.elements.title.value.trim(),
-          p_body: form.elements.body.value.trim(),
-          p_author: form.elements.author.value.trim(),
-          p_solution: form.elements.solution.value.trim(),
-        }),
-        "请填写提问人、问题标题和描述。",
-      );
-      return "问题已发布。";
-    });
-  };
-  board.onsubmit = (e) => {
-    e.preventDefault();
-    const f = e.target;
-    if (!f.matches("[data-test-issue]")) return;
-    void sub(f, async () => {
-      submitStatus(
-        await testIssueRequest("reply_named", {
-          p_issue: f.dataset.testIssue,
-          p_answer: f.elements.answer.value.trim(),
-          p_author: f.elements.author.value.trim(),
-        }),
-        "请填写答复人和答复内容。",
-      );
-      return "答复已保存。";
-    });
-  };
-  void refresh().catch(() => {
-    if (board.isConnected) board.textContent = "暂时无法读取问题，请关闭后重开。";
-  });
-}
-
 function openUserGuide() {
   window.open("./help.html", "_blank", "noopener");
 }
 
 function mountLoginIssueLink() {
   const panel = root.querySelector(".auth-panel");
-  if (!panel || panel.querySelector("#testLoginIssues")) return;
+  if (!panel || panel.querySelector("#userGuide")) return;
   const guideRow = document.createElement("p"),
     guide = document.createElement("a");
   guide.id = "userGuide";
@@ -1806,561 +1639,6 @@ function mountLoginIssueLink() {
   guide.textContent = "使用说明";
   guideRow.append(guide);
   panel.append(guideRow);
-  const p = document.createElement("p"),
-    link = document.createElement("a");
-  link.id = "testLoginIssues";
-  link.href = "#test-issues";
-  link.textContent = "问题一览";
-  link.onclick = (evt) => {
-    evt.preventDefault();
-    showTestIssueList();
-  };
-}
-
-// pages/mall
-// 客户商城（店主这边）：接客户订单、选哪些鞋对外展示。目前只接测试区。
-function mallCall(name, body = {}) {
-  return V3Demo.rpc("inventory_v3_mall_admin_" + name, body);
-}
-
-function mallLink() {
-  return new URL("./shop.html", location.href.split(/[?#]/)[0]).href;
-}
-
-function mallPending() {
-  return mallDesk.orders.filter((o) => o.status === "pending" || o.status === "accepting").length;
-}
-
-function mallTile() {
-  // 关了以后，还没处理的客户订单仍要看得到
-  return mode !== "demo" || !mallDesk.loaded || !(mallOpen(d) || mallPending())
-    ? ""
-    : '<button type="button" class="tile home-stat mall-home" data-action="mall"><span>客户商城</span><strong>待接单 ' +
-        mallPending() +
-        ' 单<i aria-hidden="true">›</i></strong></button>';
-}
-
-async function mallRead() {
-  const row = await mallCall("read");
-  if (mode !== "demo") return;
-  const next = JSON.stringify(row),
-    changed = next !== mallDesk.seen;
-  Object.assign(mallDesk, {
-    loaded: true,
-    error: "",
-    seen: next,
-    readAt: Date.now(),
-    items: row.items,
-    orders: row.orders,
-    revision: row.revision,
-  });
-  if (changed && !saving && !isEditing() && ["home", "mall"].includes(screen)) refreshView();
-}
-
-// 账本有变动就把可订双数和发货进度发上去；做到一半的接单在这里补完
-async function mallSettle(force = false) {
-  const revision = V3Demo.revision();
-  if (!revision || !mallDesk.loaded) return false;
-  if (!mallDesk.items.length && !mallDesk.orders.length) return true;
-  const open = mallOpen(d);
-  if (force || mallDesk.revision !== revision || mallDesk.sentOpen !== open) {
-    const result = await mallCall("publish", {
-      p_revision: revision,
-      p_stock: open ? mallStockRows(d, mallDesk.items) : [], // 关了就没有可订双数，客户下不了新单
-      p_progress: mallProgress(d, mallDesk.orders),
-    });
-    if (result.status !== "saved") return false;
-    mallDesk.revision = revision;
-    mallDesk.sentOpen = open;
-  }
-  let finished = false;
-  for (const order of mallDesk.orders.filter((o) => o.status === "accepting")) {
-    const made = mallSaleOf(d, order.id);
-    if (!made) continue;
-    const result = await mallCall("finish", { p_order: order.id, p_sale_id: made.id, p_sale_no: orderNumber(made) });
-    if (result.status !== "accepted") return false;
-    finished = true;
-  }
-  if (finished) {
-    await mallRead();
-    return mallSettle(true); // 把刚接的单的进度也发给客户
-  }
-  return true;
-}
-
-async function mallTick() {
-  if (mode !== "demo" || document.hidden || saving || syncing || mallDesk.busy || !d) return;
-  const watching = ["home", "mall"].includes(screen),
-    due = !mallDesk.loaded || (watching && Date.now() - mallDesk.readAt > 15e3),
-    changed =
-      mallDesk.loaded &&
-      V3Demo.revision() &&
-      (V3Demo.revision() !== mallDesk.revision || mallDesk.sentOpen !== mallOpen(d));
-  if (!due && !changed) return;
-  mallDesk.busy = true;
-  try {
-    if (due || changed) await mallRead();
-    await mallSettle();
-  } catch (err) {
-    mallDesk.error = err.message;
-    mallDesk.readAt = Date.now();
-  } finally {
-    mallDesk.busy = false;
-  }
-}
-
-// 用户点了按钮：等后台那一次结束再做
-async function mallExclusive(work) {
-  for (let i = 0; mallDesk.busy && i < 100; i++) await new Promise((ok) => setTimeout(ok, 100));
-  mallDesk.busy = true;
-  try {
-    return await work();
-  } finally {
-    mallDesk.busy = false;
-  }
-}
-
-function mallOrderState(order) {
-  if (order.status === "accepted") return mallSaleOf(d, order.id)?.status || "已接单";
-  return {
-    pending: "待接单",
-    accepting: "接单未完成",
-    rejected: "未接单",
-    cancelled: "客户已取消",
-    expired: "超时已释放",
-  }[order.status];
-}
-
-function mallOrderLines(order) {
-  return (
-    '<ul class="mall-lines">' +
-    order.lines
-      .map(
-        (l) =>
-          "<li><span>" +
-          e([l.brand, l.sku, l.color].filter(Boolean).join(" · ")) +
-          "</span><span>" +
-          e(l.size) +
-          " 码 × " +
-          l.qty +
-          " 双</span><b>¥" +
-          statementMoney(l.price_fen * l.qty) +
-          "</b></li>",
-      )
-      .join("") +
-    "</ul>"
-  );
-}
-
-function mallOrderCard(order) {
-  const open = order.status === "pending" || order.status === "accepting",
-    made = mallSaleOf(d, order.id),
-    pairs = order.lines.reduce((n, l) => n + l.qty, 0),
-    hours = Math.max(0, Math.ceil((new Date(order.expires_at) - Date.now()) / 36e5));
-  return (
-    '<article class="record mall-order"><div class="row"><h3>' +
-    e(order.customer) +
-    '</h3><span class="status' +
-    (open ? " pending" : "") +
-    '">' +
-    mallOrderState(order) +
-    '</span></div><p class="meta">' +
-    e(order.no) +
-    " · " +
-    e(dt(order.created_at).slice(5, 16)) +
-    (order.status === "pending" ? " · 库存保留还剩约 " + hours + " 小时" : "") +
-    "</p>" +
-    mallOrderLines(order) +
-    '<p class="mall-total">共 ' +
-    pairs +
-    " 双，合计 <b>¥" +
-    statementMoney(order.total_fen) +
-    '</b></p><p class="meta">收货：' +
-    e([order.recipient, order.phone, order.address].join("，")) +
-    "</p>" +
-    (order.note ? '<p class="meta">客户备注：' + e(order.note) + "</p>" : "") +
-    (order.reason ? '<p class="meta">未接单原因：' + e(order.reason) + "</p>" : "") +
-    '<div class="actions">' +
-    (open ? btn("", "接单", "mall-accept:" + order.id, "") + (made ? "" : btn("", "不接单", "mall-reject:" + order.id)) : "") +
-    (made ? btn("", "查看销售单", "detail:sale:" + made.id) : "") +
-    "</div></article>"
-  );
-}
-
-function mallItemRow(color, item) {
-  const state = !item ? "未展示" : !item.listed ? "已下架" : item.orderable ? "展示中" : "展示中 · 暂停订货";
-  return (
-    '<button type="button" class="mall-item-row" data-action="mall-item:' +
-    e(encodeURIComponent(color.key)) +
-    '"><span><b>' +
-    e([color.brand, color.sku, color.color].filter(Boolean).join(" · ")) +
-    "</b><small>可用 " +
-    color.qty +
-    " 双" +
-    (item ? " · 售价 ¥" + statementMoney(item.price_fen) + (item.photo_version ? "" : " · 没有照片") : "") +
-    '</small></span><span class="status' +
-    (item?.listed ? "" : " mall-off") +
-    '">' +
-    state +
-    "</span></button>"
-  );
-}
-
-function mallPage() {
-  if (mode !== "demo" || !mallDesk.loaded) {
-    root.innerHTML =
-      head("客户商城") +
-      '<p class="notice" role="status">' +
-      e(
-        mode !== "demo"
-          ? "客户商城正在测试区试用，正式账套还没有开放。请退出后点「免登录体验」试用。"
-          : mallDesk.error || "正在读取客户商城…",
-      ) +
-      "</p>";
-    void mallTick();
-    return;
-  }
-  if (!mallOpen(d) && !mallPending()) {
-    root.innerHTML =
-      head("客户商城") + '<p class="notice" role="status">客户商城已关闭。要用时，请在「管理」里打开。</p>';
-    return;
-  }
-  const items = new Map(mallDesk.items.map((i) => [i.product_id + "\n" + i.color, i])),
-    waiting = mallPending(),
-    listed = mallDesk.items.filter((i) => i.listed).length,
-    tab = mallDesk.tab;
-  let body;
-  if (tab === "orders") {
-    const rank = (o) => (o.status === "pending" || o.status === "accepting" ? 0 : 1),
-      orders = [...mallDesk.orders].sort((a, b) => rank(a) - rank(b));
-    body = orders.length
-      ? orders.map(mallOrderCard).join("")
-      : '<div class="empty">还没有客户订单。把客户链接发给客户就能下单。</div>';
-  } else {
-    const colors = mallColors(d)
-      .filter((c) => items.has(c.key) || c.qty > 0)
-      .sort(
-        (a, b) =>
-          Number(!!items.get(b.key)?.listed) - Number(!!items.get(a.key)?.listed) ||
-          a.sku.localeCompare(b.sku, "zh-CN"),
-      );
-    body =
-      '<label class="mall-search">查找型号、品牌或颜色<input type="search" id="mallSearch" autocomplete="off"></label><p class="meta">点一款鞋，设定售价、照片和是否展示。没有选中的鞋，客户看不到。</p><div class="mall-items">' +
-      (colors.map((c) => mallItemRow(c, items.get(c.key))).join("") || '<div class="empty">没有找到有库存的鞋</div>') +
-      "</div>";
-  }
-  root.innerHTML =
-    head("客户商城") +
-    '<div class="mall-share"><p class="notice">测试区：所有人都能看到这里的订单，请勿填写真实姓名、电话和地址。订单 7 天后自动删除。</p><div class="actions">' +
-    btn("", "复制客户链接", "mall-copy", "") +
-    '<a class="mall-open" href="' +
-    e(mallLink()) +
-    '" target="_blank" rel="noopener">打开客户页面</a></div></div><div class="mall-tabs" role="group" aria-label="客户商城">' +
-    [
-      ["orders", "客户订单（待接单 " + waiting + "）"],
-      ["items", "展示商品（" + listed + "）"],
-    ]
-      .map(
-        ([key, name]) =>
-          '<button type="button" data-action="mall-tab:' +
-          key +
-          '" aria-pressed="' +
-          String(tab === key) +
-          '" class="' +
-          (tab === key ? "" : "secondary") +
-          '">' +
-          name +
-          "</button>",
-      )
-      .join("") +
-    "</div>" +
-    (mallDesk.error ? '<p class="notice" role="status">' + e(mallDesk.error) + "</p>" : "") +
-    body;
-  const search = document.getElementById("mallSearch");
-  if (search)
-    search.oninput = () => {
-      const wanted = search.value.trim().toLowerCase();
-      for (const row of root.querySelectorAll(".mall-item-row"))
-        row.hidden = !row.querySelector("b").textContent.toLowerCase().includes(wanted);
-    };
-}
-
-async function mallCopy(button) {
-  const link = mallLink();
-  try {
-    await navigator.clipboard.writeText(link);
-    button.textContent = interfaceLanguage.translate("已复制，可发给客户");
-  } catch (err) {
-    window.prompt(interfaceLanguage.translate("请长按复制客户链接"), link);
-  }
-}
-
-function mallDialog(title, body, submit) {
-  dlg.innerHTML =
-    '<form class="mall-form" novalidate><div class="row"><h2 tabindex="-1" autofocus>' +
-    title +
-    "</h2>" +
-    btn("", "关闭", "close") +
-    "</div>" +
-    body +
-    '<p class="notice" role="status" hidden></p><div class="actions"><button type="submit">' +
-    submit +
-    "</button></div></form>";
-  const form = dlg.querySelector("form"),
-    status = form.querySelector("[role=status]"),
-    go = form.querySelector("[type=submit]");
-  dlg.open || dlg.showModal();
-  dlg.scrollTop = 0;
-  return {
-    form,
-    go,
-    report: (message) => {
-      showMessage(status, message);
-    },
-  };
-}
-
-function openMallAccept(id) {
-  const order = mallDesk.orders.find((o) => o.id === id);
-  if (!order || saving) return;
-  if (mallSaleOf(d, id)) {
-    void mallExclusive(() => mallSettle(true)).catch((err) => appAlert(err.message)); // 上次销售单已生成，只差最后一步
-    return;
-  }
-  const { sure, near } = mallCustomerMatch(d, order),
-    others = d.customers.filter((c) => !c.inactive_at && !near.includes(c)),
-    option = (c) =>
-      '<option value="' +
-      e(c.id) +
-      '"' +
-      (c === sure ? " selected" : "") +
-      ">" +
-      e([c.name, c.phone].filter(Boolean).join(" · ")) +
-      "</option>";
-  const { form, go, report } = mallDialog(
-    "接单",
-    "<p><b>" +
-      e(order.customer) +
-      "</b> · " +
-      e(order.no) +
-      "</p>" +
-      mallOrderLines(order) +
-      '<p class="mall-total">合计 <b>¥' +
-      statementMoney(order.total_fen) +
-      '</b></p><p class="meta">收货：' +
-      e([order.recipient, order.phone, order.address].join("，")) +
-      '</p><label>登记到哪位客户<select name="customer"><option value="">新客户</option>' +
-      near.map(option).join("") +
-      others.map(option).join("") +
-      "</select></label>" +
-      (near.length && !sure ? '<p class="notice">有姓名或电话相同的客户，请核对是不是同一位。</p>' : "") +
-      '<label data-new-name>新客户名称<input name="name" maxlength="60" autocomplete="off" value="' +
-      e(order.customer) +
-      '"></label><label class="mall-check"><input type="checkbox" name="notify" checked> 同时通知库房配货</label><p class="meta">接单后生成销售单，占用库存。收款照旧在对账里登记。</p>',
-    "确认接单",
-  );
-  const select = form.elements.customer,
-    nameBox = form.querySelector("[data-new-name]"),
-    paint = () => (nameBox.hidden = !!select.value);
-  select.onchange = paint;
-  paint();
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (go.disabled) return;
-    go.disabled = true;
-    report("正在保存…");
-    const choice = {
-      customerId: select.value,
-      customerName: form.elements.name.value,
-      notify: form.elements.notify.checked,
-    };
-    try {
-      if (syncPending) await syncPending.catch(() => {});
-      check(!clockBlock(), clockBlock());
-      acceptMallOrder(appCloneData(d), order, choice); // 先试算：库存不够或客户重名，就不锁客户的订单
-      await mallExclusive(async () => {
-        const claim = await mallCall("claim", { p_order: id });
-        if (claim.status !== "accepting") {
-          await mallRead();
-          throw Error("客户已取消、已超时，或其他设备已处理这张订单。请关闭后重新核对");
-        }
-        let failure = "",
-          saleId = "";
-        if (syncPending) await syncPending.catch(() => {});
-        const ok = await act(
-          () => {
-            saleId = acceptMallOrder(d, order, choice);
-          },
-          (message) => (failure = message),
-          () => {},
-          false,
-        );
-        if (!ok) {
-          await mallRead();
-          throw Error(failure || "没有保存，请稍后再试");
-        }
-        const settled = await mallRead()
-          .then(() => mallSettle(true))
-          .catch(() => false);
-        if (!form.isConnected) return;
-        dlg.innerHTML =
-          '<div data-view-only><div class="row"><h2>已接单</h2>' +
-          btn("", "关闭", "close") +
-          "</div><p>已生成销售单 <b>" +
-          e(orderNumber(get(d, "sales", saleId))) +
-          "</b>。</p>" +
-          (settled ? "" : '<p class="notice">客户那边的状态稍后自动更新。</p>') +
-          '<div class="actions">' +
-          btn("", "查看销售单", "detail:sale:" + saleId, "") +
-          "</div></div>";
-        if (screen === "mall") render();
-      });
-    } catch (err) {
-      report(err.message);
-      go.disabled = false;
-    }
-  };
-}
-
-function openMallReject(id) {
-  const order = mallDesk.orders.find((o) => o.id === id);
-  if (!order || saving) return;
-  const { form, go, report } = mallDialog(
-    "不接单",
-    "<p><b>" +
-      e(order.customer) +
-      "</b> · " +
-      e(order.no) +
-      '</p><p>不接单后，这些鞋会重新对外展示可订。客户能看到您填写的原因。</p><label>原因（可不填）<input name="reason" maxlength="100" autocomplete="off"></label>',
-    "确认不接单",
-  );
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (go.disabled) return;
-    go.disabled = true;
-    try {
-      await mallExclusive(async () => {
-        const result = await mallCall("reject", { p_order: id, p_reason: form.elements.reason.value });
-        await mallRead();
-        check(result.status === "rejected", "这张订单已被处理，请关闭后重新核对");
-      });
-      dlg.close();
-      if (screen === "mall") render();
-    } catch (err) {
-      report(err.message);
-      go.disabled = false;
-    }
-  };
-}
-
-function openMallItem(key) {
-  const color = mallColors(d).find((c) => c.key === key);
-  if (!color || saving) return;
-  const item = mallDesk.items.find((i) => i.product_id + "\n" + i.color === key),
-    variants = new Set(color.sizes.map((s) => s.variant_id)),
-    last = d.sale_lines.filter((l) => variants.has(l.variant_id)).at(-1);
-  let photo; // undefined：不改；""：去掉
-  const { form, go, report } = mallDialog(
-    item ? "修改展示商品" : "设为展示商品",
-    "<p><b>" +
-      e([color.brand, color.sku, color.color].filter(Boolean).join(" · ")) +
-      '</b></p><p class="meta">可用库存：' +
-      e(
-        color.sizes
-          .filter((s) => s.qty)
-          .map((s) => s.size + " 码 " + s.qty + " 双")
-          .join("，") || "暂无",
-      ) +
-      '</p><div class="mall-photo" data-photo></div><div class="actions"><label class="secondary mall-file">选择照片<input type="file" accept="image/*" name="photo"></label><button type="button" class="secondary" data-drop hidden>去掉照片</button></div><label>对外售价（元）<input name="price" type="number" inputmode="decimal" min="0.01" step="0.01" value="' +
-      (item ? statementMoney(item.price_fen) : "") +
-      '" placeholder="' +
-      (last ? "最近售价 " + money(last.unit_price).toFixed(2) : "") +
-      '"></label><label class="mall-check"><input type="checkbox" name="listed"' +
-      (!item || item.listed ? " checked" : "") +
-      '> 对客户展示</label><label class="mall-check"><input type="checkbox" name="orderable"' +
-      (!item || item.orderable ? " checked" : "") +
-      "> 允许客户下单</label>",
-    "保存",
-  );
-  const box = form.querySelector("[data-photo]"),
-    drop = form.querySelector("[data-drop]"),
-    show = (src) => {
-      box.innerHTML = src ? '<img alt="商品照片">' : '<p class="meta">还没有照片</p>';
-      if (src) box.firstChild.src = src;
-      drop.hidden = !src;
-    };
-  show("");
-  if (item?.photo_version) {
-    box.innerHTML = '<p class="meta">正在读取照片…</p>';
-    mallCall("photo", { p_item: item.id }).then(
-      (src) => box.isConnected && photo === undefined && show(src || ""),
-      () => box.isConnected && photo === undefined && (box.innerHTML = '<p class="meta">照片暂时打不开</p>'),
-    );
-  }
-  drop.onclick = () => show((photo = ""));
-  form.elements.photo.onchange = async () => {
-    const file = form.elements.photo.files[0];
-    if (!file) return;
-    go.disabled = true;
-    report("正在处理照片…");
-    try {
-      photo = await photoData(file, 900, 0.75);
-      if (box.isConnected) show(photo);
-      report("");
-    } catch (err) {
-      report(err.message);
-    }
-    form.elements.photo.value = ""; // 移除后能再选同一张
-    go.disabled = false;
-  };
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (go.disabled) return;
-    const price = form.elements.price.value.trim();
-    if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(price) || !Number(price)) return report("请填写对外售价，最多两位小数");
-    go.disabled = true;
-    report("正在保存…");
-    try {
-      await mallExclusive(async () => {
-        const result = await mallCall("item", {
-          p_item: {
-            product_id: color.product_id,
-            color: color.color,
-            sku: color.sku,
-            name: color.name,
-            brand: color.brand,
-            category: color.category,
-            price_fen: cents(price),
-            listed: form.elements.listed.checked,
-            orderable: form.elements.orderable.checked,
-            ...(photo === undefined ? {} : { photo }),
-          },
-        });
-        check(result.status !== "full", "测试区最多展示 100 款");
-        check(result.status === "saved", "没有保存，请稍后再试");
-        await mallRead();
-        if (!(await mallSettle(true))) mallDesk.revision = 0; // 库存数稍后自动补发
-      });
-      dlg.close();
-      if (screen === "mall") render();
-    } catch (err) {
-      report(err.message);
-      go.disabled = false;
-    }
-  };
-}
-
-function mallAction(name, id, button) {
-  if (name === "mall") {
-    route("mall");
-    if (dlg.open && !saving) dlg.close();
-  } else if (name === "mall-copy") void mallCopy(button);
-  else if (name === "mall-tab") {
-    mallDesk.tab = id;
-    render();
-  } else if (name === "mall-accept") openMallAccept(id);
-  else if (name === "mall-reject") openMallReject(id);
-  else if (name === "mall-item") openMallItem(decodeURIComponent(id));
 }
 
 // pages/month-lock
@@ -2431,4 +1709,383 @@ function wireMonthLock() {
     reopen = document.getElementById("reopenMonth");
   if (lock) lock.onclick = () => openMonthLockDialog(document.getElementById("monthlyStatementMonth").value);
   if (reopen) reopen.onclick = () => openMonthLockDialog("");
+}
+
+// pages/opening
+const OPENING_TABS = [
+  ["stock", "老库存"],
+  ["customer", "客户欠我的"],
+  ["supplier", "我欠供货商的"],
+];
+
+function openingRows(tab) {
+  const rows =
+    tab === "customer"
+      ? d.sales
+          .filter((s) => s.opening)
+          .map((s) => ({
+            kind: "sale",
+            row: s,
+            party: get(d, "customers", s.customer_id).name,
+            text: fmt(s.opening_amount),
+            off: s.status === "已取消",
+          }))
+      : d.purchases
+          .filter((p) => p.opening === (tab === "stock" ? "stock" : "debt"))
+          .map((p) => {
+            const lines = d.purchase_lines.filter((l) => l.purchase_id === p.id),
+              v = lines[0] && get(d, "variants", lines[0].variant_id),
+              supplier = get(d, "suppliers", p.supplier_id).name;
+            return {
+              kind: "purchase",
+              row: p,
+              party: v ? get(d, "products", v.product_id).sku + " · " + v.color : supplier,
+              text: v
+                ? lines.reduce((n, l) => n + l.qty, 0) +
+                  " 双 · 进价 " +
+                  fmt(lines[0].unit_cost) +
+                  (lines[0].cost_estimated ? "（估计）" : "") +
+                  " · " +
+                  supplier
+                : fmt(p.opening_amount),
+              off: !!p.voided_at,
+            };
+          });
+  return rows.sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)));
+}
+
+function openingForm(tab) {
+  const note = '<label>备注（可不填）<input name="note" maxlength="120"></label>',
+    names = (rows) =>
+      '<datalist id="openingNames">' +
+      rows
+        .filter((r) => !r.inactive_at)
+        .map((r) => '<option value="' + e(r.name) + '">')
+        .join("") +
+      "</datalist>";
+  if (tab !== "stock")
+    return (
+      '<form id="openingForm"><label>' +
+      (tab === "customer" ? "客户名称" : "供货商名称") +
+      '<input name="party" list="openingNames" maxlength="120" autocomplete="off" required></label>' +
+      names(tab === "customer" ? d.customers : d.suppliers) +
+      "<label>" +
+      (tab === "customer" ? "现在还欠我多少（元）" : "我现在还欠他多少（元）") +
+      '<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
+      note +
+      '<button data-use="opening.saveDebt" type="submit">保存这一笔</button><p role="status" class="notice" hidden></p></form>'
+    );
+  return (
+    '<form id="openingForm"><label>供货商<input name="party" list="openingNames" maxlength="120" autocomplete="off"></label>' +
+    names(d.suppliers) +
+    '<label style="display:flex;align-items:center;gap:8px"><input name="unknown" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>不记得是哪家供货商</span></label><div class="fields"><label>型号<input name="sku" maxlength="120" required></label><label>鞋名（可不填）<input name="name" maxlength="120"></label><label>颜色<input name="color" maxlength="120" required></label><label>鞋类<select name="category" required><option value="女鞋">女鞋</option><option value="男鞋">男鞋</option></select></label></div><label>每双进价（元）<input name="cost" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label style="display:flex;align-items:center;gap:8px"><input name="estimated" type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>进价记不清，这是估计的</span></label><p class="meta">每个尺码现在有几双，没有就空着</p><div id="openingSizes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px"></div><div class="fields"><label>其他尺码<input name="extraSize" inputmode="decimal" maxlength="10"></label><label>双数<input name="extraQty" type="number" inputmode="numeric" min="1" step="1"></label></div>' +
+    note +
+    '<button data-use="opening.saveStock" type="submit">保存这一款</button><p role="status" class="notice" hidden></p></form>'
+  );
+}
+
+function openOpeningBooks(tab = "stock") {
+  if (saving || !["cloud", "demo", "preview"].includes(mode)) return;
+  const sum = openingSummary(d),
+    locked = openingLocked(d),
+    rows = openingRows(tab),
+    limit = 30;
+  dlg.innerHTML =
+    '<div class="row"><h2>期初账</h2>' +
+    btn("opening.close", "关闭", "close") +
+    '</div><p class="meta">开始用系统以前就有的库存和欠款，录在这里。不算新进货，也不算新销售。</p><p><b>老库存 ' +
+    e(sum.pairs) +
+    " 双 · " +
+    e(formatFinanceCents(sum.cost)) +
+    "</b><br>客户欠我 " +
+    e(formatFinanceCents(sum.receivable)) +
+    " · 我欠供货商 " +
+    e(formatFinanceCents(sum.payable)) +
+    '</p><div class="actions">' +
+    OPENING_TABS.map(
+      ([key, label]) =>
+        '<button data-use="opening.tab-' + key + '" type="button" class="' +
+        (key === tab ? "" : "secondary") +
+        '" data-opening-tab="' +
+        key +
+        '" aria-pressed="' +
+        (key === tab) +
+        '">' +
+        e(label) +
+        "</button>",
+    ).join("") +
+    "</div>" +
+    (locked ? '<p class="notice">期初账已锁定 · ' + e(dt(locked)) + "</p>" : openingForm(tab)) +
+    "<h3>已录 " +
+    rows.filter((r) => !r.off).length +
+    " 笔</h3><div>" +
+    rows
+      .slice(0, limit)
+      .map(
+        (r) =>
+          '<div class="record"><p><b>' +
+          e(r.party) +
+          "</b> · " +
+          e(r.text) +
+          (r.off ? " · 已作废" : "") +
+          '</p><button data-use="opening.detail" type="button" class="secondary" data-opening-detail="' +
+          e(r.kind + ":" + r.row.id) +
+          '">详情</button></div>',
+      )
+      .join("") +
+    (rows.length > limit ? '<p class="meta">只显示最近 30 笔，其余到“业务记录”里查。</p>' : "") +
+    '</div><div class="actions">' +
+    (locked
+      ? '<button data-use="opening.unlock" type="button" class="secondary" id="openingUnlock">解锁期初账</button>'
+      : '<button data-use="opening.lock" type="button" class="secondary" id="openingLock">全部录完，锁定</button>') +
+    "</div>";
+  dlg
+    .querySelectorAll("[data-opening-tab]")
+    .forEach((b) => (b.onclick = () => mayLeaveDialog() && openOpeningBooks(b.dataset.openingTab)));
+  dlg.querySelectorAll("[data-opening-detail]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const [kind, id] = b.dataset.openingDetail.split(":");
+        showOpeningDetail(kind, id);
+      }),
+  );
+  const form = dlg.querySelector("#openingForm");
+  if (form) wireOpeningForm(form, tab);
+  const lock = dlg.querySelector("#openingLock"),
+    unlock = dlg.querySelector("#openingUnlock");
+  if (lock)
+    lock.onclick = async () => {
+      if (saving || !appConfirm("锁定后，期初账不能再加也不能作废。确定全部录完了？")) return;
+      if (
+        await act(
+          () => lockOpening(d),
+          null,
+          () => {},
+        )
+      )
+        openOpeningBooks(tab);
+    };
+  if (unlock)
+    unlock.onclick = () =>
+      openOpeningReason(
+        "解锁期初账",
+        "解锁原因",
+        (why) => unlockOpening(d, why),
+        () => openOpeningBooks(tab),
+      );
+  dlg.open || dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function wireOpeningForm(form, tab) {
+  const status = form.querySelector("[role=status]"),
+    send = form.querySelector("[type=submit]"),
+    f = form.elements,
+    sizes = form.querySelector("#openingSizes");
+  const report = (message) => {
+    showMessage(status, message);
+  };
+  if (sizes) {
+    let shown = f.category.value;
+    const draw = () => {
+      const [from, to] = f.category.value === "男鞋" ? [38, 46] : [34, 42],
+        filled = [...sizes.querySelectorAll("[data-opening-size]")].filter((el) => Number(el.value)),
+        lost = filled.filter((el) => el.dataset.openingSize < from || el.dataset.openingSize > to);
+      if (
+        lost.length &&
+        !appConfirm(
+          interfaceLanguage.translate("换鞋类后，下面这些尺码会清掉。确定换吗？") +
+            "\n" +
+            lost.map((el) => el.dataset.openingSize + " 码 " + el.value + " 双").join("、"),
+        )
+      ) {
+        f.category.value = shown;
+        return;
+      }
+      shown = f.category.value;
+      sizes.innerHTML = Array.from(
+        { length: to - from + 1 },
+        (_, i) =>
+          "<label>" +
+          (from + i) +
+          ' 码<input data-opening-size="' +
+          (from + i) +
+          '" type="number" inputmode="numeric" min="0" step="1"></label>',
+      ).join("");
+      for (const el of filled) {
+        // 两种鞋都有的尺码，填好的双数照样留着
+        const same = sizes.querySelector('[data-opening-size="' + el.dataset.openingSize + '"]');
+        if (!same) continue;
+        same.value = el.value;
+        dialogTouched.add(same); // 带过来的也算填过，关窗口照样提醒
+      }
+    };
+    f.category.onchange = draw;
+    f.unknown.onchange = () => (f.party.disabled = f.unknown.checked);
+    draw();
+  }
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (send.disabled || saving) return;
+    const input = {
+      note: f.note.value,
+      party: f.party.value,
+      amount: f.amount?.value,
+    };
+    if (sizes) {
+      Object.assign(input, {
+        supplier: f.party.value,
+        supplierUnknown: f.unknown.checked,
+        sku: f.sku.value,
+        name: f.name.value,
+        color: f.color.value,
+        category: f.category.value,
+        cost: f.cost.value,
+        costEstimated: f.estimated.checked,
+        sizes: [...sizes.querySelectorAll("[data-opening-size]")].map((el) => ({
+          size: el.dataset.openingSize,
+          qty: el.value,
+        })),
+      });
+      const extra = normalizedCartonSize(f.extraSize.value);
+      if (f.extraSize.value.trim() || f.extraQty.value) {
+        if (extra === null || !f.extraQty.value) return report("请把其他尺码和双数都填上。");
+        input.sizes.push({ size: String(extra), qty: f.extraQty.value });
+      }
+      if (!input.supplierUnknown && !input.supplier.trim()) return report("请填供货商，不记得就打勾。");
+      const priced = input.sizes.filter((s) => Number(s.qty)).map((s) => ({ qty: s.qty, cost: input.cost }));
+      if (input.cost !== "" && !confirmZeroPrice(priced, "cost", "进价")) return;
+    }
+    send.disabled = true;
+    try {
+      const keep = sizes && { party: f.party.value, unknown: f.unknown.checked, category: f.category.value };
+      const ok = await act(
+        () => (sizes ? addOpeningStock(d, input) : addOpeningDebt(d, tab, input)),
+        report,
+        () => {},
+      );
+      if (!ok || !form.isConnected) return;
+      openOpeningBooks(tab); // 留在这里接着录下一笔
+      const next = dlg.querySelector("#openingForm");
+      if (keep && next) {
+        next.elements.party.value = keep.party;
+        next.elements.unknown.checked = keep.unknown;
+        next.elements.category.value = keep.category;
+        next.elements.unknown.onchange();
+        next.elements.category.onchange();
+      }
+      const note = next?.querySelector("[role=status]");
+      if (note) {
+        showMessage(note, "已保存，可以接着录下一笔。");
+      }
+    } finally {
+      if (send.isConnected) send.disabled = false;
+    }
+  };
+}
+
+function openOpeningReason(title, label, write, done) {
+  dlg.innerHTML =
+    '<div class="row"><h2>' +
+    e(title) +
+    "</h2>" +
+    btn("opening.reasonClose", "关闭", "close") +
+    '</div><form id="openingReason"><label>' +
+    e(label) +
+    '<textarea name="reason" maxlength="120" required></textarea></label><button data-use="opening.reasonSubmit" type="submit">确认</button><p role="status" class="notice" hidden></p></form>';
+  const form = dlg.querySelector("form"),
+    status = form.querySelector("[role=status]"),
+    send = form.querySelector("button");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (send.disabled || saving) return;
+    send.disabled = true;
+    try {
+      const ok = await act(
+        () => write(form.elements.reason.value),
+        (m) => {
+          showMessage(status, m);
+        },
+        () => {},
+      );
+      if (ok) done();
+    } finally {
+      if (send.isConnected) send.disabled = false;
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
+function showOpeningDetail(kind, id) {
+  const row = openingRecord(d, kind, id);
+  if (!row || saving) return;
+  const customer = kind === "sale",
+    stock = row.opening === "stock",
+    owner = get(d, customer ? "customers" : "suppliers", customer ? row.customer_id : row.supplier_id).name,
+    off = customer ? row.status === "已取消" : !!row.voided_at,
+    order = stock ? null : financeBook(d).orders.find((o) => o.kind === kind && o.id === id),
+    lines = d.purchase_lines.filter((l) => stock && l.purchase_id === id),
+    line = (k, v) => "<p>" + e(k) + "：<b>" + e(v) + "</b></p>",
+    blocked = openingVoidBlock(d, kind, id),
+    write = canWriteReceiptAudit();
+  dlg.innerHTML =
+    '<div class="row" data-view-only><h2>' +
+    (stock ? "期初库存" : customer ? "期初欠款（客户）" : "期初欠款（供货商）") +
+    "</h2>" +
+    btn("opening.detailClose", "关闭", "close") +
+    "</div>" +
+    line("单号", orderNumber(row)) +
+    line(customer ? "客户" : "供货商", owner) +
+    line("录入时间", dt(row.created_at)) +
+    (off
+      ? line("状态", "已作废 · " + dt(customer ? row.cancelled_at : row.voided_at)) +
+        line("作废原因", customer ? row.cancel_reason : row.void_reason)
+      : "") +
+    (row.notes ? line("备注", row.notes) : "") +
+    (stock
+      ? lines.map((l) => line(label(d, get(d, "variants", l.variant_id)), l.qty + " 双")).join("") +
+        line("每双进价", fmt(lines[0].unit_cost) + (lines[0].cost_estimated ? "（估计）" : ""))
+      : line("原来欠", fmt(row.opening_amount)) +
+        (off
+          ? ""
+          : line(customer ? "已收" : "已付", formatFinanceCents(order.paid)) +
+            line(customer ? "还欠我" : "还欠他", formatFinanceCents(order.balance)))) +
+    '<div class="actions">' +
+    (!stock && !off && write
+      ? (order.balance > 0
+          ? '<button data-use="opening.pay" type="button" id="openingPay">' + (customer ? "登记收款" : "登记付款") + "</button>"
+          : "") +
+        '<button data-use="opening.paid" type="button" class="secondary" id="openingPaid">' +
+        (customer ? "收款记录" : "付款记录") +
+        "</button>"
+      : "") +
+    (off || openingLocked(d) ? "" : '<button data-use="opening.void" type="button" class="danger" id="openingVoid">作废这笔期初</button>') +
+    "</div>";
+  const on = (name, run) => {
+    const b = dlg.querySelector(name);
+    if (b) b.onclick = run;
+  };
+  on("#openingPay", () => (customer ? openCustomerReceipt(id) : openSupplierPayment(id)));
+  on("#openingPaid", () => (customer ? showCustomerReceiptHistory(id) : showSupplierPaymentHistory(id)));
+  on("#openingVoid", () =>
+    blocked
+      ? appAlert(blocked)
+      : openOpeningReason(
+          "作废这笔期初",
+          "作废原因",
+          (why) => voidOpening(d, kind, id, why),
+          () => showOpeningDetail(kind, id),
+        ),
+  );
+  dlg.open || dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+// 毛利页提示：本期卖出的鞋里有多少双用的是估计进价
+function estimatedCostNote(data, period) {
+  const estimated = new Set(data.purchase_lines.filter((l) => l.cost_estimated).map((l) => l.id));
+  if (!estimated.size) return "";
+  const lots = new Map(data.sale_lines.map((l) => [l.id, l.lot_id])),
+    pairs = period.shipped.filter((s) => estimated.has(lots.get(s.sale_line_id))).reduce((n, s) => n + s.qty, 0);
+  return pairs ? '<p class="notice">其中 ' + pairs + " 双是老库存，进价是估计的，毛利只供参考。</p>" : "";
 }
