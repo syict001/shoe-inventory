@@ -26,9 +26,40 @@ const TOKYO = {
     // 两个网址同域名、账号编号也一样，本机缓存必须分开，否则会把两边的账拼在一起
     "data/ledger-cache.js": [['"bailing-ledger-cache"', '"bailing-ledger-cache-tokyo"']],
     "app/update-check.js": [["(?:-test|-next)?", "(?:-test|-next|-tokyo)?"]],
-    // 免登录体验、问题一览和商城只在德国库
-    "auth/screens.js": [["form.querySelector(\".actions\").append(w, b);\n  form.after(p);", 'form.querySelector(".actions").append(w);']],
-    "pages/issues.js": [["  p.append(link);\n  panel.append(p);\n", ""]],
+    // 免登录体验，以及只能从体验里进的客户商城、问题一览，只在德国库；东京版不带这些代码
+    "auth/screens.js": [
+      ["    V3Demo.clear(),\n", ""],
+      ["  // 免登录体验：", '  const w = document.createElement("button");', ""],
+      ["append(w, b);\n  form.after(p);", "append(w);"],
+    ],
+    "app/session.js": [
+      ["  const store = mode === \"demo\" ? V3Demo : V3Cloud;", "  const store = V3Cloud;"],
+      ["    store = mode === \"demo\" ? V3Demo : V3Cloud;", "    store = V3Cloud;"],
+    ],
+    "app/layout.js": [['    "mall",\n', ""], ['screen === "mall"\n                      ? mallPage()\n                      : records()', "records()"]],
+    "app/state.js": [['  "mall",\n', ""], ["// 客户商城：最近一次", "let warehouseSnapshot", ""]],
+    "app/sync-loop.js": [["  setInterval(() => void mallTick(), 3e3),\n", ""]],
+    "app/click-actions.js": [['    if (t === "mall" ||', '    if (t === "logistics")', ""]],
+    "data/visits.js": [["  const endpoint =", "  async function offer()", ""], ["{ recordDemo, open, hide, enterDemo, offer }", "{ open, hide, offer }"]],
+    "data/usage-buttons.js": [["login.guest|免登录体验\n", ""]],
+    "data/warehouse-auth.js": [["const testOwnerApiUrl =", null, ""]],
+    "pages/home.js": [["    mallTile() +\n", ""]],
+    "pages/issues.js": [
+      ["async function testIssueRequest(", "function openUserGuide()", ""],
+      ['  const p = document.createElement("p"),\n    link =', "  panel.append(p);\n", "", true],
+      ['panel.querySelector("#testLoginIssues")', 'panel.querySelector("#userGuide")'],
+    ],
+    "pages/warehouse.js": [
+      ["    V3Demo.clear();\n", ""],
+      ["；免登录体验读公开测试数据", ""],
+      ['  if (mode === "cloud")\n    return V3Cloud.warehouse({', "async function loadWarehouseEvidence(", (text) => text.slice(0, text.indexOf("  const r = await fetch(")).replace('  if (mode === "cloud")\n  ', "") + "}\n\n"],
+    ],
+    "settings/management.js": [
+      ['            (mode === "demo" && mallOpen(d)', '            managementLine("manage.receiving"', ""],
+      [' +\n            (mode === "demo"\n              ? managementLine("",', "        ) +\n        group(\n          \"账号\"", ",\n"],
+      ['    if (mode === "demo")\n      wireShopSwitch("#mallOpenLine"', "      });\n", "", true],
+    ],
+    "help.html": [["<details><summary>客户商城（测试中）</summary>", "<details><summary>放到手机桌面", ""]],
     "index.html": [
       ["<title>百玲鞋业进销存 · V3</title>", "<title>百玲鞋业进销存 · 东京</title>"],
       ["<b>百玲鞋业进销存</b>", "<b>百玲鞋业进销存</b><small>东京库</small>"],
@@ -41,9 +72,18 @@ const read = (name) => {
   let text = fs.readFileSync(path.join(src, name), "utf8");
   if (!tokyo) return text;
   GERMANY.forEach((old, i) => (text = text.replaceAll(old, TOKYO.server[i])));
-  for (const [from, to] of TOKYO.edits[name] ?? []) {
-    if (text.split(from).length !== 2) throw Error(`东京版：src/${name} 里应该正好有一处 ${from}`);
-    text = text.replace(from, () => to);
+  // [原文, 新文]，或 [开头, 到哪里为止（不含；null 是文件末尾）, 新文, 结尾也删]
+  for (const edit of TOKYO.edits[name] ?? []) {
+    const from = edit[0], at = text.indexOf(from);
+    if (at < 0 || text.indexOf(from, at + 1) >= 0) throw Error(`东京版：src/${name} 里应该正好有一处 ${from}`);
+    let end = at + from.length, to = edit[1];
+    if (edit.length > 2) {
+      end = edit[1] === null ? text.length : text.indexOf(edit[1], end);
+      if (end < 0) throw Error(`东京版：src/${name} 里找不到 ${edit[1]}`);
+      if (edit[3]) end += edit[1].length;
+      to = typeof edit[2] === "function" ? edit[2](text.slice(at, end)) : edit[2];
+    }
+    text = text.slice(0, at) + to + text.slice(end);
   }
   return text;
 };
@@ -58,6 +98,7 @@ const add = (name, ext, text) => {
 
 // 1. 脚本：先放全部函数，再按固定顺序放启动代码。
 const { functions, startup } = JSON.parse(read("modules.json"));
+const skipped = tokyo ? ["data/demo-ledger", "domain/mall", "pages/mall"] : [];
 const onDisk = fs.readdirSync(src, { recursive: true }).map(String)
   .filter((f) => f.endsWith(".js") && !f.startsWith("runtime") && !f.startsWith("shop")).map((f) => f.replaceAll("\\", "/").slice(0, -3));
 const listed = [...functions, ...startup];
@@ -77,9 +118,10 @@ const chunks = (name, modules) => {
   }
   return parts.map((part, i) => add(parts.length > 1 ? `${name}-${i + 1}` : name, "js", bundle(part)));
 };
-const groups = Object.groupBy(functions, (m) => m.split("/")[0]);
+const wanted = (modules) => modules.filter((m) => !skipped.includes(m));
+const groups = Object.groupBy(wanted(functions), (m) => m.split("/")[0]);
 const program = Object.keys(groups).sort().flatMap((g) => chunks(g, groups[g]));
-program.push(...chunks("startup", startup));
+program.push(...chunks("startup", wanted(startup)));
 
 // 2. 样式：按文件名编号的顺序合并，后面的覆盖前面的。
 const styles = fs.readdirSync(path.join(src, "styles")).filter((f) => f.endsWith(".css")).sort();

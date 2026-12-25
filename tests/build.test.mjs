@@ -21,5 +21,7 @@ test("两个网址各连各的库，本机缓存分开", () => {
   assert.ok(germany.includes("pswtuqtasfkthpahyudq") && !germany.includes("gyetpewkngwpcpckcfex"));
   assert.ok(tokyo.includes("gyetpewkngwpcpckcfex") && !tokyo.includes("pswtuqtasfkthpahyudq"));
   assert.ok(!tokyo.includes("sb_publishable_ZskWXyC"));
+  for (const name of ["V3Demo", "guestEntry", "guest_read", "inventory_v3_guest", "inventory_v3_mall", "inventory_v3_test_issue", "visit_demo", "mallPage", "mallTick", "testOwnerApi"])
+    assert.ok(germany.includes(name) && !tokyo.includes(name), name);
   assert.ok(tokyo.includes('"bailing-ledger-cache-tokyo"') && !tokyo.includes('"bailing-ledger-cache"'));
 });

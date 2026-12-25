@@ -127,7 +127,6 @@ function render() {
     "customers",
     "suppliers",
     "records",
-    "mall",
   ].includes(screen)
     ? "1"
     : "0";
@@ -153,9 +152,7 @@ function render() {
                   ? financePage()
                   : screen === "customers" || screen === "suppliers"
                     ? partiesPage(screen)
-                    : screen === "mall"
-                      ? mallPage()
-                      : records();
+                    : records();
 }
 
 // app/dialog-guard
@@ -395,7 +392,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
     return;
   }
   let old;
-  const store = mode === "demo" ? V3Demo : V3Cloud;
+  const store = V3Cloud;
   try {
     ((old = appCloneData(d)), fn());
     if (!allowClosedMonths) checkClosedMonths(old, d);
@@ -477,7 +474,7 @@ async function syncCloud(quiet = !0) {
   if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden || loginLocked()) return;
   syncing = !0;
   const activeMode = mode,
-    store = mode === "demo" ? V3Demo : V3Cloud;
+    store = V3Cloud;
   try {
     syncPending = store.sync(mode === "cloud" || !cloudBlocked); // 正式账套断线后也只补变动
     const x = await syncPending;

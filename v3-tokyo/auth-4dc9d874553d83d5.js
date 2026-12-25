@@ -209,7 +209,6 @@ function authGate() {
     (nav.hidden = !0),
     (document.getElementById("account").hidden = !0),
     showCloudStatus(""),
-    V3Demo.clear(),
     (root.innerHTML =
       '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
@@ -259,21 +258,6 @@ function downloadText(event) {
 }
 
 function mountGuestEntry(form, busy) {
-  // 免登录体验：读写公开的共享测试账套，与正式账套完全分开。
-  const b = document.createElement("button"),
-    p = document.createElement("p");
-  b.type = "button";
-  b.dataset.use = "login.guest";
-  b.className = "secondary";
-  b.id = "guestEntry";
-  b.textContent = "免登录体验";
-  p.className = "meta";
-  p.textContent = "免登录体验使用公开的测试数据，所有人都能看到和修改，请勿填写真实客户资料。";
-  b.onclick = () =>
-    busy(async () => {
-      startWork("demo", await V3Demo.sync());
-      startPersonalAppearance(null);
-    });
   const w = document.createElement("button");
   w.type = "button";
   w.dataset.use = "login.warehouse";
