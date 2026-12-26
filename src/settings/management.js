@@ -297,7 +297,7 @@ function leaveManagementFor() {
 }
 
 const managementChildren =
-  '[data-action="supplier-receiving-settings"],#openOpeningBooks,#warehouseAccountsLine,#ledgerHistory,#formalBackupCheck';
+  '[data-action="supplier-receiving-settings"],#openOpeningBooks,#warehouseAccountsLine,#ledgerHistory,#formalBackupCheck,#dataKeyRecovery';
 let managementReturn = null;
 
 function returnToManagement() {
@@ -376,7 +376,8 @@ function showTestOwnerManagement(view = "main") {
           "账号",
           (mode === "cloud" && V3Cloud.hasBackupPrecheck()
             ? managementLine("manage.versions", "历史版本", "receipt", 'id="ledgerHistory"') +
-              managementLine("manage.backupCheck", "核对或恢复备份", "receipt", 'id="formalBackupCheck"')
+              managementLine("manage.backupCheck", "核对或恢复备份", "receipt", 'id="formalBackupCheck"') +
+              managementLine("manage.recovery", "数据密码恢复码", "help", 'id="dataKeyRecovery"')
             : "") + sessionExitRow(),
         ) +
         '<p class="meta" id="appVersion">版本 ' +
@@ -389,6 +390,7 @@ function showTestOwnerManagement(view = "main") {
     wireBusinessPreferences(dlg, document.body, document.getElementById("interfaceLanguage"));
     wireSessionExit(dlg);
     dlg.querySelector("#openUserGuide").onclick = openUserGuide;
+    dlg.querySelector("#dataKeyRecovery")?.addEventListener("click", openRecoveryCode);
     const wireShopSwitch = (selector, isOn, set, after = () => {}) => {
       const line = dlg.querySelector(selector);
       line.onclick = async () => {

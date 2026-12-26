@@ -417,6 +417,11 @@ manage.directIntake|允许直接入库*
 manage.sizePrices|个别尺码不同价格*
 manage.versions|历史版本
 manage.backupCheck|核对或恢复备份
+manage.recovery|数据密码恢复码
+manage.recoverySubmit|恢复码核对密码
+manage.recoveryMail|恢复码发到自己邮箱
+manage.recoveryCopy|复制恢复码
+manage.recoveryClose|恢复码关闭
 receiving.close|关闭
 receiving.edit|编辑
 receiving.default|设为默认*

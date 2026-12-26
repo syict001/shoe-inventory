@@ -49,7 +49,7 @@
 加密密码至少 12 位，且两次输入须一致。|The encryption password needs at least 12 characters and both entries must match.|暗号化パスワードは12文字以上で、2回の入力が一致する必要があります。
 此账号已有云端账套，请退出后重新登录解锁。|This account already has a cloud ledger. Log out and log in again to unlock it.|このアカウントにはすでにクラウド帳簿があります。ログアウトし、再ログインして解除してください。
 尚未启用云端保存。|Cloud saving is not enabled yet.|クラウド保存はまだ有効ではありません。
-正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。|Trial customers, stock and orders are not copied to your real ledger. Keep the encryption password safe; the ledger cannot be opened without it.|お試しの顧客・在庫・注文は正式な帳簿に引き継がれません。暗号化パスワードは大切に保管してください。忘れると帳簿を開けません。
+正式账套不会带入这次试用的客户、库存或订单。|Trial customers, stock and orders are not copied to your real ledger.|試用中の顧客・在庫・注文は正式な台帳に引き継がれません。
 检测到旧版云端资料|Older cloud data found|旧版のクラウドデータがあります
 旧版数据加密格式及业务结构不同，暂未迁移。为防止旧数据被误认为丢失，系统不会自动创建空白资料。|The older data uses a different format and has not been moved. To avoid it looking lost, a blank ledger is not created automatically.|旧版は暗号化形式と構造が異なるため、まだ移行していません。データが消えたと誤解されないよう、空の帳簿は自動作成しません。
 返回旧版查看资料|Go back to the older version|旧版に戻って見る
@@ -1242,9 +1242,8 @@
 暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。
 显示密码|Show password|パスワードを表示
 加密密码开头或结尾多了空格，请删掉。|The data password starts or ends with a space. Please remove it.|暗号化パスワードの先頭か末尾に空白があります。削除してください。
-数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data password. Tick Show password to check it, and do not use your login password.|データ暗号化パスワードが違います。「パスワードを表示」で確認し、ログインパスワードを入力しないでください。
 记住密码|Remember password|パスワードを記憶する
-第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。|First time opening the ledger on this device. Enter the data password once; you will not need it again.|この端末で初めて帳簿を開きます。データ暗号化パスワードを一度だけ入力してください。次回からは不要です。
+第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。忘了密码，就把邮件里的恢复码贴进来。|First time on this device: enter the data encryption password once. Forgot it? Paste the recovery code from your email.|この端末で初めて開くときだけ、データ暗号化パスワードを入力します。忘れた場合はメールの復旧コードを貼り付けてください。
 记住的密码已失效，请重新输入登录密码。|The remembered password no longer works. Please enter your login password again.|記憶したパスワードは無効になりました。ログインパスワードを入力し直してください。
 请重新输入登录密码。|Please enter your login password again.|ログインパスワードを入力し直してください。
 这台设备没能记住，下次还要输入数据加密密码。|This device could not remember it. You will need the data password next time.|この端末では記憶できませんでした。次回もデータ暗号化パスワードが必要です。
@@ -1282,3 +1281,20 @@
 达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
 免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
 确定退出？|Sign out?|ログアウトしますか？
+数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data encryption password or recovery code. Tick “Show password” to check it. It is not your login password.|データ暗号化パスワードか復旧コードが違います。「パスワードを表示」で確認してください。ログインパスワードではありません。
+恢复码|Recovery code|復旧コード
+数据密码恢复码|Data password recovery code|データパスワードの復旧コード
+点「发到自己邮箱」，手机会打开写好的邮件，再按一下发送就好。以后忘了数据加密密码，用它打开账本。|Tap “Email it to me”. Your phone opens a ready-written email; just press send. Use the code to open the ledger if you forget the data encryption password.|「自分にメールする」を押すと、作成済みのメールが開きます。送信を押すだけです。データ暗号化パスワードを忘れたら、このコードで台帳を開けます。
+发到自己邮箱|Email it to me|自分にメールする
+复制恢复码|Copy code|コードをコピー
+没有打开邮件，就点「复制恢复码」，自己存好。不要发给别人。|If no email opens, tap “Copy code” and keep it safe. Do not share it.|メールが開かない場合は「コードをコピー」で保存してください。他人に送らないでください。
+已复制恢复码。|Recovery code copied.|復旧コードをコピーしました。
+没能复制，请长按上面的恢复码复制。|Could not copy. Press and hold the code above to copy it.|コピーできませんでした。上のコードを長押ししてコピーしてください。
+忘了数据加密密码时，用恢复码打开账本。输入现在的数据加密密码，就能把恢复码发到自己邮箱。|The recovery code opens the ledger if you forget the data encryption password. Enter the current password to email the code to yourself.|データ暗号化パスワードを忘れたとき、復旧コードで台帳を開けます。現在のパスワードを入力すると、自分にメールできます。
+下一步|Next|次へ
+正在核对…|Checking…|確認中…
+没有核对成功，请重试。|Could not check. Try again.|確認できませんでした。もう一度お試しください。
+这是百玲鞋业进销存的数据加密密码恢复码。请不要删除这封邮件，也不要转发给别人。|This is your recovery code for the Bailing Shoes ledger. Do not delete or forward this email.|百玲シューズ台帳の復旧コードです。このメールを削除・転送しないでください。
+忘了数据加密密码时，先登录，再把上面这串恢复码贴进「数据加密密码」框里，就能打开账本。|If you forget the data encryption password, sign in and paste the code above into the data encryption password box.|データ暗号化パスワードを忘れたら、ログイン後に上のコードをデータ暗号化パスワード欄に貼り付けてください。
+百玲鞋业进销存 · 恢复码（请勿删除）|Bailing Shoes ledger · recovery code (do not delete)|百玲シューズ台帳 · 復旧コード（削除しないでください）
+数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data password. Tick Show password to check it, and do not use your login password.|データ暗号化パスワードが違います。「パスワードを表示」で確認し、ログインパスワードを入力しないでください。

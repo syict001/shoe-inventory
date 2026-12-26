@@ -7,6 +7,7 @@
     "app/start",
     "app/warehouse-desk",
     "auth/passkey-and-expiry",
+    "auth/recovery-code",
     "auth/screens",
     "data/backup-stock-check",
     "domain/cartons",

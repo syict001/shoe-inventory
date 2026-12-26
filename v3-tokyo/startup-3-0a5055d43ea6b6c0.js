@@ -655,6 +655,15 @@ const V3Cloud = (() => {
     const now = relational?.unlockKey();
     return !!now?.key && remember.saveKey(session.user.id, now);
   }
+  async function recoveryCode(password) {
+    const ledger = activeRelational();
+    try {
+      return await ledger.recoveryCode(password);
+    } catch (err) {
+      if (err.wrongKey && password !== password.trim()) return ledger.recoveryCode(password.trim());
+      throw err;
+    }
+  }
   async function passkeySignIn() {
     const v = await passkeySession();
     clear();
@@ -666,6 +675,7 @@ const V3Cloud = (() => {
     rememberedSignIn,
     unlockRemembered,
     rememberKey,
+    recoveryCode,
     loginDeadline,
     expireLogin,
     pauseLogin,

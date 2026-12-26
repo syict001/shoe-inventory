@@ -111,7 +111,7 @@ const interfaceTranslationsA = `演示用户名|Demo username|デモ用ユーザ
 数据加密密码|Data encryption password|データ暗号化パスワード
 确认数据加密密码|Confirm encryption password|暗号化パスワードの確認
 请输入之前设置的加密密码。|Enter your existing encryption password.|設定済みの暗号化パスワードを入力してください。
-首次使用新版，请设置独立数据加密密码，忘记后无法恢复。|Set a separate data encryption password. If you forget it, the data cannot be recovered.|データ暗号化用の別のパスワードを設定してください。忘れるとデータを復元できません。
+首次使用新版，请设置独立数据加密密码。|Set a separate data encryption password.|データ暗号化用の別のパスワードを設定してください。
 正在读取并解密|Reading and decrypting|読み込み・復号中
 正在连接|Connecting|接続中
 云端已连接|Cloud connected|クラウド接続済み
@@ -903,7 +903,7 @@ Windows 风格|Windows Style|Windows 風
 原批次成本或库存无效。|Original lot cost or stock is invalid.|元ロットの原価または在庫が無効です。
 这组商品已录入，请修改原行双数。|This item is already entered; change its quantity in the original row.|この商品は入力済みです。元の行で足数を変更してください。
 忘记登录密码|Forgot password|パスワードを忘れた場合
-这里只能重置登录密码。数据加密密码无法找回。|This resets the login password only. The data encryption password cannot be recovered.|再設定できるのはログインパスワードのみです。データ暗号化パスワードは復元できません。
+这里只能重置登录密码。忘了数据加密密码，登录后用邮件里的恢复码打开账本。|This resets the login password only. If you forgot the data encryption password, sign in and use the recovery code from your email.|再設定できるのはログインパスワードのみです。データ暗号化パスワードを忘れた場合は、ログイン後にメールの復旧コードで台帳を開けます。
 发送重置邮件|Send reset email|再設定メールを送信
 如果这个邮箱注册过，很快会收到重置邮件。请点邮件里的链接设置新密码。|If this email is registered, a reset email will arrive shortly. Open its link to set a new password.|登録済みのメールであれば、まもなく再設定メールが届きます。リンクから新しいパスワードを設定してください。
 系统还没有开通对外发邮件，请联系管理员。|Outgoing email is not enabled yet. Contact the administrator.|外部へのメール送信がまだ有効ではありません。管理者に連絡してください。
@@ -937,8 +937,7 @@ Windows 风格|Windows Style|Windows 風
 第一次使用|First-time setup|初回設定
 先设一个|First set a |まず
 ，以后打开账本要用。它和登录密码不是同一个。|. You need it to open the ledger. It is not your login password.|を設定してください。台帳を開くときに使います。ログインパスワードとは別です。
-请抄下来收好。|Write it down and keep it safe.|書き留めて保管してください。
-忘记后谁也打不开账本，也没有办法找回。|If lost, nobody can open the ledger and it cannot be recovered.|忘れると誰も台帳を開けず、復元もできません。
+设好以后，把恢复码发到自己邮箱，忘了密码也能打开账本。|After that, email the recovery code to yourself so you can still open the ledger if you forget the password.|設定後、復旧コードを自分のメールに送ってください。パスワードを忘れても台帳を開けます。
 数据加密密码（至少 12 位）|Data encryption password (12+ characters)|データ暗号化パスワード（12文字以上）
 再输一次数据加密密码|Repeat the encryption password|暗号化パスワードを再入力
 开始使用|Get started|利用を開始
@@ -1033,7 +1032,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-c33a276389f7d5cc.txt";
+    const file = "translations-ae4bd8f87850407e.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);
