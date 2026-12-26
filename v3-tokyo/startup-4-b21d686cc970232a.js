@@ -1008,7 +1008,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     delivery:
       "在三个框里分别填收货人、联系电话和地址。\n核对好再点「保存」。如果电话框下有红字，只改电话，不用重填其他框。",
     attachment:
-      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。照片加密后单独存，点开单据时才下载，网慢时要等一下。\n免登录体验里别上传真实单据。",
+      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。照片加密后单独存，点开单据时才下载，网慢时要等一下。",
     payment:
       "填写这次实际收到、付出或退给客户的钱。分几次付的，就只填这一次的金额。\n核对金额和方式后再点保存。没实际收付，就不要先登记。",
     share:
@@ -1231,7 +1231,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     !me ||
     !("fetch" in window) ||
     !/^https?:$/.test(location.protocol) ||
-    !/(?:\/v3(?:-test|-next)?\/(?:index\.html)?)$/.test(location.pathname)
+    !/(?:\/v3(?:-test|-next|-tokyo)?\/(?:index\.html)?)$/.test(location.pathname)
   )
     return;
   // Authentication callbacks should finish without a redirect.
@@ -1381,9 +1381,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
 // app/boot
 if (window.__bailingSplitState === "starting")
   window.__bailingStartTestApp = () => {
-    const link = location.hash; // 从邮件链接进来的先办完那件事
     authGate();
     initTestInterface();
     usage.start();
-    if (!link) void startRemembered();
   };

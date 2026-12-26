@@ -211,7 +211,7 @@ function authGate() {
     showCloudStatus(""),
     V3Demo.clear(),
     (root.innerHTML =
-      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><label class="show-password"><input type="checkbox" name="remember"><span>在这台设备上记住登录</span></label><p class="meta">只在自己的手机上勾选，公用设备不要勾。</p><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
+      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><label class="show-password"><input type="checkbox" name="remember"><span>记住密码</span></label><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
     msg = (addPasswordToggle(f), document.getElementById("authMsg")),
     busy = async (fn) => {
@@ -231,8 +231,7 @@ function authGate() {
   ((f.onsubmit = (ev) => {
     (ev.preventDefault(),
       busy(async () => {
-        await remember.choose(f.elements.remember.checked);
-        await completeCloudSignIn(await V3Cloud.signIn(f.elements.email.value.trim(), f.elements.password.value));
+        await completeCloudSignIn(await signInFromForm(f));
       }));
   }),
     (document.getElementById("passkeyLogin").hidden = !V3Cloud.canUsePasskeys()),
@@ -247,6 +246,7 @@ function authGate() {
       })),
     (document.getElementById("forgotPassword").onclick = () => forgotPasswordGate(f.elements.email.value)),
     (document.getElementById("register").onclick = () => registerGate(f.elements.email.value)));
+  void fillRemembered(f);
   mountGuestEntry(f, busy);
   mountLoginIssueLink();
 }
@@ -429,7 +429,7 @@ function newShopGate() {
 
 function enableCloudForm(action) {
   return (
-    '<form id="enableCloudForm"><label>数据加密密码（至少 12 位）<input name="key1" class="data-key" type="text" minlength="12" required autocomplete="off"></label><label>再输一次数据加密密码<input name="key2" class="data-key" type="text" minlength="12" required autocomplete="off"></label><label style="display:flex;align-items:center;gap:8px"><input name="kept" type="checkbox" required style="width:22px;height:22px;min-height:0;margin:0;flex:none"><span>我已经把加密密码抄下来了</span></label><label class="show-password"><input type="checkbox" name="remember"><span>在这台设备上记住数据加密密码</span></label><p class="meta">记住后，能打开这台手机的人就能打开账本。密码仍要另外抄好。</p><p class="meta" role="status"></p><button data-use="login.createLedger" type="submit">' +
+    '<form id="enableCloudForm"><label>数据加密密码（至少 12 位）<input name="key1" class="data-key" type="text" minlength="12" required autocomplete="off"></label><label>再输一次数据加密密码<input name="key2" class="data-key" type="text" minlength="12" required autocomplete="off"></label><p class="meta" role="status"></p><button data-use="login.createLedger" type="submit">' +
     e(action) +
     "</button></form>"
   );
@@ -450,20 +450,15 @@ function wireEnableCloudForm(form) {
       showMessage(msg, "加密密码开头或结尾多了空格，请删掉。");
       return;
     }
-    if (!form.elements.kept.checked) {
-      showMessage(msg, "请先把加密密码抄下来，再打勾。");
-      return;
-    }
     lockUI(true);
     showMessage(msg, "正在保存到数据库…");
     try {
       if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
       const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
-      const keep = form.elements.remember.checked;
       form.reset();
       if (dlg.open) dlg.close();
       startWork("cloud", data);
-      void saveRememberedKey(keep);
+      void saveRememberedKey();
     } catch (err) {
       showMessage(msg, err.message || "尚未启用云端保存。");
     } finally {
@@ -506,13 +501,12 @@ function unlockGate(exists) {
   }
   root.innerHTML =
     '<section class="panel auth-panel"><h1>解锁云端资料</h1><p class="meta">' +
-    (exists ? "请输入之前设置的加密密码。" : "首次使用新版，请设置独立数据加密密码，忘记后无法恢复。") +
+    (exists ? "第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。" : "首次使用新版，请设置独立数据加密密码，忘记后无法恢复。") +
     '</p><form id="unlockForm"><label>数据加密密码<input name="pass" class="data-key masked" type="text" minlength="12" ' +
     'required autocomplete="off"></label>' +
     (exists
       ? ""
       : '<label>确认数据加密密码<input name="confirmPass" class="data-key masked" type="text" minlength="12" required autocomplete="off"></label>') +
-    '<label class="show-password"><input type="checkbox" name="remember"><span>在这台设备上记住数据加密密码</span></label><p class="meta">记住后，能打开这台手机的人就能打开账本。密码仍要另外抄好。</p>' +
     '<button data-use="login.unlock" type="submit" style="margin-top:12px">进入云端系统</button></form><p class="meta" id="unlockMsg" role="status"></p><div class="actions"><button data-use="login.backFromUnlock" class="secondary" id="backAuth">返回登录</button><span id="visitPrivateEntry"></span></div></section>';
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
@@ -530,9 +524,8 @@ function unlockGate(exists) {
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
-      const keep = f.elements.remember.checked;
       startWork("cloud", data);
-      void saveRememberedKey(keep);
+      void saveRememberedKey();
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(

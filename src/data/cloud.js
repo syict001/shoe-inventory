@@ -375,7 +375,7 @@ const V3Cloud = (() => {
     return sessionDeadline;
   }
   function expireLogin() {
-    remember.forget();
+    if (remember.on()) return clear(); // 记住了密码：退出只回到登录页，下次点「登录」还能进
     const bearer = session?.access_token;
     clear();
     if (bearer) void req("/auth/v1/logout?scope=local", "POST", void 0, bearer).catch(() => {});
@@ -409,6 +409,7 @@ const V3Cloud = (() => {
     resumeLogin(await passkeySession(), owner, epoch);
   }
   async function logout() {
+    await remember.leave();
     expireLogin();
   }
   async function changeLoginPassword(current, password) {
