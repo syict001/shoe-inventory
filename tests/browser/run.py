@@ -191,9 +191,6 @@ def test_login_and_ledger(b, s):
     page.fill("[name=key1]", KEY)
     page.fill("[name=key2]", KEY)
     page.click("#enableCloudForm [type=submit]")
-    until(page, "document.querySelector('#enableCloudForm [role=status]').textContent.includes('抄下来')", "没勾选已抄下密码不能继续")
-    page.check("[name=kept]")
-    page.click("#enableCloudForm [type=submit]")
     until(page, "mode==='cloud'", "启用云端保存")
     equal(act(page, BUY % 10), True, "入库")
     if "供货商" in json.dumps(s.snapshot(), ensure_ascii=False):
@@ -1556,6 +1553,7 @@ def cached(page):
 
 
 def reopen(page):
+    page.evaluate("remember.dropKey()")  # 当成没输过数据密码的设备
     page.goto(BASE + "v3-next/")
     page.wait_for_selector("#loginForm")
     page.evaluate(COUNT)
@@ -1855,7 +1853,7 @@ def test_change_colors(b, s):
     page.goto(BASE + "v3-next/")
     page.wait_for_selector("#loginForm")
     login(page)
-    page.wait_for_selector("#unlockForm")
+    until(page, "mode==='cloud'", "数据密码不再问")
     equal(page.evaluate("document.documentElement.dataset.uiTheme"), "dark", "重新登录后还在")
     guest = open_app(b, s)
     guest.evaluate("startWork('demo',blankData());startPersonalAppearance(null)")
@@ -1950,7 +1948,6 @@ def test_large_ledger_opens_in_pages(b, s):
     page.wait_for_selector("#newShopForm, form [name=key1]")
     page.fill("[name=key1]", KEY)
     page.fill("[name=key2]", KEY)
-    page.check("[name=kept]")
     page.locator("form:has([name=key1]) [type=submit]").click()
     until(page, "mode==='cloud'&&!saving&&!syncing", "新账套")
     act(page, "(()=>{for(let i=0;i<6000;i++)add(d,'customers',{name:'大账'+i,contact:'',phone:'',address:'',delivery_address:'',notes:''})})()")

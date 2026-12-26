@@ -941,12 +941,10 @@ Windows 风格|Windows Style|Windows 風
 忘记后谁也打不开账本，也没有办法找回。|If lost, nobody can open the ledger and it cannot be recovered.|忘れると誰も台帳を開けず、復元もできません。
 数据加密密码（至少 12 位）|Data encryption password (12+ characters)|データ暗号化パスワード（12文字以上）
 再输一次数据加密密码|Repeat the encryption password|暗号化パスワードを再入力
-我已经把加密密码抄下来了|I have written down the encryption password|暗号化パスワードを書き留めました
 开始使用|Get started|利用を開始
 只想先看看，可以试用。试用时录的单不会保存。|Just looking? Try it out. Nothing you enter will be saved.|試用もできます。試用中の入力は保存されません。
 先试用，不保存|Try without saving|保存せずに試す
 试用时录的单没有保存，退出后就没有了。确定退出？|Trial entries are not saved and will be lost. Leave?|試用中の入力は保存されず、終了すると消えます。終了しますか？
-请先把加密密码抄下来，再打勾。|Write down the encryption password first, then tick the box.|暗号化パスワードを書き留めてからチェックしてください。
 正在读取照片…|Loading photo…|写真を読み込み中…
 照片暂时打不开，请稍后重试|Photo unavailable. Try again later.|写真を開けません。後でお試しください。
 照片太多，这份备份只放了一部分照片。账目是全的，照片仍在云端。|Too many photos: this backup holds only some of them. All records are included; photos remain in the cloud.|写真が多いため、このバックアップには一部のみ含まれます。帳簿はすべて含まれ、写真はクラウドに残っています。
@@ -1035,7 +1033,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-48c6c8930bc56069.txt";
+    const file = "translations-bcd9c11813048c32.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);
