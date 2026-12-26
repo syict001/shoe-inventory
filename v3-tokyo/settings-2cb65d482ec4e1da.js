@@ -918,7 +918,7 @@ function showTestOwnerManagement(view = "main") {
         const host = document.createElement("section"),
           notice = document.createElement("p");
         notice.className = "notice";
-        notice.textContent = "模板只影响之后开的销售单。免登录体验里的模板所有人共用。";
+        notice.textContent = "模板只影响之后开的销售单。";
         content.replaceChildren(notice, host);
         ticket.mountSharedDemoTicketSettings({
           host,
@@ -1300,7 +1300,7 @@ function drawUsage(done = "") {
         : '<p class="empty">没有符合条件的按钮</p>') +
     '<p class="meta">' +
     (summary ? "点画面名称，看里面每个按钮。" : "达到最高次数十分之一的算常用。") +
-    "免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>" +
+    "0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>" +
     (data.switches.length > 1
       ? '<p class="meta">开关记录：' +
         data.switches
