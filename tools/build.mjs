@@ -77,7 +77,10 @@ const TOKYO = {
       ['    if (mode === "demo")\n      wireShopSwitch("#mallOpenLine"', "      });\n", "", true],
     ],
     "help.html": [["<details><summary>客户商城（测试中）</summary>", "<details><summary>放到手机桌面", ""]],
+    // 登录页提速：缓存过期（网站定的是 10 分钟）时一起核对，不再装脚本时一个一个问服务器；并先连好数据库
+    "runtime/loader.js": [['cache:"force-cache"', 'cache:"default"']],
     "index.html": [
+      ['<link rel="manifest" href="./app.webmanifest">', '<link rel="manifest" href="./app.webmanifest"><link rel="preconnect" href="https://gyetpewkngwpcpckcfex.supabase.co" crossorigin>'],
       ["<title>百玲鞋业进销存 · V3</title>", "<title>百玲鞋业进销存 · 东京</title>"],
       ["<b>百玲鞋业进销存</b>", "<b>百玲鞋业进销存</b><small>东京库</small>"],
       ['content="百玲进销存"', 'content="百玲东京"'],
