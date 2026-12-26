@@ -930,7 +930,7 @@ Windows 风格|Windows Style|Windows 風
 正在下载账本…|Downloading ledger…|台帳をダウンロード中…
 登录即将到期，到时输入登录密码就能接着用。|Your sign-in expires soon. Enter your password then to continue.|まもなくログイン期限です。パスワードを入力すれば続けられます。
 登录已到期|Sign-in expired|ログイン期限切れ
-已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。|You have been signed in for 1 hour. Enter your password to continue; your entries are still here.|ログインから1時間経ちました。パスワードを入力すると続けられます。入力中の内容は残っています。
+这次登录时间太久了。输入登录密码就能接着用，正在填的内容还在。|You have been signed in for a long time. Enter your password to continue; your entries are still here.|ログインから1時間経ちました。パスワードを入力すると続けられます。入力中の内容は残っています。
 继续使用|Continue|続ける
 退出账号|Sign out|ログアウト
 退出后，没保存的内容会丢失。确定退出？|Unsaved entries will be lost. Sign out?|保存していない内容は失われます。ログアウトしますか？
@@ -1036,7 +1036,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-56a61b1fde9e7872.txt";
+    const file = "translations-4c18a5051a3517c3.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);
