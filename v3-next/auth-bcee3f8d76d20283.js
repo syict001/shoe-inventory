@@ -189,6 +189,86 @@ async function completeCloudSignIn(user) {
   showPasskeySetup(true);
 }
 
+// auth/recovery-code
+// 恢复码：忘了数据加密密码，把它贴进密码框就能打开账本。
+// 由店主自己的手机发给自己的邮箱，不经过我们的数据库，也没有另外的发信服务。
+function recoveryMail(code) {
+  const say = (x) => interfaceLanguage.translate(x),
+    email = V3Cloud.accountEmail(),
+    lines = [
+      say("这是百玲鞋业进销存的数据加密密码恢复码。请不要删除这封邮件，也不要转发给别人。"),
+      "",
+      code,
+      "",
+      say("忘了数据加密密码时，先登录，再把上面这串恢复码贴进「数据加密密码」框里，就能打开账本。"),
+      email,
+      location.origin + location.pathname,
+    ];
+  return (
+    "mailto:" +
+    encodeURIComponent(email).replace("%40", "@") +
+    "?subject=" +
+    encodeURIComponent(say("百玲鞋业进销存 · 恢复码（请勿删除）")) +
+    "&body=" +
+    encodeURIComponent(lines.join("\r\n"))
+  );
+}
+
+function showRecoveryCode(code) {
+  dlg.innerHTML =
+    '<div class="row"><h2>恢复码</h2>' +
+    btn("manage.recoveryClose", "关闭", "close") +
+    '</div><p>点「发到自己邮箱」，手机会打开写好的邮件，再按一下发送就好。以后忘了数据加密密码，用它打开账本。</p><p class="recovery-code" translate="no">' +
+    e(code) +
+    '</p><div class="actions"><button data-use="manage.recoveryMail" type="button" data-recovery-mail>发到自己邮箱</button><button data-use="manage.recoveryCopy" type="button" class="secondary" data-copy-recovery>复制恢复码</button></div><p class="meta" role="status">没有打开邮件，就点「复制恢复码」，自己存好。不要发给别人。</p>';
+  const status = dlg.querySelector("[role=status]");
+  dlg.querySelector("[data-recovery-mail]").onclick = () => location.assign(recoveryMail(code));
+  dlg.querySelector("[data-copy-recovery]").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showMessage(status, "已复制恢复码。");
+    } catch (err) {
+      showMessage(status, "没能复制，请长按上面的恢复码复制。");
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
+// 「管理」里重新取恢复码：这台设备只存着取不出内容的钥匙，所以要输一次密码
+function openRecoveryCode() {
+  if (saving || mode !== "cloud") return;
+  dlg.innerHTML =
+    '<div class="row"><h2>恢复码</h2>' +
+    btn("manage.recoveryClose", "关闭", "close") +
+    '</div><p>忘了数据加密密码时，用恢复码打开账本。输入现在的数据加密密码，就能把恢复码发到自己邮箱。</p><form id="recoveryForm"><label>数据加密密码<input name="pass" class="data-key masked" type="text" minlength="12" required autocomplete="off"></label><p class="meta" role="status"></p><button data-use="manage.recoverySubmit" type="submit">下一步</button></form>';
+  const form = dlg.querySelector("form"),
+    status = form.querySelector("[role=status]"),
+    submit = form.querySelector("[type=submit]");
+  addPasswordToggle(form);
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    submit.disabled = true;
+    showMessage(status, "正在核对…");
+    try {
+      const code = await V3Cloud.recoveryCode(form.elements.pass.value);
+      if (form.isConnected && mode === "cloud") showRecoveryCode(code);
+    } catch (err) {
+      showMessage(status, err.message || "没有核对成功，请重试。");
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  dlg.open || dlg.showModal();
+}
+
+// 刚建好账本：进去以后就把恢复码给他
+async function startNewLedger(data, password) {
+  const code = await V3Cloud.recoveryCode(password).catch(() => null);
+  startWork("cloud", data);
+  void saveRememberedKey();
+  if (code) showRecoveryCode(code);
+}
+
 // auth/screens
 function authGate() {
   leavePersonalAppearance();
@@ -315,7 +395,7 @@ function registerGate(email) {
 
 function forgotPasswordGate(email) {
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>忘记登录密码</h1><p class="meta">这里只能重置登录密码。数据加密密码无法找回。</p><form id="forgotForm"><label>邮箱<input name="email" type="email" required autocomplete="email" value="' +
+    '<section class="panel auth-panel"><h1>忘记登录密码</h1><p class="meta">这里只能重置登录密码。忘了数据加密密码，登录后用邮件里的恢复码打开账本。</p><form id="forgotForm"><label>邮箱<input name="email" type="email" required autocomplete="email" value="' +
     e(email) +
     '"></label><button data-use="login.sendReset" type="submit">发送重置邮件</button></form><p class="meta" id="forgotMsg" role="status"></p><button data-use="login.backFromReset" type="button" class="secondary" id="backLogin">返回登录</button></section>';
   const f = document.getElementById("forgotForm"),
@@ -410,7 +490,7 @@ function newShopGate() {
   mode = "gate";
   resetNavigation();
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>第一次使用</h1><p>先设一个<b>数据加密密码</b>，以后打开账本要用。它和登录密码不是同一个。</p><p class="notice"><b>请抄下来收好。</b>忘记后谁也打不开账本，也没有办法找回。</p>' +
+    '<section class="panel auth-panel"><h1>第一次使用</h1><p>先设一个<b>数据加密密码</b>，以后打开账本要用。它和登录密码不是同一个。</p><p class="notice">设好以后，把恢复码发到自己邮箱，忘了密码也能打开账本。</p>' +
     enableCloudForm("开始使用") +
     '<p class="meta">只想先看看，可以试用。试用时录的单不会保存。</p><div class="actions"><button data-use="login.trial" class="secondary" type="button" id="continueNewShop">先试用，不保存</button><button data-use="login.exitNewShop" class="secondary" type="button" id="exitNewShop">退出</button><span id="visitPrivateEntry"></span></div></section>';
   wireEnableCloudForm(root.querySelector("#enableCloudForm"));
@@ -454,11 +534,11 @@ function wireEnableCloudForm(form) {
     showMessage(msg, "正在保存到数据库…");
     try {
       if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
-      const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
+      const password = form.elements.key1.value,
+        data = await V3Cloud.unlock(password, form.elements.key2.value, blankData());
       form.reset();
       if (dlg.open) dlg.close();
-      startWork("cloud", data);
-      void saveRememberedKey();
+      await startNewLedger(data, password);
     } catch (err) {
       showMessage(msg, err.message || "尚未启用云端保存。");
     } finally {
@@ -479,7 +559,7 @@ function openEnableCloud() {
   dlg.innerHTML =
     '<div class="row"><h2>启用云端保存</h2>' +
     btn("enableCloud.close", "关闭", "close") +
-    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。</p>' +
+    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。</p>' +
     enableCloudForm("启用云端保存");
   wireEnableCloudForm(dlg.querySelector("form"));
   dlg.open || dlg.showModal();
@@ -501,7 +581,7 @@ function unlockGate(exists) {
   }
   root.innerHTML =
     '<section class="panel auth-panel"><h1>解锁云端资料</h1><p class="meta">' +
-    (exists ? "第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。" : "首次使用新版，请设置独立数据加密密码，忘记后无法恢复。") +
+    (exists ? "第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。忘了密码，就把邮件里的恢复码贴进来。" : "首次使用新版，请设置独立数据加密密码。") +
     '</p><form id="unlockForm"><label>数据加密密码<input name="pass" class="data-key masked" type="text" minlength="12" ' +
     'required autocomplete="off"></label>' +
     (exists
@@ -519,19 +599,22 @@ function unlockGate(exists) {
     const progress = (event) => showMessage(msg, downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
+      const password = f.elements.pass.value;
       const data = await V3Cloud.unlock(
-        f.elements.pass.value,
+        password,
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
-      startWork("cloud", data);
-      void saveRememberedKey();
+      if (exists) {
+        startWork("cloud", data);
+        void saveRememberedKey();
+      } else await startNewLedger(data, password);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(
         msg,
         !reason || e2?.name === "OperationError" || e2?.name === "DataError"
-          ? "数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。"
+          ? "数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。"
           : reason,
       );
     } finally {

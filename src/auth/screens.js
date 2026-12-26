@@ -125,7 +125,7 @@ function registerGate(email) {
 
 function forgotPasswordGate(email) {
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>忘记登录密码</h1><p class="meta">这里只能重置登录密码。数据加密密码无法找回。</p><form id="forgotForm"><label>邮箱<input name="email" type="email" required autocomplete="email" value="' +
+    '<section class="panel auth-panel"><h1>忘记登录密码</h1><p class="meta">这里只能重置登录密码。忘了数据加密密码，登录后用邮件里的恢复码打开账本。</p><form id="forgotForm"><label>邮箱<input name="email" type="email" required autocomplete="email" value="' +
     e(email) +
     '"></label><button data-use="login.sendReset" type="submit">发送重置邮件</button></form><p class="meta" id="forgotMsg" role="status"></p><button data-use="login.backFromReset" type="button" class="secondary" id="backLogin">返回登录</button></section>';
   const f = document.getElementById("forgotForm"),
@@ -220,7 +220,7 @@ function newShopGate() {
   mode = "gate";
   resetNavigation();
   root.innerHTML =
-    '<section class="panel auth-panel"><h1>第一次使用</h1><p>先设一个<b>数据加密密码</b>，以后打开账本要用。它和登录密码不是同一个。</p><p class="notice"><b>请抄下来收好。</b>忘记后谁也打不开账本，也没有办法找回。</p>' +
+    '<section class="panel auth-panel"><h1>第一次使用</h1><p>先设一个<b>数据加密密码</b>，以后打开账本要用。它和登录密码不是同一个。</p><p class="notice">设好以后，把恢复码发到自己邮箱，忘了密码也能打开账本。</p>' +
     enableCloudForm("开始使用") +
     '<p class="meta">只想先看看，可以试用。试用时录的单不会保存。</p><div class="actions"><button data-use="login.trial" class="secondary" type="button" id="continueNewShop">先试用，不保存</button><button data-use="login.exitNewShop" class="secondary" type="button" id="exitNewShop">退出</button><span id="visitPrivateEntry"></span></div></section>';
   wireEnableCloudForm(root.querySelector("#enableCloudForm"));
@@ -264,11 +264,11 @@ function wireEnableCloudForm(form) {
     showMessage(msg, "正在保存到数据库…");
     try {
       if ((await V3Cloud.status()) !== false) throw Error("此账号已有云端账套，请退出后重新登录解锁。");
-      const data = await V3Cloud.unlock(form.elements.key1.value, form.elements.key2.value, blankData());
+      const password = form.elements.key1.value,
+        data = await V3Cloud.unlock(password, form.elements.key2.value, blankData());
       form.reset();
       if (dlg.open) dlg.close();
-      startWork("cloud", data);
-      void saveRememberedKey();
+      await startNewLedger(data, password);
     } catch (err) {
       showMessage(msg, err.message || "尚未启用云端保存。");
     } finally {
@@ -289,7 +289,7 @@ function openEnableCloud() {
   dlg.innerHTML =
     '<div class="row"><h2>启用云端保存</h2>' +
     btn("enableCloud.close", "关闭", "close") +
-    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。加密密码请妥善保存，忘记后无法解密账套。</p>' +
+    '</div><p class="meta">正式账套不会带入这次试用的客户、库存或订单。</p>' +
     enableCloudForm("启用云端保存");
   wireEnableCloudForm(dlg.querySelector("form"));
   dlg.open || dlg.showModal();
@@ -311,7 +311,7 @@ function unlockGate(exists) {
   }
   root.innerHTML =
     '<section class="panel auth-panel"><h1>解锁云端资料</h1><p class="meta">' +
-    (exists ? "第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。" : "首次使用新版，请设置独立数据加密密码，忘记后无法恢复。") +
+    (exists ? "第一次在这台设备上打开账本，输一次数据加密密码，以后不用再输。忘了密码，就把邮件里的恢复码贴进来。" : "首次使用新版，请设置独立数据加密密码。") +
     '</p><form id="unlockForm"><label>数据加密密码<input name="pass" class="data-key masked" type="text" minlength="12" ' +
     'required autocomplete="off"></label>' +
     (exists
@@ -329,19 +329,22 @@ function unlockGate(exists) {
     const progress = (event) => showMessage(msg, downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
+      const password = f.elements.pass.value;
       const data = await V3Cloud.unlock(
-        f.elements.pass.value,
+        password,
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
-      startWork("cloud", data);
-      void saveRememberedKey();
+      if (exists) {
+        startWork("cloud", data);
+        void saveRememberedKey();
+      } else await startNewLedger(data, password);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(
         msg,
         !reason || e2?.name === "OperationError" || e2?.name === "DataError"
-          ? "数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。"
+          ? "数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。"
           : reason,
       );
     } finally {

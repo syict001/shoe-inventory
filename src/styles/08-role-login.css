@@ -3,3 +3,12 @@
 input.data-key.masked {
   -webkit-text-security: disc;
 }
+
+.recovery-code {
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font: 600 16px/1.7 ui-monospace, Menlo, Consolas, monospace;
+  -webkit-user-select: all;
+  user-select: all;
+}

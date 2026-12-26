@@ -1,5 +1,5 @@
 """在这台设备上记住登录和数据加密密码的浏览器测试。SITE=v3-tokyo 测东京版，默认 v3-next。不连接 Supabase。"""
-import json, os, pathlib, sys
+import json, os, pathlib, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 
 SITE = os.environ.get("SITE", "v3-next")
@@ -270,7 +270,14 @@ def test_own_password_on_a_new_ledger(b, s):
     page.fill("[name=key1]", mine)
     page.fill("[name=key2]", mine)
     page.click("#enableCloudForm [type=submit]")
-    until(page, "mode==='cloud'", "建好账本")
+    until(page, "mode==='cloud'&&dlg.open", "建好账本，给出恢复码")
+    code = page.inner_text(".recovery-code")
+    equal(len(code.replace("-", "")), 56, "恢复码长度")
+    mail = urllib.parse.unquote(page.evaluate("recoveryMail(document.querySelector('.recovery-code').textContent)"))
+    equal([mail.startswith("mailto:t@example.com?subject="), code in mail, SITE in mail, mine in mail], [True, True, True, False], "写给自己的邮件，里面没有密码")
+    if code in json.dumps(fresh.snapshot(), ensure_ascii=False) or code.replace("-", "") in json.dumps(page.evaluate(STORED)):
+        raise AssertionError("恢复码不能存到服务器或本机")
+    page.evaluate("dlg.close()")
     page.wait_for_timeout(400)
     page.goto("about:blank")
     page.goto(BASE + SITE + "/")
@@ -288,6 +295,33 @@ def test_own_password_on_a_new_ledger(b, s):
     page.fill("[name=pass]", mine + " ")
     page.click("#unlockForm [type=submit]")
     until(page, "mode==='cloud'", "手机多加了空格也能打开")
+    # 「管理」里重新取，和刚建好时给的一样
+    page.click("#testOwnerManage")
+    page.click("#dataKeyRecovery")
+    page.fill("#recoveryForm [name=pass]", "login-pass-1")
+    page.click("#recoveryForm [type=submit]")
+    until(page, "document.querySelector('#recoveryForm [role=status]').textContent.includes('不对')", "密码输错不给恢复码")
+    page.fill("#recoveryForm [name=pass]", mine)
+    page.click("#recoveryForm [type=submit]")
+    page.wait_for_selector(".recovery-code")
+    equal(page.inner_text(".recovery-code"), code, "同一串恢复码")
+    # 又换一台设备，忘了密码：少抄一位不行，整封邮件贴进来可以；以后不再问，照常保存
+    page = open_app(b, fresh)
+    page.fill("#loginForm [name=email]", "t@example.com")
+    page.fill("#loginForm [name=password]", "login-pass-1")
+    page.check("#loginForm [name=remember]")
+    page.click("#loginForm [type=submit]")
+    page.wait_for_selector("#unlockForm")
+    page.fill("[name=pass]", ("A" if code[0] != "A" else "B") + code[1:])
+    page.click("#unlockForm [type=submit]")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('恢复码不对')", "抄错有提示")
+    page.fill("[name=pass]", mail.split("&body=")[1].replace("\r\n", " "))
+    page.click("#unlockForm [type=submit]")
+    until(page, "mode==='cloud'", "恢复码能打开账本")
+    equal(run["act"](page, run["customer"]("恢复码进来的")), True, "进来后能保存")
+    page.goto("about:blank")
+    page.goto(BASE + SITE + "/")
+    until(page, "typeof mode!=='undefined'&&mode==='cloud'", "以后不再问")
 
 
 if __name__ == "__main__":

@@ -66,18 +66,47 @@ const RelationalClient = (() => {
   const ref = (t, row) => Object.fromEntries(keys(t).map((k) => [k, row[k] ?? null]));
   const refList = (t, refs) => keys(t).map((k) => refs[k] ?? null);
   const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
-  async function accountKey(password, salt) {
+  const aesKey = (raw) => crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  // 恢复码就是账本钥匙本身，换成字母数字写出来，后面带 3 个校验字节，抄错能认出来。只交给店主，不存服务器
+  const CODE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const checksum = async (raw) => new Uint8Array(await crypto.subtle.digest("SHA-256", raw)).subarray(0, 3);
+  async function writeCode(raw) {
+    let bits = "";
+    for (const x of [...raw, ...(await checksum(raw))]) bits += x.toString(2).padStart(8, "0");
+    return bits
+      .match(/.{5}/g)
+      .map((x) => CODE[parseInt(x, 2)])
+      .join("")
+      .match(/.{4}/g)
+      .join("-");
+  }
+  // 从贴进来的文字里找恢复码，整封邮件贴进来也行；找不到就是普通密码
+  async function readCode(input) {
+    for (const [found] of input.toUpperCase().matchAll(/[A-Z2-7]{4}(?:[-\s]*[A-Z2-7]{4}){13}/g)) {
+      const bits = [...found.replace(/[-\s]/g, "")].map((x) => CODE.indexOf(x).toString(2).padStart(5, "0")).join(""),
+        all = Uint8Array.from(bits.match(/.{8}/g), (x) => parseInt(x, 2)),
+        raw = all.slice(0, 32),
+        check = await checksum(raw);
+      if (check.every((x, i) => x === all[32 + i])) return raw;
+    }
+    return null;
+  }
+  const accountKey = async (password, salt) => aesKey(await keyBytes(password, salt));
+  const openingKey = async (input, salt) => {
+    const raw = await readCode(input);
+    return raw ? aesKey(raw) : accountKey(input, salt);
+  };
+  async function keyBytes(password, salt) {
     insist(typeof password === "string" && password.length >= 12, "账套加密密码至少 12 位");
     const saltBytes = bytes(salt);
     insist(saltBytes.length === 16, "账套盐无效");
-    const raw = await crypto.subtle.importKey("raw", utf.encode(password), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
+    const raw = await crypto.subtle.importKey("raw", utf.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
       { name: "PBKDF2", salt: saltBytes, iterations: 600000, hash: "SHA-256" },
       raw,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"],
+      256,
     );
+    return new Uint8Array(bits);
   }
   const aad = (owner, revision, t, id2, refs = []) =>
     utf.encode(JSON.stringify(["shoe-secure-records-v1", owner, revision, t, id2, refs]));
@@ -358,7 +387,7 @@ const RelationalClient = (() => {
             throw err;
           }
         }
-        const candidate = saved?.salt === current.payload.salt ? saved.key : await accountKey(password, current.payload.salt);
+        const candidate = saved?.salt === current.payload.salt ? saved.key : await openingKey(password, current.payload.salt);
         checkGeneration(g);
         const { data, base: loaded } = await decryptRecords(
           domain,
@@ -461,6 +490,21 @@ const RelationalClient = (() => {
       },
       version: () => revision,
       unlockKey: () => ({ key, salt }),
+      // 用数据加密密码算出恢复码；先确认它真能打开这本账
+      async recoveryCode(password) {
+        if (!key) throw Error("请先解锁账套");
+        const g = generation,
+          raw = (await readCode(password)) || (await keyBytes(password, salt)),
+          extra = utf.encode("recovery-check"),
+          sample = await sealText("ok", await aesKey(raw), extra);
+        checkGeneration(g);
+        try {
+          await openText(sample, key, extra);
+        } catch (err) {
+          throw Object.assign(Error("数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。"), { wrongKey: true });
+        }
+        return writeCode(raw);
+      },
       clear() {
         generation++;
         photos.clear();

@@ -117,6 +117,7 @@ def start(browser, server):
         page.fill("[name=key2]", KEY)
         page.click("#enableCloudForm [type=submit]")
     until(page, "mode==='cloud'", "打开账套", 30)
+    page.evaluate("dlg.open&&dlg.close()")
     until(page, "!saving&&!syncing", "空闲")
     return page
 
