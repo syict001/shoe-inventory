@@ -239,7 +239,6 @@ const interfaceTranslationsA = `演示用户名|Demo username|デモ用ユーザ
 请求失败|Request failed|リクエストに失敗しました
 请先验证邮箱|Verify your email first|先にメール認証を行ってください
 邮箱或登录密码不正确|Incorrect email or password|メールアドレスまたはパスワードが正しくありません
-无法解密资料，请核对数据加密密码。|Unable to decrypt the ledger. Check the data encryption password.|帳簿を復号できません。データ暗号化パスワードを確認してください。
 数据加密密码错误，无法解密|Incorrect encryption password; unable to decrypt|暗号化パスワードが正しくないため復号できません
 请先登录|Sign in first|先にログインしてください
 访问太频繁|Too many requests|アクセスが集中しています
@@ -1036,7 +1035,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-4c18a5051a3517c3.txt";
+    const file = "translations-48c6c8930bc56069.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);

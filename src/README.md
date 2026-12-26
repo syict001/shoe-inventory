@@ -34,6 +34,8 @@ node --test              # 检查业务规则，以及成品和源码是否一�
 - `auth/` 和 `data/` 连接正式服务器。改动后请先用新注册的账号试。
 - 账套清单每 100 条一段，存在 `manifest_parts`；整本下载在 `data/ledger-download.js`，本机留的密文在 `data/ledger-cache.js`。数据库对应 `supabase/007`。
 - 往来金额只在 `domain/finance.js` 的 `financeBook` 里算，页面不要自己另算一份。
+- 「在这台设备上记住」在 `data/remember.js`：不存密码原文，只存可作废的续期凭证和浏览器不让读出的钥匙；点「退出」一起清掉。
+- 数据加密密码的输入框用 `class="data-key"` 的文字框，不要改回 `type="password"`，否则手机会自动生成或填错密码。
 - 恢复备份会覆盖整个账套，只能用同一账号自己的备份。
 
 ## 数据库

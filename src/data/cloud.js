@@ -64,7 +64,7 @@ const V3Cloud = (() => {
   }
   async function req(path2, method = "GET", body, bearer = session == null ? void 0 : session.access_token) {
     if (sessionDeadline && Date.now() >= sessionDeadline && bearer && bearer === session?.access_token)
-      throw Error("本次登录已满 1 小时，请重新登录。");
+      throw Error("登录已到期，请重新登录。");
     // 只要还在传数据就不中断；上传看不到进度，按大小给足时间（约每秒 20 KB）。
     const payload = body === void 0 ? void 0 : JSON.stringify(body),
       ctl = appAbortController();
@@ -94,7 +94,7 @@ const V3Cloud = (() => {
       }
       if (!r.ok) {
         const message = apiError(r.status, v);
-        throw Object.assign(Error(message), { loginLost: message === LOGIN_LOST && !!session });
+        throw Object.assign(Error(message), { status: r.status, loginLost: message === LOGIN_LOST && !!session });
       }
       return v;
     } catch (err) {
@@ -110,8 +110,9 @@ const V3Cloud = (() => {
     if (!(v != null && v.access_token) || !((_a = v == null ? void 0 : v.user) != null && _a.id))
       throw Error("登录响应异常");
     if (v.expires_at && v.expires_in) noteServerTime((v.expires_at - v.expires_in) * 1000); // 登录回应里有服务器时间
-    if (!sessionDeadline) sessionDeadline = Date.now() + 3600000;
+    if (!sessionDeadline) sessionDeadline = Date.now() + remember.span();
     session = { ...v, expires_at: Date.now() / 1e3 + Number(v.expires_in || 3600) };
+    remember.keep(session);
   }
   async function signIn(email, password) {
     clear();
@@ -128,18 +129,14 @@ const V3Cloud = (() => {
   async function requestPasswordReset(email) {
     await req("/auth/v1/recover?redirect_to=" + encodeURIComponent(APP_PAGE), "POST", { email }, "");
   }
+  const renewToken = (token) => req("/auth/v1/token?grant_type=refresh_token", "POST", { refresh_token: token }, "");
   async function refresh(context = sessionIdentity()) {
     requireSession(context);
     const now = Date.now(),
       deadline = context.deadline;
     const expires = 1000 * session.expires_at;
     if (expires < now + 60000 && (expires <= now + 2000 || deadline > now + 60000)) {
-      const v = await req(
-        "/auth/v1/token?grant_type=refresh_token",
-        "POST",
-        { refresh_token: session.refresh_token },
-        "",
-      );
+      const v = await remember.renew(session, renewToken);
       requireSession(context);
       if (v?.user?.id !== context.owner) throw Error("登录账号已变化");
       setSession(v);
@@ -247,19 +244,21 @@ const V3Cloud = (() => {
       ["owner", undefined].includes(role)
     );
   }
-  async function unlock(pass, confirm) {
+  async function unlock(pass, confirm, saved = null) {
     const owner = session?.user?.id,
       epoch = precheckEpoch;
     const first = opening;
     let data;
     try {
-      data = await activeRelational().unlock(pass, confirm);
+      data = await activeRelational().unlock(pass, confirm, saved);
     } catch (err) {
+      // 手机输入法常在末尾多加一个空格，看不出来；去掉再试一次
+      if (err.wrongKey && pass !== pass.trim()) return unlock(pass.trim(), confirm.trim(), saved);
       // 密码输错先让人重输；本机留的那份对不上，就整本重新下载
       if (!first?.rows.fromCache || opening !== first || (err.wrongKey && ++first.tries < 2)) throw err;
       await ledgerCache.drop(owner);
       opening = null;
-      data = await activeRelational().unlock(pass, confirm);
+      data = await activeRelational().unlock(pass, confirm, saved);
     }
     if (!owner || owner !== session?.user?.id || epoch !== precheckEpoch || Date.now() >= sessionDeadline)
       throw Error("登录已结束，请重新登录。");
@@ -376,6 +375,7 @@ const V3Cloud = (() => {
     return sessionDeadline;
   }
   function expireLogin() {
+    remember.forget();
     const bearer = session?.access_token;
     clear();
     if (bearer) void req("/auth/v1/logout?scope=local", "POST", void 0, bearer).catch(() => {});
@@ -637,6 +637,23 @@ const V3Cloud = (() => {
       "",
     );
   }
+  async function rememberedSignIn() {
+    clear();
+    const epoch = precheckEpoch,
+      v = await remember.resume(renewToken);
+    if (!v) return null;
+    if (epoch !== precheckEpoch) throw Error("登录已结束，请重新登录。");
+    setSession(v);
+    return session.user;
+  }
+  async function unlockRemembered() {
+    const saved = await remember.key(session?.user?.id);
+    return saved ? unlock("", "", saved) : null;
+  }
+  async function rememberKey() {
+    const now = relational?.unlockKey();
+    return !!now?.key && remember.saveKey(session.user.id, now);
+  }
   async function passkeySignIn() {
     const v = await passkeySession();
     clear();
@@ -645,6 +662,9 @@ const V3Cloud = (() => {
     return session.user;
   }
   return {
+    rememberedSignIn,
+    unlockRemembered,
+    rememberKey,
     loginDeadline,
     expireLogin,
     pauseLogin,

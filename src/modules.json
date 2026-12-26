@@ -86,6 +86,7 @@
     "data/ledger-cache",
     "data/ledger-download",
     "data/backup-validation",
+    "data/remember",
     "data/cloud",
     "data/demo-ledger",
     "domain/money",

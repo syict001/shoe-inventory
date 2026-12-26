@@ -1688,13 +1688,13 @@ const backupValidation = (() => {
   return { tables, inspectBackupRecords, bytesTo64, bytesFrom64 };
 })();
 
-// tokyo/remember
-// 只有东京版带这个文件。店主勾选后，在这台设备上记住登录和账本钥匙，下次打开直接进账本。
+// data/remember
+// 店主勾选后，在这台设备上记住登录和账本钥匙，下次打开直接进账本。
 // 不存密码原文：登录存的是服务器发的续期凭证，退出就作废；数据密码存的是算好的钥匙，
 // 浏览器只让这个网址拿它解密，不让读出内容。两样都放在 IndexedDB，点「退出」时一起清掉。
 const remember = (() => {
   const NAME = "bailing-remember-tokyo",
-    STAY = 20 * 24 * 3600000; // 东京版不再每小时锁住。网页一直开着不关，最多 20 天重新登录一次；再长计时器会出错
+    STAY = 20 * 24 * 3600000; // 网页一直开着不关，最多 20 天重新登录一次；再长计时器会出错
   let keeping = false, // 这次登录要不要记住
     saved = ""; // 最近存下的续期凭证
   async function run(kind, work) {
@@ -2084,6 +2084,8 @@ const V3Cloud = (() => {
     try {
       data = await activeRelational().unlock(pass, confirm, saved);
     } catch (err) {
+      // 手机输入法常在末尾多加一个空格，看不出来；去掉再试一次
+      if (err.wrongKey && pass !== pass.trim()) return unlock(pass.trim(), confirm.trim(), saved);
       // 密码输错先让人重输；本机留的那份对不上，就整本重新下载
       if (!first?.rows.fromCache || opening !== first || (err.wrongKey && ++first.tries < 2)) throw err;
       await ledgerCache.drop(owner);

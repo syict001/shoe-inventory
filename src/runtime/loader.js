@@ -25,7 +25,7 @@
   let timer;
   const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(Error("asset timeout "+a.name));},15000);});
   try{
-   const options={cache:"force-cache",credentials:"same-origin"};if(controller)options.signal=controller.signal;
+   const options={cache:"default",credentials:"same-origin"};if(controller)options.signal=controller.signal;
    const verify=fetch("./"+a.name,options).then(async response=>{
     if(!response.ok)throw Error(a.name+" HTTP "+response.status);
     const buffer=await response.arrayBuffer();

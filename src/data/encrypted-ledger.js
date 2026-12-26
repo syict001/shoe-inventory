@@ -336,7 +336,7 @@ const RelationalClient = (() => {
       if (g !== generation) throw Error("账号已锁定");
     };
     return {
-      async unlock(password, confirm) {
+      async unlock(password, confirm, saved = null) {
         const g = generation,
           current = await transport.load(null);
         checkGeneration(g);
@@ -358,7 +358,7 @@ const RelationalClient = (() => {
             throw err;
           }
         }
-        const candidate = await accountKey(password, current.payload.salt);
+        const candidate = saved?.salt === current.payload.salt ? saved.key : await accountKey(password, current.payload.salt);
         checkGeneration(g);
         const { data, base: loaded } = await decryptRecords(
           domain,
@@ -460,6 +460,7 @@ const RelationalClient = (() => {
         return value;
       },
       version: () => revision,
+      unlockKey: () => ({ key, salt }),
       clear() {
         generation++;
         photos.clear();

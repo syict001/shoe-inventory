@@ -200,7 +200,6 @@ const interfaceTranslationsA = `演示用户名|Demo username|デモ用ユーザ
 请求失败|Request failed|リクエストに失敗しました
 请先验证邮箱|Verify your email first|先にメール認証を行ってください
 邮箱或登录密码不正确|Incorrect email or password|メールアドレスまたはパスワードが正しくありません
-无法解密资料，请核对数据加密密码。|Unable to decrypt the ledger. Check the data encryption password.|帳簿を復号できません。データ暗号化パスワードを確認してください。
 数据加密密码错误，无法解密|Incorrect encryption password; unable to decrypt|暗号化パスワードが正しくないため復号できません
 请先登录|Sign in first|先にログインしてください
 访问太频繁|Too many requests|アクセスが集中しています
@@ -891,7 +890,7 @@ Windows 风格|Windows Style|Windows 風
 正在下载账本…|Downloading ledger…|台帳をダウンロード中…
 登录即将到期，到时输入登录密码就能接着用。|Your sign-in expires soon. Enter your password then to continue.|まもなくログイン期限です。パスワードを入力すれば続けられます。
 登录已到期|Sign-in expired|ログイン期限切れ
-已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。|You have been signed in for 1 hour. Enter your password to continue; your entries are still here.|ログインから1時間経ちました。パスワードを入力すると続けられます。入力中の内容は残っています。
+这次登录时间太久了。输入登录密码就能接着用，正在填的内容还在。|You have been signed in for a long time. Enter your password to continue; your entries are still here.|ログインから1時間経ちました。パスワードを入力すると続けられます。入力中の内容は残っています。
 继续使用|Continue|続ける
 退出账号|Sign out|ログアウト
 退出后，没保存的内容会丢失。确定退出？|Unsaved entries will be lost. Sign out?|保存していない内容は失われます。ログアウトしますか？

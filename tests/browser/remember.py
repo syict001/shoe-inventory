@@ -1,10 +1,12 @@
-"""东京版专有功能的浏览器测试：在这台设备上记住登录和数据加密密码。用法和 run.py 一样，不连接 Supabase。"""
+"""在这台设备上记住登录和数据加密密码的浏览器测试。SITE=v3-tokyo 测东京版，默认 v3-next。不连接 Supabase。"""
 import json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 
+SITE = os.environ.get("SITE", "v3-next")
+STORE = "bailing-remember" + ("-tokyo" if SITE == "v3-tokyo" else "")
 here = pathlib.Path(__file__).resolve().parent
 run = {"__name__": "run", "__file__": str(here / "run.py")}
-exec(compile((here / "run.py").read_text().replace("v3-next", "v3-tokyo"), "run.py", "exec"), run)
+exec(compile((here / "run.py").read_text().replace("v3-next", SITE), "run.py", "exec"), run)
 Base, equal, until, open_app, KEY, CORS, BASE = (run[k] for k in ("Server", "equal", "until", "open_app", "KEY", "CORS", "BASE"))
 USER = "11111111-1111-4111-8111-111111111111"
 
@@ -62,9 +64,9 @@ def first_ledger(b, s):
     page.context.close()
 
 
-STORED = """new Promise(done=>{const q=indexedDB.open('bailing-remember-tokyo',1);q.onupgradeneeded=()=>q.result.createObjectStore('items');
+STORED = """new Promise(done=>{const q=indexedDB.open('%s',1);q.onupgradeneeded=()=>q.result.createObjectStore('items');
 q.onsuccess=()=>{const t=q.result.transaction('items').objectStore('items'),a=t.get('login'),k=t.get('key');k.onsuccess=()=>{const v=k.result;q.result.close();
-done({login:a.result?.token||null,key:v?[v.key.constructor.name,v.key.extractable,Object.keys(v).sort().join()]:null})}}})"""
+done({login:a.result?.token||null,key:v?[v.key.constructor.name,v.key.extractable,Object.keys(v).sort().join()]:null})}}})""" % STORE
 
 
 def test_reopen_goes_straight_in(b, s):
@@ -77,7 +79,7 @@ def test_reopen_goes_straight_in(b, s):
         raise AssertionError("存了密码原文")
     for i in range(3):
         page.goto("about:blank")
-        page.goto(BASE + "v3-tokyo/")
+        page.goto(BASE + SITE + "/")
         until(page, "typeof mode!=='undefined'&&mode==='cloud'", "第 %d 次重开直接进" % (i + 1))
     equal(run["act"](page, run["customer"]("记住后新增")), True, "进来后能保存")
     equal(page.evaluate("V3Cloud.loginDeadline()-Date.now()>864e6"), True, "不再每小时要密码")
@@ -129,7 +131,7 @@ def test_offline_then_expired(b, s):
     sign_in(page)
     page.goto("about:blank")
     page.context.route("**/*.supabase.co/**", lambda r: r.abort())
-    page.goto(BASE + "v3-tokyo/")
+    page.goto(BASE + SITE + "/")
     until(page, "document.getElementById('authMsg')?.textContent.includes('连不上')", "断网有提示")
     equal(page.evaluate("document.querySelector('#loginForm [type=submit]').disabled"), False, "可以手动登录")
     page.context.unroute("**/*.supabase.co/**")
@@ -148,7 +150,7 @@ def test_two_tabs(b, s):
         page = open_app(b, s)
         sign_in(page)
         other = page.context.new_page()
-        other.goto(BASE + "v3-tokyo/")
+        other.goto(BASE + SITE + "/")
         until(other, "typeof mode!=='undefined'&&mode==='cloud'", "第二个标签页直接进")
         before = s.renewed
         for i, tab in enumerate((page, other, page, other)):
@@ -167,9 +169,48 @@ def test_other_account(b, s):
     sign_in(page)
     page.goto("about:blank")
     s.user = "22222222-2222-4222-8222-222222222222"
-    page.goto(BASE + "v3-tokyo/")
+    page.goto(BASE + SITE + "/")
     until(page, "document.getElementById('authMsg')?.textContent.includes('已失效')", "账号对不上就不自动进")
     s.user = USER
+
+
+def test_own_password_on_a_new_ledger(b, s):
+    """新建账本：框里填的就是真正用的密码；显示出来、不让手机生成；设的时候就能记住"""
+    fresh = Server()
+    page = open_app(b, fresh)
+    page.fill("#loginForm [name=email]", "t@example.com")
+    page.fill("#loginForm [name=password]", "login-pass-1")
+    page.set_checked("#loginForm [name=remember]", True)
+    page.click("#loginForm [type=submit]")
+    page.wait_for_selector("#enableCloudForm")
+    equal(page.evaluate("[...document.querySelectorAll('#enableCloudForm .data-key')].map(x=>[x.type,x.autocomplete,x.classList.contains('masked')])"), [["text", "off", False]] * 2, "手机不当成密码框，内容看得见")
+    mine = "wo-zi-ji-she-de-88"
+    page.type("[name=key1]", mine + " ")
+    page.type("[name=key2]", mine + " ")
+    page.check("[name=kept]")
+    page.check("#enableCloudForm [name=remember]")
+    page.click("#enableCloudForm [type=submit]")
+    until(page, "document.querySelector('#enableCloudForm [role=status]').textContent.includes('空格')", "末尾空格有提醒")
+    page.fill("[name=key1]", mine)
+    page.fill("[name=key2]", mine)
+    page.click("#enableCloudForm [type=submit]")
+    until(page, "mode==='cloud'", "建好账本")
+    page.wait_for_timeout(400)
+    page.reload()
+    until(page, "typeof mode!=='undefined'&&mode==='cloud'", "设的时候勾了记住，重开直接进")
+    # 换一台设备，手工输同一个密码
+    page = open_app(b, fresh)
+    page.fill("#loginForm [name=email]", "t@example.com")
+    page.fill("#loginForm [name=password]", "login-pass-1")
+    page.click("#loginForm [type=submit]")
+    page.wait_for_selector("#unlockForm")
+    equal(page.evaluate("[document.querySelector('[name=pass]').type,getComputedStyle(document.querySelector('[name=pass]')).webkitTextSecurity]"), ["text", "disc"], "遮住但不是密码框")
+    page.fill("[name=pass]", "login-pass-1")
+    page.click("#unlockForm [type=submit]")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('不对')", "填成登录密码有说明")
+    page.fill("[name=pass]", mine + " ")
+    page.click("#unlockForm [type=submit]")
+    until(page, "mode==='cloud'", "手机多加了空格也能打开")
 
 
 if __name__ == "__main__":
