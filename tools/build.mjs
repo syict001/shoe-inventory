@@ -25,6 +25,22 @@ const TOKYO = {
     "data/cloud.js": [["/shoe-inventory/v3-next/", "/shoe-inventory/v3-tokyo/"]],
     // 两个网址同域名、账号编号也一样，本机缓存必须分开，否则会把两边的账拼在一起
     "data/ledger-cache.js": [['"bailing-ledger-cache"', '"bailing-ledger-cache-tokyo"']],
+    // 按钮统计只认自己的网址；攒在本机的次数也分开，免得送到另一个库
+    "data/usage.js": [
+      ["\\/v3-next\\/", "\\/v3-tokyo\\/"],
+      ['"bailing-usage:"', '"bailing-usage-tokyo:"'],
+      ['"bailing-usage-states"', '"bailing-usage-states-tokyo"'],
+    ],
+    "shared/help-and-validation.js": [["\\n免登录体验里别上传真实单据。", ""]],
+    "settings/usage.js": [["免登录体验不统计。", ""]],
+    "i18n/more.txt": [
+      ["免登录体验不统计。0 次", "0 次"],
+      ["The no-sign-in demo is not counted. ", ""],
+      ["ログイン不要の体験は集計しません。", ""],
+      ["模板只影响之后开的销售单。免登录体验里的模板所有人共用。", "模板只影响之后开的销售单。"],
+      [" In the trial, templates are shared by everyone.", ""],
+      ["お試し版のテンプレートは全員で共有します。", ""],
+    ],
     "app/update-check.js": [["(?:-test|-next)?", "(?:-test|-next|-tokyo)?"]],
     // 免登录体验，以及只能从体验里进的客户商城、问题一览，只在德国库；东京版不带这些代码
     "auth/screens.js": [
@@ -55,6 +71,7 @@ const TOKYO = {
       ['  if (mode === "cloud")\n    return V3Cloud.warehouse({', "async function loadWarehouseEvidence(", (text) => text.slice(0, text.indexOf("  const r = await fetch(")).replace('  if (mode === "cloud")\n  ', "") + "}\n\n"],
     ],
     "settings/management.js": [
+      ["免登录体验里的模板所有人共用。", ""],
       ['            (mode === "demo" && mallOpen(d)', '            managementLine("manage.receiving"', ""],
       [' +\n            (mode === "demo"\n              ? managementLine("",', "        ) +\n        group(\n          \"账号\"", ",\n"],
       ['    if (mode === "demo")\n      wireShopSwitch("#mallOpenLine"', "      });\n", "", true],

@@ -23,5 +23,8 @@ test("两个网址各连各的库，本机缓存分开", () => {
   assert.ok(!tokyo.includes("sb_publishable_ZskWXyC"));
   for (const name of ["V3Demo", "guestEntry", "guest_read", "inventory_v3_guest", "inventory_v3_mall", "inventory_v3_test_issue", "visit_demo", "mallPage", "mallTick", "testOwnerApi"])
     assert.ok(germany.includes(name) && !tokyo.includes(name), name);
+  // 各自的网址才统计，次数在本机分开存
+  assert.ok(tokyo.includes("\\/v3-tokyo\\/(?:index") && !tokyo.includes("\\/v3-next\\/") && germany.includes("\\/v3-next\\/(?:index"));
+  assert.ok(tokyo.includes('"bailing-usage-tokyo:"') && !tokyo.includes('"bailing-usage:"'));
   assert.ok(tokyo.includes('"bailing-ledger-cache-tokyo"') && !tokyo.includes('"bailing-ledger-cache"'));
 });

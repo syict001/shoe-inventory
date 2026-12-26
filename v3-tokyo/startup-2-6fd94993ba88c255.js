@@ -551,8 +551,8 @@ usage.detail|查看各用户次数
 const usage = (() => {
   const API = "https://gyetpewkngwpcpckcfex.supabase.co/rest/v1/rpc/inventory_v3_usage_",
     KEY = "sb_publishable_lqAjpkJ_e5ti9t7S-8q7XA_Ax7xIWJu",
-    BATCH = "bailing-usage:",
-    STATES = "bailing-usage-states",
+    BATCH = "bailing-usage-tokyo:",
+    STATES = "bailing-usage-states-tokyo",
     SEND_EVERY = 5 * 60e3,
     ASK_EVERY = 30 * 60e3, // 多久问一次开关
     LEFT_BEHIND = 30 * 60e3, // 别的标签页多久没动，就当它已经关了，代它上传
@@ -571,7 +571,7 @@ const usage = (() => {
     return (
       !navigator.webdriver &&
       location.origin === "https://syict001.github.io" &&
-      /^\/shoe-inventory\/v3-next\/(?:index\.html)?$/.test(location.pathname)
+      /^\/shoe-inventory\/v3-tokyo\/(?:index\.html)?$/.test(location.pathname)
     );
   }
   function login() {
