@@ -93,7 +93,7 @@ function checkLoginDeadline() {
     V3Cloud.expireLogin();
     authGate();
     const status = document.getElementById("authMsg");
-    if (status) showMessage(status, "本次登录已满 1 小时，请重新登录。");
+    if (status) showMessage(status, "登录已到期，请重新登录。");
     return;
   }
   if (remaining <= 120000 && note) {
@@ -119,7 +119,7 @@ function lockLogin(lost = false) {
     "</h1><p>" +
     (lost
       ? "这次登录已失效，可能是改过密码，或在别处退出了。输入登录密码就能接着用，正在填的内容还在。"
-      : "已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。") +
+      : "这次登录时间太久了。输入登录密码就能接着用，正在填的内容还在。") +
     '</p><p class="meta">' +
     e(V3Cloud.accountEmail()) +
     '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button data-use="relogin.submit" type="submit">继续使用</button>' +
@@ -185,6 +185,6 @@ async function completeCloudSignIn(user) {
   startPersonalAppearance(user?.id || null);
   const exists = await V3Cloud.status();
   if (exists === false) newShopGate();
-  else unlockGate(exists);
+  else if (exists !== true || !(await openRemembered())) unlockGate(exists);
   showPasskeySetup(true);
 }

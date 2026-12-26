@@ -855,7 +855,7 @@
 版本|Version|バージョン
 正在打开账票设置…|Opening receipt settings…|伝票設定を開いています…
 正在加载账票设置…|Loading receipt settings…|伝票設定を読み込み中…
-模板只影响之后开的销售单。|The template applies to new sales orders only.|テンプレートは今後の販売伝票だけに適用されます。
+模板只影响之后开的销售单。免登录体验里的模板所有人共用。|The template applies to new sales orders only. In the trial, templates are shared by everyone.|テンプレートは今後の販売伝票だけに適用されます。お試し版のテンプレートは全員で共有します。
 账套未初始化。|The ledger is not set up.|帳簿が初期化されていません。
 模板已被更新，请重新打开设置。|The template was updated. Open settings again.|テンプレートが更新されました。設定を開き直してください。
 模板未保存，请重新打开后再试。|Template not saved. Open it again and retry.|テンプレートは保存されていません。開き直してやり直してください。
@@ -1241,6 +1241,8 @@
 库房未填写物流信息。|The warehouse has not entered shipping details.|倉庫は配送情報を入力していません。
 暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。
 显示密码|Show password|パスワードを表示
+加密密码开头或结尾多了空格，请删掉。|The data password starts or ends with a space. Please remove it.|暗号化パスワードの先頭か末尾に空白があります。削除してください。
+数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data password. Tick Show password to check it, and do not use your login password.|データ暗号化パスワードが違います。「パスワードを表示」で確認し、ログインパスワードを入力しないでください。
 在这台设备上记住登录|Remember this login on this device|この端末でログインを記憶する
 只在自己的手机上勾选，公用设备不要勾。|Only tick this on your own phone, not on shared devices.|自分のスマホだけで選んでください。共用端末では選ばないでください。
 在这台设备上记住数据加密密码|Remember the data password on this device|この端末でデータ暗号化パスワードを記憶する
@@ -1281,4 +1283,4 @@
 ？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。
 点画面名称，看里面每个按钮。|Tap a screen to see its buttons.|画面名を押すと、中のボタンを表示します。
 达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
-0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
+免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
