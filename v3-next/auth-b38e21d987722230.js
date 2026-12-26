@@ -183,10 +183,50 @@ function lockLogin(lost = false) {
 async function completeCloudSignIn(user) {
   checkLoginDeadline();
   startPersonalAppearance(user?.id || null);
-  const exists = await V3Cloud.status();
-  if (exists === false) newShopGate();
-  else unlockGate(exists);
+  const download = startLedgerDownload(user?.id);
+  if (await download.exists) unlockGate(true, download);
+  else newShopGate();
   showPasskeySetup(true);
+}
+
+// 账本在后台下载。只要确定账套存在（这台设备打开过，或整本已经开始下载），就先让店主输加密密码，不用干等。
+// 数据没有下完、没有解锁之前不会进入系统，所以不会出现不完整的库存和欠款。
+function startLedgerDownload(owner) {
+  const download = { owner, ready: false, failed: false, exists: null, wait: null, retry: null };
+  let started;
+  const seen = new Promise((done) => (started = () => done(true)));
+  download.retry = () => {
+    download.ready = download.failed = false;
+    download.wait = V3Cloud.status().then((exists) => ((download.ready = true), exists));
+    download.wait.catch(() => (download.failed = true)); // 错误在解锁画面上显示
+    return download.wait;
+  };
+  document.addEventListener("bailing-download", started, { once: true });
+  download.exists = Promise.race([ledgerOpenedBefore(owner) ? true : seen, download.retry()]).finally(() =>
+    document.removeEventListener("bailing-download", started),
+  );
+  return download;
+}
+
+// 只记“这个账号在这台设备打开过账套”，不含任何账目；记不住就照旧等下载完
+function ledgerMarkName(owner) {
+  return "bailing-ledger-opened:" + owner;
+}
+
+function ledgerOpenedBefore(owner) {
+  try {
+    return !!owner && localStorage.getItem(ledgerMarkName(owner)) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function markLedgerOpened(owner, opened = true) {
+  try {
+    if (!owner) return;
+    if (opened) localStorage.setItem(ledgerMarkName(owner), "1");
+    else localStorage.removeItem(ledgerMarkName(owner));
+  } catch (_) {}
 }
 
 // auth/screens
@@ -214,6 +254,7 @@ function authGate() {
       '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
     msg = (addPasswordToggle(f), document.getElementById("authMsg")),
+    warmed = { at: 0 },
     busy = async (fn) => {
       f.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
       showMessage(msg, "正在连接…");
@@ -228,6 +269,7 @@ function authGate() {
         f.querySelectorAll("button,input").forEach((x) => (x.disabled = !1));
       }
     };
+  f.addEventListener("focusin", () => warmServer(warmed));
   ((f.onsubmit = (ev) => {
     (ev.preventDefault(),
       busy(async () => {
@@ -247,6 +289,14 @@ function authGate() {
     (document.getElementById("register").onclick = () => registerGate(f.elements.email.value)));
   mountGuestEntry(f, busy);
   mountLoginIssueLink();
+}
+
+// 填账号密码时先和服务器连好，点登录就不用再等握手。不带账号，也不看结果；连不上不影响登录。
+function warmServer(warmed) {
+  if (Date.now() - warmed.at < 60000) return;
+  warmed.at = Date.now();
+  const server = document.querySelector("link[data-warm-server]")?.href;
+  if (server) void fetch(server + "auth/v1/health", { mode: "no-cors", credentials: "omit", cache: "no-store" }).catch(() => {});
 }
 
 function downloadText(event) {
@@ -478,7 +528,7 @@ function openEnableCloud() {
   dlg.open || dlg.showModal();
 }
 
-function unlockGate(exists) {
+function unlockGate(exists, download) {
   if (exists === "legacy") {
     root.innerHTML =
       '<section class="panel auth-panel"><h1>检测到旧版云端资料</h1><p class="notice">旧版数据加密格式及业务结构不同，暂未迁移。为防止旧数据被误认为丢失，系统不会自动创建空白资料。</p><p><a href="https://syict001.github.io/shoe-inventory/">返回旧版查看资料</a></p><button data-use="login.legacyBack" id="legacyBack" class="secondary">返回登录</button><button data-use="login.legacyNew" class="secondary" id="legacyNew">另建 V3 空白账套</button><span id="visitPrivateEntry"></span></section>';
@@ -504,6 +554,7 @@ function unlockGate(exists) {
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
   addPasswordToggle(f);
+  if (download && !download.ready) watchLedgerDownload(f, msg, download);
   ((f.onsubmit = async (ev) => {
     var _a, _b;
     ev.preventDefault();
@@ -512,12 +563,24 @@ function unlockGate(exists) {
     const progress = (event) => showMessage(msg, downloadText(event));
     document.addEventListener("bailing-download", progress);
     try {
+      if (download && !download.ready) {
+        showMessage(msg, "正在下载账本…");
+        const found = await (download.failed ? download.retry() : download.wait);
+        if (!f.isConnected) return; // 已换成别的画面
+        if (!found) {
+          leaveMissingLedger(download);
+          return;
+        }
+        showMessage(msg, "正在读取并解密…");
+      }
       const data = await V3Cloud.unlock(
         f.elements.pass.value,
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
+      if (!f.isConnected) return; // 已退出或换了账号
       startWork("cloud", data);
+      markLedgerOpened(download?.owner);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(
@@ -536,4 +599,28 @@ function unlockGate(exists) {
       (V3Cloud.clear(), authGate());
     }),
     V3Visit.offer());
+}
+
+// 账本还在后台下载时显示进度；下完就收起，出错留在画面上，再点一次「进入云端系统」会重新下载
+function watchLedgerDownload(form, msg, download) {
+  const progress = (event) => showMessage(msg, downloadText(event));
+  document.addEventListener("bailing-download", progress);
+  showMessage(msg, "正在下载账本…");
+  const idle = () => form.isConnected && !form.querySelector("[type=submit]").disabled;
+  download.wait
+    .then(
+      (found) => {
+        if (!idle()) return;
+        if (found) showMessage(msg, "");
+        else leaveMissingLedger(download);
+      },
+      (err) => idle() && showMessage(msg, err.message || "连接异常"),
+    )
+    .finally(() => document.removeEventListener("bailing-download", progress));
+}
+
+// 这台设备以前打开过，但云端已经没有这个账套了
+function leaveMissingLedger(download) {
+  markLedgerOpened(download.owner, false);
+  newShopGate();
 }

@@ -1958,6 +1958,7 @@ def test_large_ledger_opens_in_pages(b, s):
     other.evaluate("window.__p=[];document.addEventListener('bailing-download',e=>__p.push(e.detail.percent))")
     login(other)
     other.wait_for_selector("#unlockForm")
+    until(other, "document.getElementById('unlockMsg').textContent===''", "后台下载完", 40)  # 现在边下边输密码
     equal([big.pages >= 4, other.evaluate("__p.at(-1)>=90")], [True, True], "分页下载，断一页自动重取，显示百分比")
     unlock(other)
     until(other, "mode==='cloud'", "大账套能打开", 40)
@@ -2611,6 +2612,126 @@ def test_statement_with_opening(b, s):
     page.evaluate("()=>{const x=customerStatementSummary;window.__neg=x({opening:-5000,sales:0,bought:0,returned:0,back:0,voided:0,cancelled:0,paid:0,refunds:0,closing:-6175,began:0,dropped:0},true).map(r=>r[0]+' '+r[1])}")
     equal(page.evaluate("[__neg[0],__neg.at(-2),__neg.at(-1)]"), ["昨日应退 50", "欠款减少 11.75", "今日结余应退 61.75"], "应退不写成负的欠款")
     equal(page.evaluate("readCurrentMonthlyStatement(financeBook(d),fdate(new Date())).sides.customer.rows.find(x=>x.party==='期初客').closing"), 34000, "按月对账一致")
+
+
+# 卡住账本下载，模拟慢网络；__go() 放行
+HOLD = """()=>{let go;const gate=new Promise(r=>go=r);window.__go=go;window.__asked=0;const f=window.fetch;
+window.fetch=async(u,o)=>{if(/inc_prod_load(_page)?$/.test(String(u))){window.__asked++;await gate}return f(u,o)}}"""
+WHOLE = "JSON.stringify(Object.keys(d).sort().map(k=>[k,d[k]]))"
+
+
+def begin(browser, server, prepare=HOLD, page=None):
+    """登录到解锁画面；page 是同一台设备上已经用过的网页"""
+    if page:
+        page.goto(BASE + "v3-next/")
+        page.wait_for_selector("#loginForm")
+    else:
+        page = open_app(browser, server)
+    if prepare:
+        page.evaluate(prepare)
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    return page
+
+
+def test_unlock_while_downloading(b, s):
+    """打开过的设备：不等下载就能输加密密码；没下完不进系统，进去后一条不少"""
+    page = enter(b, s)
+    cached(page)
+    other = enter(b, s)
+    until(other, "!saving&&!syncing", "空闲")
+    act(other, customer("登录期间新增"))
+    begin(b, s, page=page)
+    equal(page.inner_text("#unlockMsg").startswith("正在下载账本"), True, "说明正在下载")
+    unlock(page)
+    page.wait_for_timeout(800)
+    equal(page.evaluate("[mode,d,document.getElementById('nav').hidden]"), ["gate", None, True], "没下完不进系统，不显示不完整的库存")
+    page.evaluate("__go()")
+    until(page, "mode==='cloud'", "下完自动进入")
+    until(other, "!saving&&!syncing", "空闲")
+    equal(page.evaluate(WHOLE) == other.evaluate(WHOLE), True, "两台设备内容一样")
+    until(page, "!saving&&!syncing", "空闲")
+    equal(act(page, customer("进去就能存")), True, "能照常保存")
+    # 先下完、后输密码；密码输错可以再输
+    begin(b, s, page=page)
+    page.evaluate("__go()")
+    until(page, "document.getElementById('unlockMsg').textContent===''", "下完收起进度")
+    unlock(page, "wrong-key-99999")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('无法解密')", "密码输错")
+    unlock(page)
+    until(page, "mode==='cloud'", "再输一次能进")
+
+
+def test_download_broken_then_retry(b, s):
+    """输密码时断网：说明原因，恢复后再点一次就继续"""
+    page = enter(b, s)
+    cached(page)
+    begin(b, s, page=page)
+    s.offline = True
+    page.evaluate("__go()")
+    until(page, "document.getElementById('unlockMsg').textContent.includes('连不上服务器')", "说明断网", 40)
+    unlock(page)
+    until(page, "document.getElementById('unlockMsg').textContent.includes('连不上服务器')&&!document.querySelector('#unlockForm [type=submit]').disabled", "还没恢复", 40)
+    equal(page.evaluate("mode"), "gate", "断网不进系统")
+    s.offline = False
+    unlock(page)
+    until(page, "mode==='cloud'", "恢复后能进")
+    equal(page.evaluate(WHOLE) == enter(b, s).evaluate(WHOLE), True, "断网恢复后一条不少")
+
+
+def test_leave_while_downloading(b, s):
+    """下载到一半返回登录再进：旧的下载不影响新的登录"""
+    page = enter(b, s)
+    cached(page)
+    begin(b, s, page=page)
+    page.click("#backAuth")
+    page.wait_for_selector("#loginForm")
+    login(page)
+    page.wait_for_selector("#unlockForm")
+    page.evaluate("__go()")
+    page.wait_for_timeout(500)
+    equal(page.locator("#unlockForm").count(), 1, "旧下载结束后画面不变")
+    unlock(page)
+    until(page, "mode==='cloud'", "能进")
+    equal(page.evaluate(WHOLE) == enter(b, s).evaluate(WHOLE), True, "内容一样")
+
+
+def test_opened_mark_without_ledger(b, s):
+    """设备记得打开过，但云端没有账套：改到第一次使用，不会卡在解锁"""
+    empty = Server()
+    for early in (False, True):
+        page = open_app(b, empty)
+        page.evaluate("localStorage.setItem('bailing-ledger-opened:11111111-1111-4111-8111-111111111111','1')")
+        begin(b, empty, HOLD.replace("inc_prod_load(_page)?$", "inc_prod_load_start$"), page)
+        if early:
+            unlock(page)
+            page.wait_for_timeout(300)
+        page.evaluate("__go()")
+        page.wait_for_selector("#enableCloudForm")
+        equal(page.evaluate("localStorage.getItem('bailing-ledger-opened:11111111-1111-4111-8111-111111111111')"), None, "去掉旧记号")
+    s.errors += empty.errors
+
+
+def test_new_device_large_unlock_early(b, _):
+    """新设备、大账套：整本一开始下载就能输密码，下完才进"""
+    big = Server()
+    page = open_app(b, big)
+    login(page)
+    page.wait_for_selector("#enableCloudForm")
+    page.fill("[name=key1]", KEY)
+    page.fill("[name=key2]", KEY)
+    page.check("[name=kept]")
+    page.click("#enableCloudForm [type=submit]")
+    until(page, "mode==='cloud'&&!saving&&!syncing", "新账套")
+    act(page, "(()=>{for(let i=0;i<5000;i++)add(d,'customers',{name:'大'+i,contact:'',phone:'',address:'',delivery_address:'',notes:''})})()")
+    other = begin(b, big)
+    unlock(other)
+    other.wait_for_timeout(500)
+    equal(other.evaluate("[mode,d]"), ["gate", None], "没下完不进系统")
+    other.evaluate("__go()")
+    until(other, "mode==='cloud'", "下完自动进入", 40)
+    equal(other.evaluate("d.customers.length"), page.evaluate("d.customers.length"), "一条不少")
+    _.errors += big.errors
 
 
 if __name__ == "__main__":
