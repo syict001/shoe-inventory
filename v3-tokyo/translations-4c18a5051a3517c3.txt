@@ -39,7 +39,7 @@
 使用设备自带的 Face ID、指纹或屏幕锁来登录，不需要上传照片。|Log in with this device's Face ID, fingerprint or screen lock. No photo is uploaded.|端末の Face ID・指紋・画面ロックでログインします。写真を送る必要はありません。
 请在手机上确认…|Confirm on your phone…|スマートフォンで確認してください…
 已开通。下次可以用通行密钥登录。|Passkey is ready. You can use it next time.|設定しました。次回からパスキーでログインできます。
-本次登录已满 1 小时，请重新登录。|You have been logged in for 1 hour. Please log in again.|ログインから1時間たちました。もう一度ログインしてください。
+登录已到期，请重新登录。|Your sign-in has expired. Please sign in again.|ログインの期限が切れました。もう一度ログインしてください。
 通行密钥登录|Log in with passkey|パスキーでログイン
 正在登录…|Logging in…|ログイン中…
 登录失败，请重试。|Login failed. Please try again.|ログインできませんでした。もう一度お試しください。
@@ -1241,6 +1241,14 @@
 库房未填写物流信息。|The warehouse has not entered shipping details.|倉庫は配送情報を入力していません。
 暂时无法读取库房填写的物流信息。|Could not load the warehouse shipping details.|倉庫が入力した配送情報を読み込めません。
 显示密码|Show password|パスワードを表示
+在这台设备上记住登录|Remember this login on this device|この端末でログインを記憶する
+只在自己的手机上勾选，公用设备不要勾。|Only tick this on your own phone, not on shared devices.|自分のスマホだけで選んでください。共用端末では選ばないでください。
+在这台设备上记住数据加密密码|Remember the data password on this device|この端末でデータ暗号化パスワードを記憶する
+记住后，能打开这台手机的人就能打开账本。密码仍要另外抄好。|Anyone who can unlock this phone can then open the ledger. Still keep the password written down.|記憶すると、この端末を開ける人は帳簿も開けます。パスワードは必ず控えておいてください。
+正在自动登录…|Signing in automatically…|自動ログイン中…
+记住的登录已失效，请重新登录。|The remembered login has expired. Please sign in again.|記憶したログインは無効になりました。もう一度ログインしてください。
+自动登录没有成功，请重新登录。|Automatic sign-in failed. Please sign in again.|自動ログインに失敗しました。もう一度ログインしてください。
+这台设备没能记住，下次还要输入数据加密密码。|This device could not remember it. You will need the data password next time.|この端末では記憶できませんでした。次回もデータ暗号化パスワードが必要です。
 新登录密码（至少 12 位）|New sign-in password (at least 12 characters)|新しいログインパスワード（12文字以上）
 请输入当前登录密码。|Enter your current sign-in password.|現在のログインパスワードを入力してください。
 当前登录密码不正确。|The current sign-in password is incorrect.|現在のログインパスワードが正しくありません。

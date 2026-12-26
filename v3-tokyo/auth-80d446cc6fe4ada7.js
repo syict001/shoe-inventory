@@ -93,7 +93,7 @@ function checkLoginDeadline() {
     V3Cloud.expireLogin();
     authGate();
     const status = document.getElementById("authMsg");
-    if (status) showMessage(status, "本次登录已满 1 小时，请重新登录。");
+    if (status) showMessage(status, "登录已到期，请重新登录。");
     return;
   }
   if (remaining <= 120000 && note) {
@@ -119,7 +119,7 @@ function lockLogin(lost = false) {
     "</h1><p>" +
     (lost
       ? "这次登录已失效，可能是改过密码，或在别处退出了。输入登录密码就能接着用，正在填的内容还在。"
-      : "已登录满 1 小时。输入登录密码就能接着用，正在填的内容还在。") +
+      : "这次登录时间太久了。输入登录密码就能接着用，正在填的内容还在。") +
     '</p><p class="meta">' +
     e(V3Cloud.accountEmail()) +
     '</p><label>登录密码<input name="password" type="password" required autocomplete="current-password"></label><p role="status" class="meta"></p><div class="actions"><button data-use="relogin.submit" type="submit">继续使用</button>' +
@@ -185,7 +185,7 @@ async function completeCloudSignIn(user) {
   startPersonalAppearance(user?.id || null);
   const exists = await V3Cloud.status();
   if (exists === false) newShopGate();
-  else unlockGate(exists);
+  else if (exists !== true || !(await openRemembered())) unlockGate(exists);
   showPasskeySetup(true);
 }
 
@@ -210,7 +210,7 @@ function authGate() {
     (document.getElementById("account").hidden = !0),
     showCloudStatus(""),
     (root.innerHTML =
-      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
+      '<section class="panel auth-panel"><h1>百玲鞋业进销存 · 登录</h1><form id="loginForm"><label>邮箱<input name="email" type="email" required autocomplete="username"></label><label>登录密码<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><label class="show-password"><input type="checkbox" name="remember"><span>在这台设备上记住登录</span></label><p class="meta">只在自己的手机上勾选，公用设备不要勾。</p><div class="actions"><button data-use="login.submit" type="submit">登录</button><button data-use="login.register" type="button" class="secondary" id="register">注册账号</button><button data-use="login.forgot" type="button" class="secondary" id="forgotPassword">忘记登录密码</button><button data-use="login.passkey" type="button" class="secondary" id="passkeyLogin" hidden>通行密钥登录</button></div></form><p class="meta" id="authMsg" role="status"></p></section>'));
   const f = document.getElementById("loginForm"),
     msg = (addPasswordToggle(f), document.getElementById("authMsg")),
     busy = async (fn) => {
@@ -230,6 +230,7 @@ function authGate() {
   ((f.onsubmit = (ev) => {
     (ev.preventDefault(),
       busy(async () => {
+        await remember.choose(f.elements.remember.checked);
         await completeCloudSignIn(await V3Cloud.signIn(f.elements.email.value.trim(), f.elements.password.value));
       }));
   }),
@@ -237,6 +238,7 @@ function authGate() {
     (document.getElementById("passkeyLogin").onclick = () =>
       busy(async () => {
         try {
+          await remember.choose(f.elements.remember.checked);
           await completeCloudSignIn(await V3Cloud.passkeySignIn());
         } catch (err) {
           throw Error(passkeyFriendlyError(err));
@@ -483,6 +485,7 @@ function unlockGate(exists) {
     (exists
       ? ""
       : '<label>确认数据加密密码<input name="confirmPass" type="password" minlength="12" required autocomplete="off"></label>') +
+    '<label class="show-password"><input type="checkbox" name="remember"><span>在这台设备上记住数据加密密码</span></label><p class="meta">记住后，能打开这台手机的人就能打开账本。密码仍要另外抄好。</p>' +
     '<button data-use="login.unlock" type="submit" style="margin-top:12px">进入云端系统</button></form><p class="meta" id="unlockMsg" role="status"></p><div class="actions"><button data-use="login.backFromUnlock" class="secondary" id="backAuth">返回登录</button><span id="visitPrivateEntry"></span></div></section>';
   const f = document.getElementById("unlockForm"),
     msg = document.getElementById("unlockMsg");
@@ -500,7 +503,9 @@ function unlockGate(exists) {
         ((_a = f.elements.confirmPass) == null ? void 0 : _a.value) || "",
         blankData(),
       );
+      const keep = f.elements.remember.checked;
       startWork("cloud", data);
+      void saveRememberedKey(keep);
     } catch (e2) {
       const reason = String(e2?.message || "").trim();
       showMessage(

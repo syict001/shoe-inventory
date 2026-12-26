@@ -37,6 +37,10 @@ jobs:
           pip install playwright
           playwright install --with-deps chromium webkit
           python tests/browser/run.py
+      - name: 东京版：记住登录和数据密码
+        run: |
+          python tests/browser/tokyo.py
+          BROWSER=webkit python tests/browser/tokyo.py
       - name: 浏览器测试（苹果 Safari 内核）
         run: BROWSER=webkit python tests/browser/run.py
       - name: 灾难恢复和多设备演练（真实 Postgres）

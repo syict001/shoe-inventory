@@ -26,5 +26,7 @@ test("两个网址各连各的库，本机缓存分开", () => {
   // 各自的网址才统计，次数在本机分开存
   assert.ok(tokyo.includes("\\/v3-tokyo\\/(?:index") && !tokyo.includes("\\/v3-next\\/") && germany.includes("\\/v3-next\\/(?:index"));
   assert.ok(tokyo.includes('"bailing-usage-tokyo:"') && !tokyo.includes('"bailing-usage:"'));
+  assert.ok(tokyo.includes("bailing-remember-tokyo") && !germany.includes("bailing-remember")); // 记住登录只在东京版
+  assert.ok(!tokyo.includes("满 1 小时") && germany.includes("满 1 小时"));
   assert.ok(tokyo.includes('"bailing-ledger-cache-tokyo"') && !tokyo.includes('"bailing-ledger-cache"'));
 });
