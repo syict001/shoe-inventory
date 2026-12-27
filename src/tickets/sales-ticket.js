@@ -158,11 +158,9 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
       /^\d{4}-\d{2}-\d{2}$/.test(slip.date) &&
       typeof slip.ticket_layout.sealText === "string" &&
       slip.ticket_layout.sealText.trim();
-    const printedSeal = slip.ticket_layout.noSeal
-      ? ""
-      : ownSeal
-        ? receiptStamp(RECEIPT_SHOP_NAME, slip.date, Array.from(ownSeal).slice(0, 12).join(""), true)
-        : stamp;
+    const printedSeal = ownSeal
+      ? receiptStamp(RECEIPT_SHOP_NAME, slip.date, Array.from(ownSeal).slice(0, 12).join(""), true)
+      : stamp;
     const frozen = frozenTicketMarkup(slip.ticket_layout, dataForPrint, {
       warehouse,
       stamp: printedSeal,

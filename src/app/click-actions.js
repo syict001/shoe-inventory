@@ -28,6 +28,8 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
   });
 }
 
+dlg.addEventListener("close", () => document.documentElement.removeAttribute("data-print-pdf"));
+
 (dlg.addEventListener("cancel", (ev) => {
   saving && ev.preventDefault();
 }),
@@ -225,7 +227,9 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
       showBusinessReceipt(x, y);
       return;
     }
-    if (t === "receipt-print") {
+    if (t === "receipt-print" || t === "receipt-pdf") {
+      // 同一张单两种出法：小票黑白不带章，PDF 保留红章；样式见 13-ticket-print.css
+      document.documentElement.toggleAttribute("data-print-pdf", t === "receipt-pdf");
       window.print();
       return;
     }

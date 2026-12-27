@@ -86,6 +86,10 @@ function customerNameButton(x) {
 }
 // 350px 以下放不下时省略名字中间，留第一个字和尽量多的结尾，同市场的客户才分得清；读屏和详情仍是全名
 function fitStatementNames() {
+  if (!root.querySelector("[data-statement-customers]")) {
+    statementNamesWatch?.disconnect(); // 离开这一页就停
+    return;
+  }
   const pen = document.createElement("canvas").getContext("2d");
   for (const button of root.querySelectorAll("[data-statement-customers] [data-customer-statement]")) {
     const full = [...button.getAttribute("aria-label")],
@@ -437,7 +441,9 @@ function wireCustomerStatement(book, today) {
           }),
       );
       const table = root.querySelector("[data-statement-customers]");
-      if (table) new ResizeObserver(fitStatementNames).observe(table); // 出现时和转屏时各算一次
+      statementNamesWatch ??= new ResizeObserver(fitStatementNames);
+      statementNamesWatch.disconnect(); // 重画后不再看旧表
+      if (table) statementNamesWatch.observe(table); // 出现时和转屏时各算一次
     };
   open();
   root.querySelectorAll("[data-cs-day]").forEach(

@@ -682,6 +682,13 @@ const V3Cloud = (() => {
     resumeWithPassword,
     resumeWithPasskey,
     accountEmail: () => session?.user?.email || "",
+    // 账号编号的摘要，用来认账号，不泄露编号
+    async accountMark() {
+      const id = session?.user?.id;
+      if (!id) return "";
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)));
+      return id === session?.user?.id ? Array.from(hash, (x) => x.toString(16).padStart(2, "0")).join("") : "";
+    },
     preparePasskey,
     enrollPasskey,
     passkeySignIn,

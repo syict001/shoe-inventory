@@ -1,7 +1,9 @@
 "use strict";
 // tickets/seal-and-types
-const SALE_TICKET_FIRST_SHOP = "百玲鞋业0732档口",
-  SALE_TICKET_FIRST_PHONES = "档口电话：15793632512\n库房电话：15604033517"; // 还没设过销售单时先印的店名和电话；各网址的写在 tools/build.mjs，店主在设置里保存过就以设置为准
+// 指定账号还没设过销售单时，先印的店名和电话；写在 tools/build.mjs。只认账号摘要相同的那一个，别的账号不会带上
+const SALE_TICKET_FIRST_ACCOUNT = "4525c9442db361fe27e08e3c757f6dba58ea2a8d0d6b7b718be88f67792543d1",
+  SALE_TICKET_FIRST_SHOP = "百玲鞋业0732档口",
+  SALE_TICKET_FIRST_PHONES = "档口电话：15793632512\n库房电话：15604033517";
 const RECEIPT_SHOP_NAME = "百玲鞋业",
   SEAL_ISSUER = "沈阳南塔鞋城百玲鞋业",
   SEAL_GLYPHS = {
@@ -419,6 +421,7 @@ const frozenTicketMarkup = (() => {
         '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen ticket-paper-v2' +
         (draftPaper ? " sales-thermal-draft" : "") +
         (ownHead ? " ticket-paper-own-head" : "") +
+        (!warehouse && version.paperSeal ? " ticket-paper-seal" : "") +
         (!warehouse && version.noNumber ? " ticket-paper-no-number" : "") + // 屏幕上仍显示单号，只是不印
         '">' +
         (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
