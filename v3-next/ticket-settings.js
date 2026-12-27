@@ -93,7 +93,7 @@ function createTicketEditor(data,makeId){
    if(tickets.some(t=>t.id===id))throw Error("账票编号冲突。");
    const from=sourceId?find(tickets,sourceId):null;
    const selected=from?[...from.visible]:rows.filter(r=>!r.archived&&required.has(r.field)).map(r=>r.id);
-   tickets.push({id,name,version:0,visible:selected,overrides:copy(from?.overrides??{}),receiptFooter:from?.receiptFooter??"",sealText:from?.sealText??"",shopTitle:from?.shopTitle??"",headNote:from?.headNote??"",noSeal:!!from?.noSeal});
+   tickets.push({id,name,version:0,visible:selected,overrides:copy(from?.overrides??{}),receiptFooter:from?.receiptFooter??"",sealText:from?.sealText??"",shopTitle:from?.shopTitle??"",headNote:from?.headNote??"",noSeal:!!from?.noSeal,noNumber:!!from?.noNumber});
    if(!defaultId)defaultId=id;
    return id;
   },
@@ -115,6 +115,7 @@ function createTicketEditor(data,makeId){
   setShopTitle(ticketId,value){find(tickets,ticketId).shopTitle=cleanShopTitle(value);},
   setHeadNote(ticketId,value){find(tickets,ticketId).headNote=cleanHeadNote(value);},
   setNoSeal(ticketId,value){find(tickets,ticketId).noSeal=!!value;},
+  setNoNumber(ticketId,value){find(tickets,ticketId).noNumber=!!value;},
   setFooter(ticketId,value){find(tickets,ticketId).receiptFooter=cleanReceiptFooter(value);},
   resetStyles(ticketId){
    const t=find(tickets,ticketId);
@@ -167,13 +168,13 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
  modal.setAttribute("aria-label","账票版式设置");modal.className="shoe-ticket-dialog";modal.append(modalBody);
  status.setAttribute("role","status");root.append(listHost,modal,status);host.replaceChildren(root);
  // 改过又没保存就标出来，离开前由外层先问（见 app/dialog-guard.js）；按票面实际样子比较，改回原样不算改过。
- const look=()=>{const s=editor.getState();return JSON.stringify([s.defaultId,s.tickets.map(t=>t.archived?[t.id]:[t.id,t.name,t.receiptFooter??"",t.sealText??"",t.shopTitle??"",t.headNote??"",!!t.noSeal,editor.preview(t.id).items])]);};
+ const look=()=>{const s=editor.getState();return JSON.stringify([s.defaultId,s.tickets.map(t=>t.archived?[t.id]:[t.id,t.name,t.receiptFooter??"",t.sealText??"",t.shopTitle??"",t.headNote??"",!!t.noSeal,!!t.noNumber,editor.preview(t.id).items])]);};
  let saved=look();
  const markChanged=()=>root.toggleAttribute("data-changed",look()!==saved);
  root.addEventListener("input",markChanged);
  modal.addEventListener("close",()=>{if(target&&root.isConnected&&!modal.open)modal.showModal();}); // 连按 Esc 时浏览器不让拦：没同意离开就再打开
  // 票头、票尾和章，跟着这套账票走；开单时一起存进原单
- const paperOf=()=>{const t=editor.getState().tickets.find(x=>x.id===target)??{};return {...editor.preview(target),paperLayout:2,receiptFooter:t.receiptFooter??"",sealText:t.sealText??"",shopTitle:t.shopTitle??"",headNote:t.headNote??"",noSeal:!!t.noSeal};};
+ const paperOf=()=>{const t=editor.getState().tickets.find(x=>x.id===target)??{};return {...editor.preview(target),paperLayout:2,receiptFooter:t.receiptFooter??"",sealText:t.sealText??"",shopTitle:t.shopTitle??"",headNote:t.headNote??"",noSeal:!!t.noSeal,noNumber:!!t.noNumber};};
  const repaint=()=>{const paper=modalBody.querySelector("[data-layout-preview]");if(paper&&renderPreview)paper.innerHTML=renderPreview(paperOf())||"";};
  const exit=()=>{if(mayExit&&!mayExit())return;target=null;form="";if(onExit){if(modal.open)modal.close();onExit();}};
  modal.addEventListener("cancel",ev=>{ev.preventDefault();ev.stopPropagation();if(!pending){exit();if(!onExit)draw();}});
@@ -229,8 +230,10 @@ function mountTicketManager(host,editor,{save,sample={},renderPreview,openFirst=
    field("票头店名（留空用百玲鞋业）",shopInput,ticket.shopTitle??"",x=>editor.setShopTitle(target,x));
    const noteInput=el("textarea");noteInput.rows=3;noteInput.maxLength=200;noteInput.placeholder="例：档口电话：…";
    field("票头电话（可换行，留空不打印）",noteInput,ticket.headNote??"",x=>editor.setHeadNote(target,x));
-   const sealLabel=el("label"),sealBox=el("input");sealBox.type="checkbox";sealBox.checked=!ticket.noSeal;sealLabel.className="shoe-ticket-check";sealLabel.append(sealBox,el("span","打印印章"));
-   sealBox.addEventListener("change",()=>{editor.setNoSeal(target,!sealBox.checked);markChanged();repaint();});body.append(sealLabel);
+   const check=(text,on,set)=>{const label=el("label"),box=el("input");box.type="checkbox";box.checked=on;box.setAttribute("aria-label",text);label.className="shoe-ticket-check";label.append(box,el("span",text));
+    box.addEventListener("change",()=>{set(box.checked);markChanged();repaint();});body.append(label);};
+   check("打印印章",!ticket.noSeal,on=>editor.setNoSeal(target,!on));
+   check("打印销售单号（不打印时，系统里仍看得到）",!ticket.noNumber,on=>editor.setNoNumber(target,!on));
    const label=el("label","票尾说明（可换行，留空不打印）"),area=el("textarea");area.rows=3;area.maxLength=240;area.setAttribute("aria-label","票尾说明");area.value=ticket.receiptFooter??"";label.append(area);
    area.addEventListener("input",()=>{editor.setFooter(target,area.value);repaint();});body.append(label);
   }
@@ -308,7 +311,7 @@ function saleTicketSettingsFromApi(state,makeId){
  const rows=state.rows.map(row=>{const x={id:row.id,kind:row.kind,name:row.name,font:row.font,size:row.size,align:row.align,order:row.order,archived:!!row.archived};
   if(row.kind==="fixed_text"){x.literal=row.literal;x.zone=row.zone;}else x.field=row.field;return x;});
  const tickets=state.templates.map(t=>{const visible=t.items.filter(x=>x.visible).map(x=>x.id),overrides=Object.fromEntries(t.items.filter(x=>x.visible).map(x=>[x.id,{font:x.font,size:x.size,align:x.align,display_name:x.name,order:x.order,ink:x.ink??"original"}]));
-  return {id:t.id,name:t.name,archived:!!t.archived,version:t.version,visible,overrides,receiptFooter:typeof t.receiptFooter==="string"?t.receiptFooter.slice(0,240):"",sealText:typeof t.sealText==="string"?Array.from(t.sealText).slice(0,12).join(""):"",shopTitle:typeof t.shopTitle==="string"?t.shopTitle.slice(0,40):"",headNote:typeof t.headNote==="string"?t.headNote.slice(0,200):"",noSeal:t.noSeal===true};});
+  return {id:t.id,name:t.name,archived:!!t.archived,version:t.version,visible,overrides,receiptFooter:typeof t.receiptFooter==="string"?t.receiptFooter.slice(0,240):"",sealText:typeof t.sealText==="string"?Array.from(t.sealText).slice(0,12).join(""):"",shopTitle:typeof t.shopTitle==="string"?t.shopTitle.slice(0,40):"",headNote:typeof t.headNote==="string"?t.headNote.slice(0,200):"",noSeal:t.noSeal===true,noNumber:t.noNumber===true};});
  return {rows,tickets,defaultId:state.templates.find(x=>x.default&&!x.archived)?.id??null};
 }
 /** Maintain the acknowledged cross-device base; only replace it on a successful server response. */
@@ -379,7 +382,7 @@ function freezeSaleTicketLayout(savedState,shown,order,numberOfTimes=0){
   rows:items,visibleIds:items.map(x=>x.id)});
  const frozen=snapshotTicketVersion(active);
  if(savedState.paperLayout===2){frozen.paperLayout=2;frozen.receiptFooter=String(savedState.receiptFooter??"").slice(0,240);frozen.sealText=String(savedState.sealText??"");
-  if(savedState.shopTitle)frozen.shopTitle=String(savedState.shopTitle).slice(0,40);if(savedState.headNote)frozen.headNote=String(savedState.headNote).slice(0,200);if(savedState.noSeal===true)frozen.noSeal=true;}
+  if(savedState.shopTitle)frozen.shopTitle=String(savedState.shopTitle).slice(0,40);if(savedState.headNote)frozen.headNote=String(savedState.headNote).slice(0,200);if(savedState.noSeal===true)frozen.noSeal=true;if(savedState.noNumber===true)frozen.noNumber=true;}
  order.receipt_snapshot={...order.receipt_snapshot,ticket_layout:frozen};
  return frozen;
 }
@@ -411,7 +414,7 @@ function ticketTrialDefault(state){
   i.kind==="system_field"&&i.field===row.field&&i.name===row.name&&i.order===row.order&&i.font===row.font&&i.size===row.size&&i.align===row.align&&(i.ink??"original")==="original"
  ));
  if(original&&state.paperLayout!==2)return null;
- return {id:t.id,version:t.version,items:active,paperLayout:state.paperLayout,receiptFooter:t.receiptFooter,sealText:t.sealText,shopTitle:t.shopTitle,headNote:t.headNote,noSeal:t.noSeal};
+ return {id:t.id,version:t.version,items:active,paperLayout:state.paperLayout,receiptFooter:t.receiptFooter,sealText:t.sealText,shopTitle:t.shopTitle,headNote:t.headNote,noSeal:t.noSeal,noNumber:t.noNumber};
 }
 /** Prepare a frozen layout for the draft, with a separate identity to re-check at confirmation. */
 function prepareTicketTrial({scope,state,receipt}){
@@ -458,10 +461,10 @@ function buildSharedTicketState(saved,draft,makeId){
   const items=versionShape(e.preview(t.id).items);
   const receiptFooter=String(t.receiptFooter??"").slice(0,240); // Separate from system-provided line items.
   const sealText=String(t.sealText??"").trim();if(Array.from(sealText).length>12||/[\r\n\t]/.test(sealText))throw Error("印章文字最多12字，只能写一行。");
-  const shopTitle=String(t.shopTitle??"").trim().slice(0,40),headNote=String(t.headNote??"").trim().slice(0,200),noSeal=!!t.noSeal;
-  const same=prior.paperLayout===2&&old&&(old.shopTitle??"")===shopTitle&&(old.headNote??"")===headNote&&!!old.noSeal===noSeal&&(old.sealText??"")===sealText&&(old.receiptFooter??"")===receiptFooter&&JSON.stringify(versionShape(old.items))===JSON.stringify(items);
+  const shopTitle=String(t.shopTitle??"").trim().slice(0,40),headNote=String(t.headNote??"").trim().slice(0,200),noSeal=!!t.noSeal,noNumber=!!t.noNumber;
+  const same=prior.paperLayout===2&&old&&(old.shopTitle??"")===shopTitle&&(old.headNote??"")===headNote&&!!old.noSeal===noSeal&&!!old.noNumber===noNumber&&(old.sealText??"")===sealText&&(old.receiptFooter??"")===receiptFooter&&JSON.stringify(versionShape(old.items))===JSON.stringify(items);
   const version=same?old.version:(old?.version??0)+1;
-  return {id:t.id,name:t.name,default:t.id===draft.defaultId,archived:false,version,receiptFooter,sealText,...(shopTitle?{shopTitle}:{}),...(headNote?{headNote}:{}),...(noSeal?{noSeal}:{}),items:items.map(x=>({...x,visible:true}))};
+  return {id:t.id,name:t.name,default:t.id===draft.defaultId,archived:false,version,receiptFooter,sealText,...(shopTitle?{shopTitle}:{}),...(headNote?{headNote}:{}),...(noSeal?{noSeal}:{}),...(noNumber?{noNumber}:{}),items:items.map(x=>({...x,visible:true}))};
  }).filter(Boolean);
  return {rows,templates,paperLayout:2};
 }

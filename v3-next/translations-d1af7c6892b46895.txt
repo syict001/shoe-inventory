@@ -1310,3 +1310,4 @@
 票头电话最多200字。|Phone numbers: up to 200 characters.|電話番号欄は200文字までです。
 票头固定文字|Fixed heading text|伝票上部の固定文字
 打印印章|Print the seal|印章を印刷
+打印销售单号（不打印时，系统里仍看得到）|Print the sales order number (still visible in the system when off)|販売番号を印刷（オフでもシステム内では見えます）

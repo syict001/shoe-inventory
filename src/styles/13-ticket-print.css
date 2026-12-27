@@ -39,6 +39,8 @@
 #saleReceipt.ticket-paper-v2 .ticket-paper-paid p{font-weight:500;margin:1px 0}
 #saleReceipt.ticket-paper-v2 .ticket-paper-delivery{font-size:8pt;margin-top:4px}
 #saleReceipt.ticket-paper-v2 .ticket-paper-phones{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt;text-align:left;margin:2px 0}
+.shoe-ticket-dialog #saleReceipt.ticket-paper-no-number [data-ticket-number]{display:none}
+@media print{#saleReceipt.ticket-paper-no-number [data-ticket-number]{display:none!important}}
 #saleReceipt.ticket-paper-own-head .ticket-paper-meta{grid-template-columns:minmax(0,1fr) auto}
 #saleReceipt.ticket-paper-own-head .ticket-paper-meta>div:last-child p{white-space:nowrap}
 .shoe-ticket-check{display:flex;align-items:center;gap:8px;min-height:44px}
