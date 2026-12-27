@@ -36,6 +36,7 @@ const USAGE_SCREENS = {
   tickets: "账票管理",
   orderTicket: "订货单模板",
   saleTicket: "销售单模板",
+  ticketFile: "销售单文件",
   appearance: "颜色和字号",
   backup: "备份与历史版本",
   usage: "使用情况统计",
@@ -338,6 +339,9 @@ related.open|打开关联单据
 receipt.detail|返回详情
 receipt.print|打印 / 存 PDF
 receipt.pdf|存 PDF（带章）
+ticketFile.back|销售单文件返回
+ticketFile.share|分享 PDF
+ticketFile.save|保存 PDF
 receipt.close|关闭
 transactions.close|客户交易记录关闭
 transactions.back|交易记录返回客户详情

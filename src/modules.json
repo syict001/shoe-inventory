@@ -68,6 +68,7 @@
     "shared/phone-and-photo",
     "shared/wheel",
     "tickets/picking-share",
+    "tickets/ticket-file",
     "tickets/receipts",
     "tickets/sale-ticket-settings",
     "tickets/sales-ticket",
