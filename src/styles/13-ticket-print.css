@@ -75,11 +75,18 @@
 #saleReceipt.ticket-paper-v2 :is(td,th):first-child{text-align:var(--ticket-align,left)}
 .ticket-paper-v2 [data-seal-kind]{cursor:text}
 @media print{#saleReceipt.ticket-paper-v2 .sales-thermal-stamp .receipt-stamp{filter:none}}
-/* 小票（热敏纸）：全黑，不印章；PDF：保留红章 */
+/* 打印小票（热敏纸）：全黑，不印章。带章的 PDF 由 tickets/ticket-file.js 生成 */
 @media print{
-html:not([data-print-pdf]) #saleReceipt.sales-thermal *{color:#000!important}
-html:not([data-print-pdf]) #saleReceipt.sales-thermal:not(.ticket-paper-seal) :is(.receipt-stamp,.sales-thermal-stamp){display:none!important}
-html:not([data-print-pdf]) #saleReceipt.sales-thermal .receipt-stamp{filter:grayscale(1)!important}
-html[data-print-pdf] #saleReceipt.sales-thermal .receipt-stamp{filter:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+/* 进货、发货、退货等单据：打印不带章，带章的存 PDF */
+#saleReceipt:not(.sales-thermal) .receipt-stamp{display:none!important}
+#saleReceipt.sales-thermal *{color:#000!important}
+#saleReceipt.sales-thermal:not(.ticket-paper-seal) :is(.receipt-stamp,.sales-thermal-stamp){display:none!important}
+#saleReceipt.sales-thermal .receipt-stamp{filter:grayscale(1)!important}
 }
 .shoe-ticket-dialog #saleReceipt.sales-thermal:not(.ticket-paper-seal) .sales-thermal-stamp{display:none}
+.ticket-file-host{position:fixed;left:-9999px;top:0;width:320px;pointer-events:none}
+.ticket-file-host #saleReceipt.ticket-file-copy{width:320px;max-width:none;margin:0;padding:12px;border:0;box-sizing:border-box;background:#fff}
+.ticket-file-host.ticket-file-wide,.ticket-file-wide #saleReceipt.ticket-file-copy{width:380px}
+.ticket-file-copy.sales-thermal .sales-thermal-paid>div:first-child b::after{content:none!important}
+.ticket-file-image{display:block;width:100%;max-width:360px;margin:10px auto;border:1px solid #ddd}
+.receipt-controls>button{flex:none;white-space:nowrap}

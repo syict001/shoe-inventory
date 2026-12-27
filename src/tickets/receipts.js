@@ -240,9 +240,8 @@ function openOriginalReceiptDialog(kind, id, markup) {
   dlg.innerHTML =
     '<div class="row receipt-controls" data-view-only><div class="actions">' +
     btn("receipt.detail", "返回详情", "detail:" + kind + ":" + id) +
-    (markup.includes("sales-thermal")
-      ? btn("receipt.print", "打印小票", "receipt-print", "") + btn("receipt.pdf", "存 PDF（带章）", "receipt-pdf")
-      : btn("receipt.print", "打印 / 存 PDF", "receipt-print", "")) +
+    btn("receipt.print", markup.includes("sales-thermal") ? "打印小票" : "打印", "receipt-print", "") +
+    btn("receipt.pdf", markup.includes("receipt-stamp") ? "存 PDF（带章）" : "存 PDF", "receipt-pdf") +
     "</div>" +
     btn("receipt.close", "关闭", "close") +
     "</div>" +
