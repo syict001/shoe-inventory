@@ -1109,6 +1109,7 @@
 联系电话须与销售单一致（原单：{n}）|Phone must match the sales order ({n})|電話番号は販売伝票（{n}）と一致させてください
 联系电话格式不正确|The phone number is not valid|電話番号の形式が正しくありません
 件数不能超过 {n}|Packages cannot exceed {n}|個数は {n} 以下にしてください
+寄付和到付只能填一种，请清掉一个|Enter only one of prepaid or collect freight. Clear the other|元払いと着払いはどちらか一方だけ入力してください
 金额不能超过 {n} 元|: cannot exceed {n} CNY|：{n} 元以下にしてください
 件数须为大于 0 的整数|Packages must be a whole number above 0|個数は1以上の整数で入力してください
 金额须为 0 或以上，最多两位小数|: enter zero or more, up to two decimals|：0以上、小数点以下2桁までで入力してください

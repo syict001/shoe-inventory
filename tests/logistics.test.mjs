@@ -63,12 +63,17 @@ test("和销售单、和本单其他项目对不上的，不让存", () => {
   }
 });
 
-test("寄付和到付是两笔独立的运费：小于、等于、大于都能存", () => {
-  for (const [prepaid, collect] of [["5", "17"], ["17", "17"], ["17", "5"], ["17", "0"], ["17", ""], ["", ""]]) {
+test("寄付和到付只能有一种大于 0；另一个填 0、留空都行，两个都不填也行", () => {
+  for (const [prepaid, collect] of [["17", "0"], ["17", ""], ["0", "17"], ["", "17"], ["0", "0"], ["", ""]]) {
     const d = shop(), id = shipped(d, 1, 100);
     save(d, id, { prepaid, collect });
     const row = d.sales.find((s) => s.id === id).logistics, fen = (x) => (x === "" ? undefined : Number(x) * 100);
     assert.deepEqual([row.prepaid_fen, row.collect_fen], [fen(prepaid), fen(collect)]);
+  }
+  for (const [prepaid, collect] of [["5", "17"], ["17", "17"], ["17", "5"], ["0.01", "0.01"]]) {
+    const d = shop(), id = shipped(d, 1, 100), was = JSON.stringify(d);
+    assert.throws(() => save(d, id, { prepaid, collect }), /寄付和到付只能填一种/);
+    assert.equal(JSON.stringify(d), was);
   }
 });
 
