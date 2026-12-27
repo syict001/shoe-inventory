@@ -106,7 +106,7 @@
     if (el.name === "party") return el.form.classList.contains("sale-entry") ? "客户" : "供货商";
     if (el.name === "name" && el.form?.dataset.purchaseStage) return "鞋名";
     if (el.name === "occurred_on" && el.form?.dataset.purchaseStage) return "实际付款日期";
-    return labels[el.name] || el.labels?.[0]?.firstChild?.textContent.trim() || "这一项";
+    return labels[el.name] || el.labels?.[0]?.firstChild?.textContent.trim() || el.getAttribute("aria-label")?.replace(/（元）$/, "") || "这一项";
   }
   function fieldHint(el, f) {
     const n = el.name,
@@ -163,7 +163,15 @@
         "Enter an amount above zero and below the order total.",
         "実収額は0より大きく、合計より小さくしてください。",
       );
-    if (val.badInput) return T("请输入数字。", "Enter a number.", "数字を入力してください。");
+    const isDate = el.type === "date" || el.type === "month";
+    if (val.badInput)
+      return isDate
+        ? T(l + "没填完整或不存在，请重新选择。", "Choose a complete, valid date.", "正しい日付を選び直してください。")
+        : T(l + "请输入数字。", "Enter a number.", "数字を入力してください。");
+    if (isDate && (val.rangeUnderflow || val.rangeOverflow))
+      return val.rangeUnderflow
+        ? T(l + "不能早于 " + el.min + "。", "Choose " + el.min + " or later.", el.min + "以降を選択してください。")
+        : T(l + "不能晚于 " + el.max + "。", "Choose " + el.max + " or earlier.", el.max + "以前を選択してください。");
     if (val.valueMissing || (el.required && el.type !== "password" && !String(v).trim()))
       return T(
         (el.tagName === "SELECT" ? "请选择" : "请填写") + l + "。",
@@ -204,8 +212,8 @@
       return T(l + "不能大于 " + el.max + "。", "Enter " + el.max + " or less.", el.max + "以下を入力してください。");
     if (val.stepMismatch)
       return el.step === "1"
-        ? T("请输入整数，不要填小数。", "Enter a whole number.", "整数を入力してください。")
-        : T("金额最多保留两位小数。", "Use up to two decimal places.", "小数点以下は2桁までです。");
+        ? T(l + "请填整数，不要填小数。", "Enter a whole number.", "整数を入力してください。")
+        : T(l + "最多保留两位小数。", "Use up to two decimal places.", "小数点以下は2桁までです。");
     return !val.valid && el.willValidate ? el.validationMessage : "";
   }
   function errors(f) {

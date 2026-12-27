@@ -1032,7 +1032,7 @@ const interfaceLanguage = (() => {
   learn(interfaceTranslations);
   // 报错和少用页面的译文另存一个文件，用英文或日文时才下载，中文用户不受影响。
   function loadMore() {
-    const file = "translations-6f90aeefc9ba4fc2.txt";
+    const file = "translations-1fffc39b3bdb4bc3.txt";
     more ||= fetch("./" + file, { cache: "force-cache", credentials: "same-origin" })
       .then((response) => {
         if (!response.ok) throw Error("HTTP " + response.status);

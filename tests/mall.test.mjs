@@ -39,6 +39,6 @@ test("发给商城的只有编号、尺码和可订双数；进度跟着账本�
   assert.deepEqual(plain(app.mallStockRows(d, items)), [{ item: "i1", size: "37", variant_id: d.variants[0].id, qty: 7 }]);
   assert.deepEqual(plain(app.mallProgress(d, [o])), [{ id: "o1", progress: { stage: "待发货", paid: "未付款" } }]);
   app.ship(d, d.sales[0].id);
-  app.saveLogistics(d, d.sales[0].id, { carrier: "顺丰", tracking_no: "SF1", date: app.fdate(new Date()) });
+  app.saveLogistics(d, d.sales[0].id, { ...app.logisticsDefaults(d, d.sales[0].id), carrier: "顺丰", tracking_no: "SF1", date: app.fdate(new Date()) });
   assert.deepEqual(plain(app.mallProgress(d, [o]))[0].progress, { stage: "已发货", paid: "未付款", carrier: "顺丰", tracking_no: "SF1" });
 });

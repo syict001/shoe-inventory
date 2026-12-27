@@ -588,6 +588,9 @@ body[data-business-help=off]:has(>header #account:not([hidden])) :is(.shoe-help-
 #detail .logistics-form>label>span,#detail .logistics-fee>span{flex:none;color:#5c6b62}
 #detail .logistics-form>label:not(.logistics-sale)>input{flex:1;min-width:0;margin:0;border:0;background:none;text-align:right;min-height:44px;padding:8px 0}
 #detail .logistics-fee input{flex:1;min-width:0;margin:5px 0;text-align:right;min-height:38px}
+#detail .logistics-form :is(input,select)[aria-invalid=true]{outline:2px solid #c23426;outline-offset:-2px}
+#detail .logistics-form :is(label,.logistics-fee):has(>.shoe-field-error){flex-wrap:wrap}
+#detail .logistics-form .shoe-field-error{order:1;flex:0 0 100%;margin-bottom:6px;font-size:13px;text-align:right}
 #detail .logistics-photo-actions,#detail .logistics-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 #detail .logistics-photo-actions label{position:relative;overflow:hidden;margin:0;padding:12px;text-align:center;border-radius:10px;background:var(--ui-accent-soft,#e8f5ec);color:var(--ui-accent-ink,#17633e)}
 #detail .logistics-photo-actions input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0}

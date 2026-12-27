@@ -966,6 +966,84 @@ def test_logistics(b, s):
     page.close()
 
 
+def test_logistics_checks(b, s):
+    """物流登记填错：指明哪一项，内容留着，数据库没有写入；改对了才写入。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "校验客").replace("对账厂", "校验厂").replace("DZ1", "JY1"))
+    page.set_viewport_size({"width": 390, "height": 844})
+    until(page, "!saving&&!syncing", "空闲")
+    # 开单日设成前天，才有前一天、当天、之后可选
+    act(page, "(()=>{const x=d.sales.at(-1);x.created_at=new Date(Date.now()-2*864e5).toISOString()})()")
+    before, opened, after, today = page.evaluate("[-3,-2,-1,0].map(n=>fdate(new Date(Date.now()+n*864e5)))")
+    box = lambda name: page.locator(".logistics-form [name=%s]" % name)
+    said = lambda: page.evaluate("(x=>x.hidden?'':x.textContent)(document.querySelector('.logistics-form [role=status]'))") + "".join(page.locator(".logistics-form .shoe-field-error").all_inner_texts())
+    page.evaluate("openLogistics(d.sales.at(-1).id)")
+    equal(box("date").get_attribute("min"), opened, "日历不能选开单日以前")
+    good = {"date": opened, "carrier": "四海物流", "recipient": box("recipient").input_value(), "phone": box("phone").input_value(), "pieces": "2", "prepaid": "17", "collect": "0"}
+
+    def refuse(name, value, *words):
+        for k, v in good.items():
+            box(k).fill(v)
+        if value == "非数字":
+            box(name).fill("")
+            box(name).press_sequentially("1e")  # 数字框里打得进去，但读出来是空的
+        else:
+            box(name).fill(value)
+        kept, revision = page.evaluate("[...document.querySelector('.logistics-form').elements].map(x=>x.value)"), s.head["revision"]
+        page.click(".logistics-form [type=submit]")
+        page.wait_for_timeout(250)
+        for word in words:
+            equal(word in said(), True, name + " " + value + " 提示写明「" + word + "」，实际：" + said())
+        equal(box(name).get_attribute("aria-invalid"), "true", name + " 标出这一项")
+        equal(page.evaluate("[...document.querySelector('.logistics-form').elements].map(x=>x.value)"), kept, name + " 已填的都留着")
+        equal([s.head["revision"], page.evaluate("d.sales.at(-1).logistics===undefined")], [revision, True], name + " " + value + " 数据库没有写入")
+        if os.environ.get("SHOTS"):
+            page.screenshot(path=f"{os.environ['SHOTS']}/bad-{name}-{len(value)}.png")
+
+    refuse("date", before, "登记日期", opened)
+    refuse("date", "", "请填写登记日期")
+    refuse("recipient", "别人", "收货人须与销售单一致")
+    refuse("phone", "13800138009", "联系电话须与销售单一致")
+    refuse("prepaid", "-1", "寄付")
+    refuse("collect", "1.234", "到付")
+    refuse("collect", "非数字", "到付", "请输入数字")
+    refuse("prepaid", "10000000", "寄付金额不能超过")
+    refuse("pieces", "0", "件数")
+    refuse("phone", "13800138009", "联系电话须与销售单一致")
+    box("phone").fill(good["phone"])
+    equal([said(), box("phone").get_attribute("aria-invalid")], ["", None], "改了以后旧提示收起")
+    # 绕过页面直接调用保存，规则层也拦
+    revision = s.head["revision"]
+    equal(bool(act(page, "saveLogistics(d,d.sales.at(-1).id,{...%s,date:'%s'})" % (json.dumps(good), before))), False, "绕过页面也存不进")
+    equal(s.head["revision"], revision, "没有写入")
+    # 改对了：开单当天、之后、今天都能存；寄付比到付大也能存
+    for n, date in enumerate((opened, after, today)):
+        if n:
+            page.evaluate("openLogistics(d.sales.at(-1).id)")
+        for k, v in {**good, "date": date}.items():
+            box(k).fill(v)
+        revision = s.head["revision"]
+        page.click(".logistics-form [type=submit]")
+        until(page, "!dlg.open&&!saving&&!syncing", "保存成功 " + date)
+        equal([s.head["revision"], page.evaluate("d.sales.at(-1).logistics.date")], [revision + 1, date], "数据库写入 " + date)
+    # 窗口开着时，另一台设备取消了这张单
+    act(page, "sale(d,{customer:'校验客',lines:[{variant_id:d.variants.at(-1).id,qty:1,price:100}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})")
+    until(page, "!saving&&!syncing", "空闲")
+    other = enter(b, s)
+    page.evaluate("openLogistics(d.sales.at(-1).id)")
+    box("carrier").fill("四海物流")
+    act(other, "cancelSale(d,d.sales.at(-1).id,'不要了',false,'微信',0)")
+    until(other, "!saving&&!syncing&&d.sales.at(-1).status==='已取消'", "另一台已取消")
+    revision = s.head["revision"]
+    page.click(".logistics-form [type=submit]")
+    page.wait_for_timeout(500)
+    until(page, "!saving&&!syncing&&d.sales.at(-1).status==='已取消'", "读到最新原单")
+    page.click(".logistics-form [type=submit]")
+    until(page, "document.querySelector('.logistics-form [role=status]').textContent.includes('已取消')", "提示原单已取消")
+    equal([box("carrier").input_value(), s.head["revision"], other.evaluate("d.sales.at(-1).logistics===undefined")], ["四海物流", revision, True], "内容留着，没有写入")
+    page.evaluate("dlg.close()")
+
+
 def test_shipment_shows_both_logistics(b, s):
     """发货详情：店主登记的和库房填的都显示；两边都没有才说未填写。"""
     page = enter(b, s)
