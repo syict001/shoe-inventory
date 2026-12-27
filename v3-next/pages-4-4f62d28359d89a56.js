@@ -1068,8 +1068,13 @@ function newReturnDialog(editId) {
     showKeptReason();
   });
   showKeptReason();
+  let chosenItem = item.value;
   item.onchange = () => {
     var _a;
+    // 换了原发货明细，上一条填的双数、差额、折价和原因都不留；先填双数再选明细的不清
+    if (chosenItem && chosenItem !== item.value)
+      for (const k of ["quantity", "kept", "kept_reason", "resale_price", "reason"]) f.elements[k].value = "";
+    chosenItem = item.value;
     const max = (_a = item.options[item.selectedIndex]) == null ? void 0 : _a.dataset.returnMax;
     max ? (amount2.max = max) : amount2.removeAttribute("max");
   };
@@ -1376,6 +1381,26 @@ function pendingSaleEditor(id) {
   const report = (m) => {
     showMessage(status, m);
   };
+  // 换客户时，收货资料换成这位客户的；自己改过的先问一句。换回原客户就恢复原单的
+  const buyer = f.elements.customer_id,
+    contactKeys = ["recipient", "phone", "delivery_address"],
+    readContact = () => contactKeys.map((k) => f.elements[k].value.trim());
+  let buyerId = order.customer_id,
+    filledContact = readContact();
+  if (buyer)
+    buyer.onchange = () => {
+      const typed = readContact().some((v, i) => v && v !== filledContact[i]);
+      if (typed && !appConfirm("本单已填的收货资料会换成这位客户的。确定换吗？")) {
+        buyer.value = buyerId;
+        return;
+      }
+      buyerId = buyer.value;
+      const from = buyerId === order.customer_id ? order : get(d, "customers", buyerId);
+      contactKeys.forEach((k) => (f.elements[k].value = from[k] || ""));
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+      filledContact = readContact();
+    };
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
   f.addEventListener("click", (ev) => {

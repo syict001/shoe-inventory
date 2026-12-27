@@ -124,7 +124,13 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote,
     }
     check(pairs > 0, "请保留至少一双；整单不要了请取消订单。");
     check(total >= pendingSaleNetPaid(x, id), "修改后的金额不能少于实际已收款；不会自动退款。");
-    const deliveryFields = deliveryInfo(delivery, order.phone);
+    const deliveryFields = deliveryInfo(
+      delivery,
+      // 沿用原单或客户档案里的旧号码，不按新手机号格式拦
+      customer_id !== order.customer_id && String(delivery?.phone || "").trim() === String(customer.phone || "").trim()
+        ? customer.phone
+        : order.phone,
+    );
     const edits = Array.isArray(order.edit_history) ? order.edit_history : [];
     edits.push({
       edited_at: stamp(),

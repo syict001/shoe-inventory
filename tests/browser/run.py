@@ -2227,6 +2227,106 @@ def test_record_status_follows_type(b, s):
     page.evaluate("filter='all'")
 
 
+def test_linked_fields_do_not_carry_over(b, s):
+    """换了客户、销售单、退货明细、历史版本以后，前一个的资料不能留下，也不能存进去。"""
+    page = enter(b, s)
+    to = "delivery:{recipient:'收甲',phone:'13800138000',delivery_address:'甲地址'}"
+    act(page, "purchase(d,{supplier:'串厂',lines:[['CL1',50],['CL2',50]].map(([k,c])=>({sku:k,name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:20,cost:c})),paid:0})")
+    act(page, """(()=>{saveParty(d,'customers','',{name:'串甲',phone:'13800138000',recipient:'收甲',delivery_address:'甲地址'});saveParty(d,'customers','',{name:'串乙',phone:'13900139000',recipient:'收乙',delivery_address:'乙地址'});
+        d.customers.at(-1).phone='024-12345678';window.sold=[];for(const n of ['串甲','串乙'])sold.push(sale(d,{customer:n,lines:[{variant_id:d.variants.at(-1).id,qty:1,price:80}],paid:0,%s}))})()""" % to)
+    page.evaluate("window.sold=d.sales.slice(-2).map(x=>x.id);window.asked=[];window.yes=true;window.__ask=appConfirm;window.appConfirm=m=>{asked.push(m);return window.yes};0")
+
+    # 一、改销售单时换客户
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("pendingSaleEditor(sold[0])")
+    f = "#pendingSaleEdit [name=%s]"
+    contact = lambda: [page.input_value(f % n) for n in ("recipient", "phone", "delivery_address")]
+    page.select_option(f % "customer_id", label="串乙")
+    equal([contact(), page.evaluate("asked.length")], [["收乙", "024-12345678", "乙地址"], 0], "换客户就换收货资料")
+    page.select_option(f % "customer_id", label="串甲")
+    equal(contact(), ["收甲", "13800138000", "甲地址"], "换回来恢复原单的")
+    page.fill(f % "recipient", "临时收货")
+    page.evaluate("yes=false")
+    page.select_option(f % "customer_id", label="串乙")
+    equal([contact()[0], page.evaluate("get(d,'customers',document.querySelector('#pendingSaleEdit').elements.customer_id.value).name"), page.evaluate("asked.length")], ["临时收货", "串甲", 1], "自己改过先问；不同意就不换")
+    page.evaluate("yes=true")
+    page.select_option(f % "customer_id", label="串乙")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#pendingSaleEdit [type=submit]")
+    until(page, "!saving&&get(d,'customers',get(d,'sales',sold[0]).customer_id).name==='串乙'", "保存换客户")
+    equal(page.evaluate("(x=>[x.recipient,x.phone,x.delivery_address])(get(d,'sales',sold[0]))"), ["收乙", "024-12345678", "乙地址"], "存的是新客户的")
+    page.evaluate("dlg.open&&dlg.close()")
+
+    # 二、物流登记快速换单：先选的那张晚读回来，也不能盖掉后选的
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("window.__was=[warehouseDesk.enabled,requestOwnerShipmentLogistics];warehouseDesk.enabled=true;window.wait=[];requestOwnerShipmentLogistics=()=>new Promise(r=>wait.push(r));openLogistics();0")
+    choose = lambda i: page.evaluate("i=>{const x=document.querySelector('.logistics-form').elements.sale;x.value=i<0?'':sold[i];x.dispatchEvent(new Event('change',{bubbles:true}))}", i)
+    shown = lambda: [page.input_value(".logistics-form [name=%s]" % n) for n in ("carrier", "tracking_no")]
+    choose(0)
+    choose(1)
+    page.evaluate("(()=>{const r={[sold[0]]:{carrier:'甲的公司',tracking_no:'A-1'},[sold[1]]:{carrier:'乙的公司',tracking_no:'B-2'}};window.reply=r;wait[1](r);setTimeout(()=>wait[0](r),50)})()")
+    page.wait_for_timeout(250)
+    equal(shown(), ["乙的公司", "B-2"], "只用当前这张单的")
+    choose(0)
+    equal(shown()[1], "", "换单时上一张带出来的单号先清掉")
+    page.evaluate("wait[2]({})")
+    page.wait_for_timeout(100)
+    equal(shown()[1], "", "这张没有单号就空着")
+    page.evaluate("[warehouseDesk.enabled,requestOwnerShipmentLogistics]=__was;dlg.close()")
+
+    # 三、退货换原发货明细
+    act(page, "(()=>{for(const [n,p,i] of [['退串甲',100,-2],['退串乙',300,-1]]){const id=sale(d,{customer:n,lines:[{variant_id:d.variants.at(i).id,qty:3,price:p}],paid:3*p,collection:'full',%s});notifyWarehouse(d,id);ship(d,id)}})()" % to)
+    page.evaluate("newReturnDialog()")
+    r = "#returnForm [name=%s]"
+    lines = page.evaluate("d.shipment_lines.slice(-2).map(x=>x.id)")
+    page.fill(r % "quantity", "1")
+    page.select_option(r % "shipment_line_id", lines[0])
+    equal([page.input_value(r % "quantity"), page.input_value(r % "refund")], ["1", "100"], "先填双数再选明细，不清")
+    for k, v in {"kept": "10", "kept_reason": "甲商量的", "resale_price": "60", "reason": "不合脚"}.items():
+        page.fill(r % k, v)
+    page.select_option(r % "shipment_line_id", lines[1])
+    equal([page.input_value(r % k) for k in ("quantity", "refund", "kept", "kept_reason", "resale_price", "reason")], ["", "0", "", "", "", ""], "换明细后全部重填")
+    count = page.evaluate("d.returns.length")
+    page.click("#returnForm [type=submit]")
+    page.wait_for_timeout(300)
+    equal(page.evaluate("d.returns.length"), count, "没重填不能保存")
+    page.fill(r % "quantity", "1")
+    equal(page.input_value(r % "refund"), "300", "按新明细算退款")
+    page.evaluate("dlg.close();window.appConfirm=window.__ask;0")
+
+    # 四、确认恢复 A 版以后又换成 B 版
+    act(page, customer("版本一"))
+    first = s.head["revision"]
+    act(page, customer("版本二"))
+    second = s.head["revision"]
+    act(page, customer("版本三"))
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("window.__backup=V3Cloud.encryptedBackup;window.go=null;V3Cloud.encryptedBackup=async()=>{await new Promise(r=>go=r);return __backup()};openLedgerHistory();0")
+    page.wait_for_selector("#ledgerVersion")
+
+    def confirm(version):
+        page.select_option("#ledgerVersion", str(version))
+        page.click("#viewVersion")
+        page.wait_for_selector("#restoreNow", state="visible")
+        until(page, "!saving&&!syncing", "空闲")
+
+    names = "d.customers.map(c=>c.name).filter(n=>n.startsWith('版本')).join()"
+    confirm(first)
+    page.fill("[name=confirmRestore]", "恢复")
+    page.click("#restoreNow")
+    until(page, "!!go", "正在下载现在的账套")
+    confirm(second)
+    equal(page.input_value("[name=confirmRestore]"), "", "换一版要重新确认")
+    page.evaluate("go()")
+    until(page, "document.querySelector('#restoreBackup [role=status]').textContent.includes('没有恢复')", "说明没有恢复")
+    equal(page.evaluate(names), "版本一,版本二,版本三", "账套没动")
+    page.evaluate("V3Cloud.encryptedBackup=__backup;0")
+    confirm(first)
+    page.fill("[name=confirmRestore]", "恢复")
+    page.click("#restoreNow")
+    until(page, "!dlg.open&&!saving&&" + names + "==='版本一'", "确认哪一版就恢复哪一版")
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")

@@ -350,18 +350,18 @@ function wireRestore(panel, getData) {
       report = (message) => {
         showMessage(status, message);
       };
-    if (!getData() || send.disabled) return;
+    const picked = getData(); // 确认的就是这一版，中途换了别的就不恢复
+    if (!picked || send.disabled) return;
     if (panel.querySelector("[name=confirmRestore]").value.trim() !== "恢复") return report("请先输入“恢复”两个字。");
     send.disabled = true;
     try {
       report("正在下载现在的账套…");
       await downloadEncryptedBackup();
-      const data = getData();
-      if (!data) return;
+      if (getData() !== picked) return report("没有恢复：刚才换了别的版本。请核对现在选的这一版，再确认一次。");
       report("正在恢复…");
       const done = await act(
         () => {
-          d = hydrateOrderNumbers(appCloneData(data));
+          d = hydrateOrderNumbers(appCloneData(picked));
         },
         report,
         () => dlg.close(),
@@ -423,6 +423,7 @@ function openLedgerHistory() {
         reset = () => {
           chosen = null;
           panel.hidden = true;
+          panel.querySelector("[name=confirmRestore]").value = ""; // 换一版要重新确认
           showMessage(out, "");
         };
       select.onchange = reset;
@@ -801,6 +802,7 @@ function showTestOwnerManagement(view = "main") {
           "基础资料",
           managementLine("manage.customers", "客户管理", "customer", 'data-action="customers"') +
             managementLine("manage.suppliers", "供货商管理", "supplier", 'data-action="suppliers"') +
+            (mode === "demo" && mallOpen(d) ? managementLine("", "客户商城", "customer", 'data-action="mall"') : "") +
             managementLine("manage.receiving", "收货人管理", "recipient", 'data-action="supplier-receiving-settings"') +
             managementLine("manage.warehouseAccounts", "库房账号", "user", 'id="warehouseAccountsLine"') +
             managementLine("manage.opening", "期初账", "receipt", 'id="openOpeningBooks"'),
@@ -822,7 +824,15 @@ function showTestOwnerManagement(view = "main") {
               "receipt",
               'id="sizePricesLine" role="switch" aria-checked="' + sizePricesAllowed(d) + '"',
               "switch",
-            ),
+            ) +
+            (mode === "demo"
+              ? managementLine("", 
+                  "启用客户商城",
+                  "customer",
+                  'id="mallOpenLine" role="switch" aria-checked="' + mallOpen(d) + '"',
+                  "switch",
+                )
+              : ""),
         ) +
         group(
           "账号",
@@ -865,6 +875,14 @@ function showTestOwnerManagement(view = "main") {
     };
     wireShopSwitch("#directIntakeLine", directIntakeAllowed, setDirectIntake);
     wireShopSwitch("#sizePricesLine", sizePricesAllowed, setSizePrices);
+    if (mode === "demo")
+      wireShopSwitch("#mallOpenLine", mallOpen, setMallOpen, () => {
+        void mallTick(); // 马上告诉客户页面
+        if (["home", "mall"].includes(screen)) refreshView();
+        const top = dlg.scrollTop;
+        showTestOwnerManagement();
+        dlg.scrollTop = top;
+      });
     dlg.querySelector("#openOpeningBooks").onclick = () => openOpeningBooks();
     dlg.querySelector("#openTicketSettings").onclick = () => showTestOwnerManagement("tickets");
   } else {
@@ -920,7 +938,7 @@ function showTestOwnerManagement(view = "main") {
         const host = document.createElement("section"),
           notice = document.createElement("p");
         notice.className = "notice";
-        notice.textContent = "模板只影响之后开的销售单。";
+        notice.textContent = "模板只影响之后开的销售单。免登录体验里的模板所有人共用。";
         content.replaceChildren(notice, host);
         ticket.mountSharedDemoTicketSettings({
           host,
@@ -1302,7 +1320,7 @@ function drawUsage(done = "") {
         : '<p class="empty">没有符合条件的按钮</p>') +
     '<p class="meta">' +
     (summary ? "点画面名称，看里面每个按钮。" : "达到最高次数十分之一的算常用。") +
-    "0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>" +
+    "免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。</p>" +
     (data.switches.length > 1
       ? '<p class="meta">开关记录：' +
         data.switches

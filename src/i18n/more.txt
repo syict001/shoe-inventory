@@ -1071,6 +1071,7 @@
 请选择关联销售单|Choose the linked sales order|関連する販売伝票を選択してください
 已取消的订单不能登记物流|Cancelled orders cannot have a shipping record|取消済みの注文には登録できません
 另一台设备已修改这张单的物流，请重新打开|Another device changed this record. Open it again|別の端末で変更されました。開き直してください
+没有恢复：刚才换了别的版本。请核对现在选的这一版，再确认一次。|Not restored: a different version was selected. Check the selected version and confirm again.|復元していません：別の版が選択されました。選択中の版を確認し、もう一度確定してください。
 期初欠款单不能登记物流|Opening balances cannot have a shipping record|期首残高には登録できません
 请填写登记日期|Enter the date|登録日を入力してください
 登记日期不存在，请重新选择|The date does not exist. Choose again|登録日が正しくありません。選び直してください

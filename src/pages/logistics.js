@@ -215,6 +215,7 @@ function openLogistics(saleId = "") {
   });
   chooser.onchange = () => {
     limitDate(chooser.value);
+    if (!typed.has("tracking_no")) form.elements.tracking_no.value = ""; // 上一张单带出来的单号不留给这一张
     if (!chooser.value) return;
     for (const [key, value] of Object.entries(logisticsDefaults(d, chooser.value)))
       if (!typed.has(key)) form.elements[key].value = value;
@@ -225,7 +226,7 @@ function openLogistics(saleId = "") {
     if (saved || !(mode === "demo" || (mode === "cloud" && warehouseDesk.enabled))) return;
     try {
       const x = (await requestOwnerShipmentLogistics("search_logistics", {}))?.[id];
-      if (!x || !form.isConnected) return;
+      if (!x || !form.isConnected || (saleId || chooser.value) !== id) return; // 读回来时已换了别的单，就不用
       for (const key of ["carrier", "tracking_no"]) if (x[key] && !typed.has(key)) form.elements[key].value = x[key];
     } catch {} // 读不到就手填
   }
