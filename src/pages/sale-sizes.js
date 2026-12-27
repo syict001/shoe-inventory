@@ -148,7 +148,23 @@ function mountSaleLineSummary(form) {
       summary.hidden = true;
       summary.setAttribute("aria-expanded", "true");
     }
+    touched = row;
+    markCurrent();
   };
+  // 正在编辑的明细加左侧标记：最后碰过的那条；还没碰过，就是最后一条展开的
+  let touched = null;
+  const markCurrent = () => {
+    const open = [...lines.children].filter((row) => !row.hasAttribute("data-sale-summary-collapsed")),
+      now = open.includes(touched) ? touched : open.at(-1);
+    for (const row of lines.children) row.toggleAttribute("data-sale-current", row === now);
+  };
+  for (const name of ["pointerdown", "focusin"])
+    lines.addEventListener(name, (ev) => {
+      const row = ev.target.closest(".formline");
+      if (!row || row === touched) return;
+      touched = row;
+      markCurrent();
+    });
   const paint = (row) => {
     if (!row?.hasAttribute("data-sale-summary-collapsed")) return;
     if (!eligible(row)) {
@@ -216,6 +232,7 @@ function mountSaleLineSummary(form) {
   // A concurrent stock change, invalid field or failed draft must expose the
   // original editing controls, not leave a validation error in a hidden row.
   const refresh = () => {
+    markCurrent();
     // If removing a later detail leaves one item, expose its normal editor.
     if (lines.children.length === 1) {
       expand(lines.firstElementChild);
@@ -230,6 +247,7 @@ function mountSaleLineSummary(form) {
     attributes: true,
     attributeFilter: ["hidden", "aria-valuemax", "aria-valuenow"],
   });
+  markCurrent();
   form.addEventListener("invalid", (ev) => expand(ev.target.closest(".formline")), true);
   form.addEventListener(
     "submit",
@@ -321,26 +339,29 @@ function paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit) {
     variant = state.picks.get(size)?.id;
   const max = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 500000) : 0;
   const raw = Number(input.value) || 0,
-    picked = Math.max(0, Math.min(max, raw));
-  const dial = cell.querySelector(".sale-inline-qty");
-  const key = JSON.stringify([signature, variant, max]);
+    dial = cell.querySelector(".sale-inline-qty"),
+    key = JSON.stringify([signature, variant, max]);
+  // 库存变少时照样显示已录入的双数，由用户自己改；超过可用库存仍然不能提交。
+  const top = Math.min(500000, Math.max(max, raw, dial._saleWheelKey === key ? dial._saleWheelTop : 0)),
+    picked = Math.max(0, Math.min(top, raw));
   let wheel = dial.firstElementChild;
   if (dial._saleWheelKey !== key || Number(wheel?.getAttribute("aria-valuenow")) !== picked) {
     dial._saleWheelKey = key;
+    dial._saleWheelTop = top;
     wheel = document.createElement("div");
     wheel.className = "box-qty-wheel";
     wheel.dataset.saleMatrixQty = size;
-    wheel.tabIndex = max ? 0 : -1;
+    wheel.tabIndex = top ? 0 : -1;
     wheel.setAttribute("role", "spinbutton");
     wheel.setAttribute("aria-valuemin", "0");
-    wheel.setAttribute("aria-valuemax", String(max));
-    wheel.setAttribute("aria-disabled", String(!max));
+    wheel.setAttribute("aria-valuemax", String(top));
+    wheel.setAttribute("aria-disabled", String(!top));
     dial.replaceChildren(wheel);
     let ready = false;
     const setQuantity = (n) => {
       if (
         !ready ||
-        !max ||
+        !top ||
         !wheel.isConnected ||
         input.disabled ||
         saving ||
@@ -349,7 +370,7 @@ function paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit) {
         row._saleMatrix?.picks.get(size)?.id !== variant ||
         !Number.isSafeInteger(n) ||
         n < 0 ||
-        n > Number(input.max)
+        n > top
       )
         return;
       const value = n ? String(n) : "";
@@ -358,14 +379,8 @@ function paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit) {
         input.dispatchEvent(new Event("input", { bubbles: true }));
       }
     };
-    boxSizeQuantityWheel(wheel, picked, setQuantity, max);
+    boxSizeQuantityWheel(wheel, picked, setQuantity, top);
     ready = true;
-    // If stock shrinks, explicitly tapping the highlighted cap can correct the old quantity.
-    wheel.addEventListener("click", (ev) => {
-      if (Number(input.value) <= Number(input.max)) return;
-      const option = ev.target.closest("[data-wheel-value]");
-      if (option) setQuantity(Number(option.dataset.wheelValue));
-    });
   }
   wheel.setAttribute("aria-label", size + " " + interfaceLanguage.translate("码双数"));
   wheel.toggleAttribute("aria-invalid", input.hasAttribute("aria-invalid"));
@@ -374,7 +389,10 @@ function paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit) {
 function saleMatrixQuantityNotice(size, raw, available) {
   const qty = Number(raw);
   if (!Number.isSafeInteger(qty) || qty < 1) return size + " 码请输入整双数量";
-  return qty > available ? size + " 码最多 " + available + " 双，已填 " + qty + " 双" : "";
+  if (qty <= available) return "";
+  return available > 0
+    ? size + " 码当前最多可售 " + available + " 双，已填 " + qty + " 双"
+    : size + " 码已售完，请移除";
 }
 
 function paintSaleMatrixSizes(row, sizes, enabled) {
@@ -388,7 +406,10 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
     .closest(".sale-chip-line")
     .classList.toggle("sale-matrix-all-out", enabled && sizes.length > 0 && sizes.every((v) => v.left === 0));
   const used = new Set();
-  for (const v of sizes) {
+  for (const item of sizes) {
+    // 售完后仍记着原来选的商品，已录入的双数、小计和合计才对得上。
+    const entry = state.values.has(item.size),
+      v = !item.id && entry && state.picks.has(item.size) ? { ...item, id: state.picks.get(item.size).id } : item;
     used.add(v.size);
     let cell = state.sizes.get(v.size);
     if (!cell) {
@@ -400,7 +421,7 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
       state.sizes.set(v.size, cell);
       host.append(cell);
     }
-    const canEdit = enabled && v.left > 0 && !!v.id;
+    const canEdit = enabled && !!v.id && (v.left > 0 || entry);
     cell.classList.toggle("sale-matrix-no-stock", !canEdit);
     cell.querySelector("[data-matrix-left]").textContent = "余 " + v.left;
     if (v.id) state.picks.set(v.size, v);
@@ -443,16 +464,18 @@ function paintSaleMatrixSizes(row, sizes, enabled) {
       state.sizes.delete(key);
       state.picks.delete(key);
     }
-  const soldOut = [...state.values.keys()].filter((key) => !(state.picks.get(key)?.left > 0));
-  if (soldOut.length) {
-    showMessage(state.status, soldOut.join("、") + " 码已无余量，请清除本行筛选后重新录入。");
-  }
   const warnings = [...state.values]
     .map(([size, raw]) => saleMatrixQuantityNotice(size, raw, state.picks.get(size)?.left || 0))
     .filter(Boolean);
   const notice = warnings.join("；");
   if (state.qtyError.textContent !== notice) state.qtyError.textContent = notice;
   state.qtyError.hidden = !notice;
+  if (state.blocked && !notice) {
+    // 库存恢复后，收起上次点预览时留下的双数提示。
+    const note = row.closest("form")?.querySelector("#entryStatus");
+    for (const el of [state.status, note]) if (el?.textContent === state.blocked) el.hidden = true;
+    state.blocked = "";
+  }
   paintSaleMatrixPrices(state);
 }
 
@@ -539,8 +562,9 @@ function validateSaleMatrix(host, form) {
       const n = Number(raw),
         left = state.picks.get(key)?.left || 0;
       if (!Number.isSafeInteger(n) || n <= 0 || n > left) {
-        message = key + " 码请输入 1 到 " + left + " 双内的整数";
+        message = left > 0 ? key + " 码请输入 1 到 " + left + " 双内的整数" : key + " 码已售完，请移除";
         focus = state.sizes.get(key)?.querySelector("[data-sale-matrix-qty]");
+        state.blocked = "第 " + (i + 1) + " 项：" + message;
       }
       const override = state.details.querySelector('[data-sale-matrix-price="' + CSS.escape(key) + '"] input');
       if (!message && override && !override.validity.valid) {

@@ -1,0 +1,142 @@
+/* UI 规范 V1.2：一览一行一条、数字完整、只读详情、对比度、点按区域。票据和打印不受影响。 */
+.keep-line{white-space:nowrap}
+@media screen{
+/* 库存：数字右对齐，合计加上边线 */
+html body #app #stocklist .stock-qty-table :is(th,td):not(:first-child){text-align:right;padding-right:14px}
+html body #app #stocklist .stock-qty-table :is(th,td):first-child,html body #app #stocklist .stock-qty-table thead th{color:var(--ui-secondary)}
+html body #app #stocklist .stock-qty-table tfoot :is(th,td){font-weight:700;color:var(--ui-text);box-shadow:inset 0 1px 0 var(--ui-secondary)}
+html body #app #stocklist .stock-qty-table tfoot .stock-available{color:var(--ui-accent-ink)}
+
+/* 销售：正在编辑的明细只加左侧标记，不改底色 */
+html[data-ui-shell="1"] body #app>#entry.sale-entry #lines>.formline[data-sale-current]{box-shadow:inset 3px 0 0 var(--ui-accent)!important}
+html[data-ui-shell="1"] body #app>#entry.sale-entry #lines .sale-chip-row button[aria-pressed=true]:not(:disabled){color:var(--ui-accent-ink)!important}
+
+/* 对账：金额和双数不从中间拆开 */
+html body #app .finance-reference :is(.statement-table :is(th,td),.statement-totals strong){overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
+html body #app .finance-reference .statement-table tfoot :is(th,td){box-shadow:inset 0 1px 0 var(--ui-secondary)}
+/* 选中优先于隔行底色 */
+html body #app .finance-reference .statement-table tbody>tr[aria-current]{background:var(--ui-accent-soft)!important;box-shadow:inset 3px 0 0 var(--ui-accent)}
+/* 待退款等附属行跟着上一行，隔行只数主记录 */
+html body #app .finance-reference .statement-table:has(.statement-extra) tbody>tr:not([aria-current]){background:var(--ui-bg)!important}
+html body #app .finance-reference .statement-table:has(.statement-extra) tbody>tr:nth-child(even of :not(.statement-extra)):not([aria-current]),
+html body #app .finance-reference .statement-table:has(.statement-extra) tbody>tr:nth-child(even of :not(.statement-extra)):not([aria-current])+.statement-extra{background:var(--row-alt)!important}
+html body #app .finance-reference .statement-table tbody>tr[aria-current]+.statement-extra{background:var(--ui-accent-soft)!important;box-shadow:inset 3px 0 0 var(--ui-accent)}
+html body #app .finance-reference .statement-table tr:has(+.statement-extra)>td{border-bottom:0}
+
+/* 对账：写死的颜色换成主题变量，五种主题都看得清 */
+html body #app .finance-reference :is(.statement-date,.statement-debt,.profit-totals,.statement-actions .statement-share){background:var(--ui-surface)!important;border-color:var(--ui-line)}
+html body #app .finance-reference .statement-actions{background:var(--ui-bg)}
+html body #app .finance-reference :is(.statement-totals span,.statement-table th,.statement-table .statement-extra td,.statement-table td .statement-name small,.tile span){color:var(--ui-secondary)}
+html body #app .finance-reference .statement-table tfoot *{color:var(--ui-text)}
+html body #app .finance-reference .is-paid{color:var(--ui-accent-ink)!important}
+html body #app .finance-reference .is-return{color:var(--ui-pending)!important}
+html body #app .finance-reference .is-debt{color:var(--ui-error)!important}
+html:not([data-ui-theme=dark]) body #app .finance-reference tr[aria-current] .is-return{color:color-mix(in srgb,var(--ui-pending) 88%,#000)!important}
+
+/* 业务记录：双数、金额不换行，往来单位放不下才省略 */
+html[data-ui-shell="1"] body[data-ui-business-list="1"] #app #records .records-compact{--record-tracks:minmax(0,1fr) 62px clamp(94px,24vw,108px) clamp(56px,15vw,68px)}
+html[data-ui-shell="1"] body[data-ui-business-list="1"] #app #records .records-compact tbody td:is(.record-qty,.record-amount){white-space:nowrap;overflow-wrap:normal;font-size:calc(14px * var(--bailing-ui-scale,1));line-height:15px!important}
+html[data-ui-shell="1"] body[data-ui-business-list="1"] #app #records .records-compact .record-party b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 客户交易记录：一行一件，型号放不下才省略 */
+.customer-history-line{display:flex;gap:5px;white-space:nowrap}
+.customer-history-line>span{flex:none}
+.customer-history-line>span:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* 其他看不清的字 */
+html[data-ui-shell="1"] body[data-ui-shell-page="home"] #app .home-order-qty{color:var(--ui-accent-ink)}
+html body #app .customer-rating-unfilled,html body .ios-settings-arrow{color:var(--ui-secondary)}
+html body #app .status.pending{color:#955900}
+html body #detail .record .meta{color:#55575c}
+html body #detail .ios-management .meta,html body dialog:has(.ios-management) .meta{color:var(--ui-secondary)}
+/* 不能点的按钮：灰底加次要文字，不再整体变淡 */
+html[data-ui-shell="1"] body #app :is(button:disabled,a[aria-disabled=true],button[aria-disabled=true]):not(.box-qty-wheel *):not(.sale-chip-row *):not(.sale-supplier-slot *):not(.statement-date *){opacity:1!important;color:var(--ui-secondary)!important;background:var(--ui-control)!important}
+html[data-ui-shell="1"] body #app .statement-date button:disabled{opacity:1!important;color:var(--ui-secondary)!important}
+
+html body #detail :is(button,select,.wheel-trigger):is(:disabled,[aria-disabled=true]):not(.box-qty-wheel *){opacity:1!important;color:#55575c!important;background:#f0f0f4!important}
+
+/* 客户、供货商：名字可点，看只读详情 */
+html body #app .party-list .party-name{position:relative;display:flex;align-items:center;gap:5px;max-width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;color:var(--ui-accent-ink);font:inherit;text-align:left}
+html body #app .party-list .party-name b{min-width:0;overflow-wrap:anywhere}
+html body #app .party-list .party-name b::after{content:" ›"}
+html body #app .party-list .party-name::after{content:"";position:absolute;inset:-12px 0}
+html body #detail [data-party-detail] h3{margin:10px 0 4px;overflow-wrap:anywhere}
+html body #detail [data-party-detail] dl{margin:0}
+html body #detail .party-detail-row{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid #e5e5ea}
+html body #detail .party-detail-row dt{flex:none;width:5em;color:#55575c}
+html body #detail .party-detail-row dd{flex:1;min-width:0;margin:0;text-align:right;overflow-wrap:anywhere}
+html body #detail [data-party-detail] .actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px}
+
+/* 高频操作点按区域 44px；一览行里的按钮、帮助、排序不变 */
+html body #app :is(#recordSearch,#search,#boxSearch,.finance-preview-search,.panel input[type=search],.panel>input,.panel label>input:not([type=checkbox]):not([type=radio])){min-height:44px!important;box-sizing:border-box}
+html body #app .finance-preview-tabs button{min-height:44px!important}
+html body #detail :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select,.wheel-trigger){min-height:44px!important;box-sizing:border-box}
+html body #detail :is(button[type=submit],form button:not(.secondary),.row>button,.actions>button):not(.record *){min-height:44px!important;min-width:44px!important}
+html body #app :is([data-use="debts.filter"],[data-use="finance.flowFilter"],[data-use="statement.search"],[data-use="statement.back"],[data-use="monthly.side"],[data-use^="finance.when"],[data-use^="profit.direction"],[data-use^="profit.sort"],[data-use^="return.filter"],[data-use="return.new"],[data-use="parties.customers"],[data-use="parties.suppliers"],[data-use="stock.incoming"],[data-use="sale.customers"],[data-use="sale.history"],[data-use="sale.camera"],[data-use="purchase.camera"],[data-use="purchase.suppliers"],[data-use="purchase.history"]){min-height:44px!important;min-width:44px!important}
+html body #detail :is([data-use="logistics.camera"],[data-use="logistics.album"],[data-use="common.dial"],[data-use="picking.sent"]){min-height:44px!important;min-width:44px!important}
+/* 日期按钮和日期之间空 8px，防止点错 */
+html body #app .finance-reference .statement-date{gap:8px}
+html body #app .finance-reference .statement-date label{min-width:0}
+html body #app .finance-reference .statement-date button.secondary:not([data-use="statement.pickDay"]){min-width:44px!important;min-height:46px!important}
+html body #app :is([data-use="statement.prevDay"],[data-use="statement.nextDay"]){width:44px!important;flex:none}
+}
+
+@media screen and (max-width:480px){
+/* 客户对账：一行一位客户，数字按实际宽度排，剩下的给客户名 */
+html body #app .finance-reference [data-statement-customers]{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;width:calc(100% + 22px);margin-inline:-11px}
+html body #app .finance-reference [data-statement-customers] :is(thead,tbody){display:contents}
+html body #app .finance-reference [data-statement-customers] :is(thead,tbody) tr{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}
+html body #app .finance-reference [data-statement-customers] tr{border-bottom:1px solid var(--ui-line)}
+html body #app .finance-reference [data-statement-customers] :is(th,td){width:auto;height:auto;padding:0 0 0 5px;border-bottom:0;line-height:35px;white-space:nowrap!important}
+html body #app .finance-reference [data-statement-customers] :is(th,td):first-child{min-width:0;padding-left:3px}
+html body #app .finance-reference [data-statement-customers] tbody td{height:42px;line-height:42px}
+html body #app .finance-reference [data-statement-customers] tbody wbr{display:none}
+html body #app .finance-reference [data-statement-customers] .statement-name{display:block;width:100%;min-height:44px;margin:-1px 0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 合计：百万元以上只在“/”处换行 */
+html body #app .finance-reference [data-statement-customers] tfoot{display:block;grid-column:1/-1}
+html body #app .finance-reference [data-statement-customers] tfoot tr{display:flex;justify-content:space-between;align-items:center;gap:4px;box-shadow:inset 0 1px 0 var(--ui-secondary)}
+html body #app .finance-reference [data-statement-customers] tfoot :is(th,td){flex:0 1 auto;padding:9px 0!important;line-height:17px;white-space:normal!important;box-shadow:none}
+html body #app .finance-reference [data-statement-customers] tfoot th{flex:none}
+/* 顶部汇总：金额和双数同一行 */
+html body #app .finance-reference .statement-totals:not(.profit-totals){display:grid;grid-template-columns:auto auto auto;justify-content:space-between}
+html body #app .finance-reference .statement-totals:not(.profit-totals) strong{font-size:calc(18px * var(--bailing-ui-scale,1))}
+
+/* 客户、供货商：地址和微信在详情里看，不用横向滑动 */
+html body #app .party-list{overflow-x:visible}
+html body #app .party-list table{display:block;width:100%;white-space:normal}
+html body #app .party-list :is(thead,tbody){display:block}
+html body #app .party-list tr{display:grid;grid-template-columns:minmax(0,1fr) 92px 140px;column-gap:4px;align-items:center;width:100%;padding:0 4px;box-sizing:border-box}
+html body #app .party-list :is(th,td){display:block;width:auto;min-width:0;max-width:none;padding:0;border:0}
+html body #app .party-list :is(th,td):nth-child(3),html body #app .party-list td:nth-child(2)>:not(.party-contact):not(.party-phone){display:none!important}
+html body #app .party-list td small{margin:0}
+html body #app .party-list thead tr{background:var(--ui-control)}
+html body #app .party-list thead th{background:none}
+html body #app .party-list .party-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #app .party-list .party-contact{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #app .party-list .party-phone{display:block;white-space:nowrap}
+html body #app .party-list .party-phone .phone-dial-button{display:none}
+html body #app .party-list tbody td:last-child{display:grid;grid-template-columns:repeat(3,44px);gap:4px;align-self:center;align-items:center;grid-column:3;grid-row:1/4;height:44px;margin:0!important;padding:0!important}
+html body #app .party-list tbody td:last-child button{position:static;width:44px;min-width:44px;height:44px;min-height:44px;margin:0!important;padding:0 2px;font-size:calc(13px * var(--bailing-ui-scale,1));line-height:1.2;white-space:normal}
+html body #app .party-list[data-party-list=customers] tbody td:not(:last-child){display:contents}
+html body #app .party-list[data-party-list=customers] tbody tr{min-height:66px;grid-template-rows:auto auto auto;align-content:center}
+html body #app .party-list[data-party-list=customers] .party-name{grid-column:1;grid-row:1}
+html body #app .party-list[data-party-list=customers] :is(.customer-rating-stars,.customer-rating-empty){grid-column:1;grid-row:2}
+html body #app .party-list[data-party-list=customers] .customer-rating-meta{grid-column:1/3;grid-row:3;white-space:nowrap}
+html body #app .party-list[data-party-list=customers] .party-off{grid-column:1;grid-row:2}
+html body #app .party-list[data-party-list=customers] tr:has(.party-off) :is(.customer-rating-stars,.customer-rating-empty){grid-row:3}
+html body #app .party-list[data-party-list=customers] tr:has(.party-off) .customer-rating-meta{grid-row:4}
+html body #app .party-list[data-party-list=customers] tr:has(.party-off)>td:last-child{grid-row:1/5}
+html body #app .party-list[data-party-list=customers] .party-contact{grid-column:2;grid-row:1}
+html body #app .party-list[data-party-list=customers] .party-phone{grid-column:2;grid-row:2}
+html body #app .party-list[data-party-list=suppliers] tbody tr{height:48px;min-height:0;grid-template-rows:48px}
+html body #app .party-list[data-party-list=suppliers] tbody td{grid-row:1!important}
+}
+@media screen and (max-width:350px){
+html body #app .finance-reference [data-statement-customers] tfoot :is(th,td){font-size:calc(13px * var(--bailing-ui-scale,1))!important}
+html body #app .finance-reference .statement-totals:not(.profit-totals){margin-inline:-8px;column-gap:8px}
+html body #app .finance-reference .statement-totals:not(.profit-totals) strong{font-size:calc(15px * var(--bailing-ui-scale,1))}
+/* 名字从中间省略（fitStatementNames），这里不留箭头的位置 */
+html body #app .finance-reference [data-statement-customers] .name-more{display:none}
+html body #app .party-list tr{grid-template-columns:minmax(0,1fr) 86px 136px;column-gap:2px}
+html body #app .party-list tbody td:last-child{gap:2px}
+}

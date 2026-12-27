@@ -421,7 +421,9 @@ function partiesPage(table) {
       " 条</div>" +
       pager +
       (rows.length
-        ? '<div class="record-list"><table><thead><tr>' +
+        ? '<div class="record-list party-list" data-party-list="' +
+          table +
+          '"><table><thead><tr>' +
           businessListHead(table, "name", "名称") +
           businessListHead(table, "contact", "联系人/电话") +
           businessListHead(table, "address", "地址") +
@@ -439,14 +441,19 @@ function partiesPage(table) {
                   )
                 : supplierRowActions(c, used);
               return (
-                "<tr><td><b>" +
+                '<tr><td><button data-use="parties.detail" type="button" class="party-name" data-action="partyview:' +
+                table +
+                ":" +
+                c.id +
+                '"><b translate="no">' +
                 e(c.name) +
                 "</b>" +
-                (c.inactive_at ? "<small>已停用</small>" : "") +
+                "</button>" +
+                (c.inactive_at ? '<small class="party-off">已停用</small>' : "") +
                 (customer ? customerRatingBadge(ratings.get(c.id)) : "") +
-                "</td><td>" +
+                '</td><td><span class="party-contact">' +
                 e(c.contact || c.recipient || "—") +
-                "<small>" +
+                '</span><small class="party-phone">' +
                 phoneDialDisplay(c.phone) +
                 "</small>" +
                 (customer ? customerWechatDisplay(c) : "") +
@@ -492,6 +499,42 @@ function partiesPage(table) {
       draw();
     };
   draw();
+}
+
+// 点名字先看资料，不能改；要改再点「编辑」
+function partyDetail(table, id) {
+  const c = get(d, table, id),
+    customer = table === "customers",
+    row = (label, html) => '<div class="party-detail-row"><dt>' + label + "</dt><dd>" + (html || "未填写") + "</dd></div>",
+    text = (value) => (value ? '<span translate="no">' + e(value) + "</span>" : "");
+  dlg.innerHTML =
+    '<div data-view-only data-party-detail><div class="row"><h2>' +
+    (customer ? "客户详情" : "供货商详情") +
+    "</h2>" +
+    btn("parties.detailClose", "关闭", "close") +
+    '</div><h3 translate="no">' +
+    e(c.name) +
+    "</h3>" +
+    (c.inactive_at ? '<p class="meta">已停用</p>' : "") +
+    "<dl>" +
+    row("联系人", text(c.contact)) +
+    (customer ? row("收货人", text(c.recipient)) : "") +
+    row("电话", phoneDialDisplay(c.phone)) +
+    row(customer ? "收货地址" : "地址", text(customer ? c.delivery_address : c.address)) +
+    (customer ? row("微信资料", customerWechatDisplay(c)) : "") +
+    row("备注", text(c.notes)) +
+    '</dl><div class="actions">' +
+    (customer ? '<button data-use="parties.transactions" type="button" class="secondary" data-party-history>交易记录</button>' : "") +
+    '<button data-use="parties.edit" type="button" class="secondary" data-party-edit>编辑</button></div></div>';
+  dlg.querySelector("[data-party-edit]").onclick = () => partyEditor(table, id);
+  if (customer) {
+    dlg.querySelector("[data-party-history]").onclick = () =>
+      openCustomerOrderHistory("", { customerId: id, restore: true, fromDetail: true });
+    const copy = dlg.querySelector("[data-copy-customer-wechat]");
+    if (copy) copy.onclick = () => copyCustomerWechat(copy);
+  }
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
 }
 
 // 停用、恢复、删除客户或供货商的确认按钮

@@ -237,6 +237,10 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
       openCustomerOrderHistory("", { customerId: x });
       return;
     }
+    if (t === "partyview") {
+      partyDetail(x, y);
+      return;
+    }
     if (t === "partyedit") {
       partyEditor(x, y);
       return;

@@ -24,6 +24,8 @@ const TOKYO = {
   edits: {
     "data/cloud.js": [["/shoe-inventory/v3-next/", "/shoe-inventory/v3-tokyo/"]],
     // 两个网址同域名、账号编号也一样，本机缓存必须分开，否则会把两边的账拼在一起
+    // 店主确认的票头店名和电话，只是初始值，在「账票管理 → 销售单」里能改
+    "tickets/seal-and-types.js": [['SALE_TICKET_FIRST_SHOP = ""', 'SALE_TICKET_FIRST_SHOP = "百玲鞋业0732档口"'], ['SALE_TICKET_FIRST_PHONES = ""', 'SALE_TICKET_FIRST_PHONES = "档口电话：15793632512\\n库房电话：15604033517"']],
     "data/ledger-cache.js": [['"bailing-ledger-cache"', '"bailing-ledger-cache-tokyo"']],
     "data/remember.js": [['"bailing-remember"', '"bailing-remember-tokyo"']],
     // 按钮统计只认自己的网址；攒在本机的次数也分开，免得送到另一个库

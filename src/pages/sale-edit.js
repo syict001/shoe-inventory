@@ -66,7 +66,7 @@ function pendingSaleEditor(id) {
     '"></label></div></fieldset>';
   const attachmentCount = d.attachments.filter((a) => a.business_type === "sale" && a.business_id === id).length;
   dlg.innerHTML =
-    '<div class="row"><h2>编辑销售单 · ' +
+    '<div class="row"><h2 class="keep-line">编辑 ' +
     e(orderNumber(order)) +
     "</h2>" +
     btn("saleEdit.close", "关闭", "close") +

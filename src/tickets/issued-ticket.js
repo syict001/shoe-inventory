@@ -111,14 +111,14 @@ const frozenTicketMarkup = (() => {
       " ticket-print-ink-" +
       (!warehouse && inks.has(i.ink) ? i.ink : "original") +
       '"';
-    const cell = (tag, i, value, scope = "") => "<" + tag + attrs(i) + scope + ">" + escape(value) + "</" + tag + ">";
+    const cell = (tag, i, value, scope = "") => "<" + tag + attrs(i) + scope + ">" + escape(value) + "</" + tag.split(" ")[0] + ">";
     const renderField = (i) => {
       if (i.fixed) return cell("p", i, i.literal);
       if (i.field === "stamp") return stamp; // Only the caller's existing trusted seal renderer supplies markup.
       const value = data[i.field];
       if (value === undefined || value === null || value === "") return "";
       return cell(
-        i.field === "title" ? "h2" : "p",
+        i.field === "title" ? "h2" : i.field === "number" ? 'p data-ticket-number=""' : "p",
         i,
         i.field === "shop" || i.field === "title" ? value : (i.name ?? i.field) + "：" + value,
       );
@@ -143,9 +143,20 @@ const frozenTicketMarkup = (() => {
           .map(renderField)
           .join("") +
         "</div></div>";
-      const head = headers
-        .map((i, n) => (n === firstContact ? contacts : contactKeys.has(i.field) ? "" : renderField(i)))
-        .join("");
+      // 电话印在店名和标题下面、单号上面
+      const headNote = typeof version.headNote === "string" ? version.headNote.slice(0, 200).trim() : "";
+      const ownHead = !warehouse && !!(headNote || version.shopTitle);
+      const phones = !warehouse && headNote ? '<p class="ticket-paper-phones">' + escape(headNote) + "</p>" : "";
+      const lastTitle = headers.reduce((n, i, at) => (["shop", "title"].includes(i.field) ? at : n), -1);
+      const head =
+        (lastTitle < 0 ? phones : "") +
+        headers
+          .map(
+            (i, n) =>
+              (n === firstContact ? contacts : contactKeys.has(i.field) ? "" : renderField(i)) +
+              (n === lastTitle ? phones : ""),
+          )
+          .join("");
       const footer = typeof version.receiptFooter === "string" ? version.receiptFooter.slice(0, 240).trim() : "";
       const tail = list
         .filter(
@@ -164,6 +175,8 @@ const frozenTicketMarkup = (() => {
       return (
         '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen ticket-paper-v2' +
         (draftPaper ? " sales-thermal-draft" : "") +
+        (ownHead ? " ticket-paper-own-head" : "") +
+        (!warehouse && version.noNumber ? " ticket-paper-no-number" : "") + // 屏幕上仍显示单号，只是不印
         '">' +
         (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
         head +

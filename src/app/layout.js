@@ -62,7 +62,7 @@ function card(title, status, sub, actions) {
     "</h3>" +
     (status ? '<span class="status ' + (status.startsWith("待") ? "pending" : "") + '">' + e(status) + "</span>" : "") +
     '</div><p class="meta">' +
-    e(sub) +
+    (Array.isArray(sub) ? sub.map((x) => '<span class="keep-line">' + e(x) + "</span>").join(" · ") : e(sub)) + // 分段给的，每段不拆行
     '</p><div class="actions">' +
     actions +
     "</div></article>"

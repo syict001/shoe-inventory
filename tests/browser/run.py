@@ -1092,6 +1092,193 @@ def test_sale_choices(b, s):
     page.close()
 
 
+def test_sale_quantity_when_stock_drops(b, s):
+    """开单时库存被另一台卖掉：滚轮、录入和合计都保持原数量，提示用户自己改；超过库存不能提交。"""
+    page = enter(b, s)
+    act(page, "purchase(d,{supplier:'减量厂',lines:[{sku:'KC1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:12,cost:50}],paid:0})")
+    kc = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='KC1').id)"
+    left = "inventory(d).find(v=>v.id===" + kc + ".id).available"
+    other = enter(b, s)
+    until(other, "!!d.products.find(p=>p.sku==='KC1')", "另一台同步到商品")
+    page.evaluate("route('sale')")
+    page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='KC1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+    dial = page.locator("[data-sale-matrix-qty='37']")
+
+    def turn(qty):
+        dial.focus()
+        page.keyboard.press("Home")
+        for _ in range(qty):
+            dial.focus()
+            page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(250)
+
+    # 滚轮停的数字、滚轮选中的数字、实际录入、提示
+    see = """(()=>{const s=document.querySelector('#lines .formline')._saleMatrix,w=document.querySelector('[data-sale-matrix-qty="37"]').closest('.sale-matrix-cell').querySelector('.box-qty-wheel');
+        return [+w.getAttribute('aria-valuenow'),Math.round(w.scrollTop/w.querySelector('[data-wheel-value]').offsetHeight)||0,+(s.values.get('37')||0),s.qtyError.hidden?'':s.qtyError.textContent]})()"""
+    sell = "sale(d,{customer:'另一台',lines:[{variant_id:" + kc + ".id,qty:%d,price:88}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})"
+
+    def blocked(label):
+        page.click("[data-entry-preview]")
+        equal(page.evaluate("dlg.open"), False, label)
+
+    turn(12)
+    equal(page.evaluate(see), [12, 12, 12, ""], "起始一致")
+    act(other, sell % 7)
+    until(page, left + "===5", "同步到可售 5", 30)
+    page.wait_for_timeout(300)
+    equal(page.evaluate(see), [12, 12, 12, "37 码当前最多可售 5 双，已填 12 双"], "库存减到 5，数量不自动改")
+    blocked("超过库存不能提交")
+    page.select_option("#interfaceLanguage", "en", force=True)
+    until(page, "/available now/.test(document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent)", "英文提示")
+    page.select_option("#interfaceLanguage", "ja", force=True)
+    until(page, "/販売可能数/.test(document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent)", "日文提示")
+    equal(page.evaluate("[document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent,interfaceLanguage.translate('37 码已售完，请移除')].filter(x=>/[码双]|请/.test(x))"), [], "日文没有漏译")
+    page.select_option("#interfaceLanguage", "zh", force=True)
+    act(other, sell % 5)
+    until(page, left + "===0", "同步到售完", 30)
+    page.wait_for_timeout(300)
+    equal(page.evaluate(see), [12, 12, 12, "37 码已售完，请移除"], "售完也保留原数量")
+    blocked("售完不能提交")
+    turn(0)
+    equal(page.evaluate(see), [0, 0, 0, ""], "拨到 0 就移除")
+    page.evaluate("draftTouched=false")
+    page.close()
+    other.close()
+
+
+def test_one_line_lists_and_party_detail(b, s):
+    """客户对账一行一位、数字不拆行；客户名点开是只读详情，能逐层返回；窄屏名字从中间省略。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'一行厂',lines:[{sku:'YH1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:900,cost:50}],paid:0})")
+    yh = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='YH1').id).id"
+    for name, qty in (("沈阳五爱市场一楼张姐", 850), ("沈阳五爱市场一楼李姐", 3)):
+        act(page, "sale(d,{customer:'%s',lines:[{variant_id:%s,qty:%d,price:268}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'一行路1号'}})" % (name, yh, qty))
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    names = "[...document.querySelectorAll('[data-statement-customers] tbody .statement-name')].filter(x=>x.getAttribute('aria-label').startsWith('沈阳五爱')).map(x=>x.innerText.replace(' ›','').trim())"
+    heights = "[...new Set([...document.querySelectorAll('[data-statement-customers] tbody tr')].map(x=>Math.round(x.getBoundingClientRect().height)))]"
+    for width in (430, 390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.wait_for_timeout(200)
+        equal(page.evaluate(heights), [43], f"{width} 每行一样高，没有换行")
+        equal(page.evaluate("document.documentElement.scrollWidth"), width, f"{width} 不横向滑动")
+    equal([len(set(page.evaluate(names))), all("…" in x and x.endswith("姐") for x in page.evaluate(names))], [2, True], "320 从中间省略，两位客户分得清")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('customers')")
+    before = page.evaluate("JSON.stringify(d)")
+    page.locator(".party-name", has_text="张姐").click()
+    text = page.inner_text("#detail")
+    equal(["一行路1号" in text, page.locator("#detail :is(input,textarea,select):visible").count()], [True, 0], "详情看得到地址，没有可填的框")
+    page.click("[data-party-history]")
+    page.locator("[data-customer-tx-sale]").first.click()
+    page.click("[data-history-back]")
+    page.click("[data-party-back]")
+    equal(page.locator("[data-party-detail]").count(), 1, "看完原单能逐层回到详情")
+    page.click("#detail [data-action=close]")
+    equal([page.evaluate("dlg.open"), page.evaluate("JSON.stringify(d)") == before], [False, True], "关闭后资料没变")
+    page.close()
+
+
+def test_sale_ticket_head(b, s):
+    """销售单票头：自己填店名和电话、关掉印章，只影响之后开的单；以前的单照旧。"""
+    page = enter(b, s)
+    act(page, "purchase(d,{supplier:'票头厂',lines:[{sku:'PT1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+    pt = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='PT1').id).id"
+    act(page, "sale(d,{customer:'票头客',lines:[{variant_id:%s,qty:1,price:88}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'票头路1号'}})" % pt)
+    old = page.evaluate("d.sales.at(-1).id")
+    kept = page.evaluate("appCloneData(d.shops[0].test_sale_ticket_settings||null)")
+    paper = "id=>{const x=document.createElement('div');x.innerHTML=salesThermalMarkup(d,get(d,'sales',id),false);return [x.textContent.includes('测试店0001档口'),x.textContent.includes('档口电话：13800138001'),!!x.querySelector('.receipt-stamp')]}"
+    before = page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old)
+    page.evaluate("showTestOwnerManagement('tickets')")
+    page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
+    box = "dialog.shoe-ticket-dialog[open]"
+    page.fill(box + " [aria-label=票头店名]", "测试店0001档口")
+    page.fill(box + " [aria-label=票头电话]", "档口电话：13800138001\n库房电话：13800138002")
+    page.locator(box + " [aria-label=打印印章]").uncheck()
+    page.locator(box + " [aria-label^=打印销售单号]").uncheck()
+    look = page.inner_text(box + " #saleReceipt")
+    equal(["测试店0001档口" in look, "库房电话：13800138002" in look, page.locator(box + " .receipt-stamp").count()], [True, True, 0], "样单马上变")
+    page.locator(box).get_by_text("保存设置", exact=True).click()
+    until(page, "d.shops[0].test_sale_ticket_settings?.templates?.some(t=>t.noSeal&&t.shopTitle==='测试店0001档口')&&!saving", "票头已保存")
+    page.locator(box).get_by_text("关闭（返回账票管理）", exact=True).click()
+    page.evaluate("dlg.close()")
+    page.evaluate("route('sale')")
+    page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='PT1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+    page.locator("[data-sale-matrix-qty='37']").focus()
+    page.keyboard.press("ArrowDown")
+    page.evaluate("""(()=>{const f=document.querySelector('#entry'),s=(k,v)=>{const e=f.elements[k];if(!e)return;e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+        s('party','票头客');s('recipient','收');s('phone','13800138000');s('delivery_phone','13800138000');s('delivery_address','票头路1号');f.querySelector('[name=price]').value='88';f.querySelector('[name=price]').dispatchEvent(new Event('input',{bubbles:true}));
+        f.querySelector('[data-collection-choice=none]').click()})()""")
+    page.click("[data-entry-preview]")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    equal("测试店0001档口" in page.inner_text("#detail"), True, "开单预览用新票头")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.at(-1).id!=='%s'" % old, "开单保存")
+    equal(page.evaluate(paper, page.evaluate("d.sales.at(-1).id")), [True, True, False], "新单：店名、电话都有，没有章")
+    page.wait_for_timeout(300)
+    page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+    page.evaluate("showTapSaleTicket(d.sales.at(-1).id)")
+    number = "document.querySelector('#saleReceipt [data-ticket-number]').getClientRects().length>0"
+    shown = page.evaluate(number)
+    page.emulate_media(media="print")
+    printed = page.evaluate("[" + number + ",document.querySelector('#saleReceipt').innerText.includes('档口电话：13800138001')]")
+    page.emulate_media(media="screen")
+    equal([shown, printed], [True, [False, True]], "单号屏幕上看得到，打印不印；电话照印")
+    equal(page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old) == before, True, "旧单不变")
+    page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+    act(page, "(()=>{const v=%s;if(v)d.shops[0].test_sale_ticket_settings=v;else delete d.shops[0].test_sale_ticket_settings})()" % json.dumps(kept, ensure_ascii=False))
+    page.close()
+
+
+def test_first_sale_ticket(b, s):
+    """东京版没设过销售单时，先印店名和电话、不印章和单号；店主改过就以设置为准；德国版没有初始电话。"""
+    page = enter(b, s)
+    first = page.evaluate("SALE_TICKET_FIRST_PHONES")
+    kept = page.evaluate("appCloneData(d.shops[0].test_sale_ticket_settings||null)")
+    act(page, "delete d.shops[0].test_sale_ticket_settings")
+    if "tokyo" not in page.url:
+        equal([first, page.evaluate("hasSharedSaleTicketSettings()")], ["", False], "德国版照旧")
+    else:
+        equal([first.count("电话："), page.evaluate("hasSharedSaleTicketSettings()"), page.evaluate("JSON.stringify(readSharedSaleTicketSettings())===JSON.stringify(readSharedSaleTicketSettings())")], [2, True, True], "东京版有初始设置")
+        act(page, "purchase(d,{supplier:'初始厂',lines:[{sku:'CS1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+        page.evaluate("route('sale')")
+        page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='CS1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+        page.locator("[data-sale-matrix-qty='37']").focus()
+        page.keyboard.press("ArrowDown")
+        page.evaluate("""(()=>{const f=document.querySelector('#entry'),s=(k,v)=>{const e=f.elements[k];if(!e)return;e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+            s('party','初始客');s('recipient','收');s('phone','13800138000');s('delivery_phone','13800138000');s('delivery_address','初始路1号');f.querySelector('[name=price]').value='88';f.querySelector('[name=price]').dispatchEvent(new Event('input',{bubbles:true}));
+            f.querySelector('[data-collection-choice=none]').click()})()""")
+        count = page.evaluate("d.sales.length")
+        page.click("[data-entry-preview]")
+        page.wait_for_selector("[data-sale-confirm-submit]")
+        page.click("[data-sale-confirm-submit]")
+        until(page, "!saving&&d.sales.length===%d" % (count + 1), "开单保存")
+        page.wait_for_timeout(300)
+        page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+        page.evaluate("showTapSaleTicket(d.sales.at(-1).id)")
+        page.emulate_media(media="print")
+        paper = page.inner_text("#saleReceipt")
+        page.emulate_media(media="screen")
+        equal([first in paper, page.evaluate("SALE_TICKET_FIRST_SHOP") in paper and "档口" in paper.split("销售单")[0], "销售单号" in paper, page.locator("#saleReceipt .receipt-stamp").count()], [True, True, False, 0], "新单直接是初始票头")
+        page.evaluate("dlg.close()")
+        page.evaluate("showTestOwnerManagement('tickets')")
+        page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
+        box = "dialog.shoe-ticket-dialog[open]"
+        equal(page.input_value(box + " [aria-label=票头电话]"), first, "设置里看得到，能改")
+        page.fill(box + " [aria-label=票头电话]", "档口电话：13800138009")
+        page.locator(box).get_by_text("保存设置", exact=True).click()
+        until(page, "d.shops[0].test_sale_ticket_settings?.templates?.[0]?.headNote==='档口电话：13800138009'&&!saving", "改了以设置为准")
+        equal(page.evaluate("readSharedSaleTicketSettings().templates[0].version"), 2, "改过算新版本")
+        page.locator(box).get_by_text("关闭（返回账票管理）", exact=True).click()
+        page.evaluate("dlg.close()")
+    act(page, "(()=>{const v=%s;if(v)d.shops[0].test_sale_ticket_settings=v;else delete d.shops[0].test_sale_ticket_settings})()" % json.dumps(kept, ensure_ascii=False))
+    page.close()
+
+
 def test_sale_keeps_customer_record(b, s):
     """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
     page = enter(b, s)
@@ -1297,7 +1484,7 @@ def test_unsaved_sale_template(b, s):
     until(page, "!saving&&!syncing", "空闲")
     page.evaluate("window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return window.yes};void 0")
     editor = "dialog.shoe-ticket-dialog[open]"
-    footer = page.locator(editor + " textarea")
+    footer = page.locator(editor + " textarea[aria-label=票尾说明]")
     outside = "dlg.open&&!document.querySelector('" + editor + "')&&document.querySelectorAll('#ticketSettingsMenu button').length>0"
 
     def edit():

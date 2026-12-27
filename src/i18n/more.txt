@@ -562,7 +562,9 @@
 预计进货成本和毛利|Estimated cost and gross profit|予定原価と粗利
 商品选项已改变，请重新核对尺码和双数。|Item options changed. Check the sizes and pairs again.|商品の選択肢が変わりました。サイズと足数を確認し直してください。
 码请输入整双数量|: enter whole pairs|：整数の足数を入力してください
-码已无余量，请清除本行筛选后重新录入。|: none left. Clear the filter on this line and enter again.|：残りがありません。この行の絞り込みを解除して入力し直してください。
+码当前最多可售|: available now|：現在の販売可能数
+双，已填| pairs, entered|足、入力済み
+码已售完，请移除|: sold out. Please remove it|：売り切れです。外してください
 留空用共用单价|Blank uses the shared price|空欄なら共通単価を使います
 先选择颜色|Choose a color first|先に色を選択してください
 至少填写一个有货尺码的双数|Enter pairs for at least one size in stock|在庫のあるサイズを1つ以上入力してください
@@ -1298,3 +1300,14 @@
 忘了数据加密密码时，先登录，再把上面这串恢复码贴进「数据加密密码」框里，就能打开账本。|If you forget the data encryption password, sign in and paste the code above into the data encryption password box.|データ暗号化パスワードを忘れたら、ログイン後に上のコードをデータ暗号化パスワード欄に貼り付けてください。
 百玲鞋业进销存 · 恢复码（请勿删除）|Bailing Shoes ledger · recovery code (do not delete)|百玲シューズ台帳 · 復旧コード（削除しないでください）
 数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data password. Tick Show password to check it, and do not use your login password.|データ暗号化パスワードが違います。「パスワードを表示」で確認し、ログインパスワードを入力しないでください。
+客户详情|Customer details|顧客の詳細
+供货商详情|Supplier details|仕入先の詳細
+微信资料|WeChat|WeChat
+登记 |Recorded |登録 
+票头店名（留空用百玲鞋业）|Shop name on ticket (blank uses 百玲鞋业)|伝票の店名（空欄は百玲鞋业）
+票头电话（可换行，留空不打印）|Phone numbers on ticket (line breaks allowed; blank prints none)|伝票の電話番号（改行可、空欄は印刷なし）
+票头店名最多40字，只能写一行。|Shop name: up to 40 characters, one line.|店名は40文字まで、1行で入力してください。
+票头电话最多200字。|Phone numbers: up to 200 characters.|電話番号欄は200文字までです。
+票头固定文字|Fixed heading text|伝票上部の固定文字
+打印印章|Print the seal|印章を印刷
+打印销售单号（不打印时，系统里仍看得到）|Print the sales order number (still visible in the system when off)|販売番号を印刷（オフでもシステム内では見えます）

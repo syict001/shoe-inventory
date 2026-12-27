@@ -75,12 +75,33 @@ function renderCustomerStatement(book, today) {
 
 function customerNameButton(x) {
   return (
-    '<button data-use="statement.customer" type="button" class="statement-name" data-customer-statement="' +
+    '<button data-use="statement.customer" type="button" class="statement-name" translate="no" data-customer-statement="' +
     e(x.id) +
-    '"><span translate="no">' +
+    '" aria-label="' +
     e(x.party) +
-    "</span> ›</button>"
+    '"><span>' +
+    e(x.party) +
+    '</span><span class="name-more" aria-hidden="true"> ›</span></button>'
   );
+}
+// 350px 以下放不下时省略名字中间，留第一个字和尽量多的结尾，同市场的客户才分得清；读屏和详情仍是全名
+function fitStatementNames() {
+  const pen = document.createElement("canvas").getContext("2d");
+  for (const button of root.querySelectorAll("[data-statement-customers] [data-customer-statement]")) {
+    const full = [...button.getAttribute("aria-label")],
+      name = button.firstElementChild,
+      { fontWeight, fontSize, fontFamily } = getComputedStyle(button),
+      room = button.clientWidth - 1,
+      fits = (text) => pen.measureText(text).width <= room;
+    let text = full.join("");
+    pen.font = fontWeight + " " + fontSize + " " + fontFamily; // 用了等宽数字，合写的 font 是空的
+    if (innerWidth <= 350 && full.length > 2 && !fits(text)) {
+      let keep = 1;
+      while (keep + 2 < full.length && fits(full[0] + "…" + full.slice(-keep - 1).join(""))) keep++;
+      text = full[0] + "…" + full.slice(-keep).join("");
+    }
+    if (name.textContent !== text) name.textContent = text;
+  }
 }
 
 function customerStatementList(book, day) {
@@ -407,7 +428,7 @@ function wireCustomerStatement(book, today) {
       Object.assign(customerStatementUI, change);
       renderTestFinanceReadOnly();
     },
-    open = () =>
+    open = () => {
       root.querySelectorAll("[data-customer-statement]").forEach(
         (button) =>
           (button.onclick = () => {
@@ -415,6 +436,9 @@ function wireCustomerStatement(book, today) {
             scrollTo(0, 0);
           }),
       );
+      const table = root.querySelector("[data-statement-customers]");
+      if (table) new ResizeObserver(fitStatementNames).observe(table); // 出现时和转屏时各算一次
+    };
   open();
   root.querySelectorAll("[data-cs-day]").forEach(
     (button) =>
