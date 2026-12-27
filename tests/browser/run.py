@@ -1092,6 +1092,61 @@ def test_sale_choices(b, s):
     page.close()
 
 
+def test_sale_quantity_when_stock_drops(b, s):
+    """开单时库存被另一台卖掉：滚轮、录入和合计都保持原数量，提示用户自己改；超过库存不能提交。"""
+    page = enter(b, s)
+    act(page, "purchase(d,{supplier:'减量厂',lines:[{sku:'KC1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:12,cost:50}],paid:0})")
+    kc = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='KC1').id)"
+    left = "inventory(d).find(v=>v.id===" + kc + ".id).available"
+    other = enter(b, s)
+    until(other, "!!d.products.find(p=>p.sku==='KC1')", "另一台同步到商品")
+    page.evaluate("route('sale')")
+    page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='KC1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+    dial = page.locator("[data-sale-matrix-qty='37']")
+
+    def turn(qty):
+        dial.focus()
+        page.keyboard.press("Home")
+        for _ in range(qty):
+            dial.focus()
+            page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(250)
+
+    # 滚轮停的数字、滚轮选中的数字、实际录入、提示
+    see = """(()=>{const s=document.querySelector('#lines .formline')._saleMatrix,w=document.querySelector('[data-sale-matrix-qty="37"]').closest('.sale-matrix-cell').querySelector('.box-qty-wheel');
+        return [+w.getAttribute('aria-valuenow'),Math.round(w.scrollTop/w.querySelector('[data-wheel-value]').offsetHeight)||0,+(s.values.get('37')||0),s.qtyError.hidden?'':s.qtyError.textContent]})()"""
+    sell = "sale(d,{customer:'另一台',lines:[{variant_id:" + kc + ".id,qty:%d,price:88}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址1号'}})"
+
+    def blocked(label):
+        page.click("[data-entry-preview]")
+        equal(page.evaluate("dlg.open"), False, label)
+
+    turn(12)
+    equal(page.evaluate(see), [12, 12, 12, ""], "起始一致")
+    act(other, sell % 7)
+    until(page, left + "===5", "同步到可售 5", 30)
+    page.wait_for_timeout(300)
+    equal(page.evaluate(see), [12, 12, 12, "37 码当前最多可售 5 双，已填 12 双"], "库存减到 5，数量不自动改")
+    blocked("超过库存不能提交")
+    page.select_option("#interfaceLanguage", "en", force=True)
+    until(page, "/available now/.test(document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent)", "英文提示")
+    page.select_option("#interfaceLanguage", "ja", force=True)
+    until(page, "/販売可能数/.test(document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent)", "日文提示")
+    equal(page.evaluate("[document.querySelector('#lines .formline')._saleMatrix.qtyError.textContent,interfaceLanguage.translate('37 码已售完，请移除')].filter(x=>/[码双]|请/.test(x))"), [], "日文没有漏译")
+    page.select_option("#interfaceLanguage", "zh", force=True)
+    act(other, sell % 5)
+    until(page, left + "===0", "同步到售完", 30)
+    page.wait_for_timeout(300)
+    equal(page.evaluate(see), [12, 12, 12, "37 码已售完，请移除"], "售完也保留原数量")
+    blocked("售完不能提交")
+    turn(0)
+    equal(page.evaluate(see), [0, 0, 0, ""], "拨到 0 就移除")
+    page.evaluate("draftTouched=false")
+    page.close()
+    other.close()
+
+
 def test_sale_keeps_customer_record(b, s):
     """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
     page = enter(b, s)

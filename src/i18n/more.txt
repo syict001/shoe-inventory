@@ -562,7 +562,9 @@
 预计进货成本和毛利|Estimated cost and gross profit|予定原価と粗利
 商品选项已改变，请重新核对尺码和双数。|Item options changed. Check the sizes and pairs again.|商品の選択肢が変わりました。サイズと足数を確認し直してください。
 码请输入整双数量|: enter whole pairs|：整数の足数を入力してください
-码已无余量，请清除本行筛选后重新录入。|: none left. Clear the filter on this line and enter again.|：残りがありません。この行の絞り込みを解除して入力し直してください。
+码当前最多可售|: available now|：現在の販売可能数
+双，已填| pairs, entered|足、入力済み
+码已售完，请移除|: sold out. Please remove it|：売り切れです。外してください
 留空用共用单价|Blank uses the shared price|空欄なら共通単価を使います
 先选择颜色|Choose a color first|先に色を選択してください
 至少填写一个有货尺码的双数|Enter pairs for at least one size in stock|在庫のあるサイズを1つ以上入力してください
