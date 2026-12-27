@@ -2048,6 +2048,58 @@ def test_price_history(b, s):
     equal([text.index("82.00") < text.index("81.00"), "55.00" in text, "99.00" in text], [True, False, False], "只列这个客户的历次价格，新的在前，取消的不算")
 
 
+def test_sale_lists_all_customers(b, s):
+    """选客户不搜索也能翻到全部正常客户；刚新增、没开过单的直接能选；停用的不出现，同名的按编号区分。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, BUY % 40)
+    act(page, "(()=>{for(let i=10;i<70;i++)saveParty(d,'customers','',{name:'全列客'+i,phone:'138000001'+i});for(let i=10;i<22;i++)sale(d,{customer:'全列客'+i,lines:[{variant_id:d.variants[0].id,qty:1,price:80}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}});customerStateChange(d,d.customers.find(c=>c.name==='全列客69').id,'disable');for(const to of ['东街','西街'])add(d,'customers',{name:'全列同名',contact:'',phone:'',address:'',recipient:'收'+to,delivery_address:to,notes:''})})()")
+    choice = "dialog[open] [data-customer-choice]"
+    ids = lambda: page.evaluate("[...document.querySelectorAll('dialog[open] [data-customer-choice]')].map(x=>x.dataset.customerChoice)")
+
+    def open_all():
+        page.click("#partyToggle")
+        page.wait_for_selector(choice)
+        equal(page.input_value("dialog[open] [data-customer-key]"), "", "没有搜索条件")
+        first = len(ids())
+        while page.locator("dialog[open] [data-customer-more]").count():
+            page.click("dialog[open] [data-customer-more]")
+        return first
+
+    page.evaluate("draftTouched=false;route('sale')")
+    active = page.evaluate("d.customers.filter(c=>!c.inactive_at).length")
+    equal(open_all(), 25, "先显示 25 位，不是 8 位")
+    seen = ids()
+    equal([len(seen), len(set(seen))], [active, active], "能翻到全部正常客户，不重复")
+    equal(page.inner_text("[data-customer-summary]"), "共 %d 位客户，最近开单的在前" % active, "写明总数")
+    order = page.evaluate("ids=>{const at=new Map();for(const s of d.sales)if(s.status!=='已取消')at.set(s.customer_id,Math.max(at.get(s.customer_id)||0,Date.parse(s.created_at)));const t=ids.map(x=>at.get(x)||0),n=t.indexOf(0),names=ids.slice(n).map(x=>d.customers.find(c=>c.id===x).name);return [n>=12,t.every((x,i)=>!i||t[i-1]>=x),names.every((x,i)=>!i||names[i-1].localeCompare(x,'zh-CN')<=0)]}", seen)
+    equal(order, [True, True, True], "开过单的按时间在前，其余按名称")
+    equal(page.locator(choice, has_text="全列客69").count(), 0, "停用的不出现")
+    # 同名的看得出是两位，选哪位就带哪位的资料
+    same = page.evaluate("d.customers.filter(c=>c.name==='全列同名').map(c=>[c.id,c.delivery_address])")
+    page.evaluate("dlg.close()")
+    for cid, to in same:
+        open_all()
+        equal(cid in page.inner_text("dialog[open] [data-customer-choice='%s']" % cid), True, "同名写明编号")
+        page.click("dialog[open] [data-customer-choice='%s']" % cid)
+        equal([page.evaluate("document.querySelector('#entry').saleCustomerSelection.id"), page.input_value("#entry [name=delivery_address]")], [cid, to], "同名按编号带资料")
+    # 在客户管理新增，不刷新、不搜索，直接进销售就能选
+    page.evaluate("draftTouched=false;route('home');partyEditor('customers')")
+    page.fill("#partyForm [name=name]", "李有才")
+    page.fill("#partyForm [name=phone]", "13900000077")
+    page.click("#partyForm [type=submit]")
+    until(page, "!saving&&d.customers.some(c=>c.name==='李有才')", "新增成功")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(x=>x.close());draftTouched=false;route('sale')")
+    open_all()
+    page.locator(choice, has_text="李有才").click()
+    equal([page.input_value("#entry [name=party]"), page.inner_text("[data-sale-customer-phone]"), page.evaluate("document.querySelector('#entry').saleCustomerSelection.id===d.customers.find(c=>c.name==='李有才').id")], ["李有才", "客户电话：13900000077", True], "新客户选中并带出资料")
+    # 搜索照旧
+    page.click("#partyToggle")
+    page.fill("dialog[open] [data-customer-key]", "0077")
+    equal([page.locator(choice).count(), page.inner_text("[data-customer-summary]")], [1, "找到 1 位客户"], "手机尾号照样能搜")
+    page.evaluate("dlg.close();draftTouched=false")
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")

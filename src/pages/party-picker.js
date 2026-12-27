@@ -26,6 +26,7 @@ function partyPicker(buy) {
   );
 }
 
+// 全部正常客户：最近开过单的在前，没开过单的按名称排在后面
 function customerLookupRows(data) {
   const recent = new Map();
   for (const order of data.sales) {
@@ -62,7 +63,7 @@ function customerLookupRows(data) {
           .join(" "),
       };
     })
-    .sort((a, b) => b.t - a.t || a.c.name.localeCompare(b.c.name, "zh-CN"));
+    .sort((a, b) => b.t - a.t || a.c.name.localeCompare(b.c.name, "zh-CN") || String(a.c.id).localeCompare(String(b.c.id)));
 }
 
 function openCustomerFinder(value, choose, trigger) {
@@ -107,14 +108,10 @@ function openCustomerFinder(value, choose, trigger) {
           ),
       );
     const scoped = !!tokens.length || regions.some((k) => selected[k]);
-    const recent = filtered.filter((row) => row.t);
-    const featured = !scoped && recent.length ? recent : filtered;
-    const shown = scoped ? featured.slice(0, pageSize) : featured.slice(0, 8);
-    summary.textContent = scoped
-      ? tr("找到 {n} 位客户").replace("{n}", String(filtered.length))
-      : recent.length
-        ? tr("最近开单的客户")
-        : tr("搜索客户，或从下面选择");
+    const shown = filtered.slice(0, pageSize);
+    summary.textContent = tr(
+      scoped ? "找到 {n} 位客户" : filtered.some((row) => row.t) ? "共 {n} 位客户，最近开单的在前" : "共 {n} 位客户",
+    ).replace("{n}", String(filtered.length));
     results.innerHTML =
       shown
         .map(({ c, region, phone }) => {
@@ -137,7 +134,7 @@ function openCustomerFinder(value, choose, trigger) {
           );
         })
         .join("") +
-      (scoped && filtered.length > shown.length
+      (filtered.length > shown.length
         ? '<button data-use="sale.finderMore" type="button" class="secondary" data-customer-more>显示更多</button>'
         : "") +
       (!shown.length ? '<p class="meta">' + e(tr("没有匹配的客户")) + "</p>" : "") +
