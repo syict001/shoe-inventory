@@ -297,8 +297,13 @@ function newReturnDialog(editId) {
     showKeptReason();
   });
   showKeptReason();
+  let chosenItem = item.value;
   item.onchange = () => {
     var _a;
+    // 换了原发货明细，上一条填的双数、差额、折价和原因都不留；先填双数再选明细的不清
+    if (chosenItem && chosenItem !== item.value)
+      for (const k of ["quantity", "kept", "kept_reason", "resale_price", "reason"]) f.elements[k].value = "";
+    chosenItem = item.value;
     const max = (_a = item.options[item.selectedIndex]) == null ? void 0 : _a.dataset.returnMax;
     max ? (amount2.max = max) : amount2.removeAttribute("max");
   };

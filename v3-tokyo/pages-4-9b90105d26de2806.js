@@ -104,6 +104,20 @@ function recordDateRange(mode2, day, month, from, to, now = new Date()) {
   return mode2 === "custom" ? [from, to] : ["", ""];
 }
 
+// 每种业务会出现的状态。发货单在确认发货时才生成，所以只有「已发货」；待通知、待发货、已取消是销售单的状态
+const RECORD_STATUSES = {
+  purchase: ["已入库", "已作废", "期初"],
+  sale: ["待通知库房", "待发货", "已发货", "已取消", "期初", "已作废"],
+  shipment: ["已发货"],
+  return: ["待收货审核", "已收货", "已拒绝", "已撤回"],
+};
+
+function recordStatusOptions(kind, rows) {
+  const listed = kind === "all" ? Object.values(RECORD_STATUSES).flat() : RECORD_STATUSES[kind] || [];
+  // 旧数据里若有没列出的状态，也要能选到
+  return [...new Set([...listed, ...rows.filter((x) => kind === "all" || x.kind === kind).map((x) => x.status)])];
+}
+
 function records() {
   if (mode === "warehouse" || mode === "gate") return;
   root.innerHTML =
@@ -119,22 +133,15 @@ function records() {
     matchesSupplier = shipmentSupplierMatcher(d),
     host = document.getElementById("records");
   f.value = filter;
-  status.innerHTML += [
-    ...new Set([
-      "已入库",
-      "待通知库房",
-      "待发货",
-      "已发货",
-      "已取消",
-      "待收货审核",
-      "已拒绝",
-      "已收货",
-      "已撤回",
-      ...recordRows().map((x) => x.status),
-    ]),
-  ]
-    .map((s) => "<option>" + e(s) + "</option>")
-    .join("");
+  // 状态跟着业务类型变；原来选的状态在新类型里没有，就回到「全部」
+  const fillStatuses = () => {
+    const kept = status.value,
+      names = recordStatusOptions(f.value, recordRows());
+    status.innerHTML =
+      '<option value="all">全部</option>' + names.map((s) => "<option>" + e(s) + "</option>").join("");
+    status.value = names.includes(kept) ? kept : "all";
+  };
+  fillStatuses();
   let pageNo = 1;
   const limit = 15,
     period = document.getElementById("recordPeriod"),
@@ -235,7 +242,10 @@ function records() {
     reset = () => {
       ((pageNo = 1), draw());
     };
-  ((f.onchange = reset),
+  ((f.onchange = () => {
+    fillStatuses();
+    reset();
+  }),
     (search.oninput = reset),
     (supplier.onchange = reset),
     (status.onchange = reset),
@@ -257,7 +267,8 @@ function renderCompactRecordRow(x) {
     time = Number.isFinite(+t) ? t.toISOString().slice(11, 16) : "",
     first = x.lines[0] ? get(d, "variants", x.lines[0].variant_id) : null,
     p = first ? get(d, "products", first.product_id) : null,
-    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
+    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "",
+    refundDue = x.kind === "return" && x.status === "已收货" && returnRefundInfo(d, x.id).canRecord; // 鞋收到了，钱还没退完
   return (
     '<tr data-doc="' +
     (x.type === "期初" ? "opening" : x.kind) +
@@ -285,9 +296,10 @@ function renderCompactRecordRow(x) {
     (x.kind === "return" ? "<small>退款</small>" : "") +
     e(fmt(x.amount)) +
     '</td><td class="record-actions"><small class="record-status ' +
-    (x.status.startsWith("待") ? "record-pending" : "") +
+    (x.status.startsWith("待") || refundDue ? "record-pending" : "") +
     '">' +
     e(x.status) +
+    (refundDue ? " · 待退款" : "") +
     "</small>" +
     btn("records.detail", "详情", "detail:" + x.kind + ":" + x.id).replace(
       ">详情</button>",
@@ -595,8 +607,13 @@ function newReturnDialog(editId) {
     showKeptReason();
   });
   showKeptReason();
+  let chosenItem = item.value;
   item.onchange = () => {
     var _a;
+    // 换了原发货明细，上一条填的双数、差额、折价和原因都不留；先填双数再选明细的不清
+    if (chosenItem && chosenItem !== item.value)
+      for (const k of ["quantity", "kept", "kept_reason", "resale_price", "reason"]) f.elements[k].value = "";
+    chosenItem = item.value;
     const max = (_a = item.options[item.selectedIndex]) == null ? void 0 : _a.dataset.returnMax;
     max ? (amount2.max = max) : amount2.removeAttribute("max");
   };
@@ -788,6 +805,24 @@ function openSaleConfirm(form, draft, photo, trial = null) {
 }
 
 // pages/sale-edit
+// 没有收货地址或要改地址：还没通知库房的单，直接打开编辑
+function editSaleAddress(id) {
+  const order = get(d, "sales", id);
+  if (!canEditPendingSale(d, order)) return appAlert("已经通知库房的单不能改地址。请先让库房别发，再取消订单重新开。");
+  pendingSaleEditor(id);
+  const form = dlg.querySelector("#pendingSaleEdit");
+  if (!form) return;
+  if (!order.delivery_address) {
+    const note = document.createElement("p");
+    note.className = "notice";
+    note.dataset.addressNeeded = "";
+    note.setAttribute("role", "status");
+    form.elements.delivery_address.closest("label").before(note); // 写在地址框上面，打开就看得到
+    showMessage(note, "这张单没有收货地址。请填好收货地址，保存后再通知库房。");
+  }
+  form.elements.delivery_address.scrollIntoView({ block: "center" });
+}
+
 function pendingSaleEditor(id) {
   const order = get(d, "sales", id);
   if (!canEditPendingSale(d, order)) {
@@ -903,6 +938,26 @@ function pendingSaleEditor(id) {
   const report = (m) => {
     showMessage(status, m);
   };
+  // 换客户时，收货资料换成这位客户的；自己改过的先问一句。换回原客户就恢复原单的
+  const buyer = f.elements.customer_id,
+    contactKeys = ["recipient", "phone", "delivery_address"],
+    readContact = () => contactKeys.map((k) => f.elements[k].value.trim());
+  let buyerId = order.customer_id,
+    filledContact = readContact();
+  if (buyer)
+    buyer.onchange = () => {
+      const typed = readContact().some((v, i) => v && v !== filledContact[i]);
+      if (typed && !appConfirm("本单已填的收货资料会换成这位客户的。确定换吗？")) {
+        buyer.value = buyerId;
+        return;
+      }
+      buyerId = buyer.value;
+      const from = buyerId === order.customer_id ? order : get(d, "customers", buyerId);
+      contactKeys.forEach((k) => (f.elements[k].value = from[k] || ""));
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+      filledContact = readContact();
+    };
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
   f.addEventListener("click", (ev) => {

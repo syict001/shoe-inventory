@@ -80,9 +80,23 @@ function recordConfirmedReturnRefund(data, id, input) {
   });
 }
 
+// 这张单最后一笔有效收款的日期；撤销的不算。旧流水没记实际日期的，按录入那天
+function lastReceiptDay(data, saleId) {
+  return (
+    data.payments
+      .filter((p) => p.sale_id === saleId && p.direction === "收入" && !p.voided_at)
+      .map((p) => p.occurred_on || fdate(p.created_at))
+      .filter(Boolean)
+      .sort()
+      .at(-1) || ""
+  );
+}
+
 function cancelSaleWithConfirmedRefundDate(data, id, reason, confirmed, method, expectedPaid, date) {
   return atomic(data, (draft) => {
     const occurredOn = expectedPaid > 0 ? confirmedCashDate(date).occurred_on : null;
+    // 全额退款要等钱都收到以后才可能发生
+    if (occurredOn) check(occurredOn >= lastReceiptDay(draft, id), "实际退款日期不能早于最后一笔收款日期");
     const before = new Set(draft.payments.map((p) => p.id));
     const result = cancelSale(draft, id, reason, confirmed, method, expectedPaid);
     const appended = draft.payments.filter((p) => !before.has(p.id));
@@ -157,7 +171,12 @@ function cancelSaleDialog(id) {
         e(fmt(paid)) +
         "。请先实际全额退还客户；本系统不进行转账。</p>" +
         paymentMethods() +
-        field("refund_date", "实际退款日期", "date", 'required max="' + fdate(new Date()) + '"') +
+        field(
+          "refund_date",
+          "实际退款日期",
+          "date",
+          'required min="' + e(lastReceiptDay(d, id)) + '" max="' + fdate(new Date()) + '"',
+        ) +
         '<label><input name="refund" type="checkbox" required> 已实际全额退款</label>'
       : "") +
     '<button data-use="payment.cancelSaleSubmit" class="danger" type="submit">确认取消销售单</button><p role="status" class="meta"></p></form>';

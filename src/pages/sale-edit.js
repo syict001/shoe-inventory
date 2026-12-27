@@ -1,5 +1,23 @@
 "use strict";
 
+// 没有收货地址或要改地址：还没通知库房的单，直接打开编辑
+function editSaleAddress(id) {
+  const order = get(d, "sales", id);
+  if (!canEditPendingSale(d, order)) return appAlert("已经通知库房的单不能改地址。请先让库房别发，再取消订单重新开。");
+  pendingSaleEditor(id);
+  const form = dlg.querySelector("#pendingSaleEdit");
+  if (!form) return;
+  if (!order.delivery_address) {
+    const note = document.createElement("p");
+    note.className = "notice";
+    note.dataset.addressNeeded = "";
+    note.setAttribute("role", "status");
+    form.elements.delivery_address.closest("label").before(note); // 写在地址框上面，打开就看得到
+    showMessage(note, "这张单没有收货地址。请填好收货地址，保存后再通知库房。");
+  }
+  form.elements.delivery_address.scrollIntoView({ block: "center" });
+}
+
 function pendingSaleEditor(id) {
   const order = get(d, "sales", id);
   if (!canEditPendingSale(d, order)) {
@@ -115,6 +133,26 @@ function pendingSaleEditor(id) {
   const report = (m) => {
     showMessage(status, m);
   };
+  // 换客户时，收货资料换成这位客户的；自己改过的先问一句。换回原客户就恢复原单的
+  const buyer = f.elements.customer_id,
+    contactKeys = ["recipient", "phone", "delivery_address"],
+    readContact = () => contactKeys.map((k) => f.elements[k].value.trim());
+  let buyerId = order.customer_id,
+    filledContact = readContact();
+  if (buyer)
+    buyer.onchange = () => {
+      const typed = readContact().some((v, i) => v && v !== filledContact[i]);
+      if (typed && !appConfirm("本单已填的收货资料会换成这位客户的。确定换吗？")) {
+        buyer.value = buyerId;
+        return;
+      }
+      buyerId = buyer.value;
+      const from = buyerId === order.customer_id ? order : get(d, "customers", buyerId);
+      contactKeys.forEach((k) => (f.elements[k].value = from[k] || ""));
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+      filledContact = readContact();
+    };
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
   f.addEventListener("click", (ev) => {
