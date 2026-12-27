@@ -3,14 +3,16 @@
 // 进货单带的原订货资料。只显示当时存下的，没有就写未记录，不拿现在的地址补。
 function purchaseOrderFields(p, preview) {
   if (preview || p.opening) return "";
-  const row = (name, value) => "<div><dt>" + name + "</dt><dd>" + value + "</dd></div>";
+  // whole：独占一行。订货单号一行，收货人和电话一行，地址一行，不和别的混排
+  const row = (name, value, whole) =>
+    "<div" + (whole ? ' class="purchase-detail-whole"' : "") + "><dt>" + name + "</dt><dd>" + value + "</dd></div>";
   if (p.direct_intake) return row("来源", "直接入库，没有订货单");
   const from = p.supplier_delivery || {};
   return (
-    row("订货单号", e(p.pending_doc_no || "未记录")) +
+    row("订货单号", e(p.pending_doc_no || "未记录"), true) +
     row("收货人", e(from.recipient || "未记录")) +
     row("电话", phoneDialDisplay(from.phone) || "未记录") +
-    row("收货地址", e(from.address || "未记录"))
+    row("收货地址", e(from.address || "未记录"), true)
   );
 }
 

@@ -2548,6 +2548,21 @@ def test_save_image(b, s):
     page.close()
 
 
+def test_purchase_detail_rows(b, s):
+    """进货单详情：订货单号独占一行，收货人和电话同一行，地址另起一行。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "(()=>{const g=[{sku:'PX1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:42,brand:''}],x={supplier:'排版厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'李',phone:'13800138000',address:'盘锦市'}};const id=crypto.randomUUID();savePendingPurchase(d,null,id,x,g,'',false);const c=purchaseDrafts(d).find(p=>p.id===id);savePendingPurchase(d,c,id,{supplier:c.supplier,lines:c.groups,paid:0,memo:'',method:'微信'},c.groups,'',true)})()")
+    page.evaluate("showDetail('purchase',d.purchases.at(-1).id)")
+    page.wait_for_selector("#detail .purchase-detail-meta")
+    mid = page.evaluate("Object.fromEntries([...document.querySelectorAll('#detail .purchase-detail-meta div')].filter(x=>x.querySelector('dt')).map(x=>{const r=x.querySelector('dt').getBoundingClientRect();return [x.querySelector('dt').textContent,r.top+r.height/2]}))")
+    equal(abs(mid["收货人"] - mid["电话"]) < 3, True, "收货人和电话对齐在一行")
+    equal(mid["订货单号"] + 10 < mid["收货人"] and mid["电话"] + 10 < mid["收货地址"], True, "单号、收货人、地址分行")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/purchase.png")
+    page.close()
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")
