@@ -2367,6 +2367,7 @@ def test_linked_screens(b, s):
     idle()
     page.evaluate("readOnlyFinanceState.tab='receivables';route('finance')")
     page.click("[data-debt-filter=all]")
+    page.fill("#financePreviewSearch", "张数客")
     equal("1 张已结清 · 1 张已取消" in page.locator(".debt-party", has_text="张数客").inner_text(), True, "取消另算")
     # 业务记录：收到鞋但没退完钱的写明
     act(page, "(()=>{for(let i=0;i<2;i++){const id=sale(d,{customer:'待退客',lines:[{variant_id:%s,qty:1,price:80}],paid:80,collection:'full',%s});notifyWarehouse(d,id);ship(d,id);decide(d,requestReturn(d,{shipment_line_id:d.shipment_lines.at(-1).id,quantity:1,reason:'x',refund:80,resale_price:60}),true)}recordConfirmedReturnRefund(d,d.returns.at(-1).id,{value:'80',method:'微信',notes:'',date:fdate(new Date()),token:crypto.randomUUID()})})()" % (man, to % "'地址'"))

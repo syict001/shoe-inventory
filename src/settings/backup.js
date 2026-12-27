@@ -193,6 +193,7 @@ function wireRestore(panel, getData) {
         )
       )
         return report("没有恢复：照片还没备份完整。");
+      if (syncPending) await syncPending.catch(() => {}); // 正好在自动同步时，等它完再恢复，不用再点一次
       if (getData() !== picked) return report("没有恢复：刚才换了别的版本。请核对现在选的这一版，再确认一次。");
       report("正在恢复…");
       const done = await act(
