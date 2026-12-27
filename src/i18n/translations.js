@@ -780,8 +780,8 @@ Windows 风格|Windows Style|Windows 風
 请核对图片，再用微信选人发送。不能直接分享时，长按图片保存后，从微信相册发送。|Check the image, then select the recipient in WeChat. If sharing is unavailable, save the image and send it from your album.|画像を確認し、WeChatで相手を選んで送信してください。共有できない場合は画像を保存し、アルバムから送信してください。
 店名、联系人、手机号后四位|Shop, contact, or last four digits|店名・担当者・電話番号の下4桁
 按地区筛选|Filter by region|地域で絞り込み
-最近开单的客户|Recent customers|最近の取引先
-搜索客户，或从下面选择|Search customers or choose below|顧客を検索するか下から選択
+共 {n} 位客户，最近开单的在前|{n} customers, most recent first|顧客 {n} 件（最近の取引順）
+共 {n} 位客户|{n} customers|顧客 {n} 件
 没有匹配的客户|No matching customers|一致する顧客がいません
 找到 {n} 位客户|{n} customers found|{n} 件の顧客が見つかりました
 省 / 直辖市|Province / municipality|省 / 直轄市
