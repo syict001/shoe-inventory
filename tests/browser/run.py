@@ -1233,6 +1233,52 @@ def test_sale_ticket_head(b, s):
     page.close()
 
 
+def test_first_sale_ticket(b, s):
+    """东京版没设过销售单时，先印店名和电话、不印章和单号；店主改过就以设置为准；德国版没有初始电话。"""
+    page = enter(b, s)
+    first = page.evaluate("SALE_TICKET_FIRST_PHONES")
+    kept = page.evaluate("appCloneData(d.shops[0].test_sale_ticket_settings||null)")
+    act(page, "delete d.shops[0].test_sale_ticket_settings")
+    if "tokyo" not in page.url:
+        equal([first, page.evaluate("hasSharedSaleTicketSettings()")], ["", False], "德国版照旧")
+    else:
+        equal([first.count("电话："), page.evaluate("hasSharedSaleTicketSettings()"), page.evaluate("JSON.stringify(readSharedSaleTicketSettings())===JSON.stringify(readSharedSaleTicketSettings())")], [2, True, True], "东京版有初始设置")
+        act(page, "purchase(d,{supplier:'初始厂',lines:[{sku:'CS1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+        page.evaluate("route('sale')")
+        page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='CS1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+        page.locator("[data-sale-matrix-qty='37']").focus()
+        page.keyboard.press("ArrowDown")
+        page.evaluate("""(()=>{const f=document.querySelector('#entry'),s=(k,v)=>{const e=f.elements[k];if(!e)return;e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+            s('party','初始客');s('recipient','收');s('phone','13800138000');s('delivery_phone','13800138000');s('delivery_address','初始路1号');f.querySelector('[name=price]').value='88';f.querySelector('[name=price]').dispatchEvent(new Event('input',{bubbles:true}));
+            f.querySelector('[data-collection-choice=none]').click()})()""")
+        count = page.evaluate("d.sales.length")
+        page.click("[data-entry-preview]")
+        page.wait_for_selector("[data-sale-confirm-submit]")
+        page.click("[data-sale-confirm-submit]")
+        until(page, "!saving&&d.sales.length===%d" % (count + 1), "开单保存")
+        page.wait_for_timeout(300)
+        page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+        page.evaluate("showTapSaleTicket(d.sales.at(-1).id)")
+        page.emulate_media(media="print")
+        paper = page.inner_text("#saleReceipt")
+        page.emulate_media(media="screen")
+        equal([first in paper, page.evaluate("SALE_TICKET_FIRST_SHOP") in paper and "档口" in paper.split("销售单")[0], "销售单号" in paper, page.locator("#saleReceipt .receipt-stamp").count()], [True, True, False, 0], "新单直接是初始票头")
+        page.evaluate("dlg.close()")
+        page.evaluate("showTestOwnerManagement('tickets')")
+        page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
+        box = "dialog.shoe-ticket-dialog[open]"
+        equal(page.input_value(box + " [aria-label=票头电话]"), first, "设置里看得到，能改")
+        page.fill(box + " [aria-label=票头电话]", "档口电话：13800138009")
+        page.locator(box).get_by_text("保存设置", exact=True).click()
+        until(page, "d.shops[0].test_sale_ticket_settings?.templates?.[0]?.headNote==='档口电话：13800138009'&&!saving", "改了以设置为准")
+        equal(page.evaluate("readSharedSaleTicketSettings().templates[0].version"), 2, "改过算新版本")
+        page.locator(box).get_by_text("关闭（返回账票管理）", exact=True).click()
+        page.evaluate("dlg.close()")
+    act(page, "(()=>{const v=%s;if(v)d.shops[0].test_sale_ticket_settings=v;else delete d.shops[0].test_sale_ticket_settings})()" % json.dumps(kept, ensure_ascii=False))
+    page.close()
+
+
 def test_sale_keeps_customer_record(b, s):
     """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
     page = enter(b, s)
