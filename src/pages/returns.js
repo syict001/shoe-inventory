@@ -115,16 +115,13 @@ function returnPage() {
           : f.canRecord
             ? btn("return.refund", "登记已退款", "refund:" + r.id, "") + btn("return.keepRest", "剩下的不退了", "return-keep:" + r.id)
             : "",
-        desc =
-          "退货单号 " +
-          short(r.id) +
-          " · 销售单号 " +
-          orderNumber(sale2) +
-          " · " +
-          qty2 +
-          " 双 · 登记 " +
-          beijingDateKey(r.created_at) +
-          (f.canRecord ? " · 尚未退 " + fmt(f.due) : !needsReceipt && r.status !== "已拒绝" ? " · " + f.status : "");
+        desc = [
+          "退货 " + short(r.id),
+          "销售 " + orderNumber(sale2),
+          qty2 + " 双",
+          "登记 " + beijingDateKey(r.created_at),
+          f.canRecord ? "尚未退 " + fmt(f.due) : !needsReceipt && r.status !== "已拒绝" ? f.status : "",
+        ].filter(Boolean);
       return card(client.name, badge, desc, detail + action);
     })
     .join("");

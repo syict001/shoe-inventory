@@ -338,6 +338,7 @@ receipt.detail|返回详情
 receipt.print|打印 / 存 PDF
 receipt.close|关闭
 transactions.close|客户交易记录关闭
+transactions.back|交易记录返回客户详情
 transactions.more|显示更多
 transactions.open|查看订单
 purchaseFix.history|展开更正记录
@@ -377,6 +378,8 @@ parties.next|下一页
 parties.customerState|停用、恢复或删除客户
 parties.transactions|交易记录
 parties.edit|编辑
+parties.detail|查看客户或供货商详情
+parties.detailClose|客户或供货商详情关闭
 parties.confirmClose|客户确认窗口关闭
 parties.customerConfirm|确认变更客户状态*
 parties.supplierConfirmClose|供货商确认窗口关闭

@@ -1147,6 +1147,40 @@ def test_sale_quantity_when_stock_drops(b, s):
     other.close()
 
 
+def test_one_line_lists_and_party_detail(b, s):
+    """客户对账一行一位、数字不拆行；客户名点开是只读详情，能逐层返回；窄屏名字从中间省略。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'一行厂',lines:[{sku:'YH1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:900,cost:50}],paid:0})")
+    yh = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='YH1').id).id"
+    for name, qty in (("沈阳五爱市场一楼张姐", 850), ("沈阳五爱市场一楼李姐", 3)):
+        act(page, "sale(d,{customer:'%s',lines:[{variant_id:%s,qty:%d,price:268}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'一行路1号'}})" % (name, yh, qty))
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    names = "[...document.querySelectorAll('[data-statement-customers] tbody .statement-name')].filter(x=>x.getAttribute('aria-label').startsWith('沈阳五爱')).map(x=>x.innerText.replace(' ›','').trim())"
+    heights = "[...new Set([...document.querySelectorAll('[data-statement-customers] tbody tr')].map(x=>Math.round(x.getBoundingClientRect().height)))]"
+    for width in (430, 390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.wait_for_timeout(200)
+        equal(page.evaluate(heights), [43], f"{width} 每行一样高，没有换行")
+        equal(page.evaluate("document.documentElement.scrollWidth"), width, f"{width} 不横向滑动")
+    equal([len(set(page.evaluate(names))), all("…" in x and x.endswith("姐") for x in page.evaluate(names))], [2, True], "320 从中间省略，两位客户分得清")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("route('customers')")
+    before = page.evaluate("JSON.stringify(d)")
+    page.locator(".party-name", has_text="张姐").click()
+    text = page.inner_text("#detail")
+    equal(["一行路1号" in text, page.locator("#detail :is(input,textarea,select):visible").count()], [True, 0], "详情看得到地址，没有可填的框")
+    page.click("[data-party-history]")
+    page.locator("[data-customer-tx-sale]").first.click()
+    page.click("[data-history-back]")
+    page.click("[data-party-back]")
+    equal(page.locator("[data-party-detail]").count(), 1, "看完原单能逐层回到详情")
+    page.click("#detail [data-action=close]")
+    equal([page.evaluate("dlg.open"), page.evaluate("JSON.stringify(d)") == before], [False, True], "关闭后资料没变")
+    page.close()
+
+
 def test_sale_keeps_customer_record(b, s):
     """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
     page = enter(b, s)

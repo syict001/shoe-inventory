@@ -1132,7 +1132,9 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     if (m) {
       const head = m.querySelector("h2,h3"),
         title = head?.textContent || "",
-        key = m.querySelector("#partyForm")
+        key = m.querySelector("[data-party-detail]")
+          ? "" // 只看资料，不用说明
+          : m.querySelector("#partyForm")
           ? /供货商|supplier|仕入先/i.test(title)
             ? "suppliers"
             : "customers"

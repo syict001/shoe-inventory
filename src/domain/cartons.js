@@ -711,12 +711,12 @@ function boxCard(box, includeDoc = !1) {
     p = get(d, "products", v.product_id);
   return (
     '<div class="record box-record"><div class="row"><b>' +
-    e(orderNumber(get(d, "purchases", box.doc)) + " · 第 " + box.no + " 箱") +
-    "</b><small>实物 " +
+    e(orderNumber(get(d, "purchases", box.doc)) + " 第" + box.no + "箱") +
+    '</b><small class="keep-line">实物' +
     box.physical +
-    " · 可用 " +
+    " 可用" +
     box.available +
-    " 双</small></div><p>" +
+    "双</small></div><p>" +
     e(p.sku + " · " + p.name + " · " + v.color + " · " + box.title) +
     '</p><div class="meta">' +
     e(box.sizes.map((s) => s.size + "码×" + s.physical).join(" · ")) +

@@ -62,7 +62,7 @@ function card(title, status, sub, actions) {
     "</h3>" +
     (status ? '<span class="status ' + (status.startsWith("待") ? "pending" : "") + '">' + e(status) + "</span>" : "") +
     '</div><p class="meta">' +
-    e(sub) +
+    (Array.isArray(sub) ? sub.map((x) => '<span class="keep-line">' + e(x) + "</span>").join(" · ") : e(sub)) + // 分段给的，每段不拆行
     '</p><div class="actions">' +
     actions +
     "</div></article>"
@@ -127,6 +127,7 @@ function render() {
     "customers",
     "suppliers",
     "records",
+    "mall",
   ].includes(screen)
     ? "1"
     : "0";
@@ -152,7 +153,9 @@ function render() {
                   ? financePage()
                   : screen === "customers" || screen === "suppliers"
                     ? partiesPage(screen)
-                    : records();
+                    : screen === "mall"
+                      ? mallPage()
+                      : records();
 }
 
 // app/dialog-guard
@@ -392,7 +395,7 @@ function act(fn, feedback, afterSave, renderAfter = true, { allowClosedMonths = 
     return;
   }
   let old;
-  const store = V3Cloud;
+  const store = mode === "demo" ? V3Demo : V3Cloud;
   try {
     ((old = appCloneData(d)), fn());
     if (!allowClosedMonths) checkClosedMonths(old, d);
@@ -474,7 +477,7 @@ async function syncCloud(quiet = !0) {
   if (mode === "gate" || mode === "preview" || saving || syncing || document.hidden || loginLocked()) return;
   syncing = !0;
   const activeMode = mode,
-    store = V3Cloud;
+    store = mode === "demo" ? V3Demo : V3Cloud;
   try {
     syncPending = store.sync(mode === "cloud" || !cloudBlocked); // 正式账套断线后也只补变动
     const x = await syncPending;

@@ -657,11 +657,11 @@ function warehouseStockBoxes() {
                 e(row.summary) +
                 "</b><p>" +
                 e([...row.sizes].map(([size, qty]) => size + " 码×" + qty).join(" · ")) +
-                "</p><small>实物 " +
+                '</p><small class="keep-line">实物' +
                 row.physical +
-                " · 可用 " +
+                " 可用" +
                 row.available +
-                " 双</small></div>",
+                "双</small></div>",
             )
             .join("")
         : '<div class="empty">没有符合条件的箱库存</div>') +

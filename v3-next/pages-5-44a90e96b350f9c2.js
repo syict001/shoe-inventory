@@ -1385,7 +1385,23 @@ function mountSaleLineSummary(form) {
       summary.hidden = true;
       summary.setAttribute("aria-expanded", "true");
     }
+    touched = row;
+    markCurrent();
   };
+  // 正在编辑的明细加左侧标记：最后碰过的那条；还没碰过，就是最后一条展开的
+  let touched = null;
+  const markCurrent = () => {
+    const open = [...lines.children].filter((row) => !row.hasAttribute("data-sale-summary-collapsed")),
+      now = open.includes(touched) ? touched : open.at(-1);
+    for (const row of lines.children) row.toggleAttribute("data-sale-current", row === now);
+  };
+  for (const name of ["pointerdown", "focusin"])
+    lines.addEventListener(name, (ev) => {
+      const row = ev.target.closest(".formline");
+      if (!row || row === touched) return;
+      touched = row;
+      markCurrent();
+    });
   const paint = (row) => {
     if (!row?.hasAttribute("data-sale-summary-collapsed")) return;
     if (!eligible(row)) {
@@ -1453,6 +1469,7 @@ function mountSaleLineSummary(form) {
   // A concurrent stock change, invalid field or failed draft must expose the
   // original editing controls, not leave a validation error in a hidden row.
   const refresh = () => {
+    markCurrent();
     // If removing a later detail leaves one item, expose its normal editor.
     if (lines.children.length === 1) {
       expand(lines.firstElementChild);
@@ -1467,6 +1484,7 @@ function mountSaleLineSummary(form) {
     attributes: true,
     attributeFilter: ["hidden", "aria-valuemax", "aria-valuenow"],
   });
+  markCurrent();
   form.addEventListener("invalid", (ev) => expand(ev.target.closest(".formline")), true);
   form.addEventListener(
     "submit",

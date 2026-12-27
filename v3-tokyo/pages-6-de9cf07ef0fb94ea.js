@@ -436,7 +436,9 @@ function openCustomerOrderHistory(name, options = {}) {
     '<div class="row"><h2>' +
     (fromManagement ? "交易记录" : "历史订单") +
     "</h2>" +
-    btn("transactions.close", "关闭", "close") +
+    (options.fromDetail
+      ? '<button data-use="transactions.back" type="button" class="secondary" data-party-back>返回</button>'
+      : btn("transactions.close", "关闭", "close")) +
     "</div><p><strong>" +
     e(customer.name) +
     '</strong></p><input type="search" data-sale-history-search aria-label="搜索历史订单" placeholder="输入单号、日期或型号"><p class="meta" data-sale-history-count role="status"></p><div data-sale-history-list></div><button data-use="transactions.more" class="secondary" type="button" data-sale-history-more hidden>显示更多</button>';
@@ -499,11 +501,9 @@ function openCustomerOrderHistory(name, options = {}) {
                 .map(
                   (l) =>
                     '<small class="customer-history-line">' +
-                    e(
-                      [l.sku, l.color, String(l.size) + "码", "× " + l.qty + " 双", fmt(l.price) + "/双"]
-                        .filter(Boolean)
-                        .join(" · "),
-                    ) +
+                    [[l.sku, l.color].filter(Boolean).join(" "), l.size + "码", "×" + l.qty + "双", fmt(l.price) + "/双"]
+                      .map((x) => "<span>" + e(x) + "</span>")
+                      .join("") +
                     "</small>",
                 )
                 .join("") +
@@ -529,6 +529,10 @@ function openCustomerOrderHistory(name, options = {}) {
     draw();
   };
   if (!fromManagement) list.dataset.fromSale = "1"; // 看完原单要回到这里，查询条件和位置都留着
+  if (options.fromDetail) {
+    list.dataset.fromDetail = "1";
+    dlg.querySelector("[data-party-back]").onclick = () => partyDetail("customers", customer.id);
+  }
   list.onclick = (ev) => {
     const button = ev.target.closest("[data-customer-tx-sale]");
     if (button && saleIds.has(button.dataset.customerTxSale)) showDetail("sale", button.dataset.customerTxSale);

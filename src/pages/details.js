@@ -557,6 +557,7 @@ function showTapSaleTicket(id) {
         ? {
             customerId: row.customer_id,
             fromSale: historyList.dataset.fromSale === "1",
+            fromDetail: historyList.dataset.fromDetail === "1",
             restore: true,
             query: historySearch.value,
             cap: historyButtons.length,

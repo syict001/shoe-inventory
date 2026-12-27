@@ -1300,3 +1300,7 @@
 忘了数据加密密码时，先登录，再把上面这串恢复码贴进「数据加密密码」框里，就能打开账本。|If you forget the data encryption password, sign in and paste the code above into the data encryption password box.|データ暗号化パスワードを忘れたら、ログイン後に上のコードをデータ暗号化パスワード欄に貼り付けてください。
 百玲鞋业进销存 · 恢复码（请勿删除）|Bailing Shoes ledger · recovery code (do not delete)|百玲シューズ台帳 · 復旧コード（削除しないでください）
 数据加密密码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data password. Tick Show password to check it, and do not use your login password.|データ暗号化パスワードが違います。「パスワードを表示」で確認し、ログインパスワードを入力しないでください。
+客户详情|Customer details|顧客の詳細
+供货商详情|Supplier details|仕入先の詳細
+微信资料|WeChat|WeChat
+登记 |Recorded |登録 
