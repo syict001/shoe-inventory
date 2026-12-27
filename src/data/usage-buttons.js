@@ -323,7 +323,8 @@ detail.saleOriginal|销售详情查看原单
 detail.saleEdit|销售详情编辑订单
 detail.saleCancel|销售详情取消订单
 detail.historyBack|返回历史或交易记录
-detail.print|打印 / 存 PDF
+detail.print|打印小票
+detail.pdf|存 PDF（带章）
 detail.linkedDoc|打开相关单据
 detail.pendingEdit|待发货编辑订单
 detail.pendingCancel|待发货取消订单
@@ -336,6 +337,7 @@ related.close|关闭
 related.open|打开关联单据
 receipt.detail|返回详情
 receipt.print|打印 / 存 PDF
+receipt.pdf|存 PDF（带章）
 receipt.close|关闭
 transactions.close|客户交易记录关闭
 transactions.back|交易记录返回客户详情

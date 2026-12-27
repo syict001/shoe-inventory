@@ -323,7 +323,8 @@ detail.saleOriginal|销售详情查看原单
 detail.saleEdit|销售详情编辑订单
 detail.saleCancel|销售详情取消订单
 detail.historyBack|返回历史或交易记录
-detail.print|打印 / 存 PDF
+detail.print|打印小票
+detail.pdf|存 PDF（带章）
 detail.linkedDoc|打开相关单据
 detail.pendingEdit|待发货编辑订单
 detail.pendingCancel|待发货取消订单
@@ -336,6 +337,7 @@ related.close|关闭
 related.open|打开关联单据
 receipt.detail|返回详情
 receipt.print|打印 / 存 PDF
+receipt.pdf|存 PDF（带章）
 receipt.close|关闭
 transactions.close|客户交易记录关闭
 transactions.back|交易记录返回客户详情
@@ -528,6 +530,7 @@ login.warehouseSubmit|库房登录提交
 login.warehouseBack|返回店主登录
 login.showPassword|显示密码
 login.backFromRecovery|设新密码页返回登录
+login.guest|免登录体验
 login.warehouse|库房登录
 relogin.submit|继续使用
 relogin.passkey|通行密钥登录
@@ -557,10 +560,10 @@ usage.detail|查看各用户次数
 // 按钮使用次数。点一下只记在本机，攒一批再传，不排在业务请求里；这里出任何错都只丢统计，不影响开单。
 // 只记按钮编号、日期、次数和最后时间。是谁由服务器认，默认关闭，由开发者账号打开。
 const usage = (() => {
-  const API = "https://gyetpewkngwpcpckcfex.supabase.co/rest/v1/rpc/inventory_v3_usage_",
-    KEY = "sb_publishable_lqAjpkJ_e5ti9t7S-8q7XA_Ax7xIWJu",
-    BATCH = "bailing-usage-tokyo:",
-    STATES = "bailing-usage-states-tokyo",
+  const API = "https://pswtuqtasfkthpahyudq.supabase.co/rest/v1/rpc/inventory_v3_usage_",
+    KEY = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S",
+    BATCH = "bailing-usage:",
+    STATES = "bailing-usage-states",
     SEND_EVERY = 5 * 60e3,
     ASK_EVERY = 30 * 60e3, // 多久问一次开关
     LEFT_BEHIND = 30 * 60e3, // 别的标签页多久没动，就当它已经关了，代它上传
@@ -579,7 +582,7 @@ const usage = (() => {
     return (
       !navigator.webdriver &&
       location.origin === "https://syict001.github.io" &&
-      /^\/shoe-inventory\/v3-tokyo\/(?:index\.html)?$/.test(location.pathname)
+      /^\/shoe-inventory\/v3-next\/(?:index\.html)?$/.test(location.pathname)
     );
   }
   function login() {
@@ -751,6 +754,57 @@ const usage = (() => {
 
 // data/visits
 const V3Visit = (() => {
+  const endpoint = "https://pswtuqtasfkthpahyudq.supabase.co/rest/v1/rpc/inventory_v3_visit_demo_network",
+    publicKey = "sb_publishable_ZskWXyC_UcCShIikoFM2lw_eOezP87S";
+  function publicPage() {
+    return (
+      typeof location !== "undefined" &&
+      location.origin === "https://syict001.github.io" &&
+      /^\/shoe-inventory\/v3-test\/(?:index\.html)?$/.test(location.pathname)
+    );
+  }
+  function recordDemo(nick) {
+    if (!publicPage()) return;
+    try {
+      void fetch(endpoint, {
+        method: "POST",
+        headers: { apikey: publicKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_open: appRandomUUID(), p_nickname: nick || null }),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  function safeNickname(raw) {
+    const nickname = String(raw || "").trim();
+    return nickname && Array.from(nickname).length <= 24 && !/[@\x00-\x1f\x7f]|[0-9]{7,}/.test(nickname)
+      ? nickname
+      : "";
+  }
+  function enterDemo(onEnter) {
+    if (!publicPage()) return onEnter();
+    dlg.innerHTML =
+      '<div class="row"><h2>开始体验</h2>' +
+      btn("login.demoClose", "关闭", "close") +
+      '</div><form id="demoNicknameForm"><label>体验昵称（选填）<input id="demoNickname" name="nickname" maxlength="24" autocomplete="off" type="text" aria-describedby="demoNicknameNote"></label><p class="meta" id="demoNicknameNote">体验会记录进入时间。匿名进入会记录脱敏 IP 和大致国家或地区，不保存完整 IP。请勿填真实姓名、手机号或邮箱。</p><div class="actions"><button data-use="login.demoNickname" type="submit">用昵称进入</button><button data-use="login.demoAnonymous" type="button" class="secondary" id="demoAnonymous">匿名进入</button></div><p class="meta" id="demoNicknameStatus" role="status" aria-live="polite" hidden></p></form>';
+    const form = dlg.querySelector("#demoNicknameForm"),
+      skip = dlg.querySelector("#demoAnonymous"),
+      status = dlg.querySelector("#demoNicknameStatus");
+    ((form.onsubmit = (ev) => {
+      ev.preventDefault();
+      const nickname = safeNickname(form.elements.nickname.value);
+      if (!nickname) {
+        ((status.hidden = !1), (status.textContent = "请填昵称（不要填手机号或邮箱），或点匿名进入。"));
+        return;
+      }
+      return (dlg.close(), onEnter(nickname));
+    }),
+      (skip.onclick = () => (dlg.close(), onEnter(""))),
+      dlg.open || dlg.showModal(),
+      (dlg.scrollTop = 0));
+  }
   async function offer() {
     const host = document.getElementById("visitPrivateEntry");
     if (!host || !(await V3Cloud.isVisitDeveloper()) || !host.isConnected) return;
@@ -862,7 +916,7 @@ const V3Visit = (() => {
       area.innerHTML = '<p class="meta">暂时读不到访问记录，请关闭后重试。</p>';
     }
   }
-  return { open, hide, offer };
+  return { recordDemo, open, hide, enterDemo, offer };
 })();
 
 // domain/constants
@@ -1442,7 +1496,7 @@ const RelationalClient = (() => {
 // 把云端账套的密文留一份在本机，下次打开只下载变动。
 // 只存服务器给的加密内容，不存密码，也不存解密后的资料；读不到或对不上就照常整本下载。
 const ledgerCache = (() => {
-  const NAME = "bailing-ledger-cache-tokyo",
+  const NAME = "bailing-ledger-cache",
     WAIT = 3000; // 浏览器偶尔会卡住本机存储，最多等 3 秒
   const limited = (work) =>
     Promise.race([work.catch(() => null), new Promise((done) => setTimeout(() => done(null), WAIT))]);
@@ -1746,7 +1800,7 @@ const backupValidation = (() => {
 // 不存密码原文：登录存的是服务器发的续期凭证，密码框里显示的只是圆点；数据密码存的是算好的钥匙，
 // 浏览器只让这个网址拿它解密，不让读出内容，所以放 IndexedDB。点「退出」不清，只记下退出过；去掉「记住密码」的勾，就不再记住登录。
 const remember = (() => {
-  const NAME = "bailing-remember-tokyo",
+  const NAME = "bailing-remember",
     STAY = 20 * 24 * 3600000; // 网页一直开着不关，最多 20 天重新登录一次；再长计时器会出错
   let keeping = false, // 这次登录要不要记住
     saved = ""; // 最近存下的续期凭证

@@ -109,6 +109,7 @@ function startWork(next, data) {
     ),
     render());
   if (ownerMode()) mountTestOwnerManagementButton();
+  void checkFirstSaleTicketOwner();
 }
 
 function isEditing() {

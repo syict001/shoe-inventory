@@ -1,7 +1,9 @@
 "use strict";
 
-const SALE_TICKET_FIRST_SHOP = "",
-  SALE_TICKET_FIRST_PHONES = ""; // 还没设过销售单时先印的店名和电话；各网址的写在 tools/build.mjs，店主在设置里保存过就以设置为准
+// 指定账号还没设过销售单时，先印的店名和电话；写在 tools/build.mjs。只认账号摘要相同的那一个，别的账号不会带上
+const SALE_TICKET_FIRST_ACCOUNT = "",
+  SALE_TICKET_FIRST_SHOP = "",
+  SALE_TICKET_FIRST_PHONES = "";
 const RECEIPT_SHOP_NAME = "百玲鞋业",
   SEAL_ISSUER = "沈阳南塔鞋城百玲鞋业",
   SEAL_GLYPHS = {

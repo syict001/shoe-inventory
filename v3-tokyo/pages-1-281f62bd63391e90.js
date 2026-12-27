@@ -221,9 +221,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
     "</strong></div>" +
     (sale2.status === "已取消"
       ? '<strong class="finance-alert">已取消 · 单据无效</strong>'
-      : slip.ticket_layout?.noSeal
-        ? ""
-        : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
+      : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     folded("收货资料及备注", delivery) +
     "" +
@@ -579,7 +577,7 @@ function showTapSaleTicket(id) {
             interfaceLanguage.translate(previousHistory.fromSale ? "返回历史订单" : "返回交易记录") +
             "</button>"
           : "") +
-        (order ? btn("detail.print", "打印 / 存 PDF", "receipt-print", "") : "") +
+        (order ? btn("detail.print", "打印小票", "receipt-print", "") + btn("detail.pdf", "存 PDF（带章）", "receipt-pdf") : "") +
         "</div>"
       : "";
   dlg.innerHTML =

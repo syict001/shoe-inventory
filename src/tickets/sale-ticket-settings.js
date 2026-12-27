@@ -3,7 +3,14 @@
 function readSharedSaleTicketSettings() {
   const state = ownerMode() ? d?.shops?.[0]?.test_sale_ticket_settings : null;
   if (state && Array.isArray(state.rows) && Array.isArray(state.templates)) return state;
-  return ownerMode() && SALE_TICKET_FIRST_PHONES ? firstSaleTicketSettings() : { rows: [], templates: [] };
+  return mode === "cloud" && firstSaleTicketOwner ? firstSaleTicketSettings() : { rows: [], templates: [] };
+}
+
+async function checkFirstSaleTicketOwner() {
+  firstSaleTicketOwner = false;
+  if (mode !== "cloud" || !SALE_TICKET_FIRST_ACCOUNT) return;
+  const mark = await V3Cloud.accountMark().catch(() => "");
+  firstSaleTicketOwner = mode === "cloud" && mark === SALE_TICKET_FIRST_ACCOUNT;
 }
 
 // 初始设置：和「账票管理 → 销售单」的默认版式一样，加上票头电话，不印印章和单号。编号固定，每次读到的都相同
@@ -56,7 +63,6 @@ function firstSaleTicketSettings() {
         sealText: "",
         shopTitle: SALE_TICKET_FIRST_SHOP,
         headNote: SALE_TICKET_FIRST_PHONES,
-        noSeal: true,
         noNumber: true,
         items,
       },
@@ -73,7 +79,7 @@ async function launchSharedSaleTicketReview(form, draft, photo, proceed) {
   if (!hasSharedSaleTicketSettings() || saleTicketPreviewBusy.has(form)) return;
   saleTicketPreviewBusy.add(form);
   try {
-    const ticket = await import("./ticket-settings.js?v=head1");
+    const ticket = await import("./ticket-settings.js?v=seal1");
     if (ownerMode() && form.isConnected && !dlg.open)
       proceed(form, draft, photo, { ticket, state: appCloneData(readSharedSaleTicketSettings()) });
   } catch (err) {

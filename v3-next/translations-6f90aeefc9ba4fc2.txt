@@ -1309,5 +1309,7 @@
 票头店名最多40字，只能写一行。|Shop name: up to 40 characters, one line.|店名は40文字まで、1行で入力してください。
 票头电话最多200字。|Phone numbers: up to 200 characters.|電話番号欄は200文字までです。
 票头固定文字|Fixed heading text|伝票上部の固定文字
-打印印章|Print the seal|印章を印刷
+小票也印印章（PDF 始终带红章）|Print the seal on paper slips too (PDF always has the red seal)|レシートにも印章を印刷（PDF には常に赤い印章）
+打印小票|Print slip|レシートを印刷
+存 PDF（带章）|Save PDF (with seal)|PDF 保存（印章付き）
 打印销售单号（不打印时，系统里仍看得到）|Print the sales order number (still visible in the system when off)|販売番号を印刷（オフでもシステム内では見えます）

@@ -415,7 +415,9 @@ function openOriginalReceiptDialog(kind, id, markup) {
   dlg.innerHTML =
     '<div class="row receipt-controls" data-view-only><div class="actions">' +
     btn("receipt.detail", "返回详情", "detail:" + kind + ":" + id) +
-    btn("receipt.print", "打印 / 存 PDF", "receipt-print", "") +
+    (markup.includes("sales-thermal")
+      ? btn("receipt.print", "打印小票", "receipt-print", "") + btn("receipt.pdf", "存 PDF（带章）", "receipt-pdf")
+      : btn("receipt.print", "打印 / 存 PDF", "receipt-print", "")) +
     "</div>" +
     btn("receipt.close", "关闭", "close") +
     "</div>" +
@@ -456,7 +458,14 @@ function showBusinessReceipt(kind, id) {
 function readSharedSaleTicketSettings() {
   const state = ownerMode() ? d?.shops?.[0]?.test_sale_ticket_settings : null;
   if (state && Array.isArray(state.rows) && Array.isArray(state.templates)) return state;
-  return ownerMode() && SALE_TICKET_FIRST_PHONES ? firstSaleTicketSettings() : { rows: [], templates: [] };
+  return mode === "cloud" && firstSaleTicketOwner ? firstSaleTicketSettings() : { rows: [], templates: [] };
+}
+
+async function checkFirstSaleTicketOwner() {
+  firstSaleTicketOwner = false;
+  if (mode !== "cloud" || !SALE_TICKET_FIRST_ACCOUNT) return;
+  const mark = await V3Cloud.accountMark().catch(() => "");
+  firstSaleTicketOwner = mode === "cloud" && mark === SALE_TICKET_FIRST_ACCOUNT;
 }
 
 // 初始设置：和「账票管理 → 销售单」的默认版式一样，加上票头电话，不印印章和单号。编号固定，每次读到的都相同
@@ -509,7 +518,6 @@ function firstSaleTicketSettings() {
         sealText: "",
         shopTitle: SALE_TICKET_FIRST_SHOP,
         headNote: SALE_TICKET_FIRST_PHONES,
-        noSeal: true,
         noNumber: true,
         items,
       },
@@ -526,7 +534,7 @@ async function launchSharedSaleTicketReview(form, draft, photo, proceed) {
   if (!hasSharedSaleTicketSettings() || saleTicketPreviewBusy.has(form)) return;
   saleTicketPreviewBusy.add(form);
   try {
-    const ticket = await import("./ticket-settings.js?v=head1");
+    const ticket = await import("./ticket-settings.js?v=seal1");
     if (ownerMode() && form.isConnected && !dlg.open)
       proceed(form, draft, photo, { ticket, state: appCloneData(readSharedSaleTicketSettings()) });
   } catch (err) {
@@ -695,11 +703,9 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
       /^\d{4}-\d{2}-\d{2}$/.test(slip.date) &&
       typeof slip.ticket_layout.sealText === "string" &&
       slip.ticket_layout.sealText.trim();
-    const printedSeal = slip.ticket_layout.noSeal
-      ? ""
-      : ownSeal
-        ? receiptStamp(RECEIPT_SHOP_NAME, slip.date, Array.from(ownSeal).slice(0, 12).join(""), true)
-        : stamp;
+    const printedSeal = ownSeal
+      ? receiptStamp(RECEIPT_SHOP_NAME, slip.date, Array.from(ownSeal).slice(0, 12).join(""), true)
+      : stamp;
     const frozen = frozenTicketMarkup(slip.ticket_layout, dataForPrint, {
       warehouse,
       stamp: printedSeal,

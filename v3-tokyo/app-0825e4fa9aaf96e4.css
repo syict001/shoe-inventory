@@ -996,6 +996,14 @@ body:has(>header>#nav:not([hidden]))>main{padding-bottom:32px}
 #saleReceipt.ticket-paper-v2 :is(td,th):first-child{text-align:var(--ticket-align,left)}
 .ticket-paper-v2 [data-seal-kind]{cursor:text}
 @media print{#saleReceipt.ticket-paper-v2 .sales-thermal-stamp .receipt-stamp{filter:none}}
+/* 小票（热敏纸）：全黑，不印章；PDF：保留红章 */
+@media print{
+html:not([data-print-pdf]) #saleReceipt.sales-thermal *{color:#000!important}
+html:not([data-print-pdf]) #saleReceipt.sales-thermal:not(.ticket-paper-seal) :is(.receipt-stamp,.sales-thermal-stamp){display:none!important}
+html:not([data-print-pdf]) #saleReceipt.sales-thermal .receipt-stamp{filter:grayscale(1)!important}
+html[data-print-pdf] #saleReceipt.sales-thermal .receipt-stamp{filter:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+.shoe-ticket-dialog #saleReceipt.sales-thermal:not(.ticket-paper-seal) .sales-thermal-stamp{display:none}
 
 /* 14-screen-fields.css */
 

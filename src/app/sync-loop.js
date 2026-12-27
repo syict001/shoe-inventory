@@ -1,6 +1,8 @@
 "use strict";
 
 const saleTicketPreviewBusy = new WeakSet();
+let statementNamesWatch = null; // 客户对账名字按宽度省略，全程只用这一个监听
+let firstSaleTicketOwner = false; // 当前账号是不是带初始票头的那一个
 
 let syncing = !1,
   syncPending = null,

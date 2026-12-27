@@ -381,6 +381,26 @@ function paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit) {
     };
     boxSizeQuantityWheel(wheel, picked, setQuantity, top);
     ready = true;
+    // 库存变少后，用户往下拨到哪里，上限就收到哪里，最低收到当前可售；停稳、松手以后再收，不打断滑动
+    if (top > max) {
+      let timer,
+        held = false;
+      const settle = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (held || !wheel.isConnected || dial.firstElementChild !== wheel) return;
+          if (Math.max(max, Number(input.value) || 0) >= top) return;
+          const focused = document.activeElement === wheel;
+          dial._saleWheelKey = null;
+          paintInlineSaleQtyWheel(row, cell, input, state, size, canEdit);
+          if (focused) dial.firstElementChild.focus({ preventScroll: true });
+        }, 260);
+      };
+      for (const name of ["scroll", "keyup", "click"]) wheel.addEventListener(name, settle, { passive: true });
+      wheel.addEventListener("touchstart", () => (held = true), { passive: true });
+      for (const name of ["touchend", "touchcancel"])
+        wheel.addEventListener(name, () => ((held = false), settle()), { passive: true });
+    }
   }
   wheel.setAttribute("aria-label", size + " " + interfaceLanguage.translate("码双数"));
   wheel.toggleAttribute("aria-invalid", input.hasAttribute("aria-invalid"));

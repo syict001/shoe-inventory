@@ -176,6 +176,7 @@ const frozenTicketMarkup = (() => {
         '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen ticket-paper-v2' +
         (draftPaper ? " sales-thermal-draft" : "") +
         (ownHead ? " ticket-paper-own-head" : "") +
+        (!warehouse && version.paperSeal ? " ticket-paper-seal" : "") +
         (!warehouse && version.noNumber ? " ticket-paper-no-number" : "") + // 屏幕上仍显示单号，只是不印
         '">' +
         (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
