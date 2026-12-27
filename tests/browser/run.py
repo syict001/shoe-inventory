@@ -1321,17 +1321,29 @@ def test_sale_ticket_head(b, s):
     printed = page.evaluate("[" + number + ",document.querySelector('#saleReceipt').innerText.includes('档口电话：13800138001')]")
     page.emulate_media(media="screen")
     equal([shown, printed], [True, [False, True]], "单号屏幕上看得到，打印不印；电话照印")
+    page.emulate_media(media="print")
+    equal(page.evaluate("document.querySelector('#saleReceipt .receipt-stamp').getClientRects().length"), 0, "打印小票没有章")
+    page.emulate_media(media="screen")
+    red = """async()=>{const i=document.querySelector('.ticket-file-image');await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);
+        const p=g.getImageData(0,0,c.width,c.height).data;let red=0,dark=0;for(let k=0;k<p.length;k+=4){if(p[k]>120&&p[k+1]<80&&p[k+2]<80)red++;if(p[k]<90&&p[k+1]<90&&p[k+2]<90)dark++}return [red>1500,dark>3000]}"""
+    page.click("#detail [data-action=receipt-pdf]")
+    page.wait_for_selector("[data-ticket-file]")
+    equal(page.evaluate(red), [True, True], "PDF 有红章，也有字")
+    with page.expect_download() as got:
+        page.click("[data-ticket-save]")
+    raw = Path(got.value.path()).read_bytes()
+    equal([got.value.suggested_filename.endswith(".pdf"), raw[:5], raw.rstrip()[-5:], raw.count(b"/DCTDecode")], [True, b"%PDF-", b"%%EOF", 1], "真的是 PDF 文件")
+    page.click("[data-ticket-back]")
+    equal(page.locator("#saleReceipt").count(), 1, "返回还是原来那张单")
     page.evaluate("window.print=()=>{window.printed=(window.printed||0)+1};void 0")
-    seal = "(()=>{const x=document.querySelector('#saleReceipt .receipt-stamp');return [x.getClientRects().length>0,getComputedStyle(x).filter]})()"
-    goods = "document.querySelector('#saleReceipt tbody').innerText+document.querySelector('.ticket-paper-total').innerText"
-    outs = {}
-    for name, action in (("小票", "receipt-print"), ("PDF", "receipt-pdf"), ("再印小票", "receipt-print")):
-        page.click("#detail [data-action=%s]" % action)
-        page.emulate_media(media="print")
-        outs[name] = [page.evaluate(seal), page.evaluate(goods)]
-        page.emulate_media(media="screen")
-    equal([outs["小票"][0][0], outs["PDF"][0], outs["再印小票"][0][0], page.evaluate("printed")], [False, [True, "none"], False, 3], "小票没有章，PDF 有红章，来回切换不串")
-    equal(outs["小票"][1] == outs["PDF"][1], True, "两种用同一份明细和合计")
+    page.click("#detail [data-action=receipt-print]")
+    page.wait_for_selector("[data-ticket-file]")
+    equal([page.evaluate("printed"), page.evaluate(red)], [1, [False, True]], "打印没反应时，给出不带章的小票")
+    page.click("[data-ticket-back]")
+    page.evaluate("window.print=()=>{dispatchEvent(new Event('beforeprint'));window.printed++};void 0")
+    page.click("#detail [data-action=receipt-print]")
+    page.wait_for_timeout(1300)
+    equal([page.evaluate("printed"), page.locator("[data-ticket-file]").count()], [2, 0], "能打印时不弹文件")
     equal(page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old) == before, True, "旧单不变")
     page.evaluate("dlg.open&&dlg.close();draftTouched=false")
     act(page, "(()=>{const v=%s;if(v)d.shops[0].test_sale_ticket_settings=v;else delete d.shops[0].test_sale_ticket_settings})()" % json.dumps(kept, ensure_ascii=False))
@@ -1719,6 +1731,109 @@ def test_original_ticket_prints(b, s):
         equal(seen, [True, False, False], name + "打开的原单打得出来")
         page.evaluate("dlg.close()")
         page.wait_for_timeout(400)
+    page.close()
+
+
+def test_every_receipt_splits_print_and_pdf(b, s):
+    """销售、进货、发货、退货单据都是两个按钮：打印不带章，PDF 带章。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "分开客").replace("对账厂", "分开厂").replace("DZ1", "FK1"))
+    ids = page.evaluate("""()=>{const c=d.customers.find(x=>x.name==='分开客').id,s=d.sales.filter(x=>x.customer_id===c&&x.status!=='已取消').map(x=>x.id);
+        return {purchase:d.purchases.find(x=>x.supplier_id===d.suppliers.find(y=>y.name==='分开厂').id&&!x.voided_at)?.id,sale:s[0],shipment:d.shipments.find(x=>s.includes(x.sale_id))?.id,return:d.returns.find(x=>s.includes(x.sale_id))?.id}}""")
+    equal([k for k in ids if not ids[k]], [], "四种单据都有")
+    for kind, id in ids.items():
+        page.evaluate("([k,i])=>showBusinessReceipt(k,i)", [kind, id])
+        buttons = page.locator("#detail .receipt-controls button").all_inner_texts()
+        equal([any("打印 / 存 PDF" in x for x in buttons), page.locator("#detail [data-action=receipt-print]").count(), page.locator("#detail [data-action=receipt-pdf]").count()], [False, 1, 1], kind + " 两个按钮分开")
+        stamped = page.locator("#saleReceipt .receipt-stamp").count()
+        page.emulate_media(media="print")
+        equal(page.locator("#saleReceipt .receipt-stamp:visible").count(), 0, kind + " 打印不带章")
+        page.emulate_media(media="screen")
+        page.click("#detail [data-action=receipt-pdf]")
+        page.wait_for_selector("[data-ticket-file]")
+        red = page.evaluate("""async()=>{const i=document.querySelector('.ticket-file-image');await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);
+            const p=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<p.length;k+=4)if(p[k]>120&&p[k+1]<80&&p[k+2]<80)n++;return n>1500}""")
+        equal(red, stamped > 0, kind + " PDF 的章和屏幕上一致")
+        page.click("[data-ticket-back]")
+        page.evaluate("dlg.close()")
+    page.close()
+
+
+def test_backup_on_iphone(b, s):
+    """苹果手机备份：从系统菜单保存；没保存就不说已备份，也不恢复账套。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, customer("苹果备份前"))
+    version = s.head["revision"]
+    act(page, customer("苹果备份后"))
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("""()=>{const set=(k,v)=>Object.defineProperty(navigator,k,{writable:true,configurable:true,value:v});
+        set('userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile');window.sent=[];window.how='AbortError';window.downloads=0;
+        const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download)downloads++;return click.call(this)};
+        set('canShare',x=>x.files.every(f=>f instanceof File));set('share',async x=>{if(how)throw new DOMException('x',how);for(const f of x.files)sent.push([f.name,await f.text()])})}""")
+    box = "[data-backup-save] "
+    page.evaluate("route('home')")
+    page.click('[data-action="backup"]')
+    page.wait_for_selector(box + "[data-backup-share]")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/backup.png")
+    for how, word in (("AbortError", "还没有保存"), ("NotAllowedError", "没能打开保存菜单")):
+        page.evaluate("x=>{how=x}", how)
+        page.click(box + "[data-backup-share]")
+        until(page, "document.querySelector('[data-backup-save] [role=status]').textContent.includes('%s')" % word, word)
+    page.click(box + "[data-backup-skip]")
+    page.wait_for_timeout(200)
+    equal(any("没有备份：文件还没有保存" in x for x in page.messages), True, "没保存就说没有备份")
+    equal(page.evaluate("[sent.length,downloads,document.querySelectorAll('[data-backup-save]').length]"), [0, 0, 0], "没有存出去")
+    page.close()
+
+    page = enter(b, s)
+    page.evaluate("""()=>{const set=(k,v)=>Object.defineProperty(navigator,k,{writable:true,configurable:true,value:v});
+        set('userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile');window.sent=[];
+        set('canShare',x=>x.files.every(f=>f instanceof File));set('share',async x=>{for(const f of x.files)sent.push([f.name,await f.text()])})}""")
+    page.evaluate("openLedgerHistory()")
+    page.wait_for_selector("#ledgerVersion")
+    page.select_option("#ledgerVersion", str(version))
+    page.click("#viewVersion")
+    page.wait_for_selector("#restoreNow", state="visible")
+    page.fill("[name=confirmRestore]", "恢复")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#restoreNow")
+    page.click(box + "[data-backup-skip]")
+    until(page, "document.querySelector('#restoreBackup [role=status]').textContent.includes('还没有备份好')", "没备份就不恢复")
+    equal(page.evaluate("d.customers.some(c=>c.name==='苹果备份后')"), True, "账套没动")
+    page.click("#restoreNow")
+    page.click(box + "[data-backup-share]")
+    until(page, "!dlg.open&&!d.customers.some(c=>c.name==='苹果备份后')", "备份以后才恢复")
+    name, text = page.evaluate("sent[0]")
+    equal([name.startswith("bailing-v3-encrypted-"), name.endswith(".json"), isinstance(json.loads(text), dict), "苹果备份后" in text], [True, True, True, False], "交出去的是加密备份")
+    page.close()
+
+
+def test_pdf_on_iphone_icon(b, s):
+    """苹果手机从桌面图标打开：不调用浏览器打印；从系统菜单保存带章的 PDF；取消、失败都说清楚。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, STATEMENT.replace("对账客", "图标客").replace("对账厂", "图标厂").replace("DZ1", "TB1"))
+    page.evaluate("""()=>{const set=(k,v)=>Object.defineProperty(navigator,k,{writable:true,configurable:true,value:v});
+        set('userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile');set('standalone',true);window.printed=0;window.print=()=>{printed++};
+        window.sent=[];set('canShare',x=>x.files.every(f=>f instanceof File));set('share',async x=>{for(const f of x.files)sent.push([f.name,f.type,(await f.text()).slice(0,5),f.size>5000])});
+        const c=d.customers.find(x=>x.name==='图标客').id;showBusinessReceipt('sale',d.sales.find(x=>x.customer_id===c&&x.status!=='已取消').id)}""")
+    page.click("#detail [data-action=receipt-pdf]")
+    page.wait_for_selector("[data-ticket-file]")
+    equal([page.evaluate("printed"), page.locator("[data-ticket-save]").count(), page.inner_text("[data-ticket-share]")], [0, 0, "保存或分享 PDF"], "不靠打印，只给系统菜单")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/pdf.png")
+    page.click("[data-ticket-share]")
+    until(page, "sent.length===1", "打开系统菜单")
+    name, kind, head, big = page.evaluate("sent[0]")
+    equal([name.endswith(".pdf"), kind, head, big], [True, "application/pdf", "%PDF-", True], "交出去的是真的 PDF")
+    for error, word in (("AbortError", "没有保存或发送"), ("NotAllowedError", "没能打开菜单")):
+        page.evaluate("e=>{navigator.share=async()=>{throw new DOMException('x',e)}}", error)
+        page.click("[data-ticket-share]")
+        until(page, "document.querySelector('[data-ticket-file] [role=status]').textContent.includes('%s')" % word, word)
+    page.click("[data-ticket-back]")
+    equal(page.locator("#saleReceipt").count(), 1, "返回还是原来那张单")
     page.close()
 
 
@@ -2545,6 +2660,21 @@ def test_save_image(b, s):
         page.evaluate("dlg.close()")
         page.wait_for_timeout(400)
     act(page, "d.shops[0].purchase_drafts=[]")
+    page.close()
+
+
+def test_purchase_detail_rows(b, s):
+    """进货单详情：订货单号独占一行，收货人和电话同一行，地址另起一行。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "(()=>{const g=[{sku:'PX1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:42,brand:''}],x={supplier:'排版厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'李',phone:'13800138000',address:'盘锦市'}};const id=crypto.randomUUID();savePendingPurchase(d,null,id,x,g,'',false);const c=purchaseDrafts(d).find(p=>p.id===id);savePendingPurchase(d,c,id,{supplier:c.supplier,lines:c.groups,paid:0,memo:'',method:'微信'},c.groups,'',true)})()")
+    page.evaluate("showDetail('purchase',d.purchases.at(-1).id)")
+    page.wait_for_selector("#detail .purchase-detail-meta")
+    mid = page.evaluate("Object.fromEntries([...document.querySelectorAll('#detail .purchase-detail-meta div')].filter(x=>x.querySelector('dt')).map(x=>{const r=x.querySelector('dt').getBoundingClientRect();return [x.querySelector('dt').textContent,r.top+r.height/2]}))")
+    equal(abs(mid["收货人"] - mid["电话"]) < 3, True, "收货人和电话对齐在一行")
+    equal(mid["订货单号"] + 10 < mid["收货人"] and mid["电话"] + 10 < mid["收货地址"], True, "单号、收货人、地址分行")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/purchase.png")
     page.close()
 
 

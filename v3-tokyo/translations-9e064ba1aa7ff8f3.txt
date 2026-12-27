@@ -1,6 +1,14 @@
 正在保存，请稍候再返回。|Saving. Please wait before going back.|保存中です。少し待ってから戻ってください。
 张照片云端已经没有了，备份里也没有。其余都已放进备份。| photos are no longer in the cloud and are not in this backup. Everything else is included.|枚の写真はクラウドに残っていないため、バックアップに含まれません。その他はすべて含まれています。
-已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。|Encrypted backup download requested. It contains the ledger and photos. Keep the encryption password safe.|暗号化バックアップのダウンロードを開始しました。帳簿と写真が入っています。暗号化パスワードは大切に保管してください。
+备份文件已交给手机或电脑保存，账目和照片都在里面。请到「文件」或「下载」里核对，并妥善保管原加密密码。|The backup file was handed to your device to save. It contains the ledger and photos. Check Files or Downloads, and keep the encryption password safe.|バックアップを端末に渡しました。帳簿と写真が入っています。「ファイル」か「ダウンロード」で確認し、暗号化パスワードを大切に保管してください。
+保存备份文件|Save backup file|バックアップを保存
+备份准备好了。点「保存备份文件」，在菜单里选「存储到“文件”」。|The backup is ready. Tap “Save backup file” and choose Save to Files.|準備ができました。「バックアップを保存」を押し、「“ファイル”に保存」を選んでください。
+不保存|Do not save|保存しない
+还没有保存。要保存请再点一次，选「存储到“文件”」。|Not saved yet. Tap again and choose Save to Files.|まだ保存していません。もう一度押して「“ファイル”に保存」を選んでください。
+没能打开保存菜单。请再点一次；还不行，请用 Safari 打开系统再备份。|Could not open the save menu. Tap again, or open the system in Safari and back up there.|保存メニューを開けませんでした。もう一度押すか、Safari で開いてバックアップしてください。
+这一份还没有保存。请再点一次。|This part is not saved yet. Tap again.|この分はまだ保存していません。もう一度押してください。
+没有恢复：现在的账套还没有备份好。|Not restored: the current ledger has not been backed up.|復元していません：現在の帳簿がまだバックアップされていません。
+没有备份：文件还没有保存。|No backup: the file was not saved.|バックアップしていません：ファイルが保存されていません。
 草稿不存在，请刷新。|Draft not found. Please refresh.|下書きが見つかりません。更新してください。
 撤销原因|Reason for reversal|取消理由
 当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？|This document is not saved. Going back discards your changes. Continue?|この伝票は未保存です。戻ると入力内容が消えます。戻りますか？
@@ -1343,3 +1351,18 @@
 打印小票|Print slip|レシートを印刷
 存 PDF（带章）|Save PDF (with seal)|PDF 保存（印章付き）
 打印销售单号（不打印时，系统里仍看得到）|Print the sales order number (still visible in the system when off)|販売番号を印刷（オフでもシステム内では見えます）
+分享 PDF|Share PDF|PDF を共有
+保存或分享 PDF|Save or share PDF|PDF を保存・共有
+点「保存或分享 PDF」，在菜单里选「存储到“文件”」，也可以发微信或打印。|Tap “Save or share PDF” and choose Save to Files. You can also send or print it.|「PDF を保存・共有」から「“ファイル”に保存」を選んでください。送信や印刷もできます。
+如果刚才选了保存，请到「文件」里核对。|If you chose to save, check the Files app.|保存を選んだ場合は「ファイル」で確認してください。
+没有保存或发送。需要的话再点一次。|Not saved or sent. Tap again if needed.|保存も送信もしていません。必要ならもう一度押してください。
+没能打开菜单，请长按下面的图片保存或发送。|Could not open the menu. Long-press the image below to save or send it.|メニューを開けませんでした。下の画像を長押しして保存・送信してください。
+已交给浏览器下载，请到「下载」里核对。|Download started. Check Downloads.|ダウンロードを開始しました。「ダウンロード」で確認してください。
+保存 PDF|Save PDF|PDF を保存
+微信里不能存 PDF 或打印。长按下面的图片，可以保存或发给朋友；要 PDF，请用手机浏览器打开系统。|WeChat cannot save PDFs or print. Long-press the image to save or send it. For a PDF, open the system in your phone browser.|WeChat では PDF 保存も印刷もできません。画像を長押しして保存・送信してください。PDF は端末のブラウザで開いてください。
+点「分享 PDF」，可以发微信、存到文件，也可以选打印。|Tap “Share PDF” to send it, save it to Files, or print.|「PDF を共有」から送信、ファイル保存、印刷ができます。
+点「保存 PDF」，文件在下载里。|Tap “Save PDF”; the file goes to Downloads.|「PDF を保存」を押すと、ダウンロードに保存されます。
+分享没有完成，请点「保存 PDF」。|Sharing did not finish. Tap “Save PDF”.|共有できませんでした。「PDF を保存」を押してください。
+印章没有画出来，请重试。|The seal could not be drawn. Try again.|印章を描画できませんでした。もう一度お試しください。
+没有生成，请重试。|Not created. Try again.|作成できませんでした。もう一度お試しください。
+小票 PDF|Slip PDF|レシート PDF

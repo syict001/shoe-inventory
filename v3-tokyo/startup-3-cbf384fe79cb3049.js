@@ -2333,8 +2333,6 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
   });
 }
 
-dlg.addEventListener("close", () => document.documentElement.removeAttribute("data-print-pdf"));
-
 (dlg.addEventListener("cancel", (ev) => {
   saving && ev.preventDefault();
 }),
@@ -2414,10 +2412,11 @@ dlg.addEventListener("close", () => document.documentElement.removeAttribute("da
     }
     if (a === "backup") {
       try {
-        const { revision, rest, absent } = await downloadEncryptedBackup();
-        if (rest.length) openPhotoBackup(revision, rest, absent);
+        const { saved, revision, rest, absent } = await downloadEncryptedBackup();
+        if (!saved) appAlert("没有备份：文件还没有保存。", "error");
+        else if (rest.length) openPhotoBackup(revision, rest, absent);
         else if (absent) appAlert(backupLacksPhotos(absent), "error");
-        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。", "ok");
+        else appAlert("备份文件已交给手机或电脑保存，账目和照片都在里面。请到「文件」或「下载」里核对，并妥善保管原加密密码。", "ok");
       } catch (err) {
         appAlert(err.message);
       }
@@ -2528,10 +2527,12 @@ dlg.addEventListener("close", () => document.documentElement.removeAttribute("da
       showBusinessReceipt(x, y);
       return;
     }
-    if (t === "receipt-print" || t === "receipt-pdf") {
-      // 同一张单两种出法：小票黑白不带章，PDF 保留红章；样式见 13-ticket-print.css
-      document.documentElement.toggleAttribute("data-print-pdf", t === "receipt-pdf");
-      window.print();
+    if (t === "receipt-print") {
+      printReceipt();
+      return;
+    }
+    if (t === "receipt-pdf") {
+      await openReceiptFile(true);
       return;
     }
     if (t === "partynew") {
