@@ -857,7 +857,7 @@
 版本|Version|バージョン
 正在打开账票设置…|Opening receipt settings…|伝票設定を開いています…
 正在加载账票设置…|Loading receipt settings…|伝票設定を読み込み中…
-模板只影响之后开的销售单。免登录体验里的模板所有人共用。|The template applies to new sales orders only. In the trial, templates are shared by everyone.|テンプレートは今後の販売伝票だけに適用されます。お試し版のテンプレートは全員で共有します。
+模板只影响之后开的销售单。|The template applies to new sales orders only.|テンプレートは今後の販売伝票だけに適用されます。
 账套未初始化。|The ledger is not set up.|帳簿が初期化されていません。
 模板已被更新，请重新打开设置。|The template was updated. Open settings again.|テンプレートが更新されました。設定を開き直してください。
 模板未保存，请重新打开后再试。|Template not saved. Open it again and retry.|テンプレートは保存されていません。開き直してやり直してください。
@@ -1281,7 +1281,7 @@
 ？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。
 点画面名称，看里面每个按钮。|Tap a screen to see its buttons.|画面名を押すと、中のボタンを表示します。
 达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
-免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
+0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
 确定退出？|Sign out?|ログアウトしますか？
 数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data encryption password or recovery code. Tick “Show password” to check it. It is not your login password.|データ暗号化パスワードか復旧コードが違います。「パスワードを表示」で確認してください。ログインパスワードではありません。
 恢复码|Recovery code|復旧コード
@@ -1304,3 +1304,11 @@
 供货商详情|Supplier details|仕入先の詳細
 微信资料|WeChat|WeChat
 登记 |Recorded |登録 
+票头店名（留空用百玲鞋业）|Shop name on ticket (blank uses 百玲鞋业)|伝票の店名（空欄は百玲鞋业）
+电话和联系人（可换行，留空不打印）|Phones and contacts (line breaks allowed; blank prints none)|電話番号と担当者（改行可、空欄は印刷なし）
+票头店名最多40字，只能写一行。|Shop name: up to 40 characters, one line.|店名は40文字まで、1行で入力してください。
+电话和联系人最多200字。|Phones and contacts: up to 200 characters.|電話番号と担当者は200文字までです。
+票头固定文字|Fixed heading text|伝票上部の固定文字
+票头第一行（如主营品牌，留空不打印）|First heading line (e.g. main brand; blank prints none)|1行目（取扱ブランドなど、空欄は印刷なし）
+票头第一行最多40字，只能写一行。|First heading line: up to 40 characters, one line.|1行目は40文字まで、1行で入力してください。
+打印印章|Print the seal|印章を印刷

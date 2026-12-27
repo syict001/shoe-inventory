@@ -38,6 +38,12 @@
 #saleReceipt.ticket-paper-v2 .ticket-paper-paid{border-block:1px dashed #888;padding:3px 0;margin:2px 0}
 #saleReceipt.ticket-paper-v2 .ticket-paper-paid p{font-weight:500;margin:1px 0}
 #saleReceipt.ticket-paper-v2 .ticket-paper-delivery{font-size:8pt;margin-top:4px}
+#saleReceipt.ticket-paper-v2 .ticket-paper-phones{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt;text-align:left;margin:2px 0}
+#saleReceipt.ticket-paper-v2 .ticket-paper-top{font-size:12pt;font-weight:700;text-align:center;overflow-wrap:anywhere;margin:0 0 2px}
+#saleReceipt.ticket-paper-own-head .ticket-paper-meta{grid-template-columns:minmax(0,1fr) auto}
+#saleReceipt.ticket-paper-own-head .ticket-paper-meta>div:last-child p{white-space:nowrap}
+.shoe-ticket-check{display:flex;align-items:center;gap:8px;min-height:44px}
+.shoe-ticket-check input{width:22px;height:22px;min-height:0!important;margin:0}
 #saleReceipt.ticket-paper-v2 .ticket-paper-footer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt;text-align:left;margin:5px 0 0}
 @media print{#saleReceipt.ticket-paper-v2 .ticket-paper-total,#saleReceipt.ticket-paper-v2 .ticket-paper-paid{break-inside:avoid}}
 @media screen and (max-width:600px){

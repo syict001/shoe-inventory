@@ -1181,6 +1181,49 @@ def test_one_line_lists_and_party_detail(b, s):
     page.close()
 
 
+def test_sale_ticket_head(b, s):
+    """销售单票头：自己填店名和电话、关掉印章，只影响之后开的单；以前的单照旧。"""
+    page = enter(b, s)
+    act(page, "purchase(d,{supplier:'票头厂',lines:[{sku:'PT1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+    pt = "d.variants.find(v=>v.product_id===d.products.find(p=>p.sku==='PT1').id).id"
+    act(page, "sale(d,{customer:'票头客',lines:[{variant_id:%s,qty:1,price:88}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'票头路1号'}})" % pt)
+    old = page.evaluate("d.sales.at(-1).id")
+    kept = page.evaluate("appCloneData(d.shops[0].test_sale_ticket_settings||null)")
+    paper = "id=>{const x=document.createElement('div');x.innerHTML=salesThermalMarkup(d,get(d,'sales',id),false);return [x.textContent.includes('主营：测试牌')&&x.textContent.includes('测试店0001档口'),x.textContent.includes('档口电话：13800138001'),!!x.querySelector('.receipt-stamp')]}"
+    before = page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old)
+    page.evaluate("showTestOwnerManagement('tickets')")
+    page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
+    box = "dialog.shoe-ticket-dialog[open]"
+    page.fill(box + " [aria-label=票头店名]", "测试店0001档口")
+    page.fill(box + " [aria-label=票头第一行]", "主营：测试牌")
+    page.fill(box + " [aria-label=电话和联系人]", "档口电话：13800138001\n库房电话：13800138002")
+    page.locator(box + " .shoe-ticket-check input").uncheck()
+    look = page.inner_text(box + " #saleReceipt")
+    equal(["主营：测试牌" in look and "测试店0001档口" in look, "库房电话：13800138002" in look, page.locator(box + " .receipt-stamp").count()], [True, True, 0], "样单马上变")
+    page.locator(box).get_by_text("保存设置", exact=True).click()
+    until(page, "d.shops[0].test_sale_ticket_settings?.templates?.some(t=>t.noSeal&&t.shopTitle==='测试店0001档口')&&!saving", "票头已保存")
+    page.locator(box).get_by_text("关闭（返回账票管理）", exact=True).click()
+    page.evaluate("dlg.close()")
+    page.evaluate("route('sale')")
+    page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='PT1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+    page.locator("[data-sale-matrix-qty='37']").focus()
+    page.keyboard.press("ArrowDown")
+    page.evaluate("""(()=>{const f=document.querySelector('#entry'),s=(k,v)=>{const e=f.elements[k];if(!e)return;e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+        s('party','票头客');s('recipient','收');s('phone','13800138000');s('delivery_phone','13800138000');s('delivery_address','票头路1号');f.querySelector('[name=price]').value='88';f.querySelector('[name=price]').dispatchEvent(new Event('input',{bubbles:true}));
+        f.querySelector('[data-collection-choice=none]').click()})()""")
+    page.click("[data-entry-preview]")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    equal("测试店0001档口" in page.inner_text("#detail"), True, "开单预览用新票头")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.at(-1).id!=='%s'" % old, "开单保存")
+    equal(page.evaluate(paper, page.evaluate("d.sales.at(-1).id")), [True, True, False], "新单：店名、电话都有，没有章")
+    equal(page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old) == before, True, "旧单不变")
+    page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+    act(page, "(()=>{const v=%s;if(v)d.shops[0].test_sale_ticket_settings=v;else delete d.shops[0].test_sale_ticket_settings})()" % json.dumps(kept, ensure_ascii=False))
+    page.close()
+
+
 def test_sale_keeps_customer_record(b, s):
     """开单选了老客户：名称电话只读，收货资料只改本单；换客户、刷新、退出不会悄悄丢掉已填的内容。"""
     page = enter(b, s)
@@ -1386,7 +1429,7 @@ def test_unsaved_sale_template(b, s):
     until(page, "!saving&&!syncing", "空闲")
     page.evaluate("window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return window.yes};void 0")
     editor = "dialog.shoe-ticket-dialog[open]"
-    footer = page.locator(editor + " textarea")
+    footer = page.locator(editor + " textarea[aria-label=票尾说明]")
     outside = "dlg.open&&!document.querySelector('" + editor + "')&&document.querySelectorAll('#ticketSettingsMenu button').length>0"
 
     def edit():

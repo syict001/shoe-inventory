@@ -221,7 +221,9 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
     "</strong></div>" +
     (sale2.status === "已取消"
       ? '<strong class="finance-alert">已取消 · 单据无效</strong>'
-      : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
+      : slip.ticket_layout?.noSeal
+        ? ""
+        : receiptStamp(RECEIPT_SHOP_NAME, slip.date, slip.stamp)) +
     "</div>" +
     folded("收货资料及备注", delivery) +
     "" +

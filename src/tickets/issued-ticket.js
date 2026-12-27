@@ -143,9 +143,22 @@ const frozenTicketMarkup = (() => {
           .map(renderField)
           .join("") +
         "</div></div>";
-      const head = headers
-        .map((i, n) => (n === firstContact ? contacts : contactKeys.has(i.field) ? "" : renderField(i)))
-        .join("");
+      // 电话印在店名和标题下面、单号上面
+      const headNote = typeof version.headNote === "string" ? version.headNote.slice(0, 200).trim() : "";
+      const headTop = !warehouse && typeof version.headTop === "string" ? version.headTop.slice(0, 40).trim() : "";
+      const ownHead = !warehouse && !!(headTop || headNote || version.shopTitle);
+      const phones = !warehouse && headNote ? '<p class="ticket-paper-phones">' + escape(headNote) + "</p>" : "";
+      const lastTitle = headers.reduce((n, i, at) => (["shop", "title"].includes(i.field) ? at : n), -1);
+      const head =
+        (headTop ? '<p class="ticket-paper-top">' + escape(headTop) + "</p>" : "") +
+        (lastTitle < 0 ? phones : "") +
+        headers
+          .map(
+            (i, n) =>
+              (n === firstContact ? contacts : contactKeys.has(i.field) ? "" : renderField(i)) +
+              (n === lastTitle ? phones : ""),
+          )
+          .join("");
       const footer = typeof version.receiptFooter === "string" ? version.receiptFooter.slice(0, 240).trim() : "";
       const tail = list
         .filter(
@@ -164,6 +177,7 @@ const frozenTicketMarkup = (() => {
       return (
         '<article id="saleReceipt" class="sale-receipt sales-thermal ticket-print-frozen ticket-paper-v2' +
         (draftPaper ? " sales-thermal-draft" : "") +
+        (ownHead ? " ticket-paper-own-head" : "") +
         '">' +
         (notice ? '<small class="sales-thermal-draft-notice">' + escape(notice) + "</small>" : "") +
         head +

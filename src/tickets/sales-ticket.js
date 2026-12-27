@@ -127,7 +127,7 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
   // 只有发单时存下的版本能改变票面。旧单或损坏版本继续用下方原版。
   if (!slip.legacy && slip.ticket_layout) {
     const dataForPrint = {
-      shop: RECEIPT_SHOP_NAME,
+      shop: (!warehouse && slip.ticket_layout.shopTitle) || RECEIPT_SHOP_NAME,
       title: "销售单",
       number: draft ? "保存后生成" : slip.number,
       date: draft ? "" : slip.date + (originalTime ? " " + originalTime : ""),
@@ -151,19 +151,17 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
         subtotal: warehouse ? null : moneyText(item.qty * cents(item.price)),
       })),
     };
-    const printedSeal =
+    const ownSeal =
       slip.ticket_layout.paperLayout === 2 &&
       !warehouse &&
       !draft &&
       /^\d{4}-\d{2}-\d{2}$/.test(slip.date) &&
       typeof slip.ticket_layout.sealText === "string" &&
-      slip.ticket_layout.sealText.trim()
-        ? receiptStamp(
-            RECEIPT_SHOP_NAME,
-            slip.date,
-            Array.from(slip.ticket_layout.sealText.trim()).slice(0, 12).join(""),
-            true,
-          )
+      slip.ticket_layout.sealText.trim();
+    const printedSeal = slip.ticket_layout.noSeal
+      ? ""
+      : ownSeal
+        ? receiptStamp(RECEIPT_SHOP_NAME, slip.date, Array.from(ownSeal).slice(0, 12).join(""), true)
         : stamp;
     const frozen = frozenTicketMarkup(slip.ticket_layout, dataForPrint, {
       warehouse,

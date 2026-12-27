@@ -932,7 +932,7 @@ function showTestOwnerManagement(view = "main") {
       layout.disabled = true;
       layout.querySelector(".ios-settings-label").textContent = "正在加载账票设置…";
       try {
-        const ticket = await import("./ticket-settings.js?v=use1");
+        const ticket = await import("./ticket-settings.js?v=head1");
         if (!here()) return;
         const host = document.createElement("section"),
           notice = document.createElement("p");
