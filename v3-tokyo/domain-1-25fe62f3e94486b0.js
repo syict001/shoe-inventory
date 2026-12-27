@@ -740,6 +740,11 @@ const LOGISTICS_TEXT = [
   ["note", "备注", 300],
 ];
 const LOGISTICS_PHOTOS = 3;
+const LOGISTICS_FEES = [
+  ["prepaid", "寄付"],
+  ["collect", "到付"],
+];
+const LOGISTICS_FEE_MAX = 999999999; // 分
 
 function canRegisterLogistics(sale) {
   return !!sale && !sale.opening && sale.status !== "已取消";
@@ -761,39 +766,83 @@ function logisticsDefaults(data, saleId) {
   };
 }
 
+// 保存前统一核对：每一项本身，以及和关联销售单是否对得上。按 data 里最新的原单核对。
+// 返回全部问题 { field, text, value }，text 里的 {n} 换成 value；没有问题返回空数组。
+// 寄付、到付是两笔各自独立的运费，不是起止范围，不比大小。
+function logisticsProblems(data, saleId, input, photoCount = 0) {
+  const sale = data.sales.find((s) => s.id === saleId),
+    problems = [],
+    bad = (field, text, value = "") => problems.push({ field, text, value: String(value) }),
+    read = (key) => String(input[key] ?? "").trim(),
+    same = (value) => String(value ?? "").normalize("NFKC").replace(/\s+/g, "");
+  if (!sale) return bad("sale", "请选择关联销售单"), problems;
+  if (sale.status === "已取消") return bad("sale", "已取消的订单不能登记物流"), problems;
+  if (!canRegisterLogistics(sale)) return bad("sale", "期初欠款单不能登记物流"), problems;
+
+  const date = read("date"),
+    today = fdate(new Date()),
+    opened = fdate(sale.created_at);
+  if (!date) bad("date", "请填写登记日期");
+  else if (!isCashDate(date)) bad("date", "登记日期不存在，请重新选择");
+  else if (date > today) bad("date", "登记日期不能晚于今天（{n}）", today);
+  else if (opened && date < opened) bad("date", "登记日期不能早于销售单的开单日（{n}）", opened);
+
+  for (const [key, name, max] of LOGISTICS_TEXT)
+    if (read(key).length > max) bad(key, name + "最多 {n} 个字", max);
+  if (same(sale.recipient) && same(read("recipient")) !== same(sale.recipient))
+    bad("recipient", "收货人须与销售单一致（原单：{n}）", sale.recipient);
+  const digits = (value) => same(value).replace(/[()\-–—]/g, "");
+  if (digits(sale.phone)) {
+    if (digits(read("phone")) !== digits(sale.phone)) bad("phone", "联系电话须与销售单一致（原单：{n}）", sale.phone);
+  } else if (read("phone"))
+    try {
+      checkedPhone(read("phone"));
+    } catch {
+      bad("phone", "联系电话格式不正确");
+    }
+
+  const pieces = read("pieces");
+  if (pieces && !(/^\d+$/.test(pieces) && Number(pieces) > 0)) bad("pieces", "件数须为大于 0 的整数");
+  else if (Number(pieces) > 99999) bad("pieces", "件数不能超过 {n}", 99999);
+  for (const [key, name] of LOGISTICS_FEES) {
+    const money = read(key);
+    if (!money) continue;
+    if (!/^\d+(?:\.\d{1,2})?$/.test(money)) bad(key, name + "金额须为 0 或以上，最多两位小数");
+    else if (cents(Number(money)) > LOGISTICS_FEE_MAX) bad(key, name + "金额不能超过 {n} 元", "9999999.99");
+  }
+  if (!read("carrier") && !read("goods_no") && !read("tracking_no") && !photoCount)
+    bad("carrier", "请至少填写物流公司、货号、物流单号，或添加照片");
+  return problems;
+}
+
 // photos：新加的照片；removed：要去掉的旧照片编号；expected：打开时看到的内容，防止盖掉别的设备刚改的
 function saveLogistics(data, saleId, input, { photos = [], removed = [], expected = null } = {}) {
   return atomic(data, (x) => {
     const sale = x.sales.find((s) => s.id === saleId);
-    check(sale, "请选择关联销售单");
-    check(canRegisterLogistics(sale), "已取消的订单不能登记物流");
+    const mine = (a) => a.business_type === "logistics" && a.business_id === saleId;
+    const [problem] = logisticsProblems(
+      x,
+      saleId,
+      input,
+      x.attachments.filter((a) => mine(a) && !removed.includes(a.id)).length + photos.length,
+    );
+    check(!problem, problem?.text.replace("{n}", () => problem.value));
     check(
       JSON.stringify(sale.logistics || null) === JSON.stringify(expected),
       "另一台设备已修改这张单的物流，请重新打开",
     );
     const row = {};
-    for (const [key, name, max] of LOGISTICS_TEXT) {
+    for (const [key] of LOGISTICS_TEXT) {
       const value = String(input[key] ?? "").trim();
-      check(value.length <= max, name + "最多 " + max + " 个字");
       if (value) row[key] = value;
     }
-    check(isCashDate(input.date) && input.date <= fdate(new Date()), "请选择今天或更早的登记日期");
-    row.date = input.date;
+    row.date = String(input.date).trim();
     const pieces = String(input.pieces ?? "").trim();
-    if (pieces) {
-      check(/^\d{1,5}$/.test(pieces) && Number(pieces) > 0, "件数须为大于 0 的整数");
-      row.pieces = Number(pieces);
-    }
-    for (const [key, name] of [
-      ["prepaid", "寄付"],
-      ["collect", "到付"],
-    ]) {
+    if (pieces) row.pieces = Number(pieces);
+    for (const [key] of LOGISTICS_FEES) {
       const money = String(input[key] ?? "").trim();
-      if (!money) continue;
-      check(/^\d{1,7}(?:\.\d{1,2})?$/.test(money), name + "金额须为 0 或以上，最多两位小数");
-      row[key + "_fen"] = cents(Number(money));
+      if (money) row[key + "_fen"] = cents(Number(money));
     }
-    const mine = (a) => a.business_type === "logistics" && a.business_id === saleId;
     x.attachments = x.attachments.filter((a) => !(mine(a) && removed.includes(a.id)));
     check(
       x.attachments.filter(mine).length + photos.length <= LOGISTICS_PHOTOS,
@@ -801,10 +850,6 @@ function saveLogistics(data, saleId, input, { photos = [], removed = [], expecte
     );
     for (const photo of photos)
       add(x, "attachments", { business_type: "logistics", business_id: saleId, storage_path: "local-preview", photo });
-    check(
-      row.carrier || row.goods_no || row.tracking_no || x.attachments.some(mine),
-      "请至少填写物流公司、货号、物流单号，或添加照片",
-    );
     row.saved_at = stamp();
     sale.logistics = row;
     return saleId;
@@ -1901,119 +1946,6 @@ function variant(d2, r) {
 function label(d2, v) {
   const p = get(d2, "products", v.product_id);
   return p.sku + " · " + p.name + " · " + v.color + " / " + v.size;
-}
-
-// domain/mall
-// 客户商城：账本和商城之间的换算。库存、销售单都以账本为准，商城只拿到可订双数。
-function mallColors(data) {
-  const products = new Map(data.products.map((p) => [p.id, p])),
-    free = new Map(),
-    rows = new Map();
-  for (const l of lots(data))
-    if (l.condition === "正品") free.set(l.variant_id, (free.get(l.variant_id) || 0) + Math.max(0, l.available));
-  for (const v of data.variants) {
-    const p = products.get(v.product_id);
-    if (!p) continue;
-    const key = p.id + "\n" + v.color;
-    if (!rows.has(key))
-      rows.set(key, {
-        key,
-        product_id: p.id,
-        color: v.color,
-        sku: p.sku,
-        name: p.name || "",
-        brand: p.brand || "",
-        category: p.category || "",
-        qty: 0,
-        sizes: [],
-      });
-    const row = rows.get(key),
-      qty = free.get(v.id) || 0;
-    row.qty += qty;
-    row.sizes.push({ size: v.size, variant_id: v.id, qty });
-  }
-  return [...rows.values()];
-}
-
-function mallStockRows(data, items) {
-  const colors = new Map(mallColors(data).map((c) => [c.key, c]));
-  return items.flatMap((item) =>
-    (colors.get(item.product_id + "\n" + item.color)?.sizes || []).map((s) => ({ item: item.id, ...s })),
-  );
-}
-
-// 店主在「管理」里打开后才有客户商城。整个账套共用，默认关。
-function mallOpen(data) {
-  return data.shops[0]?.customer_mall === true;
-}
-
-function setMallOpen(data, on) {
-  return atomic(data, (x) => {
-    if (on) x.shops[0].customer_mall = true;
-    else delete x.shops[0].customer_mall;
-  });
-}
-
-function mallSaleOf(data, orderId) {
-  return data.sales.find((s) => s.mall_order_id === orderId) || null;
-}
-
-// 客户在「我的订单」里看到的发货、付款情况
-function mallProgress(data, orders) {
-  return orders.flatMap((order) => {
-    const sale = order.status === "accepted" && mallSaleOf(data, order.id);
-    if (!sale) return [];
-    const total = sumFinanceCents(
-        data.sale_lines.filter((l) => l.sale_id === sale.id),
-        (l) => l.qty * cents(l.unit_price),
-      ),
-      paid = sumFinanceCents(
-        data.payments.filter((p) => p.sale_id === sale.id && !p.voided_at),
-        (p) => (p.direction === "收入" ? 1 : -1) * cents(p.amount),
-      ),
-      progress = {
-        stage: sale.status,
-        paid: paid >= total ? "已付款" : paid > 0 ? "部分付款" : "未付款",
-      };
-    for (const key of ["carrier", "tracking_no"]) if (sale.logistics?.[key]) progress[key] = sale.logistics[key];
-    return [{ id: order.id, progress }];
-  });
-}
-
-// 默认登记到哪位客户：姓名和电话都对上才自动选，只对上一样时让店主自己选
-function mallCustomerMatch(data, order) {
-  const active = data.customers.filter((c) => !c.inactive_at),
-    same = active.filter((c) => c.name === order.customer && c.phone === order.phone),
-    near = active.filter((c) => c.name === order.customer || c.phone === order.phone);
-  return { sure: same.length === 1 ? same[0] : null, near };
-}
-
-function acceptMallOrder(data, order, { customerId = "", customerName = "", notify = true } = {}) {
-  return atomic(data, (x) => {
-    check(!mallSaleOf(x, order.id), "这张客户订单已生成销售单，请勿重复接单");
-    const chosen = customerId ? get(x, "customers", customerId) : null,
-      name = chosen ? chosen.name : word(customerName);
-    check(
-      chosen || !x.customers.some((c) => c.name === name),
-      "已有同名客户。请选择已有客户，或改一个能区分的客户名称",
-    );
-    const id = sale(x, {
-      customer: name,
-      ...(chosen ? { customerId: chosen.id } : { customerNew: true }),
-      lines: order.lines.map((l) => ({ variant_id: l.variant_id, qty: l.qty, price: l.price_fen / 100 })),
-      memo: "客户商城订单 " + order.no + (order.note ? "；客户备注：" + order.note : ""),
-      delivery: {
-        recipient: order.recipient,
-        phone: order.phone,
-        delivery_address: order.address,
-      },
-    });
-    const head = get(x, "sales", id);
-    head.mall_order_id = order.id;
-    head.mall_order_no = order.no;
-    if (notify) notifyWarehouse(x, id);
-    return id;
-  });
 }
 
 // domain/month-lock

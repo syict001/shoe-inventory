@@ -183,10 +183,38 @@ function openLogistics(saleId = "") {
       }),
   );
   const chooser = form.elements.sale;
+  const limitDate = (id) => {
+    form.elements.date.min = fdate(d.sales.find((s) => s.id === id)?.created_at); // 日历里不能选开单日以前
+  };
+  if (sale) limitDate(saleId);
+  // 一次列出全部问题，标出是哪几项；已填的内容和照片都留着
+  const showProblems = (problems) => {
+    for (const el of form.querySelectorAll("[data-logistics-bad]")) {
+      el.removeAttribute("aria-invalid");
+      delete el.dataset.logisticsBad;
+    }
+    for (const { field } of problems) {
+      const el = form.elements[field];
+      el.setAttribute("aria-invalid", "true");
+      el.dataset.logisticsBad = "";
+    }
+    report(
+      problems
+        .map(({ text, value }) => interfaceLanguage.translate(text).replace("{n}", () => value))
+        .join(interfaceLanguage.translate("；")),
+    );
+    if (!problems.length) return;
+    form.elements[problems[0].field].focus({ preventScroll: true });
+    status.scrollIntoView({ block: "nearest" });
+  };
   // 选好销售单后带出收货人等，已经手填的不覆盖
   const typed = new Set();
-  form.addEventListener("input", (ev) => typed.add(ev.target.name));
+  form.addEventListener("input", (ev) => {
+    typed.add(ev.target.name);
+    if (form.querySelector("[data-logistics-bad]")) showProblems([]); // 开始改了，旧提示就收起，保存时重新核对
+  });
   chooser.onchange = () => {
+    limitDate(chooser.value);
     if (!chooser.value) return;
     for (const [key, value] of Object.entries(logisticsDefaults(d, chooser.value)))
       if (!typed.has(key)) form.elements[key].value = value;
@@ -208,7 +236,10 @@ function openLogistics(saleId = "") {
       values = Object.fromEntries(
         [...form.elements].filter((x) => x.name && x.name !== "sale").map((x) => [x.name, x.value]),
       );
-    if (!target) return report("请选择关联销售单");
+    // 按此刻最新的原单核对；真正写入时 saveLogistics 还会再核对一次
+    const problems = logisticsProblems(d, target, values, old.length - removed.length + photos.length);
+    showProblems(problems);
+    if (problems.length) return;
     const submit = form.querySelector("[type=submit]");
     if (submit.disabled) return;
     submit.disabled = true;

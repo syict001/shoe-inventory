@@ -1,9 +1,9 @@
 "use strict";
 // tickets/seal-and-types
 // 指定账号还没设过销售单时，先印的店名和电话；写在 tools/build.mjs。只认账号摘要相同的那一个，别的账号不会带上
-const SALE_TICKET_FIRST_ACCOUNT = "",
-  SALE_TICKET_FIRST_SHOP = "",
-  SALE_TICKET_FIRST_PHONES = "";
+const SALE_TICKET_FIRST_ACCOUNT = "4525c9442db361fe27e08e3c757f6dba58ea2a8d0d6b7b718be88f67792543d1",
+  SALE_TICKET_FIRST_SHOP = "百玲鞋业0732档口",
+  SALE_TICKET_FIRST_PHONES = "档口电话：15793632512\n库房电话：15604033517";
 const RECEIPT_SHOP_NAME = "百玲鞋业",
   SEAL_ISSUER = "沈阳南塔鞋城百玲鞋业",
   SEAL_GLYPHS = {
@@ -584,7 +584,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     if (el.name === "party") return el.form.classList.contains("sale-entry") ? "客户" : "供货商";
     if (el.name === "name" && el.form?.dataset.purchaseStage) return "鞋名";
     if (el.name === "occurred_on" && el.form?.dataset.purchaseStage) return "实际付款日期";
-    return labels[el.name] || el.labels?.[0]?.firstChild?.textContent.trim() || "这一项";
+    return labels[el.name] || el.labels?.[0]?.firstChild?.textContent.trim() || el.getAttribute("aria-label")?.replace(/（元）$/, "") || "这一项";
   }
   function fieldHint(el, f) {
     const n = el.name,
@@ -641,7 +641,15 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
         "Enter an amount above zero and below the order total.",
         "実収額は0より大きく、合計より小さくしてください。",
       );
-    if (val.badInput) return T("请输入数字。", "Enter a number.", "数字を入力してください。");
+    const isDate = el.type === "date" || el.type === "month";
+    if (val.badInput)
+      return isDate
+        ? T(l + "没填完整或不存在，请重新选择。", "Choose a complete, valid date.", "正しい日付を選び直してください。")
+        : T(l + "请输入数字。", "Enter a number.", "数字を入力してください。");
+    if (isDate && (val.rangeUnderflow || val.rangeOverflow))
+      return val.rangeUnderflow
+        ? T(l + "不能早于 " + el.min + "。", "Choose " + el.min + " or later.", el.min + "以降を選択してください。")
+        : T(l + "不能晚于 " + el.max + "。", "Choose " + el.max + " or earlier.", el.max + "以前を選択してください。");
     if (val.valueMissing || (el.required && el.type !== "password" && !String(v).trim()))
       return T(
         (el.tagName === "SELECT" ? "请选择" : "请填写") + l + "。",
@@ -682,8 +690,8 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
       return T(l + "不能大于 " + el.max + "。", "Enter " + el.max + " or less.", el.max + "以下を入力してください。");
     if (val.stepMismatch)
       return el.step === "1"
-        ? T("请输入整数，不要填小数。", "Enter a whole number.", "整数を入力してください。")
-        : T("金额最多保留两位小数。", "Use up to two decimal places.", "小数点以下は2桁までです。");
+        ? T(l + "请填整数，不要填小数。", "Enter a whole number.", "整数を入力してください。")
+        : T(l + "最多保留两位小数。", "Use up to two decimal places.", "小数点以下は2桁までです。");
     return !val.valid && el.willValidate ? el.validationMessage : "";
   }
   function errors(f) {
@@ -1026,7 +1034,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     delivery:
       "在三个框里分别填收货人、联系电话和地址。\n核对好再点「保存」。如果电话框下有红字，只改电话，不用重填其他框。",
     attachment:
-      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。照片加密后单独存，点开单据时才下载，网慢时要等一下。\n免登录体验里别上传真实单据。",
+      "点「添加照片」，可以拍照或从相册选。\n把整张单拍清楚，别切掉单号、数量或金额。选好照片后，还要保存单据。照片加密后单独存，点开单据时才下载，网慢时要等一下。",
     payment:
       "填写这次实际收到、付出或退给客户的钱。分几次付的，就只填这一次的金额。\n核对金额和方式后再点保存。没实际收付，就不要先登记。",
     share:
@@ -1251,7 +1259,7 @@ if (typeof window.__bailingSplitState === "undefined") initTestInterface();
     !me ||
     !("fetch" in window) ||
     !/^https?:$/.test(location.protocol) ||
-    !/(?:\/v3(?:-test|-next)?\/(?:index\.html)?)$/.test(location.pathname)
+    !/(?:\/v3(?:-test|-next|-tokyo)?\/(?:index\.html)?)$/.test(location.pathname)
   )
     return;
   // Authentication callbacks should finish without a redirect.
