@@ -107,10 +107,11 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
     }
     if (a === "backup") {
       try {
-        const { revision, rest, absent } = await downloadEncryptedBackup();
-        if (rest.length) openPhotoBackup(revision, rest, absent);
+        const { saved, revision, rest, absent } = await downloadEncryptedBackup();
+        if (!saved) appAlert("没有备份：文件还没有保存。", "error");
+        else if (rest.length) openPhotoBackup(revision, rest, absent);
         else if (absent) appAlert(backupLacksPhotos(absent), "error");
-        else appAlert("已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。", "ok");
+        else appAlert("备份文件已交给手机或电脑保存，账目和照片都在里面。请到「文件」或「下载」里核对，并妥善保管原加密密码。", "ok");
       } catch (err) {
         appAlert(err.message);
       }

@@ -175,13 +175,62 @@ function wireAppearanceRow(view) {
 }
 
 // settings/backup
-function saveBackupFile(content, name) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(content)], { type: "application/json" })),
+// 把备份交给系统保存。交出去了返回 true；用户没保存返回 false，调用的地方不能当作已备份
+async function saveBackupFile(content, name) {
+  const file = new File([JSON.stringify(content)], name, { type: "application/json" });
+  // 苹果手机从桌面图标打开时，下载可能没反应，改用系统菜单
+  if (isAppleMobile() && canShareImages([file])) return askToSaveBackup(file);
+  const url = URL.createObjectURL(file),
     link = document.createElement("a");
   link.href = url;
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+// 系统菜单要由用户点一下才能打开，所以准备好以后单独问一次；用自己的窗口，不动后面正在核对或恢复的画面
+function askToSaveBackup(file) {
+  return new Promise((resolve) => {
+    const box = document.createElement("dialog");
+    box.className = "webview-dialog";
+    box.dataset.backupSave = "";
+    box.innerHTML =
+      '<h2>保存备份文件</h2><p>备份准备好了。点「保存备份文件」，在菜单里选「存储到“文件”」。</p><p class="notice" role="status" hidden></p><div class="actions"><button data-use="backup.saveFile" type="button" data-backup-share>保存备份文件</button><button data-use="backup.saveSkip" type="button" class="secondary" data-backup-skip>不保存</button></div>';
+    const share = box.querySelector("[data-backup-share]"),
+      status = box.querySelector("[role=status]"),
+      finish = (saved) => {
+        document.removeEventListener("bailing-backup-session-end", leave);
+        box.remove();
+        resolve(saved);
+      },
+      leave = () => finish(false);
+    share.onclick = async () => {
+      if (share.disabled) return;
+      share.disabled = true;
+      try {
+        await navigator.share({ files: [file] });
+        finish(true);
+      } catch (err) {
+        showMessage(
+          status,
+          err.name === "AbortError"
+            ? "还没有保存。要保存请再点一次，选「存储到“文件”」。"
+            : "没能打开保存菜单。请再点一次；还不行，请用 Safari 打开系统再备份。",
+        );
+      } finally {
+        share.disabled = false;
+      }
+    };
+    box.querySelector("[data-backup-skip]").onclick = leave;
+    box.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      if (!share.disabled) leave();
+    });
+    document.addEventListener("bailing-backup-session-end", leave);
+    document.body.append(box);
+    box.showModal();
+  });
 }
 
 const backupFileName = (revision, tail = "") =>
@@ -190,8 +239,8 @@ const backupFileName = (revision, tail = "") =>
 // 账目和第一批照片放在一个文件里；照片太多时，剩下的由 openPhotoBackup 分批下载
 async function downloadEncryptedBackup() {
   const { archive, rest, absent } = await V3Cloud.encryptedBackup();
-  saveBackupFile(archive, backupFileName(archive.revision));
-  return { revision: archive.revision, rest, absent };
+  const saved = await saveBackupFile(archive, backupFileName(archive.revision));
+  return { saved, revision: archive.revision, rest, absent };
 }
 
 // 有照片云端已经没有时，不能说备份完整
@@ -226,8 +275,10 @@ function openPhotoBackup(revision, ids, lost = 0) {
     try {
       const pack = await V3Cloud.encryptedPhotos(rest, revision, part + 1);
       if (!next.isConnected) return;
+      if (!(await saveBackupFile(pack.archive, backupFileName(revision, "-photos-" + (part + 1)))))
+        return showMessage(left, "这一份还没有保存。请再点一次。");
+      if (!next.isConnected) return;
       part++;
-      saveBackupFile(pack.archive, backupFileName(revision, "-photos-" + part));
       rest = pack.rest;
       lost += pack.absent;
       show();
@@ -356,7 +407,8 @@ function wireRestore(panel, getData) {
     send.disabled = true;
     try {
       report("正在下载现在的账套…");
-      const { rest, absent } = await downloadEncryptedBackup();
+      const { saved, rest, absent } = await downloadEncryptedBackup();
+      if (!saved) return report("没有恢复：现在的账套还没有备份好。");
       if (
         (rest.length || absent) &&
         !appConfirm(

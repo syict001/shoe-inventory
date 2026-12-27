@@ -1759,6 +1759,57 @@ def test_every_receipt_splits_print_and_pdf(b, s):
     page.close()
 
 
+def test_backup_on_iphone(b, s):
+    """苹果手机备份：从系统菜单保存；没保存就不说已备份，也不恢复账套。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, customer("苹果备份前"))
+    version = s.head["revision"]
+    act(page, customer("苹果备份后"))
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("""()=>{const set=(k,v)=>Object.defineProperty(navigator,k,{writable:true,configurable:true,value:v});
+        set('userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile');window.sent=[];window.how='AbortError';window.downloads=0;
+        const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download)downloads++;return click.call(this)};
+        set('canShare',x=>x.files.every(f=>f instanceof File));set('share',async x=>{if(how)throw new DOMException('x',how);for(const f of x.files)sent.push([f.name,await f.text()])})}""")
+    box = "[data-backup-save] "
+    page.evaluate("route('home')")
+    page.click('[data-action="backup"]')
+    page.wait_for_selector(box + "[data-backup-share]")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/backup.png")
+    for how, word in (("AbortError", "还没有保存"), ("NotAllowedError", "没能打开保存菜单")):
+        page.evaluate("x=>{how=x}", how)
+        page.click(box + "[data-backup-share]")
+        until(page, "document.querySelector('[data-backup-save] [role=status]').textContent.includes('%s')" % word, word)
+    page.click(box + "[data-backup-skip]")
+    page.wait_for_timeout(200)
+    equal(any("没有备份：文件还没有保存" in x for x in page.messages), True, "没保存就说没有备份")
+    equal(page.evaluate("[sent.length,downloads,document.querySelectorAll('[data-backup-save]').length]"), [0, 0, 0], "没有存出去")
+    page.close()
+
+    page = enter(b, s)
+    page.evaluate("""()=>{const set=(k,v)=>Object.defineProperty(navigator,k,{writable:true,configurable:true,value:v});
+        set('userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile');window.sent=[];
+        set('canShare',x=>x.files.every(f=>f instanceof File));set('share',async x=>{for(const f of x.files)sent.push([f.name,await f.text()])})}""")
+    page.evaluate("openLedgerHistory()")
+    page.wait_for_selector("#ledgerVersion")
+    page.select_option("#ledgerVersion", str(version))
+    page.click("#viewVersion")
+    page.wait_for_selector("#restoreNow", state="visible")
+    page.fill("[name=confirmRestore]", "恢复")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click("#restoreNow")
+    page.click(box + "[data-backup-skip]")
+    until(page, "document.querySelector('#restoreBackup [role=status]').textContent.includes('还没有备份好')", "没备份就不恢复")
+    equal(page.evaluate("d.customers.some(c=>c.name==='苹果备份后')"), True, "账套没动")
+    page.click("#restoreNow")
+    page.click(box + "[data-backup-share]")
+    until(page, "!dlg.open&&!d.customers.some(c=>c.name==='苹果备份后')", "备份以后才恢复")
+    name, text = page.evaluate("sent[0]")
+    equal([name.startswith("bailing-v3-encrypted-"), name.endswith(".json"), isinstance(json.loads(text), dict), "苹果备份后" in text], [True, True, True, False], "交出去的是加密备份")
+    page.close()
+
+
 def test_pdf_on_iphone_icon(b, s):
     """苹果手机从桌面图标打开：不调用浏览器打印；从系统菜单保存带章的 PDF；取消、失败都说清楚。"""
     page = enter(b, s)

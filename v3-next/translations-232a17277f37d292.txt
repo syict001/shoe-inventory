@@ -1,6 +1,14 @@
 正在保存，请稍候再返回。|Saving. Please wait before going back.|保存中です。少し待ってから戻ってください。
 张照片云端已经没有了，备份里也没有。其余都已放进备份。| photos are no longer in the cloud and are not in this backup. Everything else is included.|枚の写真はクラウドに残っていないため、バックアップに含まれません。その他はすべて含まれています。
-已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。|Encrypted backup download requested. It contains the ledger and photos. Keep the encryption password safe.|暗号化バックアップのダウンロードを開始しました。帳簿と写真が入っています。暗号化パスワードは大切に保管してください。
+备份文件已交给手机或电脑保存，账目和照片都在里面。请到「文件」或「下载」里核对，并妥善保管原加密密码。|The backup file was handed to your device to save. It contains the ledger and photos. Check Files or Downloads, and keep the encryption password safe.|バックアップを端末に渡しました。帳簿と写真が入っています。「ファイル」か「ダウンロード」で確認し、暗号化パスワードを大切に保管してください。
+保存备份文件|Save backup file|バックアップを保存
+备份准备好了。点「保存备份文件」，在菜单里选「存储到“文件”」。|The backup is ready. Tap “Save backup file” and choose Save to Files.|準備ができました。「バックアップを保存」を押し、「“ファイル”に保存」を選んでください。
+不保存|Do not save|保存しない
+还没有保存。要保存请再点一次，选「存储到“文件”」。|Not saved yet. Tap again and choose Save to Files.|まだ保存していません。もう一度押して「“ファイル”に保存」を選んでください。
+没能打开保存菜单。请再点一次；还不行，请用 Safari 打开系统再备份。|Could not open the save menu. Tap again, or open the system in Safari and back up there.|保存メニューを開けませんでした。もう一度押すか、Safari で開いてバックアップしてください。
+这一份还没有保存。请再点一次。|This part is not saved yet. Tap again.|この分はまだ保存していません。もう一度押してください。
+没有恢复：现在的账套还没有备份好。|Not restored: the current ledger has not been backed up.|復元していません：現在の帳簿がまだバックアップされていません。
+没有备份：文件还没有保存。|No backup: the file was not saved.|バックアップしていません：ファイルが保存されていません。
 草稿不存在，请刷新。|Draft not found. Please refresh.|下書きが見つかりません。更新してください。
 撤销原因|Reason for reversal|取消理由
 当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？|This document is not saved. Going back discards your changes. Continue?|この伝票は未保存です。戻ると入力内容が消えます。戻りますか？
@@ -854,7 +862,7 @@
 版本|Version|バージョン
 正在打开账票设置…|Opening receipt settings…|伝票設定を開いています…
 正在加载账票设置…|Loading receipt settings…|伝票設定を読み込み中…
-模板只影响之后开的销售单。|The template applies to new sales orders only.|テンプレートは今後の販売伝票だけに適用されます。
+模板只影响之后开的销售单。免登录体验里的模板所有人共用。|The template applies to new sales orders only. In the trial, templates are shared by everyone.|テンプレートは今後の販売伝票だけに適用されます。お試し版のテンプレートは全員で共有します。
 账套未初始化。|The ledger is not set up.|帳簿が初期化されていません。
 模板已被更新，请重新打开设置。|The template was updated. Open settings again.|テンプレートが更新されました。設定を開き直してください。
 模板未保存，请重新打开后再试。|Template not saved. Open it again and retry.|テンプレートは保存されていません。開き直してやり直してください。
@@ -1311,7 +1319,7 @@
 ？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。
 点画面名称，看里面每个按钮。|Tap a screen to see its buttons.|画面名を押すと、中のボタンを表示します。
 达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
-0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
+免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
 确定退出？|Sign out?|ログアウトしますか？
 数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data encryption password or recovery code. Tick “Show password” to check it. It is not your login password.|データ暗号化パスワードか復旧コードが違います。「パスワードを表示」で確認してください。ログインパスワードではありません。
 恢复码|Recovery code|復旧コード
