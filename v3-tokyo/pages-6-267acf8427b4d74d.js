@@ -201,6 +201,7 @@ function configurePurchaseOrderForm(form) {
         "beforebegin",
         '<div class="fields" data-supplier-order-fields><label>希望到货日期（选填）<input name="supplierArrival" type="date"></label><label>给供货商的备注（选填）<input name="supplierNote" maxlength="120"></label></div><section class="panel" data-supplier-receiving-panel hidden style="display:none"><div class="meta" data-supplier-receiving-summary></div></section>',
       ); // 订货只显示默认资料，不再逐单输入。
+  form.elements.supplierArrival.min = fdate(form.pendingPurchase ? purchaseDrafts(d).find((p) => p.id === form.pendingPurchase.id)?.created_at : new Date());
   // Preserve the actual controls (including File input and listeners) while moving
   // optional order-only fields into one collapsed disclosure. Receiving details
   // and payment fields retain their existing visibility/validation rules.
@@ -374,11 +375,10 @@ async function openSavedSupplierOrder(id) {
         const card = document.createElement("section"); // A long order may have several image pages.
         card.className = "picking-image-card"; // Use the existing mobile layout.
         card.innerHTML =
-          '<div class="actions"><a data-use="order.imageSave" class="picking-download" download>保存图片</a></div><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
+          '<div class="actions"><a data-use="order.imageSave" class="picking-download" download>保存图片</a></div><p class="notice" role="status" hidden></p><img class="picking-image" alt="订货单图片">'; // 分享不支持时仍能逐页保存。
         card.querySelector("img").src = item.data; // Display the same file that will be shared.
         const link = card.querySelector("a");
-        link.href = item.data;
-        link.download = item.name; // Download the existing image.
+        wireImageSave(link, item, card.querySelector("[role=status]"));
         if (inWeChat()) link.parentElement.remove(); // 微信里点保存没有反应，用长按
         host.appendChild(card); // Keep image pages in order.
       }
@@ -389,7 +389,7 @@ async function openSavedSupplierOrder(id) {
       try {
         await navigator.share({ files }); // 需要用户点击并选联系人，不能替用户直接发送。
       } catch (err) {
-        if (err.name !== "AbortError") report("分享未完成，请先保存图片，再从微信发送。");
+        report(err.name === "AbortError" ? "没有分享。要发送请再点一次。" : "分享没有完成，请长按图片保存或发送。");
       } // 取消不影响已保存的订货单。
     };
     dlg.showModal();
@@ -542,11 +542,17 @@ function openCustomerOrderHistory(name, options = {}) {
   dlg.scrollTop = options.scroll || 0;
 }
 
+// 供货商改过名的，写现在的名字，并注明订货时的名字
+function pendingSupplierName(p) {
+  const now = d.suppliers.find((s) => s.id === p.supplier_id)?.name;
+  return now && now !== p.supplier ? now + "（订货时叫 " + p.supplier + "）" : p.supplier;
+}
+
 function purchaseEntryBack(pending) {
   return (
     '<div class="purchase-entry-back">' +
     btn("order.back", "‹ 返回列表", "purchase-list") +
-    (pending ? '<b translate="no">' + e(pending.doc_no + " · " + pending.supplier) + "</b>" : "") +
+    (pending ? '<b translate="no">' + e(pending.doc_no + " · " + pendingSupplierName(pending)) + "</b>" : "") +
     "</div>"
   );
 }
@@ -565,7 +571,7 @@ function pendingPurchaseList() {
               '<div class="record pending-purchase-card"><b>' +
               e(p.doc_no) +
               " · " +
-              e(p.supplier) +
+              e(pendingSupplierName(p)) +
               '</b><p class="meta" data-pending-dates>订货：' +
               e(beijingDateKey(p.created_at)) +
               (p.arrival ? " · 希望到货：" + e(p.arrival) : "") +
@@ -773,6 +779,10 @@ function savePendingPurchase(data, base, id, draft, groups, photo, intake, layou
     const doc_no =
       current?.doc_no ||
       "CG-" + orderPrefix("JH", time).split("-")[1] + "-" + id.replace(/-/g, "").slice(0, 8).toUpperCase();
+    const arrival = draft.arrival ?? current?.arrival ?? "",
+      orderedOn = fdate(current?.created_at || time);
+    check(!arrival || isCashDate(arrival), "希望到货日期不存在，请重新选择");
+    check(!arrival || arrival === current?.arrival || arrival >= orderedOn, "希望到货日期不能早于订货日");
     const record = {
       id,
       doc_no,
@@ -785,7 +795,7 @@ function savePendingPurchase(data, base, id, draft, groups, photo, intake, layou
       ...(draft.cashState ? { cash_state: draft.cashState, occurred_on: draft.occurredOn } : {}),
       memo: draft.memo,
       method: draft.method,
-      arrival: draft.arrival ?? current?.arrival ?? "",
+      arrival,
       supplier_note: draft.supplierNote ?? current?.supplier_note ?? "",
       delivery: draft.delivery || current?.delivery || {},
       groups: appCloneData(groups),

@@ -2327,6 +2327,163 @@ def test_linked_fields_do_not_carry_over(b, s):
     until(page, "!dlg.open&&!saving&&" + names + "==='版本一'", "确认哪一版就恢复哪一版")
 
 
+def test_linked_screens(b, s):
+    """各画面之间对得上：缺地址能直接补、改单后物流跟着改、按箱两边一致、尺码跟着鞋类、张数和状态写清楚、日期不乱填。"""
+    page = enter(b, s)
+    to = "delivery:{recipient:'收甲',phone:'13800138000',delivery_address:%s}"
+    idle = lambda: until(page, "!saving&&!syncing", "空闲")
+    act(page, "purchase(d,{supplier:'联厂',paid:0,lines:[['女鞋','36',2],['女鞋','37',4],['女鞋','38',4]].map(([c,z,q])=>({sku:'LK1',name:'靴',brand:'',color:'黑',category:c,size:z,qty:q,cost:50,box_no:1,box_title:'10双'}))})")
+    act(page, "purchase(d,{supplier:'联厂',paid:0,lines:[{sku:'LK2',name:'靴',brand:'',color:'黑',category:'男鞋',size:'43',qty:9,cost:50}]})")
+    man = "d.variants.find(v=>v.size==='43'&&get(d,'products',v.product_id).sku==='LK2').id"
+    # 缺地址：点「通知库房」直接打开编辑，补好就能通知；已登记的物流跟着改
+    act(page, "sale(d,{customer:'联客',lines:[{variant_id:%s,qty:1,price:80}],paid:0,%s})" % (man, to % "''"))
+    act(page, "saveLogistics(d,d.sales.at(-1).id,{date:fdate(new Date()),carrier:'四海',recipient:'收甲',phone:'13800138000'})")
+    idle()
+    page.evaluate("route('ship')")
+    page.locator("#shipList button", has_text="通知库房").first.click()
+    page.wait_for_selector("#pendingSaleEdit")
+    equal(["没有收货地址" in page.inner_text("[data-address-needed]"), len([x for x in page.messages if "重新开单" in x])], [True, 0], "直接补地址，不叫人取消重开")
+    page.fill("#pendingSaleEdit [name=delivery_address]", "补的地址")
+    page.fill("#pendingSaleEdit [name=recipient]", "改后收货人")
+    page.fill("#pendingSaleEdit [name=phone]", "13900139000")
+    idle()
+    page.click("#pendingSaleEdit [type=submit]")
+    until(page, "!saving&&d.sales.at(-1).delivery_address==='补的地址'", "地址补上")
+    equal(page.evaluate("(x=>[x.recipient,x.phone,x.carrier])(d.sales.at(-1).logistics)"), ["改后收货人", "13900139000", "四海"], "物流里的收货人跟着改")
+    page.evaluate("dlg.open&&dlg.close()")
+    # 按箱：筛尺码时两边都按整箱
+    page.evaluate("(()=>{stockQuery=emptyStockQuery();stockQuery.size='37';stockQuery.boxTerm='LK1';stockBoxes()})()")
+    equal("实物10 可用10双" in page.inner_text("#boxList"), True, "店主看整箱")
+    # 库存：换鞋类后不适用的尺码回到全部，适用的保留
+    page.evaluate("stockQuery=emptyStockQuery();stockDetailsOpen=true;route('stock')")
+    q = "[data-stock-query=%s]"
+    page.select_option(q % "category", "女鞋")
+    page.select_option(q % "color", "黑")
+    page.select_option(q % "size", "36")
+    page.select_option(q % "category", "男鞋")
+    equal([page.input_value(q % "size"), page.input_value(q % "color"), "36码" in page.locator(q % "size").inner_text(), "LK2" in page.inner_text("#stocklist")], ["", "黑", False, True], "尺码回到全部，颜色保留")
+    # 欠款：取消的单不算已结清
+    act(page, "(()=>{const v=%s;sale(d,{customer:'张数客',lines:[{variant_id:v,qty:1,price:80}],paid:80,collection:'full',%s});sale(d,{customer:'张数客',lines:[{variant_id:v,qty:1,price:90}],paid:0,%s});cancelSale(d,d.sales.at(-1).id,'x',false,'微信',0)})()" % (man, to % "'地址'", to % "'地址'"))
+    idle()
+    page.evaluate("readOnlyFinanceState.tab='receivables';route('finance')")
+    page.click("[data-debt-filter=all]")
+    equal("1 张已结清 · 1 张已取消" in page.locator(".debt-party", has_text="张数客").inner_text(), True, "取消另算")
+    # 业务记录：收到鞋但没退完钱的写明
+    act(page, "(()=>{for(let i=0;i<2;i++){const id=sale(d,{customer:'待退客',lines:[{variant_id:%s,qty:1,price:80}],paid:80,collection:'full',%s});notifyWarehouse(d,id);ship(d,id);decide(d,requestReturn(d,{shipment_line_id:d.shipment_lines.at(-1).id,quantity:1,reason:'x',refund:80,resale_price:60}),true)}recordConfirmedReturnRefund(d,d.returns.at(-1).id,{value:'80',method:'微信',notes:'',date:fdate(new Date()),token:crypto.randomUUID()})})()" % (man, to % "'地址'"))
+    page.evaluate("filter='return';route('records')")
+    page.fill("#recordSearch", "待退客")
+    equal(sorted(page.locator("#records .record-status").all_inner_texts()), ["已收货", "已收货 · 待退款"], "待退款和退完分得清")
+    page.evaluate("filter='all'")
+    # 对账：看以前的某一天时，顶部写明是到今天为止
+    act(page, STATEMENT.replace("对账客", "截至客").replace("对账厂", "截至厂").replace("DZ1", "JZ1"))
+    page.evaluate("route('finance')")
+    page.click('[data-ro-tab="customers"]')
+    page.locator("[data-customer-statement]", has_text="截至客").first.click()
+    equal("到今天为止" in page.inner_text("[data-statement-head]"), False, "今天不用写")
+    page.locator("[data-statement-history] [data-cs-day]").last.click()
+    equal("到今天为止 · 累计欠款" in page.inner_text("[data-statement-head]"), True, "以前的日期写明")
+    # 供货商改名：待入库单写现在的名字；希望到货日期不能早于订货日
+    order = "(()=>{const g=[{sku:'GM1',name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''}];savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'改名前',lines:g,paid:0,memo:'',method:'微信',arrival:%s,delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false)})()"
+    act(page, "saveParty(d,'suppliers','',{name:'改名前'})")
+    revision = s.head["revision"]
+    equal([bool(act(page, order % "'2020-01-01'")), s.head["revision"], "希望到货日期不能早于订货日" in page.messages[-1]], [False, revision, True], "早于订货日不能存")
+    equal([bool(act(page, order % "'2099-01-01'")), bool(act(page, order % "''"))], [True, True], "以后的日期、不填都能存")
+    act(page, "saveParty(d,'suppliers',d.suppliers.at(-1).id,{name:'改名后'})")
+    page.evaluate("route('purchase')")
+    equal("改名后（订货时叫 改名前）" in page.inner_text("#app"), True, "写现在的名字")
+    act(page, "d.shops[0].purchase_drafts=[]")
+    # 取消订单：退款日期不能早于收款日期
+    act(page, "sale(d,{customer:'退日客',lines:[{variant_id:%s,qty:1,price:80}],paid:80,collection:'full',%s})" % (man, to % "'地址'"))
+    cancel = "cancelSaleWithConfirmedRefundDate(d,d.sales.at(-1).id,'x',true,'微信',80,%s)"
+    equal([bool(act(page, cancel % "'2020-01-01'")), page.evaluate("d.sales.at(-1).status")], [False, "待发货"], "早于收款日不能存")
+    equal(bool(act(page, cancel % "fdate(new Date())")), True, "当天能存")
+    # 恢复前还有照片没备份：先问，不同意就不恢复
+    version = s.head["revision"]
+    act(page, customer("恢复后没有"))
+    idle()
+    page.evaluate("window.__b=V3Cloud.encryptedBackup;V3Cloud.encryptedBackup=async()=>({...(await __b()),rest:['p1','p2'],absent:0});window.__ask=appConfirm;window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return yes};openLedgerHistory();0")
+    page.wait_for_selector("#ledgerVersion")
+    page.select_option("#ledgerVersion", str(version))
+    page.click("#viewVersion")
+    page.wait_for_selector("#restoreNow", state="visible")
+    page.fill("[name=confirmRestore]", "恢复")
+    idle()
+    page.click("#restoreNow")
+    until(page, "document.querySelector('#restoreBackup [role=status]').textContent.includes('没有恢复')", "不同意就不恢复")
+    equal(["还有 2 张照片" in page.evaluate("asked[0]"), page.evaluate("d.customers.some(c=>c.name==='恢复后没有')")], [True, True], "写明张数，账套没动")
+    page.evaluate("yes=true;0")
+    idle()
+    page.click("#restoreNow")
+    until(page, "!d.customers.some(c=>c.name==='恢复后没有')&&!dlg.open", "同意后恢复")
+    page.evaluate("V3Cloud.encryptedBackup=__b;window.appConfirm=__ask;0")
+    # 库房看到的整箱双数和店主一致（最后做，页面会变成库房画面）
+    act(page, "setWarehouseSeesSupplier(d,true)")
+    page.evaluate("(()=>{const v=buildWarehouseView(d);acceptWarehouse({revision:5,stock:v.stock.map(x=>({by_supplier:[],...x,available:x.physical-x.reserved})),orders:[]});mode='warehouse';stockQuery=emptyStockQuery();stockQuery.size='37';stockQuery.boxTerm='LK1';warehouseStockBoxes()})()")
+    text = page.inner_text("#boxList")
+    equal(["共 1 箱" in text, "实物10 可用10双" in text, "36 码×2" in text], [True, True, True], "库房也看整箱")
+    page.close()
+    enter(b, s).close()
+
+
+def test_logistics_old_sale(b, s):
+    """超过 200 张单：指定的旧单显示正确；从顶部进时说明更早的怎么找。"""
+    page = enter(b, s)
+    act(page, BUY % 400)
+    act(page, "(()=>{for(let i=0;i<205;i++){sale(d,{customer:'旧单'+i,lines:[{variant_id:d.variants[0].id,qty:1,price:80}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}});d.sales.at(-1).created_at=new Date(Date.now()-(205-i)*6e4).toISOString()}})()")
+    until(page, "!saving&&!syncing", "空闲")
+    first = page.evaluate("d.sales.find(x=>get(d,'customers',x.customer_id).name==='旧单0').id")
+    page.evaluate("x=>openLogistics(x)", first)
+    picked = "(x=>x.options[x.selectedIndex].textContent)(document.querySelector('.logistics-form').elements.sale)"
+    equal(["旧单0 ·" in page.evaluate(picked), page.locator("[data-logistics-older]").count()], [True, 0], "指定的旧单显示正确")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    page.evaluate("openLogistics()")
+    equal([page.evaluate("document.querySelector('.logistics-form').elements.sale.options.length"), page.is_visible("[data-logistics-older]")], [201, True], "说明只列最近 200 张")
+    page.evaluate("dlg.close()")
+
+
+def test_save_image(b, s):
+    """保存图片：苹果手机打开系统菜单，安卓和电脑下载；取消、失败、不支持都说清楚，不说已保存；多页每页都能存。"""
+    page = enter(b, s)
+    if page.evaluate("!d.customers.some(x=>x.name==='对账客')"):
+        act(page, STATEMENT)
+    act(page, "(()=>{d.shops[0].purchase_drafts=[];const g=[];for(let i=0;i<30;i++)g.push({sku:'存'+i,name:'靴',color:'黑',category:'女鞋',size:'37',qty:2,cost:50,brand:''});savePendingPurchase(d,null,crypto.randomUUID(),{supplier:'图厂',lines:g,paid:0,memo:'',method:'微信',delivery:{recipient:'收',phone:'13800138000',address:'地址'}},g,'',false)})()")
+    opens = {
+        "订货图": "openSavedSupplierOrder(purchaseDrafts(d)[0].id)",
+        "对账单": "(()=>{const t=fdate(new Date());customerStatementUI.id=buildCustomerStatement(d,financeBook(d),{from:'2000-01-01',to:t}).customers.find(x=>x.party==='对账客').id;shareCustomerStatement(customerStatementData(financeBook(d),t,t),t,true)})()",
+    }
+    page.evaluate("(()=>{for(const k of ['canShare','share','userAgent'])Object.defineProperty(navigator,k,{writable:true,configurable:true,value:k==='userAgent'?navigator.userAgent:undefined})})()")
+    said = lambda: " ".join(x for x in page.locator("dialog[open] [role=status]").all_inner_texts() if x)
+    for name, go in opens.items():
+        page.evaluate("navigator.userAgent='Mozilla/5.0 (Linux; Android 14) Chrome/130';0")
+        page.evaluate(go)
+        page.wait_for_selector("dialog[open] img.picking-image")
+        links, images = page.locator("dialog[open] .picking-download"), page.locator("dialog[open] img.picking-image")
+        equal([links.count(), links.count() > 1], [images.count(), name == "订货图"], name + " 每页都有保存")
+        for i in range(links.count()):
+            with page.expect_download() as got:
+                links.nth(i).click()
+            raw = __import__("base64").b64decode(images.nth(i).get_attribute("src").split(",")[1])
+            equal(Path(got.value.path()).read_bytes() == raw, True, name + " 第 %d 页下载的和看到的一样" % (i + 1))
+        equal(["核对" in said(), "已保存" in said()], [True, False], name + " 安卓有提示，不说已保存")
+        page.evaluate("navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1';window.sent=[];navigator.canShare=x=>x.files.every(f=>f instanceof File&&f.size>500);navigator.share=async x=>{sent.push(x.files.map(f=>f.name))};0")
+        last = links.count() - 1
+        links.nth(last).click()
+        until(page, "sent.length===1", name + " 苹果打开系统菜单")
+        equal([len(page.evaluate("sent[0]")), "相册核对" in said()], [1, True], name + " 只存点的那一页")
+        for error, word in (("AbortError", "没有保存"), ("NotAllowedError", "没能打开保存菜单")):
+            page.evaluate("e=>{navigator.share=async()=>{throw new DOMException('x',e)}}", error)
+            links.nth(last).click()
+            until(page, "[...document.querySelectorAll('dialog[open] [role=status]')].some(x=>x.textContent.includes('%s'))" % word, name + " " + word)
+        page.evaluate("navigator.canShare=undefined;navigator.share=undefined;0")
+        links.nth(last).click()
+        until(page, "[...document.querySelectorAll('dialog[open] [role=status]')].some(x=>x.textContent.includes('长按下面的图片'))", name + " 不支持时教长按")
+        page.evaluate("dlg.close()")
+        page.wait_for_timeout(400)
+    act(page, "d.shops[0].purchase_drafts=[]")
+    page.close()
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")

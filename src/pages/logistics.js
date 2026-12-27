@@ -1,13 +1,22 @@
 "use strict";
 
 // 物流登记窗口。从发货页或业务详情打开；没指定销售单时先选一张。
+const LOGISTICS_CHOICES = 200;
+
+// 指定了销售单就只有这一张；没指定时列还没登记的，新的在前
+function logisticsSaleChoices(saleId) {
+  return saleId
+    ? d.sales.filter((s) => s.id === saleId)
+    : d.sales
+        .filter((s) => canRegisterLogistics(s) && !s.logistics)
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+}
+
 function logisticsSaleOptions(saleId) {
   const customers = new Map(d.customers.map((c) => [c.id, c.name])),
     pairs = groupRows(d.sale_lines, "sale_id");
-  return d.sales
-    .filter((s) => s.id === saleId || (canRegisterLogistics(s) && !s.logistics))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-    .slice(0, 200)
+  return logisticsSaleChoices(saleId)
+    .slice(0, LOGISTICS_CHOICES)
     .map(
       (s) =>
         '<option value="' +
@@ -96,7 +105,11 @@ function openLogistics(saleId = "") {
     ">" +
     (sale ? "" : '<option value="">请选择</option>') +
     options +
-    '</select></label><div class="logistics-photo-actions"><label class="secondary">拍照<input data-use="logistics.camera" type="file" accept="image/*" capture="environment" data-logistics-photo></label><label class="secondary">相册导入<input data-use="logistics.album" type="file" accept="image/*" multiple data-logistics-photo></label></div><div class="logistics-photos" data-logistics-photos></div>' +
+    "</select></label>" +
+    (logisticsSaleChoices(saleId).length > LOGISTICS_CHOICES
+      ? '<p class="meta" data-logistics-older>这里只列最近 200 张。更早的单，请到「业务记录」找到那张，点「详情」再登记物流。</p>'
+      : "") +
+    '<div class="logistics-photo-actions"><label class="secondary">拍照<input data-use="logistics.camera" type="file" accept="image/*" capture="environment" data-logistics-photo></label><label class="secondary">相册导入<input data-use="logistics.album" type="file" accept="image/*" multiple data-logistics-photo></label></div><div class="logistics-photos" data-logistics-photos></div>' +
     text.carrier +
     text.goods_no +
     text.recipient +

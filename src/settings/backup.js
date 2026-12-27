@@ -181,7 +181,18 @@ function wireRestore(panel, getData) {
     send.disabled = true;
     try {
       report("正在下载现在的账套…");
-      await downloadEncryptedBackup();
+      const { rest, absent } = await downloadEncryptedBackup();
+      if (
+        (rest.length || absent) &&
+        !appConfirm(
+          (rest.length
+            ? "现在的账套还有 " + rest.length + " 张照片没放进刚下载的备份。要先备份全部照片，点「取消」，到首页点「加密备份」。"
+            : "") +
+            (absent ? "有 " + absent + " 张照片云端已经没有了，备份里也没有。" : "") +
+            "不管这些照片，继续恢复吗？",
+        )
+      )
+        return report("没有恢复：照片还没备份完整。");
       if (getData() !== picked) return report("没有恢复：刚才换了别的版本。请核对现在选的这一版，再确认一次。");
       report("正在恢复…");
       const done = await act(

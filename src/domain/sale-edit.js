@@ -155,6 +155,12 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote,
     });
     order.edit_history = edits;
     Object.assign(order, { customer_id, ...deliveryFields, notes: String(memo ?? order.notes ?? "").slice(0, 300) });
+    // 已登记物流的，收货人和电话跟着原单改
+    if (order.logistics)
+      for (const key of ["recipient", "phone"]) {
+        if (order[key]) order.logistics[key] = order[key];
+        else delete order.logistics[key];
+      }
     if (pickingNote !== undefined) {
       delete order.picking_note;
       Object.assign(order, pickingNoteField(pickingNote));

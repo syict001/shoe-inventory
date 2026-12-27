@@ -287,6 +287,7 @@ function customerStatementDetail(book, day, today) {
     "</h2>" +
     customerDateBar(day, today) +
     '<div class="statement-debt" data-statement-head><span>' +
+    (day === today ? "" : "到今天为止 · ") +
     customerDebtLabel(all.closing) +
     '</span><strong class="' +
     (all.closing > 0 ? "is-debt" : "") +

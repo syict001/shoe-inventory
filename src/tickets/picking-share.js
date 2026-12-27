@@ -33,6 +33,46 @@ function canShareImages(files) {
   }
 }
 
+function isAppleMobile() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * 「保存图片」：苹果手机打开系统菜单，由用户选「存储图像」存进相册；安卓和电脑直接下载。
+ * 浏览器不告诉我们最后存没存进去，所以只说去哪里核对，不说已保存。
+ */
+function wireImageSave(link, item, status) {
+  link.href = item.data;
+  link.download = item.name;
+  link.onclick = async (ev) => {
+    if (!isAppleMobile()) {
+      showMessage(status, "已交给浏览器下载。请到相册或「下载」里核对；没找到就长按图片保存。", "note");
+      return;
+    }
+    ev.preventDefault();
+    const files = [pickingImageFile(item)];
+    if (!canShareImages(files)) {
+      showMessage(status, "这个浏览器不能直接保存，请长按下面的图片，选「存储到照片」。", "note");
+      return;
+    }
+    if (link.dataset.busy) return;
+    link.dataset.busy = "1";
+    try {
+      await navigator.share({ files });
+      showMessage(status, "如果刚才选了「存储图像」，请到相册核对；没看到就长按图片保存。", "note");
+    } catch (err) {
+      showMessage(
+        status,
+        err.name === "AbortError"
+          ? "没有保存。要保存请再点一次，在菜单里选「存储图像」。"
+          : "没能打开保存菜单，请长按下面的图片保存。",
+      );
+    } finally {
+      delete link.dataset.busy;
+    }
+  };
+}
+
 /** 图片上方那一句：告诉店主这台手机上怎么发。 */
 function imageSendHint(shareable) {
   return (

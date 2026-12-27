@@ -1678,6 +1678,14 @@ function recordConfirmedReturnRefund(data, id, input) {
 function cancelSaleWithConfirmedRefundDate(data, id, reason, confirmed, method, expectedPaid, date) {
   return atomic(data, (draft) => {
     const occurredOn = expectedPaid > 0 ? confirmedCashDate(date).occurred_on : null;
+    if (occurredOn) {
+      const received = draft.payments
+        .filter((p) => p.sale_id === id && p.direction === "收入" && !p.voided_at)
+        .map((p) => p.occurred_on || fdate(p.created_at))
+        .filter(Boolean)
+        .sort()[0];
+      check(!received || occurredOn >= received, "实际退款日期不能早于收款日期");
+    }
     const before = new Set(draft.payments.map((p) => p.id));
     const result = cancelSale(draft, id, reason, confirmed, method, expectedPaid);
     const appended = draft.payments.filter((p) => !before.has(p.id));

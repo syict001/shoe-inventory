@@ -110,7 +110,7 @@ function debtFigures(labels, values, more = "", red = 2) {
 
 function debtOrderCard(kind, row) {
   const words = DEBT_WORDS[kind],
-    status = row.review ? "待核" : row.cancelled ? "已取消" : kind === "sale" ? row.doc.status : "",
+    status = row.review ? "待核" : row.cancelled ? (kind === "sale" ? "已取消" : "已作废") : kind === "sale" ? row.doc.status : "",
     history = kind === "sale" || d.payments.some((p) => p.purchase_id === row.order.id);
   return (
     '<article class="debt-order"><div class="debt-order-head"><b translate="no">' +
@@ -157,8 +157,13 @@ function debtGroupCard(kind, group) {
     words = DEBT_WORDS[kind],
     open = state.open.has(group.key),
     ids = open ? debtPayable(kind, group) : [],
-    settled = group.rows.length - group.count,
-    text = [group.count ? group.count + " 张未结单" : "", settled ? settled + " 张已结清" : ""]
+    voided = group.rows.filter((r) => r.cancelled).length,
+    settled = group.rows.length - group.count - voided,
+    text = [
+      group.count ? group.count + " 张未结单" : "",
+      settled ? settled + " 张已结清" : "",
+      voided ? voided + (kind === "sale" ? " 张已取消" : " 张已作废") : "",
+    ]
       .filter(Boolean)
       .join(" · ");
   return (

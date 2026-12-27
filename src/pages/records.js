@@ -267,7 +267,8 @@ function renderCompactRecordRow(x) {
     time = Number.isFinite(+t) ? t.toISOString().slice(11, 16) : "",
     first = x.lines[0] ? get(d, "variants", x.lines[0].variant_id) : null,
     p = first ? get(d, "products", first.product_id) : null,
-    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
+    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "",
+    refundDue = x.kind === "return" && x.status === "已收货" && returnRefundInfo(d, x.id).canRecord; // 鞋收到了，钱还没退完
   return (
     '<tr data-doc="' +
     (x.type === "期初" ? "opening" : x.kind) +
@@ -295,9 +296,10 @@ function renderCompactRecordRow(x) {
     (x.kind === "return" ? "<small>退款</small>" : "") +
     e(fmt(x.amount)) +
     '</td><td class="record-actions"><small class="record-status ' +
-    (x.status.startsWith("待") ? "record-pending" : "") +
+    (x.status.startsWith("待") || refundDue ? "record-pending" : "") +
     '">' +
     e(x.status) +
+    (refundDue ? " · 待退款" : "") +
     "</small>" +
     btn("records.detail", "详情", "detail:" + x.kind + ":" + x.id).replace(
       ">详情</button>",

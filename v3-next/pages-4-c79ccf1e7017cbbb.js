@@ -730,7 +730,8 @@ function renderCompactRecordRow(x) {
     time = Number.isFinite(+t) ? t.toISOString().slice(11, 16) : "",
     first = x.lines[0] ? get(d, "variants", x.lines[0].variant_id) : null,
     p = first ? get(d, "products", first.product_id) : null,
-    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "";
+    spec = p ? [p.sku, first.color, first.size].filter(Boolean).join(" · ") : "",
+    refundDue = x.kind === "return" && x.status === "已收货" && returnRefundInfo(d, x.id).canRecord; // 鞋收到了，钱还没退完
   return (
     '<tr data-doc="' +
     (x.type === "期初" ? "opening" : x.kind) +
@@ -758,9 +759,10 @@ function renderCompactRecordRow(x) {
     (x.kind === "return" ? "<small>退款</small>" : "") +
     e(fmt(x.amount)) +
     '</td><td class="record-actions"><small class="record-status ' +
-    (x.status.startsWith("待") ? "record-pending" : "") +
+    (x.status.startsWith("待") || refundDue ? "record-pending" : "") +
     '">' +
     e(x.status) +
+    (refundDue ? " · 待退款" : "") +
     "</small>" +
     btn("records.detail", "详情", "detail:" + x.kind + ":" + x.id).replace(
       ">详情</button>",
@@ -1266,6 +1268,24 @@ function openSaleConfirm(form, draft, photo, trial = null) {
 }
 
 // pages/sale-edit
+// 没有收货地址或要改地址：还没通知库房的单，直接打开编辑
+function editSaleAddress(id) {
+  const order = get(d, "sales", id);
+  if (!canEditPendingSale(d, order)) return appAlert("已经通知库房的单不能改地址。请先让库房别发，再取消订单重新开。");
+  pendingSaleEditor(id);
+  const form = dlg.querySelector("#pendingSaleEdit");
+  if (!form) return;
+  if (!order.delivery_address) {
+    const note = document.createElement("p");
+    note.className = "notice";
+    note.dataset.addressNeeded = "";
+    note.setAttribute("role", "status");
+    form.elements.delivery_address.closest("label").before(note); // 写在地址框上面，打开就看得到
+    showMessage(note, "这张单没有收货地址。请填好收货地址，保存后再通知库房。");
+  }
+  form.elements.delivery_address.scrollIntoView({ block: "center" });
+}
+
 function pendingSaleEditor(id) {
   const order = get(d, "sales", id);
   if (!canEditPendingSale(d, order)) {

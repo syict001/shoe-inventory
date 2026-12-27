@@ -116,7 +116,17 @@ function wireStockFilters(box, draw) {
   }
   (panel.addEventListener("change", (ev) => {
     const key = ev.target.dataset.stockQuery;
-    key && ((stockQuery[key] = ev.target.value), paint(), draw());
+    if (!key) return;
+    stockQuery[key] = ev.target.value;
+    if (key === "category" || key === "supplier") {
+      // 换了鞋类或供货商，原来选的颜色、尺码在里面没有，就回到全部
+      const rows = stockBySupplier(d, stockQuery.supplier).filter(stockCategoryMatches);
+      if (!rows.some((v) => v.color === stockQuery.color)) stockQuery.color = "";
+      if (!rows.some((v) => String(v.size) === stockQuery.size && (!stockQuery.color || v.color === stockQuery.color)))
+        stockQuery.size = "";
+    }
+    paint();
+    draw();
   }),
     (search.oninput = () => {
       ((stockQuery[term] = search.value),
@@ -604,11 +614,7 @@ function warehouseStockBoxes() {
           : row.category !== stockQuery.category)
       )
         continue;
-      if (
-        (stockQuery.color && stockQuery.color !== row.color) ||
-        (stockQuery.size && stockQuery.size !== String(row.size))
-      )
-        continue;
+      if (stockQuery.color && stockQuery.color !== row.color) continue;
       for (const lot of row.lots || []) {
         if (!lot.box_no || !lot.purchase_no || (stockQuery.supplier && stockQuery.supplier !== lot.supplier_id))
           continue;
@@ -623,7 +629,6 @@ function warehouseStockBoxes() {
           ]
             .filter(Boolean)
             .join(" · ");
-        if (!summary.toLowerCase().includes(key) && !String(row.size).toLowerCase().includes(key)) continue;
         if (!all.has(id)) all.set(id, { summary, sizes: new Map(), physical: 0, available: 0, allZero: true });
         const group = all.get(id);
         group.physical += lot.physical;
@@ -632,7 +637,15 @@ function warehouseStockBoxes() {
         group.sizes.set(row.size, (group.sizes.get(row.size) || 0) + lot.physical);
       }
     }
-    const rows = [...all.values()].filter((row) => !stockQuery.hideZero || !row.allZero),
+    // 按尺码或关键词找到的是整箱，双数按整箱算，和店主那边一致
+    const rows = [...all.values()].filter((row) => {
+        const sizes = [...row.sizes.keys()].map(String);
+        return (
+          (!stockQuery.hideZero || !row.allZero) &&
+          (!stockQuery.size || sizes.includes(stockQuery.size)) &&
+          (row.summary.toLowerCase().includes(key) || sizes.some((size) => size.toLowerCase().includes(key)))
+        );
+      }),
       pages = Math.max(1, Math.ceil(rows.length / 15));
     page = Math.min(pages, page);
     host.innerHTML =

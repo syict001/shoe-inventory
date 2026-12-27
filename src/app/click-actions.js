@@ -266,12 +266,12 @@ dlg.addEventListener("close", () => document.documentElement.removeAttribute("da
       return;
     }
     if (t === "address") {
-      appAlert("请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。", "note");
+      editSaleAddress(x);
       return;
     }
     if (t === "notify") {
       if (!get(d, "sales", x).delivery_address) {
-        appAlert("这张单没有收货地址。请在客户管理补好地址，再取消并重新开单。");
+        editSaleAddress(x);
         return;
       }
       warehouseReminder(x);

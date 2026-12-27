@@ -114,13 +114,12 @@ function shareCustomerStatement(data, day, isToday) {
     status = dlg.querySelector("[role=status]");
   if (!shareable) share.remove(); // 点了也没用的按钮不显示
   if (inWeChat()) link.remove(); // 微信里点保存没有反应，用长按
-  link.href = item.data;
-  link.download = item.name;
+  wireImageSave(link, item, status);
   share.onclick = async () => {
     try {
       await navigator.share({ files }); // 发给谁由店主自己选
     } catch (err) {
-      if (err.name !== "AbortError") showMessage(status, "分享没有完成，请长按图片保存或发送。");
+      showMessage(status, err.name === "AbortError" ? "没有分享。要发送请再点一次。" : "分享没有完成，请长按图片保存或发送。");
     }
   };
   dlg.showModal();

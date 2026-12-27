@@ -2,8 +2,6 @@
 张照片云端已经没有了，备份里也没有。其余都已放进备份。| photos are no longer in the cloud and are not in this backup. Everything else is included.|枚の写真はクラウドに残っていないため、バックアップに含まれません。その他はすべて含まれています。
 已请求下载加密备份，账目和照片都在里面。请妥善保管原加密密码。|Encrypted backup download requested. It contains the ledger and photos. Keep the encryption password safe.|暗号化バックアップのダウンロードを開始しました。帳簿と写真が入っています。暗号化パスワードは大切に保管してください。
 草稿不存在，请刷新。|Draft not found. Please refresh.|下書きが見つかりません。更新してください。
-请在客户管理修改常用地址；已开单地址不会改变。如需更正，请取消后重新开单。|Edit the usual address in Customers. Addresses on existing orders do not change. To correct one, cancel the order and create it again.|住所は顧客管理で変更してください。作成済み伝票の住所は変わりません。直す場合は取り消して作り直してください。
-这张单没有收货地址。请在客户管理补好地址，再取消并重新开单。|This order has no delivery address. Add it in Customers, then cancel and recreate the order.|この伝票には届け先住所がありません。顧客管理で住所を登録し、取り消して作り直してください。
 撤销原因|Reason for reversal|取消理由
 当前单据尚未保存，返回会丢弃未保存的输入。确定返回吗？|This document is not saved. Going back discards your changes. Continue?|この伝票は未保存です。戻ると入力内容が消えます。戻りますか？
 另一项保存尚未结束，请稍后再试|Another save is still in progress. Try again shortly.|別の保存がまだ終わっていません。少し待ってからお試しください。
@@ -621,7 +619,6 @@
 请核对图片，再选择微信好友或群。|Check the image, then choose a WeChat contact or group.|画像を確認してから WeChat の相手またはグループを選択してください。
 订货单图片|Purchase order image|発注書の画像
 不能直接分享，请先保存图片，再从微信发送。|Cannot share directly. Save the image, then send it on WeChat.|直接共有できません。画像を保存してから WeChat で送ってください。
-分享未完成，请先保存图片，再从微信发送。|Sharing not completed. Save the image, then send it on WeChat.|共有が完了していません。画像を保存してから WeChat で送ってください。
 查看订单|View order|発注書を見る
 这份草稿已被修改或生成订货单，请重新打开。|This draft was changed or already became an order. Open it again.|この下書きは変更されたか、発注書になりました。開き直してください。
 草稿最多 25 份，请先处理已有草稿。|Up to 25 drafts. Handle existing drafts first.|下書きは25件までです。先に既存の下書きを処理してください。
@@ -857,7 +854,7 @@
 版本|Version|バージョン
 正在打开账票设置…|Opening receipt settings…|伝票設定を開いています…
 正在加载账票设置…|Loading receipt settings…|伝票設定を読み込み中…
-模板只影响之后开的销售单。|The template applies to new sales orders only.|テンプレートは今後の販売伝票だけに適用されます。
+模板只影响之后开的销售单。免登录体验里的模板所有人共用。|The template applies to new sales orders only. In the trial, templates are shared by everyone.|テンプレートは今後の販売伝票だけに適用されます。お試し版のテンプレートは全員で共有します。
 账套未初始化。|The ledger is not set up.|帳簿が初期化されていません。
 模板已被更新，请重新打开设置。|The template was updated. Open settings again.|テンプレートが更新されました。設定を開き直してください。
 模板未保存，请重新打开后再试。|Template not saved. Open it again and retry.|テンプレートは保存されていません。開き直してやり直してください。
@@ -1072,6 +1069,27 @@
 已取消的订单不能登记物流|Cancelled orders cannot have a shipping record|取消済みの注文には登録できません
 另一台设备已修改这张单的物流，请重新打开|Another device changed this record. Open it again|別の端末で変更されました。開き直してください
 没有恢复：刚才换了别的版本。请核对现在选的这一版，再确认一次。|Not restored: a different version was selected. Check the selected version and confirm again.|復元していません：別の版が選択されました。選択中の版を確認し、もう一度確定してください。
+现在的账套还有 |The current ledger still has |現在の帳簿には
+ 张照片没放进刚下载的备份。要先备份全部照片，点「取消」，到首页点「加密备份」。| photos missing from the backup just downloaded. To back them all up first, tap Cancel and use Encrypted backup on Home. |枚の写真がバックアップに含まれていません。先に全て保存する場合は「キャンセル」を押し、ホームの暗号化バックアップを使ってください。
+ 张照片云端已经没有了，备份里也没有。| photos are no longer in the cloud or in the backup. |枚の写真はクラウドにもバックアップにもありません。
+不管这些照片，继续恢复吗？|Restore anyway?|このまま復元しますか？
+没有恢复：照片还没备份完整。|Not restored: photos are not fully backed up.|復元していません：写真のバックアップが完了していません。
+这里只列最近 200 张。更早的单，请到「业务记录」找到那张，点「详情」再登记物流。|Only the latest 200 orders are listed. For older ones, open the order in Business Records and add shipping there.|最新の200件のみ表示しています。古い伝票は「業務記録」の詳細から登録してください。
+已经通知库房的单不能改地址。请先让库房别发，再取消订单重新开。|The warehouse has been notified, so the address cannot be changed. Ask them to hold it, then cancel and create a new order.|倉庫へ通知済みのため住所を変更できません。出荷を止めてから取消し、作り直してください。
+这张单没有收货地址。请填好收货地址，保存后再通知库房。|This order has no address. Enter it and save, then notify the warehouse.|配送先住所がありません。入力して保存してから倉庫へ通知してください。
+到今天为止 · |As of today · |本日時点・
+ · 待退款| · Refund due|・返金待ち
+ 张已取消| cancelled|件取消済み
+ 张已作废| voided|件無効
+希望到货日期不存在，请重新选择|The arrival date does not exist. Choose again|希望納品日が正しくありません。選び直してください
+希望到货日期不能早于订货日|The arrival date cannot be before the order date|希望納品日は発注日以降にしてください
+实际退款日期不能早于收款日期|The refund date cannot be before the payment date|返金日は入金日以降にしてください
+没有分享。要发送请再点一次。|Not shared. Tap again to send.|共有していません。もう一度押してください。
+已交给浏览器下载。请到相册或「下载」里核对；没找到就长按图片保存。|Download started. Check Photos or Downloads; if it is not there, press and hold the image to save it.|ダウンロードを開始しました。写真または「ダウンロード」で確認し、なければ画像を長押しして保存してください。
+这个浏览器不能直接保存，请长按下面的图片，选「存储到照片」。|This browser cannot save directly. Press and hold the image below and choose Save to Photos.|このブラウザでは直接保存できません。下の画像を長押しして「写真に保存」を選んでください。
+如果刚才选了「存储图像」，请到相册核对；没看到就长按图片保存。|If you chose Save Image, check Photos. If it is not there, press and hold the image to save it.|「画像を保存」を選んだ場合は写真で確認してください。なければ画像を長押しして保存してください。
+没有保存。要保存请再点一次，在菜单里选「存储图像」。|Not saved. Tap again and choose Save Image.|保存していません。もう一度押して「画像を保存」を選んでください。
+没能打开保存菜单，请长按下面的图片保存。|Could not open the save menu. Press and hold the image below to save it.|保存メニューを開けませんでした。下の画像を長押しして保存してください。
 期初欠款单不能登记物流|Opening balances cannot have a shipping record|期首残高には登録できません
 请填写登记日期|Enter the date|登録日を入力してください
 登记日期不存在，请重新选择|The date does not exist. Choose again|登録日が正しくありません。選び直してください
@@ -1291,7 +1309,7 @@
 ？所有日期的次数都会删除，不能恢复。业务账目不受影响。|? Counts for all dates will be deleted for good. Business records are not affected.|？すべての日付の回数を削除します。元に戻せません。業務データには影響しません。
 点画面名称，看里面每个按钮。|Tap a screen to see its buttons.|画面名を押すと、中のボタンを表示します。
 达到最高次数十分之一的算常用。|Buttons with at least a tenth of the top count are "often used".|最多回数の10分の1以上を「よく使う」とします。
-0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
+免登录体验不统计。0 次只代表统计打开期间没点过；月结、恢复备份这类按钮平时就少用，不代表没用。|The no-sign-in demo is not counted. 0 only means no clicks while counting was on; buttons such as month close or restore are rarely needed but still useful.|ログイン不要の体験は集計しません。0回は集計中に押されなかったという意味です。月締めや復元などは普段使わなくても必要なボタンです。
 确定退出？|Sign out?|ログアウトしますか？
 数据加密密码或恢复码不对。请勾「显示密码」核对，不要填成登录密码。|Wrong data encryption password or recovery code. Tick “Show password” to check it. It is not your login password.|データ暗号化パスワードか復旧コードが違います。「パスワードを表示」で確認してください。ログインパスワードではありません。
 恢复码|Recovery code|復旧コード
