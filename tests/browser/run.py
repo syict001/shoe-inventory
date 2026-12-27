@@ -2178,6 +2178,55 @@ def test_sale_lists_all_customers(b, s):
     page.evaluate("dlg.close();draftTouched=false")
 
 
+def test_record_status_follows_type(b, s):
+    """业务记录：状态只列这种业务会有的；切换类型后，不适用的状态回到全部，适用的保留。"""
+    page = enter(b, s)
+    act(page, BUY % 30)
+    act(page, """(()=>{const mk=()=>sale(d,{customer:'联动客',lines:[{variant_id:d.variants[0].id,qty:1,price:80}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'地址'}});
+        mk();let id=mk();notifyWarehouse(d,id);id=mk();notifyWarehouse(d,id);ship(d,id);cancelSale(d,mk(),'x',false,'微信',0)})()""")
+    page.evaluate("filter='all';route('records')")
+    names = lambda: page.locator("#recordStatus option").all_inner_texts()
+    total = lambda: int(page.inner_text(".record-count span").split()[1])
+    want = {
+        "purchase": ["已入库", "已作废", "期初"],
+        "sale": ["待通知库房", "待发货", "已发货", "已取消", "期初", "已作废"],
+        "shipment": ["已发货"],
+        "return": ["待收货审核", "已收货", "已拒绝", "已撤回"],
+    }
+    everything = names()
+    equal(set(sum(want.values(), [])) <= set(everything), True, "全部业务能选所有状态")
+    equal(len(everything), len(set(everything)), "不重复")
+    for kind, statuses in want.items():
+        page.select_option("#recordType", kind)
+        equal(names(), ["全部", *statuses], kind + " 只列自己的状态")
+        rows = total()
+        parts = 0
+        for x in statuses:
+            page.select_option("#recordStatus", x)
+            parts += total()
+        equal(parts, rows, kind + " 各状态加起来等于全部，没有漏掉的单")
+        page.select_option("#recordStatus", "all")
+    page.select_option("#recordType", "sale")
+    page.select_option("#recordStatus", "待发货")
+    equal(total() > 0, True, "销售待发货查得到")
+    page.select_option("#recordType", "purchase")
+    equal([page.input_value("#recordStatus"), total() > 0], ["all", True], "采购没有待发货，回到全部并列出采购单")
+    page.select_option("#recordType", "sale")
+    page.select_option("#recordStatus", "已发货")
+    page.select_option("#recordType", "shipment")
+    equal([page.input_value("#recordStatus"), total() > 0], ["已发货", True], "两边都有的状态保留")
+    page.select_option("#recordType", "all")
+    equal([page.input_value("#recordStatus"), names()], ["已发货", everything], "回到全部，状态恢复完整")
+    # 从别处带着类型进来，也只列这种业务的状态
+    page.evaluate("filter='return';route('records')")
+    equal([page.input_value("#recordType"), names()], ["return", ["全部", *want["return"]]], "直接进退货记录")
+    page.set_viewport_size({"width": 390, "height": 844})
+    if os.environ.get("SHOTS"):
+        page.select_option("#recordType", "sale")
+        page.screenshot(path=os.environ["SHOTS"] + "/records.png")
+    page.evaluate("filter='all'")
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")

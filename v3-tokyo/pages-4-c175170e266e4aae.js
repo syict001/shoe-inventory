@@ -104,6 +104,20 @@ function recordDateRange(mode2, day, month, from, to, now = new Date()) {
   return mode2 === "custom" ? [from, to] : ["", ""];
 }
 
+// 每种业务会出现的状态。发货单在确认发货时才生成，所以只有「已发货」；待通知、待发货、已取消是销售单的状态
+const RECORD_STATUSES = {
+  purchase: ["已入库", "已作废", "期初"],
+  sale: ["待通知库房", "待发货", "已发货", "已取消", "期初", "已作废"],
+  shipment: ["已发货"],
+  return: ["待收货审核", "已收货", "已拒绝", "已撤回"],
+};
+
+function recordStatusOptions(kind, rows) {
+  const listed = kind === "all" ? Object.values(RECORD_STATUSES).flat() : RECORD_STATUSES[kind] || [];
+  // 旧数据里若有没列出的状态，也要能选到
+  return [...new Set([...listed, ...rows.filter((x) => kind === "all" || x.kind === kind).map((x) => x.status)])];
+}
+
 function records() {
   if (mode === "warehouse" || mode === "gate") return;
   root.innerHTML =
@@ -119,22 +133,15 @@ function records() {
     matchesSupplier = shipmentSupplierMatcher(d),
     host = document.getElementById("records");
   f.value = filter;
-  status.innerHTML += [
-    ...new Set([
-      "已入库",
-      "待通知库房",
-      "待发货",
-      "已发货",
-      "已取消",
-      "待收货审核",
-      "已拒绝",
-      "已收货",
-      "已撤回",
-      ...recordRows().map((x) => x.status),
-    ]),
-  ]
-    .map((s) => "<option>" + e(s) + "</option>")
-    .join("");
+  // 状态跟着业务类型变；原来选的状态在新类型里没有，就回到「全部」
+  const fillStatuses = () => {
+    const kept = status.value,
+      names = recordStatusOptions(f.value, recordRows());
+    status.innerHTML =
+      '<option value="all">全部</option>' + names.map((s) => "<option>" + e(s) + "</option>").join("");
+    status.value = names.includes(kept) ? kept : "all";
+  };
+  fillStatuses();
   let pageNo = 1;
   const limit = 15,
     period = document.getElementById("recordPeriod"),
@@ -235,7 +242,10 @@ function records() {
     reset = () => {
       ((pageNo = 1), draw());
     };
-  ((f.onchange = reset),
+  ((f.onchange = () => {
+    fillStatuses();
+    reset();
+  }),
     (search.oninput = reset),
     (supplier.onchange = reset),
     (status.onchange = reset),
