@@ -1313,7 +1313,6 @@
 打印小票|Print slip|レシートを印刷
 存 PDF（带章）|Save PDF (with seal)|PDF 保存（印章付き）
 打印销售单号（不打印时，系统里仍看得到）|Print the sales order number (still visible in the system when off)|販売番号を印刷（オフでもシステム内では見えます）
-销售单 PDF|Sales order PDF|販売伝票 PDF
 分享 PDF|Share PDF|PDF を共有
 保存 PDF|Save PDF|PDF を保存
 微信里不能存 PDF 或打印。长按下面的图片，可以保存或发给朋友；要 PDF，请用手机浏览器打开系统。|WeChat cannot save PDFs or print. Long-press the image to save or send it. For a PDF, open the system in your phone browser.|WeChat では PDF 保存も印刷もできません。画像を長押しして保存・送信してください。PDF は端末のブラウザで開いてください。
@@ -1322,3 +1321,4 @@
 分享没有完成，请点「保存 PDF」。|Sharing did not finish. Tap “Save PDF”.|共有できませんでした。「PDF を保存」を押してください。
 印章没有画出来，请重试。|The seal could not be drawn. Try again.|印章を描画できませんでした。もう一度お試しください。
 没有生成，请重试。|Not created. Try again.|作成できませんでした。もう一度お試しください。
+小票 PDF|Slip PDF|レシート PDF

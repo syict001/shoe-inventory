@@ -226,11 +226,11 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
       return;
     }
     if (t === "receipt-print") {
-      printSaleTicket();
+      printReceipt();
       return;
     }
     if (t === "receipt-pdf") {
-      await openSaleTicketFile(true);
+      await openReceiptFile(true);
       return;
     }
     if (t === "partynew") {

@@ -1656,6 +1656,31 @@ def test_original_ticket_prints(b, s):
     page.close()
 
 
+def test_every_receipt_splits_print_and_pdf(b, s):
+    """销售、进货、发货、退货单据都是两个按钮：打印不带章，PDF 带章。"""
+    page = enter(b, s)
+    act(page, STATEMENT.replace("对账客", "分开客").replace("对账厂", "分开厂").replace("DZ1", "FK1"))
+    ids = page.evaluate("""()=>{const c=d.customers.find(x=>x.name==='分开客').id,s=d.sales.filter(x=>x.customer_id===c&&x.status!=='已取消').map(x=>x.id);
+        return {purchase:d.purchases.find(x=>x.supplier_id===d.suppliers.find(y=>y.name==='分开厂').id&&!x.voided_at)?.id,sale:s[0],shipment:d.shipments.find(x=>s.includes(x.sale_id))?.id,return:d.returns.find(x=>s.includes(x.sale_id))?.id}}""")
+    equal([k for k in ids if not ids[k]], [], "四种单据都有")
+    for kind, id in ids.items():
+        page.evaluate("([k,i])=>showBusinessReceipt(k,i)", [kind, id])
+        buttons = page.locator("#detail .receipt-controls button").all_inner_texts()
+        equal([any("打印 / 存 PDF" in x for x in buttons), page.locator("#detail [data-action=receipt-print]").count(), page.locator("#detail [data-action=receipt-pdf]").count()], [False, 1, 1], kind + " 两个按钮分开")
+        stamped = page.locator("#saleReceipt .receipt-stamp").count()
+        page.emulate_media(media="print")
+        equal(page.locator("#saleReceipt .receipt-stamp:visible").count(), 0, kind + " 打印不带章")
+        page.emulate_media(media="screen")
+        page.click("#detail [data-action=receipt-pdf]")
+        page.wait_for_selector("[data-ticket-file]")
+        red = page.evaluate("""async()=>{const i=document.querySelector('.ticket-file-image');await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);
+            const p=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<p.length;k+=4)if(p[k]>120&&p[k+1]<80&&p[k+2]<80)n++;return n>1500}""")
+        equal(red, stamped > 0, kind + " PDF 的章和屏幕上一致")
+        page.click("[data-ticket-back]")
+        page.evaluate("dlg.close()")
+    page.close()
+
+
 def test_help_page(b, s):
     page = open_app(b, s)
     with page.context.expect_page() as got:

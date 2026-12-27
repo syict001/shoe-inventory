@@ -175,13 +175,13 @@ function imageSendHint(shareable) {
 }
 
 // tickets/ticket-file
-// 销售单存成文件。不靠浏览器的打印功能：微信里和桌面图标打开时，它可能没有反应。
+// 销售单、进货单、发货单、退货单存成文件。不靠浏览器的打印功能：微信里和桌面图标打开时，它可能没有反应。
 // 把屏幕上的票面照原位置画到图上，再装进 PDF；票面怎么排只有一份，不会两边不一样。
-async function drawSaleTicket(article, { seal }) {
+async function drawReceipt(article, { seal }) {
   const host = document.createElement("div"),
     copy = article.cloneNode(true),
     scale = 3;
-  host.className = "ticket-file-host";
+  host.className = "ticket-file-host" + (article.classList.contains("sales-thermal") ? "" : " ticket-file-wide");
   copy.classList.add("ticket-file-copy");
   if (copy.classList.contains("ticket-paper-no-number")) copy.querySelector("[data-ticket-number]")?.remove();
   if (!seal && !copy.classList.contains("ticket-paper-seal"))
@@ -205,19 +205,32 @@ async function drawSaleTicket(article, { seal }) {
     for (const el of copy.querySelectorAll("*")) {
       if (el.closest("svg")) continue;
       const style = getComputedStyle(el),
-        r = el.getBoundingClientRect();
-      for (const [side, y] of [
-        ["Top", r.top],
-        ["Bottom", r.bottom],
-      ]) {
-        const width = parseFloat(style["border" + side + "Width"]);
+        r = el.getBoundingClientRect(),
+        x1 = r.left - box.left,
+        x2 = r.right - box.left,
+        y1 = r.top - box.top,
+        y2 = r.bottom - box.top;
+      if (seal && style.backgroundColor !== "rgba(0, 0, 0, 0)") {
+        c.fillStyle = style.backgroundColor;
+        c.fillRect(x1, y1, r.width, r.height);
+      }
+      for (const side of ["Top", "Bottom", "Left", "Right"]) {
+        const width = parseFloat(style["border" + side + "Width"]),
+          half = width / 2;
         if (!width || ["none", "hidden"].includes(style["border" + side + "Style"])) continue;
         c.strokeStyle = seal ? style["border" + side + "Color"] : "#000";
         c.lineWidth = width;
         c.setLineDash(style["border" + side + "Style"] === "dashed" ? [3, 2] : []);
         c.beginPath();
-        c.moveTo(r.left - box.left, y - box.top + (side === "Top" ? width : -width) / 2);
-        c.lineTo(r.right - box.left, y - box.top + (side === "Top" ? width : -width) / 2);
+        if (side === "Top" || side === "Bottom") {
+          const y = side === "Top" ? y1 + half : y2 - half;
+          c.moveTo(x1, y);
+          c.lineTo(x2, y);
+        } else {
+          const x = side === "Left" ? x1 + half : x2 - half;
+          c.moveTo(x, y1);
+          c.lineTo(x, y2);
+        }
         c.stroke();
       }
     }
@@ -239,7 +252,9 @@ async function drawSaleTicket(article, { seal }) {
         range.setStart(node, at);
         range.setEnd(node, (at += ch.length));
         const r = range.getBoundingClientRect();
-        if (ch.trim() && r.width) c.fillText(ch, r.left - box.left, r.top - box.top + (r.height * up) / (up + down));
+        if (!ch.trim() || !r.width) continue;
+        const spare = Math.max(0, r.width - c.measureText(ch).width) / 2; // 等宽数字：窄的字放在格子中间
+        c.fillText(ch, r.left - box.left + spare, r.top - box.top + (r.height * up) / (up + down));
       }
     }
     for (const svg of copy.querySelectorAll("svg.receipt-stamp")) {
@@ -260,10 +275,9 @@ async function drawSaleTicket(article, { seal }) {
   }
 }
 
-// 一页、宽 80 毫米的 PDF，里面就是上面那张图
-function ticketPdf(image) {
+// 一页的 PDF，里面就是上面那张图；小票宽 80 毫米，其他单据宽 148 毫米
+function ticketPdf(image, wide) {
   const raw = atob(image.data.split(",")[1]),
-    wide = 226.77,
     high = ((wide * image.height) / image.width).toFixed(2),
     draw = "q " + wide + " 0 0 " + high + " 0 0 cm /I Do Q",
     parts = [
@@ -297,19 +311,21 @@ function ticketPdf(image) {
   return Uint8Array.from(text, (x) => x.charCodeAt(0));
 }
 
-async function openSaleTicketFile(seal) {
-  const article = dlg.querySelector("#saleReceipt.sales-thermal");
+async function openReceiptFile(seal) {
+  const article = dlg.querySelector("#saleReceipt");
   if (!article || saving) return;
   let image;
   try {
-    image = await drawSaleTicket(article, { seal });
+    image = await drawReceipt(article, { seal });
   } catch (err) {
     appAlert(err.message || "没有生成，请重试。");
     return;
   }
   if (!article.isConnected || !dlg.open) return;
-  const name = (seal ? "销售单" : "小票") + "_" + beijingDateKey(new Date().toISOString()) + "_" + Date.now().toString(36),
-    pdf = new File([ticketPdf(image)], name + ".pdf", { type: "application/pdf" }),
+  const thermal = article.classList.contains("sales-thermal"),
+    title = thermal && !seal ? "小票" : article.querySelector("h2")?.textContent.trim() || "单据",
+    name = title + "_" + beijingDateKey(new Date().toISOString()) + "_" + Date.now().toString(36),
+    pdf = new File([ticketPdf(image, thermal ? 226.77 : 419.53)], name + ".pdf", { type: "application/pdf" }),
     shareable = canShareImages([pdf]),
     before = [...dlg.childNodes],
     link = URL.createObjectURL(pdf);
@@ -317,8 +333,8 @@ async function openSaleTicketFile(seal) {
   view.dataset.ticketFile = "";
   view.innerHTML =
     '<div class="row"><h2>' +
-    (seal ? "销售单 PDF" : "小票") +
-    '</h2><button data-use="ticketFile.back" type="button" class="secondary" data-ticket-back>返回</button></div><p class="notice">' +
+    e(title) +
+    ' PDF</h2><button data-use="ticketFile.back" type="button" class="secondary" data-ticket-back>返回</button></div><p class="notice">' +
     (inWeChat()
       ? "微信里不能存 PDF 或打印。长按下面的图片，可以保存或发给朋友；要 PDF，请用手机浏览器打开系统。"
       : shareable
@@ -328,7 +344,7 @@ async function openSaleTicketFile(seal) {
     (shareable ? '<button data-use="ticketFile.share" type="button" data-ticket-share>分享 PDF</button>' : "") +
     (inWeChat() ? "" : '<a data-use="ticketFile.save" class="picking-download" data-ticket-save download>保存 PDF</a>') +
     '</div><img alt="' +
-    (seal ? "带章的销售单" : "小票") +
+    e(title) +
     '" class="ticket-file-image"><p class="meta" role="status"></p>';
   view.querySelector("img").src = image.data;
   const save = view.querySelector("[data-ticket-save]");
@@ -351,13 +367,13 @@ async function openSaleTicketFile(seal) {
 }
 
 // 先用浏览器打印；一秒内没有动静，说明这里打印不了，改成给出小票文件
-function printSaleTicket() {
-  if (!dlg.querySelector("#saleReceipt.sales-thermal")) {
+function printReceipt() {
+  if (!dlg.querySelector("#saleReceipt")) {
     window.print();
     return;
   }
   if (inWeChat()) {
-    void openSaleTicketFile(false);
+    void openReceiptFile(false);
     return;
   }
   let started = false;
@@ -368,7 +384,7 @@ function printSaleTicket() {
   } catch {}
   setTimeout(() => {
     window.removeEventListener("beforeprint", mark);
-    if (!started && !document.hidden) void openSaleTicketFile(false);
+    if (!started && !document.hidden) void openReceiptFile(false);
   }, 1000);
 }
 
@@ -613,9 +629,8 @@ function openOriginalReceiptDialog(kind, id, markup) {
   dlg.innerHTML =
     '<div class="row receipt-controls" data-view-only><div class="actions">' +
     btn("receipt.detail", "返回详情", "detail:" + kind + ":" + id) +
-    (markup.includes("sales-thermal")
-      ? btn("receipt.print", "打印小票", "receipt-print", "") + btn("receipt.pdf", "存 PDF（带章）", "receipt-pdf")
-      : btn("receipt.print", "打印 / 存 PDF", "receipt-print", "")) +
+    btn("receipt.print", markup.includes("sales-thermal") ? "打印小票" : "打印", "receipt-print", "") +
+    btn("receipt.pdf", markup.includes("receipt-stamp") ? "存 PDF（带章）" : "存 PDF", "receipt-pdf") +
     "</div>" +
     btn("receipt.close", "关闭", "close") +
     "</div>" +

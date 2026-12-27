@@ -337,7 +337,7 @@ detail.closeTop|顶部关闭
 related.close|关闭
 related.open|打开关联单据
 receipt.detail|返回详情
-receipt.print|打印 / 存 PDF
+receipt.print|打印
 receipt.pdf|存 PDF（带章）
 ticketFile.back|销售单文件返回
 ticketFile.share|分享 PDF
