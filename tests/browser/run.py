@@ -1009,6 +1009,7 @@ def test_logistics_checks(b, s):
     refuse("collect", "非数字", "到付", "请输入数字")
     refuse("prepaid", "10000000", "寄付金额不能超过")
     refuse("pieces", "0", "件数")
+    refuse("collect", "5", "寄付和到付只能填一种")
     refuse("phone", "13800138009", "联系电话须与销售单一致")
     box("phone").fill(good["phone"])
     equal([said(), box("phone").get_attribute("aria-invalid")], ["", None], "改了以后旧提示收起")

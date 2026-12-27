@@ -41,7 +41,7 @@ function logisticsDefaults(data, saleId) {
 
 // 保存前统一核对：每一项本身，以及和关联销售单是否对得上。按 data 里最新的原单核对。
 // 返回全部问题 { field, text, value }，text 里的 {n} 换成 value；没有问题返回空数组。
-// 寄付、到付是两笔各自独立的运费，不是起止范围，不比大小。
+// 寄付是发货时付，到付是客户收货时付，一张单只能有一种大于 0；不是起止范围，不比大小。
 function logisticsProblems(data, saleId, input, photoCount = 0) {
   const sale = data.sales.find((s) => s.id === saleId),
     problems = [],
@@ -83,6 +83,11 @@ function logisticsProblems(data, saleId, input, photoCount = 0) {
     if (!/^\d+(?:\.\d{1,2})?$/.test(money)) bad(key, name + "金额须为 0 或以上，最多两位小数");
     else if (cents(Number(money)) > LOGISTICS_FEE_MAX) bad(key, name + "金额不能超过 {n} 元", "9999999.99");
   }
+  if (
+    !problems.some((x) => LOGISTICS_FEES.some(([key]) => key === x.field)) &&
+    LOGISTICS_FEES.every(([key]) => Number(read(key)) > 0)
+  )
+    bad("collect", "寄付和到付只能填一种，请清掉一个");
   if (!read("carrier") && !read("goods_no") && !read("tracking_no") && !photoCount)
     bad("carrier", "请至少填写物流公司、货号、物流单号，或添加照片");
   return problems;
