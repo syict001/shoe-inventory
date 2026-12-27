@@ -2426,6 +2426,69 @@ def test_linked_screens(b, s):
     enter(b, s).close()
 
 
+def test_logistics_switch_draft(b, s):
+    """填了 A 单再换 B 单：先问；不换就原样留着；换了就全部清掉重新带 B 的；A 没处理完的照片不混进 B。"""
+    page = enter(b, s)
+    act(page, BUY % 9)
+    act(page, "(()=>{for(const [n,r,p] of [['换单甲','收甲','13800138000'],['换单乙','收乙','13900139000']])sale(d,{customer:n,lines:[{variant_id:d.variants[0].id,qty:1,price:80}],paid:0,delivery:{recipient:r,phone:p,delivery_address:'地址'}})})()")
+    until(page, "!saving&&!syncing", "空闲")
+    page.evaluate("""(()=>{window.pair=d.sales.slice(-2).map(x=>x.id);window.__was=[warehouseDesk.enabled,requestOwnerShipmentLogistics,photoData,appConfirm];
+        warehouseDesk.enabled=true;requestOwnerShipmentLogistics=async()=>({[pair[0]]:{carrier:'甲公司',tracking_no:'A-1'},[pair[1]]:{carrier:'乙公司',tracking_no:'B-2'}});
+        window.held=[];window.hold=false;window.photo=n=>'data:image/jpeg;base64,'+btoa(n.repeat(300));photoData=f=>hold?new Promise(r=>held.push(()=>r(photo('L')))):Promise.resolve(photo('A'));
+        window.asked=[];window.yes=false;window.appConfirm=m=>{asked.push(m);return yes};openLogistics()})()""")
+    form = ".logistics-form "
+    names = ("recipient", "phone", "carrier", "tracking_no", "goods_no", "to", "pieces", "prepaid", "collect", "note", "goods")
+    values = lambda: [page.input_value(form + "[name=%s]" % n) for n in names]
+    figures = lambda: page.locator("[data-logistics-photos] figure").count()
+    chosen = lambda: page.evaluate("pair.indexOf(document.querySelector('.logistics-form').elements.sale.value)")
+
+    def choose(i):
+        page.evaluate("i=>{const x=document.querySelector('.logistics-form').elements.sale;x.value=pair[i];x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}", i)
+        page.wait_for_timeout(150)
+
+    def add_photo():
+        page.set_input_files("[data-logistics-photo] >> nth=1", {"name": "a.jpg", "mimeType": "image/jpeg", "buffer": b"x"})
+        page.wait_for_timeout(150)
+
+    fresh = [["收甲", "13800138000", "甲公司", "A-1"] + [""] * 6 + ["鞋"], ["收乙", "13900139000", "乙公司", "B-2"] + [""] * 6 + ["鞋"]]
+    choose(0)
+    choose(1)
+    equal([values(), page.evaluate("asked.length")], [fresh[1], 0], "没手填过就不问，直接换")
+    choose(0)
+    for k, v in {"goods_no": "甲货号", "to": "甲到站", "pieces": "2", "collect": "17", "note": "甲备注"}.items():
+        page.fill(form + "[name=%s]" % k, v)
+    add_photo()
+    kept = values()
+    # 不同意：留在 A，什么都不变
+    choose(1)
+    equal([chosen(), values(), figures(), page.evaluate("asked")], [0, kept, 1, ["换销售单会清空这张单已填的资料和照片。确定换吗？"]], "不换就原样留着")
+    page.wait_for_timeout(300)
+    equal("换单甲" in page.locator(form + ".logistics-sale").inner_text(), True, "显示的也还是 A")
+    # 同意：A 的全清，重新带 B 的
+    page.evaluate("yes=true;0")
+    choose(1)
+    equal([chosen(), values(), figures()], [1, fresh[1], 0], "换了就全部重新带")
+    # A 的照片还在处理时换单：也要问；换过去以后才处理完，不能混进 B
+    choose(0)
+    page.evaluate("hold=true;asked.length=0;0")
+    add_photo()
+    page.click(form + "[type=submit]")
+    until(page, "document.querySelector('.logistics-form [role=status]').textContent.includes('照片还在处理')", "照片没处理完先不存")
+    choose(1)
+    equal([page.evaluate("asked.length"), chosen()], [1, 1], "照片在处理也算填过")
+    page.evaluate("held.forEach(f=>f());hold=false")
+    page.wait_for_timeout(200)
+    equal(figures(), 0, "A 的照片没混进 B")
+    add_photo()
+    equal(figures(), 1, "B 自己的照片照常加")
+    until(page, "!saving&&!syncing", "空闲")
+    page.click(form + "[type=submit]")
+    until(page, "!dlg.open&&!saving", "B 保存")
+    equal(page.evaluate("[!!get(d,'sales',pair[0]).logistics,get(d,'sales',pair[1]).logistics.tracking_no,d.attachments.filter(a=>a.business_type==='logistics'&&pair.includes(a.business_id)).map(a=>pair.indexOf(a.business_id)).join()]"), [False, "B-2", "1"], "只存了 B，照片也只在 B")
+    page.evaluate("[warehouseDesk.enabled,requestOwnerShipmentLogistics,photoData,appConfirm]=__was;0")
+    page.close()
+
+
 def test_logistics_old_sale(b, s):
     """超过 200 张单：指定的旧单显示正确；从顶部进时说明更早的怎么找。"""
     page = enter(b, s)

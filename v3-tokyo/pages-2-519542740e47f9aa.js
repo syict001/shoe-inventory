@@ -521,6 +521,8 @@ function openLogistics(saleId = "") {
     old = sale ? d.attachments.filter((a) => a.business_type === "logistics" && a.business_id === saleId) : [],
     removed = [],
     photos = [];
+  let draftNo = 0, // 换一张销售单加一；前一张没处理完的照片和没读回来的资料，凭它作废
+    photosPending = 0;
   const report = (message) => {
     showMessage(status, message);
   };
@@ -564,19 +566,27 @@ function openLogistics(saleId = "") {
     (picker) =>
       (picker.onchange = async () => {
         report("");
-        for (const file of [...picker.files]) {
+        const mine = draftNo,
+          files = [...picker.files];
+        picker.value = "";
+        for (const file of files) {
+          if (mine !== draftNo) return; // 已换了别的销售单，剩下的不要
           if (old.length - removed.length + photos.length >= LOGISTICS_PHOTOS) {
             report("照片最多 " + LOGISTICS_PHOTOS + " 张");
             break;
           }
+          photosPending++;
           try {
             // 物流单上的字小，比商品照片存得清楚些；加密后不能超过数据库每张 40 万字符。体验空间小，仍按商品照片存
-            photos.push(await (mode === "demo" ? photoData(file) : photoData(file, 1100, 0.5, 29e4)));
+            const photo = await (mode === "demo" ? photoData(file) : photoData(file, 1100, 0.5, 29e4));
+            if (mine !== draftNo) return;
+            photos.push(photo);
           } catch (err) {
+            if (mine !== draftNo) return;
             report(err.message);
           }
+          photosPending--;
         }
-        picker.value = "";
         if (form.isConnected) drawPhotos();
       }),
   );
@@ -607,14 +617,35 @@ function openLogistics(saleId = "") {
   };
   // 选好销售单后带出收货人等，已经手填的不覆盖
   const typed = new Set();
+  let chosenSale = chooser.value;
   form.addEventListener("input", (ev) => {
-    typed.add(ev.target.name);
+    if (ev.target.name && ev.target !== chooser) typed.add(ev.target.name);
     if (form.querySelector("[data-logistics-bad]")) showProblems([]); // 开始改了，旧提示就收起，保存时重新核对
   });
+  // 上一张单的内容和照片全部清掉，回到刚打开的样子
+  const clearDraft = () => {
+    draftNo++;
+    photosPending = 0;
+    photos.length = 0;
+    typed.clear();
+    for (const el of form.elements)
+      if (el.name && el !== chooser) el.value = { date: fdate(new Date()), goods: "鞋" }[el.name] || "";
+    showProblems([]);
+    drawPhotos();
+  };
   chooser.onchange = () => {
-    limitDate(chooser.value);
-    if (!typed.has("tracking_no")) form.elements.tracking_no.value = ""; // 上一张单带出来的单号不留给这一张
-    if (!chooser.value) return;
+    if (chooser.value === chosenSale) return;
+    if (chosenSale) {
+      const filled = typed.size || photos.length || photosPending;
+      if (filled && !appConfirm("换销售单会清空这张单已填的资料和照片。确定换吗？")) {
+        chooser.value = chosenSale;
+        return;
+      }
+      clearDraft();
+    }
+    chosenSale = chooser.value;
+    limitDate(chosenSale);
+    if (!chosenSale) return;
     for (const [key, value] of Object.entries(logisticsDefaults(d, chooser.value)))
       if (!typed.has(key)) form.elements[key].value = value;
     fillFromWarehouse(chooser.value);
@@ -622,9 +653,10 @@ function openLogistics(saleId = "") {
   // 库房发货时填过的公司、单号，直接带过来
   async function fillFromWarehouse(id) {
     if (saved || !(mode === "demo" || (mode === "cloud" && warehouseDesk.enabled))) return;
+    const mine = draftNo;
     try {
       const x = (await requestOwnerShipmentLogistics("search_logistics", {}))?.[id];
-      if (!x || !form.isConnected || (saleId || chooser.value) !== id) return; // 读回来时已换了别的单，就不用
+      if (!x || !form.isConnected || mine !== draftNo) return; // 读回来时已换了别的单，就不用
       for (const key of ["carrier", "tracking_no"]) if (x[key] && !typed.has(key)) form.elements[key].value = x[key];
     } catch {} // 读不到就手填
   }
@@ -639,6 +671,7 @@ function openLogistics(saleId = "") {
     const problems = logisticsProblems(d, target, values, old.length - removed.length + photos.length);
     showProblems(problems);
     if (problems.length) return;
+    if (photosPending) return report("照片还在处理，请稍候再保存。");
     const submit = form.querySelector("[type=submit]");
     if (submit.disabled) return;
     submit.disabled = true;

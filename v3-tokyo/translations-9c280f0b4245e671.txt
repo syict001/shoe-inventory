@@ -1083,7 +1083,9 @@
  张已作废| voided|件無効
 希望到货日期不存在，请重新选择|The arrival date does not exist. Choose again|希望納品日が正しくありません。選び直してください
 希望到货日期不能早于订货日|The arrival date cannot be before the order date|希望納品日は発注日以降にしてください
-实际退款日期不能早于收款日期|The refund date cannot be before the payment date|返金日は入金日以降にしてください
+实际退款日期不能早于最后一笔收款日期|The refund date cannot be before the last payment date|返金日は最後の入金日以降にしてください
+换销售单会清空这张单已填的资料和照片。确定换吗？|Switching orders clears the details and photos entered for this one. Continue?|伝票を変えると、入力した内容と写真が消えます。よろしいですか？
+照片还在处理，请稍候再保存。|Photos are still being processed. Please wait before saving.|写真を処理中です。少し待ってから保存してください。
 没有分享。要发送请再点一次。|Not shared. Tap again to send.|共有していません。もう一度押してください。
 已交给浏览器下载。请到相册或「下载」里核对；没找到就长按图片保存。|Download started. Check Photos or Downloads; if it is not there, press and hold the image to save it.|ダウンロードを開始しました。写真または「ダウンロード」で確認し、なければ画像を長押しして保存してください。
 这个浏览器不能直接保存，请长按下面的图片，选「存储到照片」。|This browser cannot save directly. Press and hold the image below and choose Save to Photos.|このブラウザでは直接保存できません。下の画像を長押しして「写真に保存」を選んでください。
