@@ -1189,17 +1189,16 @@ def test_sale_ticket_head(b, s):
     act(page, "sale(d,{customer:'票头客',lines:[{variant_id:%s,qty:1,price:88}],paid:0,delivery:{recipient:'收',phone:'13800138000',delivery_address:'票头路1号'}})" % pt)
     old = page.evaluate("d.sales.at(-1).id")
     kept = page.evaluate("appCloneData(d.shops[0].test_sale_ticket_settings||null)")
-    paper = "id=>{const x=document.createElement('div');x.innerHTML=salesThermalMarkup(d,get(d,'sales',id),false);return [x.textContent.includes('主营：测试牌')&&x.textContent.includes('测试店0001档口'),x.textContent.includes('档口电话：13800138001'),!!x.querySelector('.receipt-stamp')]}"
+    paper = "id=>{const x=document.createElement('div');x.innerHTML=salesThermalMarkup(d,get(d,'sales',id),false);return [x.textContent.includes('测试店0001档口'),x.textContent.includes('档口电话：13800138001'),!!x.querySelector('.receipt-stamp')]}"
     before = page.evaluate("id=>salesThermalMarkup(d,get(d,'sales',id),false)", old)
     page.evaluate("showTestOwnerManagement('tickets')")
     page.locator("#ticketSettingsMenu button").filter(has_text="销售单").click()
     box = "dialog.shoe-ticket-dialog[open]"
     page.fill(box + " [aria-label=票头店名]", "测试店0001档口")
-    page.fill(box + " [aria-label=票头第一行]", "主营：测试牌")
-    page.fill(box + " [aria-label=电话和联系人]", "档口电话：13800138001\n库房电话：13800138002")
+    page.fill(box + " [aria-label=票头电话]", "档口电话：13800138001\n库房电话：13800138002")
     page.locator(box + " .shoe-ticket-check input").uncheck()
     look = page.inner_text(box + " #saleReceipt")
-    equal(["主营：测试牌" in look and "测试店0001档口" in look, "库房电话：13800138002" in look, page.locator(box + " .receipt-stamp").count()], [True, True, 0], "样单马上变")
+    equal(["测试店0001档口" in look, "库房电话：13800138002" in look, page.locator(box + " .receipt-stamp").count()], [True, True, 0], "样单马上变")
     page.locator(box).get_by_text("保存设置", exact=True).click()
     until(page, "d.shops[0].test_sale_ticket_settings?.templates?.some(t=>t.noSeal&&t.shopTitle==='测试店0001档口')&&!saving", "票头已保存")
     page.locator(box).get_by_text("关闭（返回账票管理）", exact=True).click()

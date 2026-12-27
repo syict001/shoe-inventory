@@ -1305,10 +1305,8 @@
 微信资料|WeChat|WeChat
 登记 |Recorded |登録 
 票头店名（留空用百玲鞋业）|Shop name on ticket (blank uses 百玲鞋业)|伝票の店名（空欄は百玲鞋业）
-电话和联系人（可换行，留空不打印）|Phones and contacts (line breaks allowed; blank prints none)|電話番号と担当者（改行可、空欄は印刷なし）
+票头电话（可换行，留空不打印）|Phone numbers on ticket (line breaks allowed; blank prints none)|伝票の電話番号（改行可、空欄は印刷なし）
 票头店名最多40字，只能写一行。|Shop name: up to 40 characters, one line.|店名は40文字まで、1行で入力してください。
-电话和联系人最多200字。|Phones and contacts: up to 200 characters.|電話番号と担当者は200文字までです。
+票头电话最多200字。|Phone numbers: up to 200 characters.|電話番号欄は200文字までです。
 票头固定文字|Fixed heading text|伝票上部の固定文字
-票头第一行（如主营品牌，留空不打印）|First heading line (e.g. main brand; blank prints none)|1行目（取扱ブランドなど、空欄は印刷なし）
-票头第一行最多40字，只能写一行。|First heading line: up to 40 characters, one line.|1行目は40文字まで、1行で入力してください。
 打印印章|Print the seal|印章を印刷
