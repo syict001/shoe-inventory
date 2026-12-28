@@ -1084,7 +1084,20 @@
 没有恢复：照片还没备份完整。|Not restored: photos are not fully backed up.|復元していません：写真のバックアップが完了していません。
 这里只列最近 200 张。更早的单，请到「业务记录」找到那张，点「详情」再登记物流。|Only the latest 200 orders are listed. For older ones, open the order in Business Records and add shipping there.|最新の200件のみ表示しています。古い伝票は「業務記録」の詳細から登録してください。
 已经通知库房的单不能改地址。请先让库房别发，再取消订单重新开。|The warehouse has been notified, so the address cannot be changed. Ask them to hold it, then cancel and create a new order.|倉庫へ通知済みのため住所を変更できません。出荷を止めてから取消し、作り直してください。
-这张单没有收货地址。请填好收货地址，保存后再通知库房。|This order has no address. Enter it and save, then notify the warehouse.|配送先住所がありません。入力して保存してから倉庫へ通知してください。
+这张单没有收货地址。请填好再通知库房；客户自己来提的，把交货方式改成「自提」。|This order has no address. Add one before notifying the warehouse, or set delivery to Pickup if the customer collects it.|配送先住所がありません。入力してから倉庫へ通知してください。お客様が引き取る場合は受渡方法を「店頭受取」にしてください。
+交货方式|Delivery method|受渡方法
+交货方式：|Delivery method: |受渡方法：
+=发货|Ship|発送
+=自提|Pickup|店頭受取
+客户自提|Customer pickup|お客様引取
+客户自提，可不填|Customer pickup, optional|お客様引取（入力不要）
+还缺：|Missing: |未入力：
+收货资料还缺：|Missing delivery details: |配送先の未入力：
+收货资料不完整|Delivery details incomplete|配送先情報が不足しています
+可以先开单，发货前请补齐。没有收货地址不能通知库房。|You can create the order now. Complete the details before shipping; the warehouse cannot be notified without an address.|先に伝票を作成できます。発送前に入力してください。住所がないと倉庫へ通知できません。
+客户自提的单不用登记物流|Pickup orders do not need a shipping record|店頭受取の伝票は配送登録が不要です
+这张单已登记物流，不能改成自提|This order has a shipping record and cannot be changed to pickup|配送登録済みのため店頭受取に変更できません
+请选择交货方式|Choose a delivery method|受渡方法を選んでください
 到今天为止 · |As of today · |本日時点・
  · 待退款| · Refund due|・返金待ち
  张已取消| cancelled|件取消済み

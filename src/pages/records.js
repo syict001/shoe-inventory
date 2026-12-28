@@ -67,7 +67,7 @@ function recordRows() {
         date: sh.shipped_at || sh.created_at,
         title: get(d, "customers", s.customer_id).name,
         status: sh.status,
-        memo: s.delivery_address || "",
+        memo: deliveryPlace(s),
         lines: ls,
         qty: sl.reduce((n, l) => n + l.qty, 0),
         amount: sl.reduce((n, l) => n + l.qty * get(d, "sale_lines", l.sale_line_id).unit_price, 0),

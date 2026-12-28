@@ -168,7 +168,7 @@ const frozenTicketMarkup = (() => {
       const draftPaper = notice === "未保存 · 仅供预览";
       const payout = printKey("received") + printKey("paid_words");
       const delivery = data.delivery
-        ? '<p class="ticket-paper-delivery">发货方式：' + escape(data.delivery) + "</p>"
+        ? '<p class="ticket-paper-delivery">交货方式：' + escape(data.delivery) + "</p>"
         : "";
       const widths = { sku: 23, color: 14, size: 12, quantity: 11, unit_price: 19, subtotal: 21 };
       const sum = cols.reduce((n, i) => n + widths[i.field], 0) || 1;

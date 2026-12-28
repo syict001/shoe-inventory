@@ -34,7 +34,7 @@ function pendingSaleReopenChoices(data, id, source = lotSupplierLookup(data)) {
   return groups;
 }
 
-function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote, lines, expected }) {
+function reopenPendingSale(data, id, { customer_id, delivery, deliveryMethod, memo, pickingNote, lines, expected }) {
   return atomic(data, (x) => {
     const order = get(x, "sales", id),
       oldLines = x.sale_lines.filter((l) => l.sale_id === id);
@@ -140,6 +140,7 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote,
         recipient: order.recipient || "",
         phone: order.phone || "",
         delivery_address: order.delivery_address || "",
+        ...(isPickup(order) ? { delivery_method: PICKUP } : {}),
       },
       notes: order.notes || "",
       picking_note: order.picking_note || "",
@@ -155,6 +156,12 @@ function reopenPendingSale(data, id, { customer_id, delivery, memo, pickingNote,
     });
     order.edit_history = edits;
     Object.assign(order, { customer_id, ...deliveryFields, notes: String(memo ?? order.notes ?? "").slice(0, 300) });
+    if (deliveryMethod !== undefined) {
+      check(deliveryMethod !== PICKUP || !order.logistics, "这张单已登记物流，不能改成自提");
+      delete order.delivery_method;
+      Object.assign(order, deliveryMethodField(deliveryMethod));
+    }
+    if (isPickup(order)) order.delivery_address = "";
     // 已登记物流的，收货人和电话跟着原单改
     if (order.logistics)
       for (const key of ["recipient", "phone"]) {

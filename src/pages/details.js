@@ -190,7 +190,7 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       "<div><dt>电话</dt><dd>" +
       (phoneDialDisplay(sale2.phone) || "未填写") +
       "</dd></div>" +
-      fieldRow("收货地址", sale2.delivery_address) +
+      fieldRow("收货地址", deliveryPlace(sale2)) +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
       (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "") +
       "</dl></section>"
@@ -204,7 +204,8 @@ function saleDetail(id, fieldRow, link, data = d, preview = false) {
       '<div class="detail-field"><span>电话</span><b>' +
       (phoneDialDisplay(sale2.phone) || "未填写") +
       "</b></div>" +
-      fieldRow("地址", sale2.delivery_address || "未填写") +
+      fieldRow("交货方式", isPickup(sale2) ? "客户自提" : "发货") +
+      (isPickup(sale2) ? "" : fieldRow("地址", sale2.delivery_address || "未填写")) +
       (sale2.notes ? fieldRow("备注", sale2.notes) : "") +
       (sale2.picking_note ? fieldRow("配货备注", sale2.picking_note) : "");
   return (
@@ -765,7 +766,7 @@ function showDetail(kind, id) {
       '<div class="detail-field"><span>电话</span><b>' +
       (phoneDialDisplay(s.phone) || "未填写") +
       "</b></div>" +
-      fieldRow("收货地址", s.delivery_address || "未填写") +
+      fieldRow("收货地址", deliveryPlace(s) || "未填写") +
       stampBeside(
         lines(
           "发货商品",

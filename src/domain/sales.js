@@ -35,6 +35,7 @@ function sale(
     paid = 0,
     delivery,
     collection = "",
+    deliveryMethod = "",
   },
 ) {
   return atomic(d2, (x) => {
@@ -48,7 +49,9 @@ function sale(
       notes: String(memo).slice(0, 300),
       ...pickingNoteField(pickingNote),
       ...deliveryInfo(delivery || c, c.phone),
+      ...deliveryMethodField(deliveryMethod),
     });
+    if (isPickup(head2)) head2.delivery_address = ""; // 自提不留地址，免得被当成要发货
     // 开单只给新客户建档。老客户的档案只能在「客户管理」里改，这里填的收货资料只用于本单
     if (!chosen) {
       const info = deliveryInfo({ ...delivery, phone: String(customerPhone || "").trim() || delivery?.phone });
@@ -120,11 +123,10 @@ function sale(
 
 function notifyWarehouse(d2, id) {
   return atomic(d2, (x) => {
-    var _a;
     const s = get(x, "sales", id);
     return (
       check(s.status === "待发货" && !s.warehouse_notified_at, "此单已通知或已发货"),
-      check((_a = s.delivery_address) == null ? void 0 : _a.trim(), "请先填写收货地址"),
+      check(deliveryPlace(s), "请先填写收货地址"),
       (s.warehouse_notified_at = stamp()),
       add(x, "notification_outbox", {
         sale_id: id,

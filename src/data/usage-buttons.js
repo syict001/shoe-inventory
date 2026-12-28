@@ -183,7 +183,6 @@ ship.confirmSubmit|确认窗口确认发货*
 ship.ship|确认发货
 ship.wechat|发送配货单
 ship.notify|通知库房
-ship.address|修改或填写地址
 ship.logistics|物流登记
 ship.more|展开更多操作
 ship.detail|详情

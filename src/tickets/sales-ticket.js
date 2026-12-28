@@ -107,11 +107,11 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
     (order.phone ? "<div>电话：" + e(order.phone) + "</div>" : "") +
     (draft ? "" : "<div>日期：" + e(slip.date + (originalTime ? " " + originalTime : "")) + "</div>") +
     "</div></div>" +
-    (warehouse && order.delivery_address ? "<div>收货地址：" + e(order.delivery_address) + "</div>" : "");
-  // 只有销售记录明确填写发货方式才显示；微信通知途径、地址、运单状态都不是发货方式。
+    (warehouse && deliveryPlace(order) ? "<div>收货地址：" + e(deliveryPlace(order)) + "</div>" : "");
+  // 只有销售记录写明自提才显示；微信通知途径、地址、运单状态都不是交货方式。
   const delivery =
     typeof order.delivery_method === "string" && order.delivery_method.trim()
-      ? '<div class="sales-thermal-delivery">发货方式：' + e(order.delivery_method.trim()) + "</div>"
+      ? '<div class="sales-thermal-delivery">交货方式：' + e(order.delivery_method.trim()) + "</div>"
       : "";
   // 未登记的流水不印大写；合计、累计实收和大写金额不是同一取值来源。
   const receivedWords = received === null ? "" : salesThermalMoneyWords(received);
@@ -134,7 +134,7 @@ function salesThermalMarkup(data, order, isDemo, { draft = false, warehouse = fa
       customer: slip.party,
       recipient: order.recipient !== slip.party ? order.recipient : "",
       phone: order.phone,
-      delivery_address: warehouse ? order.delivery_address : (slip.delivery_address ?? order.delivery_address),
+      delivery_address: warehouse ? deliveryPlace(order) : (slip.delivery_address ?? order.delivery_address),
       total_pairs: quantity + " 双",
       total_amount: warehouse ? null : moneyText(gross) + " 元",
       received: warehouse ? null : received === null ? (draft ? "0.00 元" : "未登记") : moneyText(received) + " 元",
@@ -223,6 +223,7 @@ function salesThermalDraftMarkup(data, id) {
   );
   // 把收货地址、备注和付款方式置于票面之外，确认页仍能核对原表单的关键项。
   const fields = [
+    ["交货方式", isPickup(order) ? "客户自提" : "发货"],
     ["收货地址", order.delivery_address],
     ["备注", order.notes],
     ["配货备注（给库房看）", order.picking_note],

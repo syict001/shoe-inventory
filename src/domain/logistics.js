@@ -20,7 +20,7 @@ const LOGISTICS_FEES = [
 const LOGISTICS_FEE_MAX = 999999999; // 分
 
 function canRegisterLogistics(sale) {
-  return !!sale && !sale.opening && sale.status !== "已取消";
+  return !!sale && !sale.opening && sale.status !== "已取消" && !isPickup(sale);
 }
 
 // 新登记时先带出能知道的：收货人电话取自销售单，公司、发站沿用上一次，到站沿用这位客户上一次
@@ -50,6 +50,7 @@ function logisticsProblems(data, saleId, input, photoCount = 0) {
     same = (value) => String(value ?? "").normalize("NFKC").replace(/\s+/g, "");
   if (!sale) return bad("sale", "请选择关联销售单"), problems;
   if (sale.status === "已取消") return bad("sale", "已取消的订单不能登记物流"), problems;
+  if (isPickup(sale)) return bad("sale", "客户自提的单不用登记物流"), problems;
   if (!canRegisterLogistics(sale)) return bad("sale", "期初欠款单不能登记物流"), problems;
 
   const date = read("date"),

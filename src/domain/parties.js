@@ -45,6 +45,35 @@ function deliveryInfo(v = {}, previousPhone = "") {
   };
 }
 
+// 交货方式：没写的（包括以前的单）都是发货；自提只存「自提」两个字
+const PICKUP = "自提";
+
+function isPickup(sale) {
+  return sale?.delivery_method === PICKUP;
+}
+
+function deliveryMethodField(value) {
+  check(["", "发货", PICKUP].includes(value ?? ""), "请选择交货方式");
+  return value === PICKUP ? { delivery_method: PICKUP } : {};
+}
+
+// 发货的单还缺哪几项收货资料；自提不要求
+function missingDelivery(sale) {
+  if (isPickup(sale)) return [];
+  return [
+    ["recipient", "收货人"],
+    ["phone", "电话"],
+    ["delivery_address", "收货地址"],
+  ]
+    .filter(([key]) => !String(sale?.[key] || "").trim())
+    .map(([, name]) => name);
+}
+
+// 给库房和配货单看的地址；自提的写「客户自提」
+function deliveryPlace(sale) {
+  return isPickup(sale) ? "客户自提" : String(sale?.delivery_address || "").trim();
+}
+
 function customerRegion(c) {
   const addr = String(c.delivery_address || c.address || "").trim();
   const prefix = addr.match(

@@ -70,10 +70,16 @@ function openSaleConfirm(form, draft, photo, trial = null) {
   // 测试版按同一套纸单模板预览；确认、金额校验和附件通用，正式版保留原预览。
   const review = salesThermalDraftMarkup(copy, sampleId);
   const paidDateLabel = "填写的收款日期：";
+  const missing = missingDelivery(get(copy, "sales", sampleId));
   dlg.innerHTML =
     '<section class="sale-review"><div class="row sale-review-head"><h2>开单预览</h2>' +
     btn("sale.confirmBack", "返回修改", "close") +
     '</div><p class="meta">请核对，确认后才会生成销售单。</p>' +
+    (missing.length
+      ? '<p class="sale-delivery-missing" role="status" data-delivery-missing><b>收货资料不完整</b><span>' +
+        e(interfaceLanguage.translate("还缺：") + missing.map((x) => interfaceLanguage.translate(x)).join(interfaceLanguage.translate("、"))) +
+        "</span><span>可以先开单，发货前请补齐。没有收货地址不能通知库房。</span></p>"
+      : "") +
     (draft.occurredOn ? '<p class="meta">' + paidDateLabel + e(draft.occurredOn) + "</p>" : "") +
     review +
     (photo ? '<img class="sale-review-photo" alt="附件照片" src="' + e(photo) + '">' : "") +

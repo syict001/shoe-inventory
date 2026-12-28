@@ -621,6 +621,7 @@ function entry(buy, pending = null, workDraft = null) {
               phone: f.elements.phone.value,
               delivery_address: f.elements.delivery_address.value,
             },
+            deliveryMethod: f.elements.delivery_method.value,
           };
       let photo = f.pendingPhoto || "";
       if (file)

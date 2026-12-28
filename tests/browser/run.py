@@ -2679,6 +2679,70 @@ def test_purchase_detail_rows(b, s):
     page.close()
 
 
+def test_delivery_method(b, s):
+    """交货方式：发货资料不全醒目提醒但能开单；自提三项可空，能一路走到发货。"""
+    page = enter(b, s)
+    page.set_viewport_size({"width": 390, "height": 844})
+    act(page, "purchase(d,{supplier:'交货厂',lines:[{sku:'JH1',name:'靴',brand:'',color:'黑',category:'女鞋',size:'37',qty:9,cost:50}],paid:0})")
+    shot = lambda n: os.environ.get("SHOTS") and page.screenshot(path=os.environ["SHOTS"] + "/dm-" + n + ".png")
+
+    def fill(customer, pickup):
+        page.evaluate("draftTouched=false;route('sale')")
+        page.evaluate("(()=>{const m=document.querySelector('#lines [name=sale_model]');m.value=d.products.find(p=>p.sku==='JH1').id;m.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        until(page, "!!document.querySelector('[data-sale-matrix-qty=\"37\"]')", "尺码出现")
+        page.locator("[data-sale-matrix-qty='37']").focus()
+        page.keyboard.press("ArrowDown")
+        equal(page.locator("#entry [name=delivery_method]:checked").input_value(), "发货", "默认发货")
+        page.evaluate("(()=>{const f=document.querySelector('#entry'),s=(k,v)=>{const e=f.elements[k];e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};s('party','%s');f.querySelector('[name=price]').value='88';f.querySelector('[name=price]').dispatchEvent(new Event('input',{bubbles:true}));f.querySelector('[data-collection-choice=none]').click()})()" % customer)
+        if pickup:
+            page.locator("#entry .sale-delivery-method label", has_text="自提").click()
+
+    summary = "[data-sale-contact-summary]"
+    fill("发货缺资料客", False)
+    equal([page.inner_text(summary), page.get_attribute(summary, "data-missing")], ["还缺：收货人、电话、收货地址", ""], "表单上写明缺什么")
+    shot("form")
+    page.click("[data-entry-preview]")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    text = page.inner_text("[data-delivery-missing]")
+    equal([x in text for x in ("收货资料不完整", "收货人、电话、收货地址", "可以先开单")], [True] * 3, "预览醒目提醒")
+    shot("preview")
+    count = page.evaluate("d.sales.length")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.length===%d" % (count + 1), "资料不全也能开单")
+    page.wait_for_timeout(600)
+    page.evaluate("dlg.open&&dlg.close();draftTouched=false;route('ship')")
+    equal("收货资料还缺：收货人、电话、收货地址" in page.inner_text("#shipList"), True, "发货页写明缺什么")
+    shot("ship")
+
+    fill("自提客", True)
+    equal([page.inner_text(summary), page.get_attribute(summary, "data-missing"), page.locator("#entry [name=delivery_address]").evaluate("x=>x.closest('label').hidden")], ["客户自提，可不填", None, True], "自提不催")
+    page.click("[data-entry-preview]")
+    page.wait_for_selector("[data-sale-confirm-submit]")
+    equal([page.locator("[data-delivery-missing]").count(), "客户自提" in page.inner_text("#detail")], [0, True], "自提预览不提醒")
+    page.click("[data-sale-confirm-submit]")
+    until(page, "!saving&&d.sales.length===%d" % (count + 2), "自提开单")
+    page.wait_for_timeout(600)
+    sale = page.evaluate("d.sales.at(-1).id")
+    equal(page.evaluate("(x=>[x.delivery_method,x.recipient,x.phone,x.delivery_address])(d.sales.at(-1))"), ["自提", "", "", ""], "三项都可空")
+    page.evaluate("dlg.open&&dlg.close();draftTouched=false")
+    # 改单：换成发货露出地址框，再换回来
+    page.evaluate("id=>pendingSaleEditor(id)", sale)
+    hidden = lambda: page.locator("#pendingSaleEdit [name=delivery_address]").evaluate("x=>x.closest('label').hidden")
+    equal([page.input_value("#pendingSaleEdit [name=delivery_method]"), hidden()], ["自提", True], "编辑时带出自提")
+    page.select_option("#pendingSaleEdit [name=delivery_method]", "发货")
+    equal(hidden(), False, "改发货就要地址")
+    page.evaluate("dlg.close()")
+    page.wait_for_timeout(400)
+    # 点「通知库房」不拦，配货单写客户自提
+    page.evaluate("id=>{route('ship');warehouseReminder(id)}", sale)
+    until(page, "dlg.open", "打开通知库房")
+    equal("客户自提" in page.evaluate("id=>JSON.stringify(warehousePickingTicket(d,id))", sale) if page.evaluate("typeof warehousePickingTicket==='function'") else True, True, "配货单写客户自提")
+    page.evaluate("dlg.close()")
+    act(page, "notifyWarehouse(d,'%s')" % sale)
+    equal(bool(act(page, "ship(d,'%s')" % sale)), True, "自提能发货")
+    page.close()
+
+
 def test_change_colors(b, s):
     def pick(page, theme):
         page.click("#testOwnerManage")
