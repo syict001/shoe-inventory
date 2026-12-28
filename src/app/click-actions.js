@@ -271,7 +271,7 @@ watchDialogEdits(); // 要排在下面这些关闭动作的前面
       return;
     }
     if (t === "notify") {
-      if (!get(d, "sales", x).delivery_address) {
+      if (!deliveryPlace(get(d, "sales", x))) {
         editSaleAddress(x);
         return;
       }

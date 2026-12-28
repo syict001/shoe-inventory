@@ -77,14 +77,6 @@ function shipmentActions(s) {
     : s.warehouse_notified_at
       ? btn("ship.ship", "确认发货", "ship:" + s.id, "") + btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
       : btn("ship.notify", "通知库房", "notify:" + s.id, "");
-  return s.status !== "待发货"
-    ? ""
-    : s.delivery_address
-      ? s.warehouse_notified_at
-        ? btn("ship.ship", "确认发货", "ship:" + s.id, "") +
-          btn("ship.wechat", s.wechat_sent_at ? "微信已发 · 再发" : "发送配货单", "wechat:" + s.id)
-        : btn("ship.notify", "通知库房", "notify:" + s.id, "") + btn("ship.address", "修改地址", "address:" + s.id)
-      : btn("ship.address", "填写地址", "address:" + s.id);
 }
 
 function shipmentMoreActions(order, shipment) {
@@ -287,11 +279,12 @@ function pickingCards(rows, logisticsFor, warehouse = true, ownerItems) {
           e(pickingTime(original.created_at, original.date ? original.date + "（时间未记录）" : "")) +
           "</small>" +
           (!warehouse ? "<small>客户：" + e(c?.name || "未记录") + "</small>" : "") +
-          (s.recipient || s.delivery_address
-            ? "<small>收货：" + e([s.recipient, s.delivery_address].filter(Boolean).join(" · ")) + "</small>"
-            : !warehouse
-              ? "<small>未填写地址</small>"
-              : "") +
+          (s.recipient || deliveryPlace(s)
+            ? "<small>收货：" + e([s.recipient, deliveryPlace(s)].filter(Boolean).join(" · ")) + "</small>"
+            : "") +
+          (!warehouse && !shipped && s.status === "待发货" && missingDelivery(s).length
+            ? '<small class="ship-delivery-missing">收货资料还缺：' + e(missingDelivery(s).join("、")) + "</small>"
+            : "") +
           items +
           (typeof note === "string" && note.trim()
             ? '<small class="warehouse-picking-note">配货备注：' + e(note) + "</small>"
@@ -459,7 +452,7 @@ function shipping() {
                   orderLookupText(x.s) +
                   " " +
                   (x.sh ? orderLookupText(x.sh) + " " : "") +
-                  (x.s.delivery_address || "") +
+                  deliveryPlace(x.s) +
                   " " +
                   (wh ? x.s.phone || "" : "") +
                   " " +

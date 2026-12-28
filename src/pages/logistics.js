@@ -68,7 +68,8 @@ function openLogistics(saleId = "") {
   const sale = d.sales.find((s) => s.id === saleId),
     options = logisticsSaleOptions(saleId);
   if (!options) return appAlert("没有可登记物流的销售单。");
-  if (sale && !canRegisterLogistics(sale)) return appAlert("已取消的订单不能登记物流");
+  if (sale && !canRegisterLogistics(sale))
+    return appAlert(isPickup(sale) ? "客户自提的单不用登记物流" : "已取消的订单不能登记物流");
   const saved = sale?.logistics || null,
     first = saved || (sale ? logisticsDefaults(d, saleId) : { goods: "鞋" }),
     input = (key, attributes = "") =>

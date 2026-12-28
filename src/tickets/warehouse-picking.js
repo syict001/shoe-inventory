@@ -187,7 +187,7 @@ function warehousePickingPaperData(data, id) {
     ["客户", customer.name],
     ["收货人", sale.recipient || customer.name],
     ["电话", sale.phone || "未填写"],
-    ["地址", sale.delivery_address || "未填写"],
+    ["地址", deliveryPlace(sale) || "未填写"],
     ...(sale.picking_note ? [["配货备注", sale.picking_note]] : []),
   ]; // 收货电话保留卖家分享所需的既有信息。
   const amountsVisible = warehousePickingAmountEnabled(data); // 复制和图片共享同一份受控数据。
@@ -388,7 +388,7 @@ async function renderWarehousePickingPaper(paper) {
 function savePickingNotice(data, id, confirmedWechat) {
   return atomic(data, (draft) => {
     const order = get(draft, "sales", id); // 以保存时的订单状态判断。
-    check(order.status === "待发货" && order.delivery_address?.trim(), "订单已发货、取消或缺少收货地址"); // 不替作废或无地址订单入队。
+    check(order.status === "待发货" && deliveryPlace(order), "订单已发货、取消或缺少收货地址"); // 不替作废或无地址订单入队。
     if (!order.warehouse_notified_at) notifyWarehouse(draft, id); // 已入队时避免重复创建通知。
     if (confirmedWechat) confirmWarehouseSent(draft, id); // 只有人工确认才写微信已发送。
     return id; // 两个标记在同一次账套保存中更新。
@@ -397,7 +397,7 @@ function savePickingNotice(data, id, confirmedWechat) {
 
 function warehouseReminder(id) {
   const order = get(d, "sales", id); // 显示当前订单的配货单。
-  if (order.status !== "待发货" || !order.delivery_address) return; // 保持原有权限和地址约束。
+  if (order.status !== "待发货" || !deliveryPlace(order)) return; // 保持原有权限和地址约束。
   // 正式入口保持原有布局与流程。
   let ticket = null,
     text = "",
@@ -587,7 +587,7 @@ function warehouseReminder(id) {
         } catch (err) {}
       if (!direct.isConnected || !dlg.open) return; // 等待期间关闭的页面不再保存。
       const current = get(d, "sales", id); // 重新读取同步之后的状态。
-      check(current.status === "待发货" && current.delivery_address?.trim(), "订单已发货、取消或缺少收货地址"); // 已入队订单也需重新校验。
+      check(current.status === "待发货" && deliveryPlace(current), "订单已发货、取消或缺少收货地址"); // 已入队订单也需重新校验。
       const already = !!current.warehouse_notified_at && (!withWechat || !!current.wechat_sent_at);
       const saved =
         already ||

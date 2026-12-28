@@ -104,7 +104,7 @@ function buildWarehouseView(data, now = Date.now(), waiting = []) {
         ordered_at: s.created_at,
         recipient: s.recipient || "",
         phone: s.phone || "",
-        address: s.delivery_address || "",
+        address: deliveryPlace(s),
         ...(s.picking_note ? { picking_note: s.picking_note } : {}),
         items: [...items.values()],
         ...(s.status === "已发货" ? { shipment: orderNumber(shipment), shipped_at: shipment.shipped_at } : {}),

@@ -13,7 +13,7 @@ function editSaleAddress(id) {
     note.dataset.addressNeeded = "";
     note.setAttribute("role", "status");
     form.elements.delivery_address.closest("label").before(note); // 写在地址框上面，打开就看得到
-    showMessage(note, "这张单没有收货地址。请填好收货地址，保存后再通知库房。");
+    showMessage(note, "这张单没有收货地址。请填好再通知库房；客户自己来提的，把交货方式改成「自提」。");
   }
   form.elements.delivery_address.scrollIntoView({ block: "center" });
 }
@@ -92,6 +92,11 @@ function pendingSaleEditor(id) {
     e(dt(order.created_at)) +
     "</p>" +
     customerInput +
+    '<label>交货方式<select name="delivery_method">' +
+    ["发货", PICKUP]
+      .map((x) => "<option" + ((isPickup(order) ? PICKUP : "发货") === x ? " selected" : "") + ">" + x + "</option>")
+      .join("") +
+    "</select></label>" +
     field("recipient", "收货人", "text", 'maxlength="120" value="' + e(order.recipient || "") + '"') +
     phoneField("电话", order.phone) +
     field("delivery_address", "收货地址", "text", 'maxlength="500" value="' + e(order.delivery_address || "") + '"') +
@@ -153,6 +158,24 @@ function pendingSaleEditor(id) {
       syncPhoneDial(f.elements.phone);
       filledContact = readContact();
     };
+  // 自提不用地址；从自提改回发货时，空着的先带出客户档案里的
+  const method = f.elements.delivery_method,
+    paintMethod = () => {
+      f.elements.delivery_address.closest("label").hidden = method.value === PICKUP;
+      const note = f.querySelector("[data-address-needed]");
+      if (note) note.hidden = method.value === PICKUP;
+    };
+  method.onchange = () => {
+    if (method.value !== PICKUP) {
+      const from = get(d, "customers", f.elements.customer_id?.value || order.customer_id);
+      for (const k of contactKeys) if (!f.elements[k].value.trim()) f.elements[k].value = from[k] || "";
+      f.elements.phone.dataset.phoneOriginal = f.elements.phone.value;
+      syncPhoneDial(f.elements.phone);
+      filledContact = readContact();
+    }
+    paintMethod();
+  };
+  paintMethod();
   f.addEventListener("input", refresh);
   f.addEventListener("change", refresh);
   f.addEventListener("click", (ev) => {
@@ -179,6 +202,7 @@ function pendingSaleEditor(id) {
         phone: f.elements.phone.value,
         delivery_address: f.elements.delivery_address.value,
       },
+      deliveryMethod: method.value,
       memo: f.elements.memo.value,
       pickingNote: f.elements.pickingNote.value,
       lines: getLines(),

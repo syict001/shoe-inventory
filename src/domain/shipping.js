@@ -5,7 +5,7 @@ function ship(d2, id, at = stamp()) {
   return atomic(d2, (x) => {
     const s = get(x, "sales", id);
     (check(s.status === "待发货", "此单已发货或取消"),
-      check(s.warehouse_notified_at && s.delivery_address, "必须先通知库房并确认收货地址"));
+      check(s.warehouse_notified_at && deliveryPlace(s), "必须先通知库房并确认收货地址"));
     check(Number.isFinite(Date.parse(at)), "发货时间无效");
     const shippedAt = new Date(at).toISOString(),
       sh = addOrder(x, "shipments", "FH", { sale_id: id, status: "已发货", shipped_at: shippedAt }, shippedAt);

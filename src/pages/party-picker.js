@@ -270,7 +270,7 @@ function wireSaleCustomer(f, input, toggle) {
     paint(c, name);
     if (f.querySelector(".sale-contact-details > summary")) {
       paintSaleContactDisclosure(f);
-      if (c && read().every(Boolean)) f.querySelector(".sale-contact-details").open = false; // 资料齐了就收起
+      if (c && (read().every(Boolean) || f.elements.delivery_method?.value === PICKUP)) f.querySelector(".sale-contact-details").open = false; // 资料齐了就收起
     }
     return true;
   };

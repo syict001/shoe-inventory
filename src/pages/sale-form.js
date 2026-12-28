@@ -877,6 +877,20 @@ function saleLine() {
   );
 }
 
+// 发货或自提；默认发货
+function deliveryMethodChoice() {
+  return (
+    '<fieldset class="sale-delivery-method"><legend>交货方式</legend>' +
+    ["发货", PICKUP]
+      .map(
+        (name, i) =>
+          '<label><input type="radio" name="delivery_method" value="' + name + '"' + (i ? "" : " checked") + "><span>" + name + "</span></label>",
+      )
+      .join("") +
+    "</fieldset>"
+  );
+}
+
 function deliveryFields(info = {}, { heading = true } = {}) {
   return (
     '<div class="formline">' +
@@ -899,7 +913,9 @@ function saleEntryContact() {
     '<section class="sale-entry-contact" aria-labelledby="saleEntryContactTitle"><h3 id="saleEntryContactTitle">客户及收货信息</h3>' +
     partyPicker(false) +
     '<p class="meta" data-sale-customer-phone hidden></p><label class="sale-new-customer-phone" hidden><span>客户电话</span><input name="customer_phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="新客户，可不填" disabled></label>' +
-    '<p class="meta" data-matrix-history-customer-hint role="status" hidden></p><details class="sale-contact-details"><summary data-use="sale.contact"><span>收货资料</span><small data-sale-contact-summary translate="no"></small></summary>' +
+    '<p class="meta" data-matrix-history-customer-hint role="status" hidden></p>' +
+    deliveryMethodChoice() +
+    '<details class="sale-contact-details"><summary data-use="sale.contact"><span>收货资料</span><small data-sale-contact-summary translate="no"></small></summary>' +
     deliveryFields({}, { heading: false }) +
     "</details></section>"
   );
@@ -952,6 +968,10 @@ function mountSaleCompactExtras(form) {
     if (details.open && Date.now() - Number(details.dataset.justOpened || 0) < 800) ev.preventDefault();
     delete details.dataset.justOpened;
   });
+  for (const box of form.querySelectorAll("[name=delivery_method]"))
+    box.addEventListener("change", () => paintSaleContactDisclosure(form));
+  for (const name of ["recipient", "phone", "delivery_address"])
+    form.elements[name].addEventListener("input", () => paintSaleContactDisclosure(form));
   mountSaleFacetExperience(form);
   mountSaleLineSummary(form);
   paintSaleKeyboardFooter();
@@ -981,15 +1001,25 @@ function paintSaleKeyboardFooter() {
 function paintSaleContactDisclosure(form, collapse = false) {
   const details = form?.querySelector(".sale-contact-details");
   if (!details) return;
-  const filled = ["recipient", "phone", "delivery_address"].every((name) =>
-    String(form.elements[name]?.value || "").trim(),
-  );
-  const lang = document.documentElement.lang?.split("-")[0] || "zh";
-  const messages = { zh: "待填写", en: "Not complete", ja: "未入力あり" };
+  const pickup = form.elements.delivery_method?.value === PICKUP,
+    typed = Object.fromEntries(
+      ["recipient", "phone", "delivery_address"].map((name) => [name, String(form.elements[name]?.value || "").trim()]),
+    ),
+    missing = pickup ? [] : missingDelivery(typed),
+    filled = !missing.length,
+    tr = (text) => interfaceLanguage.translate(text);
+  form.elements.delivery_address.closest("label").hidden = pickup; // 自提不用地址；填过的先留着，改回发货还在
   const summary = details.querySelector("[data-sale-contact-summary]"),
-    address = String(form.elements.delivery_address?.value || "").trim();
+    // 有客户了才提醒，刚打开空白单时不吵
+    asked = !!String(form.elements.party?.value || "").trim(),
+    address = pickup
+      ? tr("客户自提，可不填")
+      : missing.length && asked
+        ? tr("还缺：") + missing.map(tr).join(tr("、"))
+        : typed.delivery_address;
+  summary.toggleAttribute("data-missing", missing.length > 0 && asked);
   // Keep the node under a pointer stable if customer blur repeats change.
-  const label = address || messages[lang] || messages.zh;
+  const label = address || tr("待填写");
   if (summary.textContent !== label) summary.textContent = label;
   if (summary.title !== address) summary.title = address;
   // A native blur may emit a second change when the user first taps the
