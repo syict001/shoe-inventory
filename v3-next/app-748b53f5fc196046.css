@@ -2439,7 +2439,8 @@ body header #cloudStatus[data-tone="error"]{color:var(--msg-error)!important;fon
 body [data-doc] .doc-type{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--doc-bg);color:var(--doc)!important;font-weight:700}
 body #app tr[data-doc]{background:var(--doc-bg)!important;background:color-mix(in srgb,var(--doc-bg) 45%,transparent)!important;box-shadow:inset 5px 0 0 var(--doc);padding-left:12px!important}
 body #app tr[data-doc]>td{background:transparent!important}
-body #app tr[data-doc] .doc-type{margin-left:0}
+/* 一览里单据类型只是文字，不加底色和圆角，免得像按钮 */
+body #app tr[data-doc] .doc-type{margin-left:0;padding:0;border-radius:0;background:none}
 body .record-overview[data-doc]>.row:first-child{padding:8px 8px 8px 14px!important;border:0!important;border-radius:10px;background:var(--doc-bg);box-shadow:inset 5px 0 0 var(--doc)}
 body .record-overview[data-doc]>.row:first-child .doc-type{background:var(--doc);color:var(--doc-bg)!important}
 .record-overview[data-doc] h2 .doc-type{margin-left:6px;font-size:.8em;vertical-align:middle}
@@ -2463,7 +2464,6 @@ body #app tbody>tr:nth-child(even):not([data-doc])>:is(td,th),
 body #app #financePreviewResults>details:nth-of-type(even)>summary{background:transparent!important}
 body #app tr[data-doc]:nth-child(odd){background:color-mix(in srgb,var(--doc-bg) 25%,transparent)!important}
 body #app tr[data-doc]:nth-child(even){background:var(--doc-bg)!important}
-body #app tr[data-doc]:nth-child(even) .doc-type{background:color-mix(in srgb,var(--doc) 16%,transparent)}
 }
 label.show-password{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
 label.show-password input{width:20px;height:20px;min-height:20px;flex:none;margin:0}
